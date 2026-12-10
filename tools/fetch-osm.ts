@@ -8,7 +8,7 @@ const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.
 const USER_AGENT = 'road-data-fetch/1.0';
 const ORIGIN: [number, number] = [47.6205, -122.3493];
 const GRID_BBOX = [47.597, -122.362, 47.627, -122.325]; // S, W, N, E
-const LOOP_BBOX = [47.43, -122.36, 47.63, -122.28];
+const LOOP_BBOX = [47.43, -122.36, 47.63, -122.25];
 const AIRPORT_BBOX = [47.43, -122.32, 47.48, -122.26];
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'loop-roads.json');
 

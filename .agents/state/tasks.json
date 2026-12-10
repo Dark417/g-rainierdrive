@@ -324,7 +324,7 @@
       "spec": "docs/Tasks.md#p1-4",
       "check": "npx vitest run tests/unit/loop-route.test.ts",
       "passes": false,
-      "status": "blocked",
+      "status": "todo",
       "notes": "BLOCKED by a data gap, not a code problem. I-5 is missing between about (47.4970,-122.2714) [way 621358988 end] and (47.4836,-122.2709) [way 23622867 start], both directions, so I-5 south of Boeing Field cannot reach the SR-518 east end (I-5/SR-518 interchange at about 47.463,-122.266). Cause: LOOP_BBOX in tools/fetch-osm.ts is [47.43,-122.36,47.63,-122.28] and I-5 runs at lon -122.27..-122.28 there, so query 1 drops it (the airport bbox only covers lat <= 47.48). Result: route(I-5 Boeing, SR-518) detours 35 km north via downtown/Alaskan Way/SR 509 and the loop comes out at 80 km with U-turns. Fix for the data fetch: widen LOOP_BBOX east to about -122.25 (or add an I 5 corridor query for lat 47.43-47.55), rerun npm run fetch:osm, then redo P1-4. Via points tried (all other legs route fine): Needle; I-5 SB 47.5364,-122.2982; SR-518 WB 47.4676,-122.3046; SeaTac Arrivals Drive 47.444,-122.301; SR-509 NB 47.4921,-122.3252; 1st Ave S Bridge NB 47.5452,-122.3338; Alaskan Way NB 47.6032,-122.3376; Needle. Draft roads.ts (ORIGIN, LOOP_VIA, roadWorld, buildLoop with 50 m densify) was written and works but is not committed."
     },
     {
