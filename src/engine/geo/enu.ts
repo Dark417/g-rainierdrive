@@ -1,4 +1,4 @@
-// Design Doc 4.4. Equirectangular approximation around the origin; fine within tens of km.
+// Lat/lon <-> local metres (Design Doc 4.4). Equirectangular around the origin; x = east, z = south, y = 0.
 import type { Vec3 } from '../sim';
 
 export interface LatLon {
@@ -6,19 +6,19 @@ export interface LatLon {
   lon: number;
 }
 
+export interface Enu {
+  toLocal(p: LatLon): Vec3;
+  toLatLon(p: Vec3): LatLon;
+}
+
 const EARTH_RADIUS = 6_371_008.8;
 const RAD = Math.PI / 180;
 
-export function createEnu(origin: LatLon) {
-  const mPerLat = EARTH_RADIUS * RAD;
-  const mPerLon = mPerLat * Math.cos(origin.lat * RAD);
+export function createEnu(origin: LatLon): Enu {
+  const mPerDeg = EARTH_RADIUS * RAD;
+  const lonScale = mPerDeg * Math.cos(origin.lat * RAD);
   return {
-    /** x = east, y = 0, z = south (north is -z). */
-    toLocal(p: LatLon): Vec3 {
-      return { x: (p.lon - origin.lon) * mPerLon, y: 0, z: -(p.lat - origin.lat) * mPerLat };
-    },
-    toLatLon(p: Vec3): LatLon {
-      return { lat: origin.lat - p.z / mPerLat, lon: origin.lon + p.x / mPerLon };
-    },
+    toLocal: (p) => ({ x: (p.lon - origin.lon) * lonScale, y: 0, z: -(p.lat - origin.lat) * mPerDeg }),
+    toLatLon: (p) => ({ lat: origin.lat - p.z / mPerDeg, lon: origin.lon + p.x / lonScale }),
   };
 }

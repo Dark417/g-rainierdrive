@@ -54,14 +54,14 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Task | Command |
 |---|---|
-| Install | `npm install` (after task P0-1 creates `package.json`) |
+| Install | `npm install` |
 | Run | `npm run dev`, or double-click `start.cmd` |
 | Fast check | `npm run verify:logic` (typecheck + unit tests) |
 | Task done check | `npm run verify` (adds end-to-end, software rendering, `?tiles=off`) |
-| Play-test | `npm run playtest`, `npm run playtest:browser` |
-| Phase check | `npm run verify:phase` (adds real-GPU performance tests) |
+| Play-test | `npm run playtest` (headless; writes `reports/playtest/<run>/`) |
+| Phase check | `npm run verify:phase` (adds the acceptance tests in `tests/acceptance/`) |
 
-- These commands are the contract from `docs/Design Doc.md` 10.5. Until P0-1 lands they do not exist.
+- These commands are the contract in `docs/Design Doc.md` section 10 (命令契约).
 
 ## 5. Housekeeping
 
@@ -96,9 +96,9 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
 - Read `.agents/state/PROGRESS.md` first; update it before stopping. One task, one commit: `<task id>: <what>`.
 - Inside an approved task: decide small things yourself and log them in `PROGRESS.md`. Do not stop to ask.
-- The user's call (new dependency outside the pre-approved list in design doc 10.3, a change to a module contract, cost, deleting data): write a round to Jarvis Decide, mark the task `blocked`, continue with another task.
+- The user's call (new dependency outside the pre-approved list in design doc section 10, a change to a module contract, cost, deleting data): write a round to Jarvis Decide, mark the task `blocked`, continue with another task.
 - "Done" is `npm run verify` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add `.skip` / `.only`.
 - Generated output goes to `reports/` or `debug/`, never to `docs/`. `docs/` holds design and planning only.
-- Tests and play-tests run with `?tiles=off` unless a task says otherwise: each tiles-on page load is a billed Google request.
+- Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.
 - Never `git push`. Never read or write `.env*`.
-- Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source in `setup/claude/` until installed).
+- Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source of truth: `setup/claude/`; reinstall after changing it).

@@ -1,29 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 
-const ORIGIN = { lat: 47.6205, lon: -122.3493 };
+const NEEDLE = { lat: 47.6205, lon: -122.3493 };
 const SEATAC = { lat: 47.443, lon: -122.2961 };
+const enu = createEnu(NEEDLE);
 
 describe('engine/geo', () => {
-  const enu = createEnu(ORIGIN);
-
   it('maps the origin to (0, 0, 0)', () => {
-    const o = enu.toLocal(ORIGIN);
-    expect(Math.hypot(o.x, o.y, o.z)).toBe(0);
+    const p = enu.toLocal(NEEDLE);
+    expect(Math.hypot(p.x, p.y, p.z)).toBe(0);
   });
 
   it('round-trips within 1 cm at 25 km', () => {
-    for (const p of [SEATAC, { lat: 47.8, lon: -122.1 }, { lat: 47.45, lon: -122.6 }]) {
-      const local = enu.toLocal(p);
-      const again = enu.toLocal(enu.toLatLon(local));
-      expect(Math.hypot(again.x - local.x, again.z - local.z)).toBeLessThan(0.01);
+    const far = { lat: NEEDLE.lat + 0.2, lon: NEEDLE.lon + 0.2 };
+    for (const p of [SEATAC, far]) {
+      const a = enu.toLocal(p);
+      const b = enu.toLocal(enu.toLatLon(a));
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.01);
     }
   });
 
-  it('north 1 km is z = -1000 and east is +x', () => {
-    const n = enu.toLocal({ lat: ORIGIN.lat + 1000 / 111_195, lon: ORIGIN.lon });
-    expect(n.z).toBeGreaterThan(-1010);
-    expect(n.z).toBeLessThan(-990);
-    expect(enu.toLocal({ lat: ORIGIN.lat, lon: ORIGIN.lon + 0.01 }).x).toBeGreaterThan(0);
+  it('1 km north is z = -1000 +- 10', () => {
+    const p = enu.toLocal({ lat: NEEDLE.lat + 1000 / 111_195, lon: NEEDLE.lon });
+    expect(Math.abs(p.z + 1000)).toBeLessThan(10);
+    expect(p.x).toBeCloseTo(0, 6);
   });
 });

@@ -1,2 +1,2 @@
 export { createEnu } from './enu';
-export type { LatLon } from './enu';
+export type { Enu, LatLon } from './enu';
