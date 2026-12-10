@@ -85,9 +85,9 @@
       ],
       "spec": "docs/Tasks.md#p0-6",
       "check": "npx vitest run tests/unit/testkit.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "speed-cap reads topSpeed from engine/vehicle DEFAULT_CAR_PHYSICS (add RunOptions.topSpeed if game spec diverges); run stops at first violating tick; monkey seeds 1-30 x 20000 ticks clean"
     },
     {
       "id": "P0-7",
