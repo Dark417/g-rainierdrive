@@ -279,9 +279,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p1-1",
       "check": "npx vitest run tests/unit/geo.test.ts",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "createEnu equirectangular, R=6371008.8 m, cos(origin lat) on lon; LatLon now defined in engine/geo, core re-exports type-only. geo.test.ts 3 tests pass."
     },
     {
       "id": "P1-2",
