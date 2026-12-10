@@ -115,9 +115,9 @@
       ],
       "spec": "docs/Tasks.md#p0-13",
       "check": "npx vitest run tests/unit/car-regression.test.ts tests/unit/car.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": "From playtest 261209-2257. Regression test written by the planner: .agents/state/regressions/car-regression.test.ts (move to tests/unit/)."
+      "passes": true,
+      "status": "done",
+      "notes": "F1: steering had no rate limit (new spec field steerRate 3 rad/s); F2: Rapier ignores wheel brake while engine force is set, so handbrake cuts rear drive; F7: non-finite inputs count as 0. Regression test is tests/unit/car-regression.test.ts"
     },
     {
       "id": "P0-14",

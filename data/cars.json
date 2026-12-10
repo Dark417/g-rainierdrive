@@ -11,6 +11,7 @@
     "handbrakeForce": 6000,
     "maxSteer": 0.55,
     "steerAtTopSpeed": 0.05,
+    "steerRate": 3,
     "topSpeed": 30,
     "drag": 0.4,
     "rollingResistance": 700

@@ -36,6 +36,7 @@ export interface CarPhysicsSpec {
   handbrakeForce: number; // N, rear wheels only
   maxSteer: number; // radians at low speed
   steerAtTopSpeed: number; // fraction of maxSteer left at topSpeed, 0..1
+  steerRate: number; // radians per second the front wheels can turn (lock to lock = 2 * maxSteer / steerRate)
   topSpeed: number; // m/s
   drag: number; // N per (m/s)^2
   rollingResistance: number; // N, opposes rolling when no pedal is pressed
@@ -54,6 +55,7 @@ export const DEFAULT_CAR_PHYSICS: CarPhysicsSpec = {
   handbrakeForce: 6000,
   maxSteer: 0.55,
   steerAtTopSpeed: 0.05,
+  steerRate: 3,
   topSpeed: 30,
   drag: 0.4,
   rollingResistance: 700,
@@ -110,6 +112,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   }
 
   let st: VehicleState = read();
+  let steerAngle = 0; // current front-wheel angle, radians, Rapier sign (positive = left)
 
   function read(): VehicleState {
     const p = body.translation();
@@ -139,12 +142,14 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       body.setRotation(pose.rotation, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      steerAngle = 0;
       st = read();
     },
     applyInput(input) {
       const v = st.speed;
       const throttle = clamp01(input.throttle);
       const brake = clamp01(input.brake);
+      const handbrake = clamp01(input.handbrake) > 0 ? spec.handbrakeForce : 0;
       let drive = 0; // N along the nose
       let wheelBrake = 0; // N, all wheels
       if (throttle > 0) {
@@ -157,12 +162,15 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       }
 
       const steerMax = spec.maxSteer * lerp(1, spec.steerAtTopSpeed, Math.min(1, Math.abs(v) / spec.topSpeed));
-      const steer = -Math.max(-1, Math.min(1, input.steer)) * steerMax;
-      const handbrake = input.handbrake > 0 ? spec.handbrakeForce : 0;
+      // Slew-limit the wheel angle: flipping lock to lock in one tick scrubs off all speed (playtest F1).
+      const target = -Math.max(-1, Math.min(1, finite(input.steer))) * steerMax;
+      const maxStep = spec.steerRate * SIM_DT;
+      steerAngle += Math.max(-maxStep, Math.min(maxStep, target - steerAngle));
       for (let i = 0; i < 4; i++) {
         const rear = i >= 2;
-        ctrl.setWheelEngineForce(i, -drive / 4);
-        ctrl.setWheelSteering(i, rear ? 0 : steer);
+        // Rapier ignores a wheel's brake while it has engine force, so a pulled handbrake cuts drive to the rear (F2).
+        ctrl.setWheelEngineForce(i, rear && handbrake > 0 ? 0 : -drive / 4);
+        ctrl.setWheelSteering(i, rear ? 0 : steerAngle);
         ctrl.setWheelBrake(i, ((wheelBrake / 4 + (rear ? handbrake / 2 : 0)) * SIM_DT));
       }
 
@@ -192,7 +200,11 @@ function taper(v: number, limit: number): number {
   return Math.max(0, Math.min(1, (limit - v) / (0.1 * limit)));
 }
 function clamp01(x: number): number {
-  return Math.max(0, Math.min(1, x));
+  return Math.max(0, Math.min(1, finite(x)));
+}
+/** Non-finite input (NaN, Infinity) counts as 0. */
+function finite(x: number): number {
+  return Number.isFinite(x) ? x : 0;
 }
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
