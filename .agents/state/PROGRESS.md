@@ -5,8 +5,8 @@
 ## Now
 
 - **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); user approved the task list 2026-12-09.
-- **Last task**: P0-4 done (engine/vehicle; car acceptance test passed 11/11 with a temporary game export).
-- **Next task**: P0-5 (game layer + headless physics scene; also writes data/cars.json), then P0-6, P0-7, playtest of group P0-a, then P0-8 to P0-12.
+- **Last task**: P0-5 done (game layer, physics scene, data/cars.json; car acceptance 11/11).
+- **Next task**: P0-6 (engine/testkit), then P0-7, playtest of group P0-a, then P0-8 to P0-12.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).

@@ -70,9 +70,9 @@
       ],
       "spec": "docs/Tasks.md#p0-5",
       "check": "npx vitest run tests/unit/physics-scene.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "WorldConstraint shape defined in engine/core/game.ts (engine/world arrives in P1); SceneView placeholder has addBox()->{setPose}, P0-8 moves it to engine/render; scene exports SPAWN_POSE as teleport 'center'; chaseCameraConfig lag/recenter values are guesses until P0-9"
     },
     {
       "id": "P0-6",
