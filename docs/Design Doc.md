@@ -1,383 +1,791 @@
 # Rainier Drive Design Doc
 
-> 一个只在本地跑的迷你 GTA：在真实的西雅图里开车，从 Space Needle 开到 SeaTac，再一路扩到 Rainier 和整个西北大环线。
-> 状态：第 1 轮决策已确认（2026-12-09），开始 P0。
+> 怎么做：架构、模块和接口、数据、帧率、车辆、Google 3D Tiles、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
+> 做什么见 [Requirements](Requirements.md)；分几步见 [Roadmap](Roadmap.md)；细到 commit 见 [Tasks](Tasks.md)；开发循环见 [Dev Loop](Dev%20Loop.md)。
+> 状态：v2（2026-12-09）。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
 
 ## Index
 
-- [1. 一句话和目标](#1-一句话和目标)
+- [1. 文档地图和目录约定](#1-文档地图和目录约定)
 - [2. 决策](#2-决策)
-- [3. 基础框架](#3-基础框架)
-- [4. 可开区域：道路走廊](#4-可开区域道路走廊)
-- [5. 景色：哪里精，哪里粗](#5-景色哪里精哪里粗)
-- [6. 阶段总览](#6-阶段总览)
-- [7. 各阶段细节 P0 到 P8](#7-各阶段细节-p0-到-p8)
-- [8. 无人值守的开发和调试](#8-无人值守的开发和调试)
-- [9. 模型分工](#9-模型分工)
-- [10. 风险](#10-风险)
-- [11. 预算](#11-预算)
-- [12. Where This Fits](#12-where-this-fits)
-- [13. References](#13-references)
+- [3. 架构总览](#3-架构总览)
+- [4. 模块设计](#4-模块设计)
+- [5. 帧率和步长](#5-帧率和步长)
+- [6. 车辆](#6-车辆)
+- [7. 可开区域：道路走廊](#7-可开区域道路走廊)
+- [8. Google 3D Tiles](#8-google-3d-tiles)
+- [9. 反馈闭环](#9-反馈闭环)
+- [10. AI 开发流程](#10-ai-开发流程)
+- [11. 各阶段的技术方案](#11-各阶段的技术方案)
+- [12. 风险](#12-风险)
+- [13. Where This Fits](#13-where-this-fits)
+- [14. References](#14-references)
 
 ---
 
-## 1. 一句话和目标
+## 1. 文档地图和目录约定
 
-平白地说：把 Google Earth 那套 3D 西雅图当背景，在上面铺一条看不见的"轨道"（真实道路），车只能在轨道里开。
+平白地说：`docs/` 只放人写给人和 agent 看的设计和计划；跑出来的东西（测试报告、截图、日志）放别处。
 
-- **要做到**
-  - 一眼看得出是西雅图：Space Needle、天际线、水岸、体育场、远处的 Rainier。
-  - GTA 式俯视追车，鼠标转视角，WASD 开车。
-  - 路上有 NPC 车和行人，只在视野内存在。
-  - 从小到大：物理试验场 → 一圈环线 → 城市景色 → Rainier → 大环线。
-- **不做**
-  - 交通规则、档位、车内视角、任务系统、多人。
-  - 公开部署。只在你的 PC 上跑。
-- **成功标准**
-  - 从 Space Needle 出发，沿环线开到 SeaTac 再回来，全程不掉出路面。
-  - 全程 30 fps 以上（RTX 3080）。
+### 1.1 文档各管什么
+
+| 文档 | 回答的问题 | 冲突时 |
+|---|---|---|
+| [Requirements](Requirements.md) | 玩家能做什么、看到什么 | 最高 |
+| [Design Doc](Design%20Doc.md)（本文） | 怎么实现：模块、接口、闭环 | 服从 Requirements |
+| [Roadmap](Roadmap.md) | 分几个阶段、每阶段做完的标志 | 阶段编号以它为准 |
+| [Tasks](Tasks.md) | 当前阶段细到 commit 的任务 | 服从本文 |
+| [Dev Loop](Dev%20Loop.md) | 开发循环：谁、什么顺序、怎么算完、怎么发起 | 流程以它为准 |
+| [Project Study](project-study.md) | 研究结论：为什么这样测、这样跑 | 只作参考 |
+
+### 1.2 目录
+
+```text
+docs/                 设计和计划（提交）
+.agents/              agent 规则、历史、运行状态
+  rules/              始终加载的规则
+  state/              PROGRESS.md、tasks.json（循环的外部记忆）
+.claude/              Claude Code 配置：settings.json、agents/、hooks/（提交）
+src/
+  engine/             可复用的引擎，不含任何游戏规则
+  games/rainier-drive/  这个游戏
+data/                 提交进仓库的输入数据：loop-roads.json、cars.json
+tools/                脚本：拉数据、playtest
+tests/                unit/、e2e/、acceptance/、fixtures/
+scripts/              autorun.ps1
+reports/              agent 生成：playtest/、eval/（git-ignore）
+debug/                你按 F9 生成的报告（git-ignore）
+.chat-log/            chat 账本（git-ignore）
+```
+
+- 判断一个文件放哪：人写的计划进 `docs/`；程序或 agent 跑出来的进 `reports/` 或 `debug/`。
+- `reports/` 里值得长期保留的东西要"升级"：失败回放变成 `tests/fixtures/` 里的回归夹具；结论写进 `.agents/history.md`。
 
 ## 2. 决策
 
-### 2.1 已定（你在 chat 里说过的）
+### 2.1 已定
 
-| 项 | 决定 |
-|---|---|
-| 地图路线 | C：Google 3D Tiles 负责看，OSM 道路图负责逻辑 |
-| 镜头 | GTA 式俯视追车，鼠标左右转视角，不做车内视角 |
-| 驾驶 | 车能开就行，手感参考 Hop.Earth |
-| 可开区域 | 只有车道，是封闭区域；路两边先不碰 |
-| 重点 | 渲染和城市景色；物理引擎单独先测 |
-| 起步范围 | Space Needle ↔ SeaTac 机场一圈 |
-| NPC | 车和行人只在可见范围生成，离开即删 |
-| 车 | 先几种常见车型，颜色可换；初期同一速度，之后加参数 |
-| 部署 | 只做本地 |
-| 分工 | 你全程不碰；我写、我测、我调 |
-
-### 2.2 已确认（Jarvis 第 1 轮，2026-12-09）
-
-| # | 问题 | 你的选择 |
+| 项 | 决定 | 来源 |
 |---|---|---|
-| Q1 | 环线走哪条路 | 去程 I-5 → SR-518；回程 SR-509 → SR-99 → Alaskan Way 地面 |
-| Q2 | 开到路边怎么办 | 隐形墙，蹭着墙滑行 |
-| Q3 | 物理引擎 | Rapier |
-| Q4 | 精细区 | Seattle Center、Downtown + Pike Place、SeaTac 航站楼 |
-| Q5 | 城区内能开的范围 | 环线 + Seattle Center 到 Downtown 的街道网格 |
-| Q6 | 调试在哪跑 | 只在我的沙盒里跑；我不在你的 PC 上启动程序；画面你看 |
+| 地图路线 | OSM 道路图负责逻辑（不变）。背景默认用可下载的公开数据；Google 3D Tiles 降为可选模式 | chat 12-09 22:12，改掉了原来的"Google 负责看" |
+| 镜头 | GTA 式俯视追车，鼠标转视角，无车内视角 | chat |
+| 可开区域 | 只有车道，封闭区域 | chat |
+| 起步范围 | Space Needle ↔ SeaTac 一圈 | chat |
+| 环线 | 去程 I-5 → SR-518；回程 SR-509 → SR-99 → Alaskan Way | 14million 第 1 轮 |
+| 路边 | 隐形墙，蹭着滑行 | 第 1 轮 |
+| 物理引擎 | Rapier | 第 1 轮 |
+| 精细区 | Seattle Center、Downtown + Pike Place、SeaTac 航站楼 | 第 1 轮 |
+| 城区范围 | 环线 + Seattle Center 到 Downtown 的街道网格 | 第 1 轮 |
+| 帧率 | 默认 30 fps，可调 | chat 12-09 晚 |
+| 车 | 可选 Toyota、Subaru、Tesla 的常见车型，可换色；物理完全相同，只有外观不同 | chat 12-09 晚 |
+| 模块化 | 引擎和游戏分开，之后能做飞机、滑翔伞 | chat 12-09 晚 |
+| Playtester | 一个会自己玩游戏、写报告的 agent，和游戏一起开发 | chat 12-09 晚 |
+| 文档分类 | `docs/` 只放设计和计划 | chat 12-09 晚 |
 
-### 2.3 我自己定的（小决定，记录在此）
+### 2.2 我定的（记录在此，可改）
 
-| 项 | 选择 | 备选 | 原因 |
-|---|---|---|---|
-| 渲染 | three.js + 3DTilesRendererJS | CesiumJS | 纯代码，游戏逻辑好写 |
-| 构建 | Vite + TypeScript | 单文件 JS | 类型检查帮 AI 少犯错 |
-| 单元测试 | Vitest | Jest | 和 Vite 同一套配置 |
-| 画面测试 | Playwright | 手工看 | 能脚本化开车和截图 |
-| 道路数据 | Overpass（环线），Geofabrik + Python（P6 起） | — | 环线几 MB；全州要离线切块 |
-| 坐标 | 本地米制 ENU，原点 Space Needle | 地心坐标 | 游戏逻辑只想算"米" |
+| 项 | 选择 | 原因 |
+|---|---|---|
+| 物理步长 | 固定 60 Hz，不随帧率变 | 见第 5 节：步长降到 30 Hz 高速时容易穿墙 |
+| `reports/` | 整个 git-ignore | 含 Google 瓦片的截图不该进仓库；有价值的升级成夹具 |
+| 共用车身 | 4.6 × 1.8 × 1.5 m，1500 kg | 普通轿车的量级；所有车共用 |
+| HUD 车速 | mph 为主 | 西雅图的路牌是 mph |
+| Playtester 怎么操作游戏 | 仓库自己的 Playwright 脚本 + `window.__rd` | 不引入额外的 MCP 工具，可重放 |
 
-## 3. 基础框架
+### 2.3 还没确认
 
-平白地说：三层。最下面是"规则"（路在哪、车怎么动），中间是"演员"（车、NPC、路牌），最上面是"布景"（Google 的 3D 城市）。布景不参与任何计算。
+- 14million「开工前 第2轮」：路网谁来拉；`polygon-clipping`。
+- 14million「AI 开发流程 · 第3轮」：文档语言、规则放哪层、0base 加什么。
+  - 其中"在哪跑"和"自主模式"，按你 12-09 晚的话（去 IDE 里写、让它自己滚）当作已定：本地为主、任务范围内不停。
+
+## 3. 架构总览
+
+平白地说：下面是一台通用的"3D 世界 + 交通工具"引擎，上面插一个具体的游戏。换一个游戏（飞机、滑翔伞）只换上面那一层和一种交通工具。
 
 ```mermaid
 flowchart TD
-  IN["键盘 + 鼠标"] --> VEH["车辆物理"]
-  OSM["OSM 道路数据"] --> RG["道路图"]
-  RG --> COR["道路走廊: 路面 + 隐形墙"]
-  COR --> VEH
-  RG --> NPC["NPC 车 / 行人"]
-  RG --> SIGN["路牌 / 地标标注"]
-  VEH --> CAM["GTA 追车镜头"]
-  TILES["Google 3D Tiles: 只负责看"] --> REN["three.js 渲染"]
-  TILES -. "路面高度取自它" .-> COR
-  VEH --> REN
-  NPC --> REN
-  SIGN --> REN
-  CAM --> REN
+  subgraph GAME["games/rainier-drive（游戏层）"]
+    DEF["GameDefinition: 场景、路线、车、按键、HUD"]
+  end
+  subgraph ENGINE["engine（引擎层，可复用）"]
+    CORE["core: 固定步长循环、输入、随机数、调试接口"]
+    SIM["sim: 物理世界（Rapier）"]
+    VEH["vehicle: Vehicle 接口 + CarVehicle"]
+    GEO["geo: 经纬度 ↔ 本地米"]
+    WORLD["world: 道路图、走廊、约束"]
+    SCN["scenery: Google 3D Tiles、地面高度"]
+    REN["render: three.js 渲染、镜头"]
+    TRF["traffic: NPC 车和行人"]
+    KIT["testkit: bot、不变量、回放、报告"]
+  end
+  DEF --> CORE
+  DEF --> VEH
+  DEF --> WORLD
+  CORE --> SIM
+  VEH --> SIM
+  WORLD --> SIM
+  WORLD --> GEO
+  SCN --> GEO
+  TRF --> WORLD
+  REN --> SCN
+  KIT --> CORE
+  KIT --> VEH
+  KIT --> WORLD
 ```
 
-- **为什么布景和规则分开**
-  - Google 网格没有语义：它不知道哪里是路。
-  - Google 网格会随距离变形（LOD），拿来做碰撞不稳。
-  - 分开以后，换布景（比如退回 OSM 盒子城市）不用动任何游戏逻辑。
-- **固定步长**
-  - 物理每秒固定算 60 步，和画面帧率无关。
-  - 好处：同样的输入一定得到同样的结果，测试可以重放。
+### 3.1 三条依赖规则（由测试守住）
 
-### 3.1 目录
+1. `engine/**` 不 import `games/**`。引擎不知道有哪个游戏。
+2. 只有 `engine/render` 和 `engine/scenery` 可以 import `three`。
+   - 其余模块能在 Node 里跑，所以物理和道路逻辑可以不开浏览器、快进着测。
+3. 模块之间只通过各自的 `index.ts` 引用，不伸手拿内部文件。
+
+- 守护：`tests/unit/boundaries.test.ts` 扫描 import，违反就失败。
+
+### 3.2 为换游戏留的三个接口
+
+- `Vehicle`：车、飞机、滑翔伞都实现它。
+- `WorldConstraint`：车用"道路走廊"；飞机可以用"最低高度"；也可以没有约束。
+- `GameDefinition`：一个游戏 = 一组场景 + 一份交通工具目录 + 按键映射 + HUD。
+
+**现在只实现车。** 其余的不写任何代码，只保证接口不把它们堵死。
+
+### 3.3 以后的玩法（现在不做，只留口子）
+
+平白地说：以后"玩家控制的东西"不只是车，还可以是一个小人、一顶滑翔伞。所以代码里不能把"玩家 = 车"写死。
+
+| 以后的玩法 | 是什么 | 需要新加什么 | 现在要留的口子 |
+|---|---|---|---|
+| 步行和上车 | 小人在路上走，走到车旁按键上车；有固定的出生点 | `character` 这种控制对象（胶囊体 + 行走）；上下车的交互；人行区域的约束 | `Scene.active` + `possess()`：控制对象可以换 |
+| 滑翔伞 / 翼装 | 视角拉高，在天上慢慢飘；操作很简单：左右转、收放 | `paraglider` 控制对象（下沉率 + 转弯，简化的空气动力）；高空镜头；起飞点 | `Vehicle` 接口不假设有轮子、不假设在地面 |
+| 高空的景色 | 城市只显示模糊的轮廓，重点是山的脉络；树随机生成 | 背景按高度分级：高空只画地形和粗略的楼；树用种子随机、成批绘制 | `Scenery.heightAt` 对任意位置可用，不只沿着路；背景默认用公开地形数据（8.1），正好适合 |
+
+- **对 P0 的全部要求只有三条**，都已经写进第 4 节的接口：
+  1. 场景里用 `active` 和 `possess()`，不直接写死一辆车。
+  2. 镜头的参数（距离、高度）是配置，不是常量；以后每种控制对象一套。
+  3. 按键到 `ControlInput` 的映射在游戏层，不在引擎里。
+- 除此之外 P0 到 P10 的内容和顺序都不变。这两个玩法排在 [Roadmap](Roadmap.md) 的 P11、P12。
+- 滑翔伞的物理：不做真实的翼型计算。一个恒定的下沉率、一个前进速度、压一边就转弯，再加上山坡附近的上升气流。够"在天上晃一晃"。
+
+## 4. 模块设计
+
+每个模块：职责、公开接口、不做什么、怎么测。接口是契约，名字和形状照这里来；内部实现由实现者定。
+
+### 4.1 `engine/core`
+
+- **职责**：主循环、输入、随机数、配置、调试接口的注册表。
+- **接口**
+
+```ts
+export const SIM_HZ = 60;
+export const SIM_DT = 1 / SIM_HZ;
+
+/** 一帧的控制量。车只用前四个；飞行器用后三个。回放文件记录的就是它。 */
+export interface ControlInput {
+  throttle: number;   // 0..1
+  brake: number;      // 0..1
+  steer: number;      // -1..1，正为右
+  handbrake: number;  // 0 或 1
+  pitch?: number;     // -1..1
+  roll?: number;      // -1..1
+  yaw?: number;       // -1..1
+}
+
+export interface Stepper { step(input: ControlInput): void }   // 推进一个 SIM_DT
+
+/** 累加器循环：每个渲染帧补足该走的物理步数，再调用 render。 */
+export function createLoop(opts: {
+  stepper: Stepper;
+  readInput: () => ControlInput;
+  render: (alpha: number) => void;      // alpha: 两个物理步之间的插值
+  fpsCap: () => number;                 // 0 = 不限
+}): { start(): void; stop(): void; stepManually(n: number): void };
+
+export function createRng(seed: number): () => number;   // 唯一允许的随机数来源
+
+export interface DebugApi { /* 见 4.9 的 window.__rd */ }
+```
+
+- **不做**：不读墙钟时间来推进物理；不碰 three。
+- **测**：给定输入序列，`stepManually` 的结果和循环跑出来的一致；同一 seed 的随机序列相同。
+
+### 4.2 `engine/sim`
+
+- **职责**：把 Rapier 包一层：建世界、加刚体和碰撞体、推进一步、射线查询。
+- **接口**
+
+```ts
+export interface Vec3 { x: number; y: number; z: number }
+export interface Quat { x: number; y: number; z: number; w: number }
+export interface Pose { position: Vec3; rotation: Quat }
+
+export async function createPhysicsWorld(): Promise<PhysicsWorld>;   // 负责 Rapier WASM 初始化
+
+export interface PhysicsWorld {
+  readonly raw: unknown;                         // Rapier World，只给 vehicle 模块用
+  addStaticBox(center: Vec3, halfExtents: Vec3, rotationY?: number): ColliderHandle;
+  addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
+  remove(handle: ColliderHandle): void;
+  raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
+  step(): void;                                  // 固定 SIM_DT
+  dispose(): void;
+}
+```
+
+- **不做**：不认识"车"和"路"。
+- **测**：一个盒子从 10 m 落到地面，停住的高度正确；两次运行逐步相同。
+
+### 4.3 `engine/vehicle`
+
+- **职责**：交通工具的统一接口，和车的实现。
+- **接口**
+
+```ts
+export interface VehicleState {
+  pose: Pose;
+  velocity: Vec3;
+  speed: number;          // m/s，沿车头方向为正
+  heading: number;        // 弧度，0 = 北，顺时针为正
+  onGround: boolean;
+  upright: number;        // 车顶方向和世界向上的点积，1 = 正
+}
+
+export interface Vehicle {
+  readonly kind: 'car' | 'character' | 'paraglider' | 'aircraft';
+  spawn(pose: Pose): void;
+  applyInput(input: ControlInput): void;   // 每个物理步调用一次，在 world.step() 之前
+  postStep(): void;                        // world.step() 之后，更新内部状态
+  state(): VehicleState;
+  dispose(): void;
+}
+
+/** 所有车共用的一份物理参数（见第 6 节）。 */
+export interface CarPhysicsSpec {
+  massKg: number;
+  halfExtents: Vec3;          // 碰撞盒
+  wheelRadius: number;
+  suspensionRest: number; suspensionStiffness: number; suspensionDamping: number;
+  engineForce: number; brakeForce: number; handbrakeForce: number;
+  maxSteer: number;           // 低速时的最大转向角（弧度）
+  steerAtTopSpeed: number;    // 极速时最大转向角的比例，0..1
+  topSpeed: number;           // m/s
+  drag: number; rollingResistance: number;
+}
+
+export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
+```
+
+- **实现要点**（Rapier 的 raycast vehicle controller）
+  - 四个轮子是四条向下的射线加弹簧。
+  - 转向角随速度线性收小：`maxSteer * lerp(1, steerAtTopSpeed, speed / topSpeed)`。
+  - 松油门靠 `drag` 和 `rollingResistance` 滑行停下。
+  - 重心放低，避免翻车。
+- **不做**：不读键盘；不知道走廊；不知道外观。
+- **测**（`tests/unit/car.test.ts`，在 Node 里）
+  - 油门到底 10 秒：速度在 `topSpeed` 的 90%–100%。
+  - 全速刹车：停下距离在预期范围。
+  - 全速撞静态墙：不穿、不飞（`position.y` 变化小于 0.5 m）。
+  - 同一输入序列跑两次：最终位置逐位相同。
+
+### 4.4 `engine/geo`
+
+- **职责**：经纬度和本地米制坐标（ENU）互转。
+- **接口**
+
+```ts
+export interface LatLon { lat: number; lon: number }
+export function createEnu(origin: LatLon): {
+  toLocal(p: LatLon): Vec3;     // x = 东，y = 上，z = 南（北是 -z）
+  toLatLon(p: Vec3): LatLon;
+};
+```
+
+- 原点：Space Needle（47.6205, -122.3493）。
+- **测**：原点映射到 (0,0,0)；往返误差小于 1 cm；向北 1 km 的点 z 约为 -1000。
+
+### 4.5 `engine/world`
+
+- **职责**：道路图、走廊、世界约束；P6 起负责分块加载。
+- **接口**
+
+```ts
+export interface RoadGraph {
+  nodes: Map<number, { id: number; pos: Vec3 }>;
+  edges: RoadEdge[];
+  nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
+  route(fromNode: number, toNode: number): number[];        // 节点 id 序列
+}
+export interface RoadEdge {
+  id: number; from: number; to: number;
+  points: Vec3[];                 // 折线
+  name: string; ref: string; highway: string;
+  lanes: number; oneway: boolean; width: number;            // 米
+  bridge: boolean; tunnel: boolean; covered: boolean;
+}
+
+/** 世界对交通工具的约束。车用走廊；飞行器可以换别的。 */
+export interface WorldConstraint {
+  contains(p: Vec3, margin?: number): boolean;
+  nearestValidPose(p: Vec3): Pose;                          // 复位用
+  addColliders(world: PhysicsWorld): void;
+}
+
+export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph;
+export function buildCorridor(graph: RoadGraph): Corridor;   // Corridor implements WorldConstraint
+```
+
+- `LoopRoadsJson`、`Corridor` 的具体形状在 [Tasks](Tasks.md) 第 1 节。
+- **不做**：不渲染。路面的显示由游戏层拿 `Corridor` 的多边形去画。
+- **测**：见第 7 节。
+
+### 4.6 `engine/scenery`
+
+- **职责**：背景。Google 3D Tiles 的加载、对齐、精细度分区；地面高度查询。
+- **接口**
+
+```ts
+export interface Scenery {
+  readonly object3d: unknown;                    // three.Object3D
+  update(cameraPos: Vec3): void;
+  heightAt(x: number, z: number): number | null; // 瓦片没加载好时返回 null
+  setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
+  ready(): boolean;
+}
+export function createFlatScenery(): Scenery;                       // tiles=off：一块平地
+export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // P2
+```
+
+- **规则**：没有 API key、或 URL 带 `?tiles=off` 时，用 `createFlatScenery`。游戏照常能开。
+- **不做**：不参与碰撞。高度只用来摆放走廊。
+
+### 4.7 `engine/render`
+
+- **职责**：three.js 渲染器、灯光、镜头。
+- **接口**
+
+```ts
+export interface ChaseCameraConfig {
+  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高
+  positionLag: number;                    // 秒
+  recenterDelay: number; recenterTime: number;
+}
+export function createChaseCamera(cfg: ChaseCameraConfig): {
+  update(target: VehicleState, dt: number): void;
+  orbit(deltaYaw: number): void;          // 鼠标拖动
+  zoom(delta: number): void;              // 滚轮
+  readonly camera: unknown;               // three.PerspectiveCamera
+};
+```
+
+- 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
+
+### 4.8 `engine/traffic`（P4）
+
+- **职责**：NPC 车和行人。只沿道路图移动，不走物理引擎。
+- **规则**：在玩家 300 m 环上生成；出圈删除；前车太近就减速；总数有上限。
+- 接口到 P4 拆任务时再定。
+
+### 4.9 `engine/testkit`
+
+- **职责**：让程序自己开车、自己判断对错、自己写报告。它是 playtester agent 的手和眼。
+- **接口**
+
+```ts
+/** bot：看状态，出控制量。纯函数 + seed，所以可重放。 */
+export type Bot = (s: VehicleState, tick: number) => ControlInput;
+export function routeFollower(route: Vec3[], cruise: number): Bot;   // pure pursuit
+export function monkey(seed: number): Bot;                           // 随机油门和转向
+export function wallHugger(side: 'left' | 'right'): Bot;             // 一直往一边蹭
+export function stopAndGo(seed: number): Bot;
+export function replayBot(rec: Recording): Bot;
+
+export interface Recording { seed: number; scene: string; spawn: Pose; inputs: ControlInput[] }
+
+export interface Invariant { id: string; check(ctx: RunContext): string | null }   // 返回违规说明
+export const INVARIANTS: Invariant[];   // 见 9.3
+
+export function runHeadless(opts: {
+  scene: string; bot: Bot; ticks: number; seed: number; invariants: Invariant[];
+}): Promise<RunResult>;                 // Node 里快进跑，不渲染
+
+export interface RunResult {
+  ok: boolean; ticks: number; distanceM: number;
+  violations: { id: string; tick: number; detail: string; state: VehicleState }[];
+  recording: Recording;                 // 出问题时存下来就是回放
+}
+```
+
+- **浏览器里的调试接口** `window.__rd`（只在 dev 构建里有）
+
+```ts
+interface RdDebug {
+  state(): VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
+  input(i: Partial<ControlInput> | null): void;   // null = 交还给键盘
+  teleport(p: LatLon | string): void;             // 也接受传送点名字
+  autopilot(route: string | null): void;
+  setSeed(n: number): void;
+  pause(): void; step(n: number): void; resume(): void;
+  replay(rec: Recording): void;
+  report(note?: string): Promise<string>;         // 写 F9 报告，返回文件路径
+  scene(): string;
+}
+```
+
+### 4.10 `games/rainier-drive`
+
+- **职责**：这个游戏的全部"内容"：场景、路线、车的目录、按键、HUD、菜单、传送点。
+- **接口**
+
+```ts
+export interface GameDefinition {
+  id: string;
+  defaultScene: string;
+  scenes: Record<string, (ctx: EngineContext) => Promise<Scene>>;  // 'physics' | 'corridor' | 'city'
+  vehicles: VehicleCatalogEntry[];                                  // 见第 6 节
+  bindings: (keys: ReadonlySet<string>) => ControlInput;
+  routes: Record<string, LatLon[]>;                                 // 'loop'、'needle-to-seatac' …
+  teleports: Record<string, LatLon>;
+}
+export interface Scene {
+  active: Vehicle;                          // 玩家当前控制的东西：现在永远是车
+  possess(next: Vehicle): void;             // 换控制对象（以后：下车、上车、起飞）
+  constraint: WorldConstraint | null; scenery: Scenery;
+  step(input: ControlInput): void; dispose(): void;
+}
+```
+
+- `src/main.ts` 只做一件事：读 `?scene=`、`?tiles=`、`?fps=`，把 `GameDefinition` 交给引擎启动。
+- 场景
+  - `physics`：500 m 平地 + 几面墙。P0。
+  - `corridor`：平面上的真实路网，灰色路面。P1。
+  - `city`：`corridor` + Google 3D Tiles + 高度。P2。
+
+## 5. 帧率和步长
+
+平白地说：有两个"每秒多少次"。一个是画面刷新（你看到的），一个是物理计算（车怎么动）。你说的 30 帧是前一个。
+
+| | 是什么 | 值 | 能不能调 |
+|---|---|---|---|
+| 渲染帧率 | 每秒画多少张画面 | 默认上限 30 fps | 能：设置菜单里 30 / 60 / 不限；或 URL `?fps=60` |
+| 物理步长 | 每秒算多少次物理 | 固定 60 次 | 不调 |
+
+- **为什么物理不跟着降到 30**
+  - 车以 30 m/s 行驶，30 Hz 时一步走 1 m，薄墙和路缘容易被"跨过去"；60 Hz 一步 0.5 m，稳得多。
+  - 物理固定，所有测试和回放的结果才不随你选的帧率变。
+  - 物理一步不到 1 ms，60 Hz 不费性能。
+- **怎么做**：累加器循环。每个渲染帧先补足该走的物理步数（30 fps 时每帧走 2 步），再画一帧。
+- **性能目标**：环线全程在 RTX 3080 上稳定 30 fps，即 p95 帧时间 ≤ 33 ms。
+  - 设置存在 `localStorage`，读写包在 try/catch 里。
+
+## 6. 车辆
+
+平白地说：所有车在物理上是同一辆车，只是"皮"不同。
+
+- **可选的车**（P5）
+
+| 品牌 | 车型 | 外形类别 |
+|---|---|---|
+| Toyota | Camry、RAV4 | 轿车、SUV |
+| Subaru | Outback、Forester | 旅行车、SUV |
+| Tesla | Model 3、Model Y | 轿车、SUV |
+
+- **物理完全相同**：一份 `CarPhysicsSpec`，所有车共用。
+  - 质量 1500 kg；碰撞盒 4.6 × 1.8 × 1.5 m。
+  - 极速 30 m/s（约 67 mph / 108 km/h）；0 到极速约 10 秒。
+  - 这些是设计值，P0 调手感时可以改，改了同步到这里。
+- **只有显示不同**：每辆车一个低模外形，按真车公开的长宽高缩放；颜色可换。
+  - 外形比碰撞盒大一点或小一点都可以，碰撞只认碰撞盒。
+  - 用通用的低模外形，不做车标；想要真车模型，把 glTF 放进 `data/models/`，在目录里指过去。
+- **数据**（`data/cars.json`）
+
+```json
+{
+  "physics": { "massKg": 1500, "halfExtents": [0.9, 0.75, 2.3], "topSpeed": 30 },
+  "cars": [
+    { "id": "toyota-camry", "brand": "Toyota", "model": "Camry", "body": "sedan",
+      "visualSize": [1.84, 1.45, 4.88], "model3d": null, "colors": ["#c0c0c0", "#1f3a93", "#8b0000"] }
+  ]
+}
+```
+
+- **换色**：车身用一个单独的材质，改它的颜色值。
+- **以后**：想让车开起来有区别，把 `physics` 从"全局一份"改成"每车可覆盖"。接口不用变。
+
+## 7. 可开区域：道路走廊
+
+平白地说：把每条路变成一条有宽度的带子，带子两边立看不见的墙。车在带子上开，出不去。
+
+- **生成**
+  1. 取 OSM 的中心线、车道数、是否单行。
+  2. 宽度 = 车道数 × 3.5 m；没有车道数按道路等级给默认值。
+  3. 中心线向两侧各偏移半个宽度，得到带子多边形。
+  4. 路口：相交的带子合并成一块，路口内部不立墙。
+  5. 合并后的外轮廓立 2 m 高的隐形墙。
+- **碰撞**：P1 全平，一块地面板 + 墙盒子。P2 起路面改成带高度的三角网格。
+- **高度**（P2）：车靠近某段（300 m 内）时，沿中心线查 `scenery.heightAt`，平滑后生成那一段的路面。
+  - 只存在内存里，不写硬盘。
+- **有盖路段**：OSM 标了 `tunnel` 或 `covered` 的，高度在两端之间线性插值；车在下面时画轮廓。
+- **复位**：按 R 调 `constraint.nearestValidPose`，把车摆回最近的路中间。
+- **测**（`tests/unit/corridor.test.ts`）
+  - 道路图连通：Space Needle 到 SeaTac 有路径，回来也有。
+  - 每条边的中心线上的点都 `contains`；带子外 1 m 的点不 `contains`。
+  - 路口中心 `contains`，且附近没有墙。
+
+## 8. Google 3D Tiles
+
+> 2026-12-09 22:12 起，Google 3D Tiles 不再是默认背景，只是可选模式。默认背景见 8.1。本节其余内容只在打开 Google 模式时适用。
+
+### 8.1 默认背景：公开数据
+
+平白地说：路、楼的轮廓、地形、航拍图都来自可以合法下载的公开数据。下载一次，放在本地，之后不联网、不花钱，公开发布也没有按次收费。
+
+| 数据 | 用来做什么 | 来源 | 许可 |
+|---|---|---|---|
+| OSM 建筑轮廓和高度 | 楼：拉高成盒子；有 3D 标签的做出屋顶形状 | Geofabrik / Overpass | ODbL，要署名 |
+| 高程 | 地形、山 | USGS 3DEP、Washington DNR Lidar | 公开 |
+| 航拍图 | 铺在地面上 | NAIP | 公开 |
+| 地标 | Space Needle 等少数几个 | 手工放低模（CC0 或自己做） | — |
+
+- **代价**：市区没有真实的外墙和纹理，比 Google 差一截。"一眼看出是西雅图"要靠天际线形状、地标模型、水岸和远山来撑。
+- **实现**：`engine/scenery` 多一个 `createOpenDataScenery()`，和 Google 的实现用同一个 `Scenery` 接口，可以切换。
+- 数据怎么切块、楼怎么生成，到 P2 开工拆任务时再定。P0、P1 不受影响。
+
+### 8.2 可选模式：Google
+
+平白地说：Google Earth 里那个 3D 的城市，Google 把它切成很多小块（tile）放在服务器上。游戏运行时，镜头看向哪里，就把那里的小块下载下来显示。
+
+- **它干什么**：只负责好看。楼、山、水都是它。车撞不到它，路也不靠它。
+- **什么时候用**
+  - 从 P2 开始，你打开游戏玩 `city` 场景的时候。
+  - P0、P1 完全不用。自动测试默认也不用（`?tiles=off`）。
+- **要不要登录 Google、要不要 API key**
+  - 游戏里不需要登录。
+  - 需要你做一次准备（P2 之前，约 15 分钟）：
+    1. 用 Google 账号进 Google Cloud Console，建一个项目，开通 billing（要绑卡）。
+    2. 启用 Map Tiles API。
+    3. 建一个 API key，限制为只能调 Map Tiles API、只允许 `localhost`。
+    4. 把 key 写进项目根目录的 `.env.local`。这个文件不进 git，agent 不读它。
+- **怎么计费**
+  - 只有"开始一次会话"收费（root tileset 请求）：基本上是每打开或刷新一次游戏页面算一次。
+  - 之后下载多少小块都不另收费；一次会话最长约 3 小时。
+  - 每月前 1,000 次免费，超出每 1,000 次 6 美元（来源：[Google Maps Platform 价格表](https://developers.google.com/maps/billing-and-pricing/pricing)，2026-12 查阅；开工前再查一次）。
+  - 你自己玩，一天开几次，一个月几十到一两百次，在免费额度内。
+- **唯一会花钱的情况**：自动测试每个用例都刷新页面、都加载瓦片，一晚上能刷掉上千次。
+  - 对策一：测试默认 `?tiles=off`；带瓦片的检查每天限量。
+  - 对策二：在 Google Cloud Console 给 Map Tiles API 设每日配额上限，再设一个 5 美元的预算告警。
+- **限制**：Google 的条款禁止缓存和离线使用，所以瓦片和由它算出的高度都不写硬盘（来源：[Photorealistic 3D Tiles 常见问题](https://mapsplatform.google.com/resources/blog/commonly-asked-questions-about-our-recently-launched-photorealistic-3d-tiles/)）。
+
+## 9. 反馈闭环
+
+平白地说：除了"写代码时顺手测一下"，再造一个专门玩游戏的测试员。它自己开车、自己找毛病、写报告；开发的 agent 照报告修；修完它再玩。你只在每个阶段最后玩十分钟。
+
+### 9.1 四个反馈来源
+
+| 来源 | 谁 | 多快 | 抓什么 |
+|---|---|---|---|
+| `npm run verify` | 程序 | 每个任务 | 类型错误、单元测试、端到端测试 |
+| Playtest bot | 程序（testkit） | 每个任务后几分钟 | 出界、穿墙、卡住、翻车、NaN、掉帧 |
+| Playtester agent | AI | 每组任务后 | bot 抓不到的：画面不对、镜头被挡、"这里很怪" |
+| 你（F9） | 人 | 每阶段 10 分钟 | 手感、像不像西雅图 |
+
+### 9.2 闭环
+
+```mermaid
+flowchart TD
+  T["任务清单 tasks.json"] --> I["implementer 做一个任务"]
+  I --> V{"npm run verify"}
+  V -- 不过 --> I
+  V -- 过 --> C["提交"]
+  C --> B["playtest bot 跑一轮"]
+  B --> P["playtester agent 自己玩 + 看截图"]
+  P --> R["报告 reports/playtest/..."]
+  R --> G{"有严重问题?"}
+  G -- 有 --> X["每个问题先写成一条会失败的回归测试"]
+  X --> T
+  G -- 没有 --> E["阶段末: evaluator 独立评审"]
+  E -- 不过 --> T
+  E -- 过 --> H["你玩 10 分钟, 按 F9"]
+  H --> D["debug/ 里的报告"]
+  D --> X
+```
+
+- **关键规则：先复现再修。** 每个严重问题，先从回放文件生成一条会失败的测试，再改代码。修好后这条测试永久留下。
+- **谁也不自己宣布"做完了"。** 任务完成看 `verify` 的退出码；阶段完成看 evaluator 和 playtest 报告。
+
+### 9.3 不变量（bot 每一步都检查）
+
+| id | 检查 | 从哪个阶段起 |
+|---|---|---|
+| `finite` | 位置、速度没有 NaN 或无穷大 | P0 |
+| `no-tunnel` | 没有穿过墙（P0 的围墙；P1 起是走廊） | P0 |
+| `upright` | 没翻车（`upright > 0.3`） | P0 |
+| `speed-cap` | 速度不超过极速的 1.2 倍 | P0 |
+| `in-corridor` | 在走廊内（容差 0.5 m） | P1 |
+| `not-stuck` | 油门大于 0.5 却连续 5 秒速度小于 0.5 m/s | P1 |
+| `progress` | 跟路线的 bot 每 60 秒至少前进 200 m | P1 |
+| `on-surface` | 离路面高度差小于 0.5 m | P2 |
+| `frame-budget` | p95 帧时间 ≤ 33 ms（只在真显卡上算数） | P2 |
+| `npc-on-road` | 没有 NPC 离开路面 | P4 |
+
+### 9.4 Playtest 的两种跑法
+
+- **无头快进**（`tools/playtest/headless.ts`，在 Node 里）
+  - 不渲染，一分钟能跑游戏里的几十分钟。
+  - 场景矩阵：bot（跟路线、随机猴子、蹭墙、走走停停）× 场景 × seed。
+  - 默认一轮：整圈自动驾驶 1 次；随机猴子 10 万步 × 5 个 seed；蹭墙左右各 1 次。
+- **浏览器里**（`tools/playtest/browser.ts`，Playwright）
+  - 打开真页面，用同样的 bot 通过 `window.__rd` 开车。
+  - 在固定检查点截图（Space Needle、I-5 匝道、SeaTac、每个传送点），出问题时也截图。
+  - 收集帧时间、console 报错。
+  - 第一条用例 `gpu-probe`：不是真显卡就把性能检查标为"跳过"，不算通过。
+  - 默认 `?tiles=off`。带瓦片的一轮每天最多跑一次。
+
+### 9.5 Playtester agent（`.claude/agents/playtester.md`）
+
+- **它做什么**
+  1. 跑上面两种 playtest，读结果。
+  2. 自己"玩"：写一小段脚本做 bot 不会做的事，比如倒着开进匝道、在路口打转、贴着墙角挤。
+  3. 看截图，按评分表判断：车在不在路面上、镜头有没有被挡、有没有黑屏或缺一块、HUD 能不能读。
+  4. 写报告。
+- **它不做什么**：不改 `src/`。只写 `reports/` 和 `tools/playtest/` 里它自己的探索脚本。
+- **报告**：`reports/playtest/<YYMMDD-HHMM>/`
 
 ```text
-src/
-  main.ts          入口，按 ?scene= 选场景
-  core/            loop.ts  input.ts  debug.ts
-  sim/             vehicle.ts  world.ts      不依赖 three，可在 Node 里测
-  map/             geo.ts  roadgraph.ts  corridor.ts  tiles.ts
-  game/            camera.ts  npc.ts  signs.ts  cars.ts
-  ui/              hud.ts  minimap.ts
-data/              loop-roads.json  cars.json    生成物和配置
-tools/             fetch_osm.py  build_chunks.py
-tests/             unit/  e2e/
-docs/              本文、Tasks、每阶段验收记录
+Report.md        给人和 implementer 读
+summary.json     给程序读：每个场景的结果、统计
+replays/*.json   每个违规一份回放（seed + 输入序列）
+shots/*.png      检查点和出问题时的截图
 ```
 
-## 4. 可开区域：道路走廊
+- **`Report.md` 的格式**（英文，方便对上测试名）
 
-平白地说：把每条路变成一条有宽度的"带子"，带子两边立看不见的墙。车在带子上开，出不去。
+```markdown
+# Playtest 261210-1432 · phase P1 · commit abc1234
+## Verdict: FAIL (2 blockers)
+## Findings
+### F1 · S1 · car escapes corridor at I-5 / Mercer ramp merge
+- Evidence: replays/f1.json (seed 7, tick 18422), shots/f1.png
+- Invariant: in-corridor (0.9 m outside)
+- Suspect: engine/world corridor union at ramp merge
+- Proposed regression test: tests/unit/corridor.ramp-merge.test.ts replays f1.json and expects in-corridor
+## Stats
+| scenario | ticks | distance | violations |
+```
 
-- **怎么生成**
-  1. 从 OSM 取路的中心线、车道数、是否单行。
-  2. 宽度 = 车道数 × 3.5 m；没有车道数就按道路等级给默认值。
-  3. 沿中心线向两侧各偏移半个宽度，得到带子的三角网格。
-  4. 路口：相交的带子合并成一块，路口内部不立墙。
-  5. 带子最外沿立 2 m 高的隐形墙。
-- **为什么这样做**
-  - 碰撞体只有几千个三角形（数量级），物理很轻。
-  - 车永远不会开进楼里、掉进水里，不需要楼的碰撞体。
-  - 以后要开放路外区域，只是把某段墙拿掉，再补那里的地面。
-- **高度**
-  - P1：全平，y = 0。
-  - P2 起：车靠近某一段（300 m 内）时，沿中心线向下打射线到 Google 网格，取高度并平滑。
-  - 只存在内存里，不落盘（Google 条款对缓存有限制，未逐条核实）。
-- **有盖的路段**
-  - OSM 标了 `tunnel` 或 `covered` 的路段，射线会打到盖子上。
-  - 处理：这类路段的高度在两端之间线性插值；车在下面时画一个轮廓。
-  - 默认环线避开 SR-99 隧道；I-5 穿过会议中心下面那一小段会碰到这个问题。
+- **严重程度**
+  - S1：崩溃、出界、穿墙、卡死。必须修，修完才能进下一组任务。
+  - S2：明显不对但能继续玩（镜头被挡、路牌位置错）。本阶段内修。
+  - S3：手感和小瑕疵。记进任务清单，排在后面。
 
-## 5. 景色：哪里精，哪里粗
+### 9.6 它和游戏一起长大
 
-平白地说：Google 的 3D 网格有一个"精细度旋钮"。精的地方多花显存，粗的地方省。我们按区域拧。
+每个阶段，除了游戏功能，也要给 playtester 加能力。写进每个阶段的任务里。
 
-| 档 | 区域 | 做法 |
+| 阶段 | 游戏加什么 | playtester 加什么 |
 |---|---|---|
-| 🟢 精 | Seattle Center、Downtown + Pike Place、SeaTac 航站楼 | 网格开到最细；街名牌；地标头顶标注 |
-| 🟡 中 | 环线两侧 500 m：I-5、SR-509、SoDo、水岸 | 网格中等；高速出口牌 |
-| ⚪ 粗 | 其余可见范围：湖、对岸、远山 | 网格最粗；只求轮廓对 |
+| P0 | 车、镜头 | 无头快进、`finite` / `no-tunnel` / `upright`、随机猴子、报告生成 |
+| P1 | 走廊 | 跟路线 bot、蹭墙 bot、`in-corridor` / `not-stuck` / `progress`、浏览器跑法和截图 |
+| P2 | 3D 城市 | `on-surface`、`frame-budget`、`gpu-probe`、带瓦片的截图评分表 |
+| P3 | 路牌、地标 | 截图里读街名并核对 |
+| P4 | NPC | `npc-on-road`、数量稳定、5 分钟 soak |
+| P6 | 长途 | SeaTac → Paradise 整程、内存不增长 |
 
-- **镜头高度**：默认在车后上方 15–30 m。
-  - Google 网格贴地看是"融化"的，从这个高度看正好。
-- **Rainier 要在天边**
-  - 这是"像西雅图"的关键一笔。
-  - 先试：把远处瓦片的最粗一级保留加载。
-  - 不行就退：按真实方位放一张远山贴图。
-- **加一层我们自己的细节**（P3）
-  - 街名牌、高速出口牌：从 OSM 的名字自动生成。
-  - 地标标注：Space Needle、Pike Place、Lumen Field、T-Mobile Park、SeaTac。
+### 9.7 你的反馈：F9
 
-## 6. 阶段总览
+- 游戏里按 F9：把截图、当前状态、最近 10 秒的输入回放、你写的一行话，存进 `debug/<时间>/`。
+- 你在 chat 里说"看一下"，agent 读 `debug/` 里最新的报告，按 9.2 的规则处理。
+- 按 1 / 2 可以在两套参数之间切换（A/B），你只需要回答"1 还是 2"。
 
-从简单到复杂。前两步不需要 Google API key，我可以直接开工。
+### 9.8 Evaluator（`.claude/agents/evaluator.md`）
 
-| 阶段 | 一句话 | 需要你 | 代码（数量级） |
-|---|---|---|---|
-| P0 | 物理试验场：一块平地、一辆方块车、镜头 | 无 | ~600 行 |
-| P1 | 道路走廊：平面上的环线，车出不去 | 无 | ~900 行 |
-| P2 | 西雅图景色：Google 3D Tiles 铺上来 | API key；看画面 | ~700 行 |
-| P3 | 精细区、路牌、地标、小地图 | 无 | ~600 行 |
-| P4 | NPC 车和行人 | 无 | ~700 行 |
-| P5 | 车型、换色、每车参数 | 无 | ~400 行 |
-| P6 | 开到 Rainier：分块加载、坡度 | 无 | ~900 行 + 300 行 Python |
-| P7 | 大环线：Hood、Shasta、Baker、Olympic、Leavenworth | 无 | ~200 行 |
-| P8 | 精修：路外区域、楼碰撞、昼夜 | 逐项问你 | 开放 |
+- 阶段末尾运行。只读，不看实现过程，只拿三样东西：Requirements、Roadmap 里这个阶段"做完的标志"、最新的 playtest 报告。
+- 它自己再跑一遍 `npm run verify` 和 playtest，不信别人给的结果。
+- 输出逐条的通过 / 不通过和证据。不通过的条目变成新任务。最多 3 轮。
 
-## 7. 各阶段细节 P0 到 P8
+## 10. AI 开发流程
+
+循环本身（谁、按什么顺序、怎么算完、怎么发起）定义在 [Dev Loop](Dev%20Loop.md)，那里是唯一出处。这里只写本项目特有的部分。
+
+- **发起**：在 Claude Code 里说 `开工 P0`；或无人值守运行 `pwsh scripts/autorun.ps1 -Phase P0`。
+- **在哪跑**：你的 PC。只有这里有显卡，也只有这里连得上 Google 和 Overpass。
+- **命令契约**
+
+| 命令 | 内容 | 用在哪 |
+|---|---|---|
+| `npm run verify:logic` | 类型检查 + 单元测试 | Stop hook，几十秒 |
+| `npm run verify` | 上面 + 端到端（软件渲染，`tiles=off`） | 每个任务完成的判定 |
+| `npm run playtest` | 无头快进的一轮 playtest | 每个任务后 |
+| `npm run playtest:browser` | 浏览器里的一轮 | 每组任务后 |
+| `npm run verify:phase` | `verify` + 真显卡上的性能用例 | 阶段末 |
+
+- **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`。清单以外的要问你。
+- **本项目的试玩方式**：见第 9 节（开车的 bot、不变量、截图评分表）。
+- **更多依据**：[Project Study](project-study.md) 和 `D:\2Alfred\1D\2C\Gen AI Coding.md`。
+
+## 11. 各阶段的技术方案
+
+阶段的目标和"做完的标志"在 [Roadmap](Roadmap.md)。这里只补技术上怎么做。
 
 ### P0 物理试验场
 
-- **解决什么问题**：车的手感和镜头。不受地图干扰，单独调好。
-- **交付**
-  - Vite + TS 骨架，`npm run dev` 打开。
-  - 一块 500 m 的平地加几面墙。
-  - 方块车：WASD 加速转向，空格刹车。
-  - GTA 镜头：鼠标左右转，松手后慢慢回到车尾。
-  - 调试接口 `window.__rd`（见第 8 节）。
-- **技术**：three.js；Rapier 的 raycast vehicle（轮子是四条向下的射线加弹簧）。
-- **计算量**：每帧物理不到 1 ms。
-- **下载或调用**：`npm install` 约 100 MB，一次性。不调任何外部服务。
-- **不做**：地图、NPC、车型。
-- **验收（自动）**
-  - 油门到底 10 秒，速度到达目标值的 ±10%。
-  - 全速刹车，停下的距离在预期范围内。
-  - 全速撞墙，车不穿墙、不飞起来。
-  - 同一组输入重放两次，终点坐标一致。
+- 建：`engine/core`、`engine/sim`、`engine/vehicle`（车）、`engine/render`（镜头）、`engine/testkit`（无头快进、三个不变量、随机猴子、报告）、`games/rainier-drive` 的 `physics` 场景。
+- 不用任何外部服务。`npm install` 之后离线可跑。
+- 另做：`start.cmd`、F9 报告、`window.__rd`。
 
 ### P1 道路走廊
 
-- **解决什么问题**：车只能在真实道路上开。
-- **交付**
-  - `tools/fetch_osm.py`：从 Overpass 拉环线和城区网格的路，存成 `data/loop-roads.json`。
-  - 道路图：节点和边，带名字、等级、车道数、单行。
-  - 走廊：路面带子加隐形墙（第 4 节）。
-  - 画面：灰色路面、白色边线，铺在一块平地上。全平。
-  - HUD：当前路名、车速。
-- **技术**：经纬度转本地米（ENU）；折线偏移；路口多边形合并。
-- **计算量**：环线约 45 km（数量级），路网 JSON 几 MB，启动时构建不到 1 秒。
-- **下载或调用**：Overpass 查询 1–2 次，免费，结果存本地后不再调用。
-- **不做**：高度、景色、路牌。
-- **验收（自动）**
-  - 道路图连通：Space Needle 到 SeaTac 有路径，回来也有。
-  - 自动驾驶脚本沿环线跑完一圈，车始终在走廊内。
-  - 朝墙撞 100 次，没有一次穿出去。
+- 建：`engine/geo`、`engine/world`（道路图、走廊）、`corridor` 场景、HUD（路名、车速）、按 R 复位。
+- 数据：`tools/fetch_osm.py` 调 Overpass 一次，存成 `data/loop-roads.json` 并提交。游戏运行时不联网拉路。
+- Playtester：跟路线 bot 跑完整圈；浏览器跑法。
 
 ### P2 西雅图景色
 
-- **解决什么问题**：看得出是西雅图。这是整个项目的重点。
-- **交付**
-  - Google 3D Tiles 加载，和走廊对齐。
-  - 走廊高度贴合网格（懒加载，按段取）。
-  - P1 的灰色路面改成半透明或隐藏，只留调试开关。
-  - 三档精细度（第 5 节）。
-  - Rainier 在天边可见。
-- **技术**：3DTilesRendererJS；把地球模型旋转平移到 ENU；BVH 加速的射线。
-- **计算量**：吃 GPU 和显存，3080 没问题。每段取高度约几百条射线，一次性。
-- **下载或调用**
-  - 每次启动 1 次计费的 root 请求，之后的瓦片请求不计费。
-  - 流量：开一圈，几百 MB 到 1 GB（数量级）。
-- **需要你**：GCP 项目、启用 Map Tiles API、建 key，放进 `.env.local`。我不读这个文件。
-- **不做**：路牌、NPC。
-- **验收（自动 + 你看画面）**
-  - Space Needle、Downtown、SeaTac 三个传送点，你各看一眼，按 F9 发报告给我。
-  - 车在全程的离地高度在 ±0.5 m 内。
-  - 环线全程 30 fps 以上。
+- 建：`engine/scenery` 的 Google 3D Tiles 实现；走廊带高度；三档精细度；有盖路段的轮廓；加载进度。
+- 对齐：把地球模型旋转平移，使原点处地面朝上、和 ENU 重合。
+- Rainier：先试保留远处最粗一级瓦片；不行就按真实方位放一张远山贴图。
+- 需要你：API key。
 
-### P3 精细区、路牌、地标
+### P3 到 P5
 
-- **解决什么问题**：光有网格不够"具体"，要有能读的字。
-- **交付**
-  - 路口街名牌；高速出口牌。
-  - 地标头顶标注，近了才显示。
-  - 小地图；传送点（Space Needle、Pike Place、体育场、SeaTac）。
-- **技术**：canvas 生成文字贴图；只生成 200 m 内的。
-- **下载或调用**：再查一次 Overpass 拿地标列表。
-- **验收**：每个传送点截图里能读出至少一个正确的街名。
+- P3：文字贴图用 canvas 生成，只做 200 m 内的；小地图用道路图画。
+- P4：`engine/traffic`，NPC 用 instancing 一次绘制。
+- P5：选车菜单、`data/cars.json`、换色。物理不变。
 
-### P4 NPC 车和行人
+### P6 起
 
-- **解决什么问题**：城市是活的。
-- **交付**
-  - NPC 车：在 300 m 环上沿路生成，沿车道走，路口随机选边，出圈删除。
-  - 前车太近就减速，不追尾。
-  - 行人：沿人行道或路边偏移行走；只在城区网格里有。
-- **技术**：instancing（几十上百个物体一次绘制）；NPC 不走物理引擎，只沿线移动。
-- **计算量**：80 辆车加 100 个行人，CPU 可忽略。
-- **验收**：跑 5 分钟，NPC 没有一个离开路面；数量稳定在上限内；帧率不掉。
+- 路网切成 2 km 小块，按需加载和卸载（`tools/build_chunks.py`，pyosmium）。
+- Floating origin：每开出约 5 km，把世界原点挪到车的位置。
+- 之后见 Roadmap。
 
-### P5 车型和参数
-
-- **解决什么问题**：车有区别，能换。
-- **交付**
-  - 4 种 CC0 低模：轿车、SUV、皮卡、掀背；车身颜色可换。
-  - `data/cars.json`：每车质量、功率、0–60 加速、极速、抓地。
-  - 参数按 Camry、RAV4、Model 3、Model Y 的公开数据调。
-  - 选车菜单。
-- **说明**：用通用低模，不照真车外形和车标建模；留好接口，你可以自己放 glTF。
-- **验收**：每辆车的 0–60 时间和配置值相差 ±10% 以内。
-
-### P6 开到 Rainier
-
-- **解决什么问题**：从 45 km 的环线变成 150 km 的长途。
-- **交付**
-  - `tools/build_chunks.py`：华盛顿州路网切成 2 km 小块；远郊只留高速到二级路。
-  - 路网和走廊按块流式加载、卸载。
-  - Floating origin：每开出约 5 km，把世界原点挪到车的位置。
-  - 加速档：按键 4 倍速。
-- **技术**：pyosmium；浮点数离原点越远越不精确，所以要挪原点。
-- **下载或调用**：Geofabrik 华盛顿州包，几百 MB，一次性，免费。
-- **验收**：自动驾驶从 SeaTac 开到 Paradise，全程在走廊内，画面无抖动。
-
-### P7 大环线
-
-- **解决什么问题**：Hood、Portland、Shasta、Baker、Olympic、Leavenworth 连通。
-- **交付**：同一条管线多跑俄勒冈和北加州；各山脚的传送点。
-- **下载或调用**：Geofabrik 两个州的包，共 1–2 GB，一次性。
-- **风险**：偏远山区的 Google 网格比城市粗，实际效果没核实。
-- **验收**：每一段各跑一次自动驾驶，全通。
-
-### P8 精修
-
-- 路外区域：停车场、广场、山里的观景台。逐块开放。
-- 楼的碰撞：OSM 建筑轮廓做成隐形盒子。
-- 昼夜、天气、车灯。
-- 每一项开工前在 Jarvis 问你。
-
-## 8. 无人值守的开发和调试
-
-平白地说：我不能"看着屏幕开车"，所以游戏要能被脚本开，并且把自己的状态说出来。
-
-- **调试接口**（P0 就做）
-  - `window.__rd.state()`：车的位置、速度、所在路名、帧率、是否在走廊内。
-  - `window.__rd.input({throttle, steer, brake})`：脚本代替键盘。
-  - `window.__rd.teleport(lat, lon)`、`window.__rd.autopilot(routeName)`。
-  - URL 参数：`?scene=physics|corridor|city`。
-- **在哪跑（Q6 的结果）**
-  - 我只在自己的沙盒里写代码、跑测试，然后把通过测试的代码写进你的文件夹。
-  - 我不在你的 PC 上启动任何程序。你双击 `start.cmd`，它会装依赖并打开游戏。
-- **三层测试**
-
-| 层 | 测什么 | 工具 | 谁来 |
-|---|---|---|---|
-| 单元 | 道路图、走廊生成、车辆物理 | Vitest | 我，沙盒 |
-| 端到端 | 脚本开车、不出走廊、无报错 | Playwright 无头浏览器 | 我，沙盒（P0、P1 不依赖 Google，可以全测） |
-| 画面 | Google 景色、对齐、帧率 | 你看，按 F9 | 你（P2 起；沙盒连不到 Google，也没有真显卡） |
-
-- **F9 报告**（让你看画面的成本降到最低）
-  - 游戏里按 F9：把当前截图和状态（位置、路名、帧率、报错）存进项目的 `debug/` 文件夹。
-  - 你在 chat 里说一句"看一下"，我去读 `debug/` 里最新的报告。
-  - 不用你描述问题，也不用你贴截图。
-- **每个阶段的循环**
-  1. Opus 把本文对应阶段拆成 tasks，写进 `docs/Tasks.md`。
-  2. 每个 task 一个 commit，带自己的测试。
-  3. 全部测试通过；P0、P1 我看沙盒里的截图，P2 起等你的 F9 报告。
-  4. 写验收记录，更新 `.agents/history.md`。
-  5. 需要你拍板的事进 Jarvis，不在 chat 里问。
-- **停下来问你的情况**：加新依赖以外的花钱项、删数据、偏离本文的设计。
-  - 本文列出的依赖（three、3d-tiles-renderer、Rapier、Vite、Vitest、Playwright、pyosmium）视为你已批准。
-
-## 9. 模型分工
-
-| 工作 | 模型 | 原因 |
-|---|---|---|
-| 设计文档、架构变更、阶段验收 | Fable | 判断最重，量最小 |
-| 需求拆成 tasks | Opus | 要读懂设计并排好依赖 |
-| 难的实现：车辆物理、坐标和瓦片对齐、floating origin、NPC 路口逻辑 | Opus | 出错难查 |
-| 规格清楚的实现：骨架、HUD、小地图、数据脚本、测试 | Sonnet | 快，便宜，够用 |
-| 调试 | 先 Sonnet 复现，卡住升 Opus | 按难度升级 |
-
-## 10. 风险
+## 12. 风险
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| 🔴 Google 网格贴地看很糊 | 像不像西雅图 | 镜头保持 15–30 m；精细区加路牌和标注 |
-| 🔴 路面被停着的车、树冠弄得凹凸 | 车颠 | 高度沿中心线取并平滑，不逐轮取 |
-| 🟡 有盖路段（I-5 会议中心段） | 车被盖住 | 高度插值；画轮廓 |
+| 🔴 Google 网格贴地看很糊 | 像不像西雅图 | 镜头在车后上方；精细区加路牌和标注 |
+| 🔴 路面被停着的车、树冠弄得凹凸 | 车颠 | 高度沿中心线取并平滑 |
+| 🔴 自动测试刷掉瓦片额度 | 花钱 | 默认 `tiles=off`；每日配额；预算告警 |
+| 🟡 路口合并出缝 | 车卡住或穿出去 | `in-corridor` 不变量 + 蹭墙 bot 专门找这种地方 |
+| 🟡 有盖路段 | 车被盖住 | 高度插值；画轮廓 |
 | 🟡 远处的 Rainier 不加载 | 少了关键一笔 | 远山贴图兜底 |
-| 🟡 高速时瓦片来不及加载 | 前方是糊的 | 按车速加大预加载距离；加速档限速 |
-| 🟡 Google 条款限制缓存和离线 | 不能做成离线版 | 只在内存里用；公开前再读条款 |
-| ⚪ Overpass 限流 | 拉数据失败 | 结果存本地；失败就换镜像或 Geofabrik |
+| 🟡 agent 为了通过而削弱测试 | 假完成 | Stop hook 拦 `.skip`；验收测试锁定；独立 evaluator |
+| 🟡 为"以后的飞机"过度设计 | 现在写得慢 | 只定三个接口，不写飞行器代码 |
+| ⚪ PC 睡眠打断长时间运行 | 循环停 | 每个任务提交一次，重启后接着跑 |
 
-## 11. 预算
+## 13. Where This Fits
 
-- **钱**
-  - Google：只有 root 请求计费，一次可用最长 3 小时，每日上限 10,000 次（Google 计费文档，2026-12-09 读取）。
-  - 每月免费额度的确切数字没查到。自己玩，一天几次，大概率 $0。设 $5 预算告警。
-  - 其余全部免费：OSM、Geofabrik、所有库。
-- **你的时间**：建 API key 约 15 分钟；每阶段双击 `start.cmd` 开一圈，有问题按 F9。
-- **磁盘**：依赖约 100 MB；P6 起地图包几百 MB 到 2 GB。
-
-## 12. Where This Fits
-
-- **定位**：玩具项目。顺带练 3D 渲染、地理数据、流式加载、让 agent 无人值守地做完一个项目。
-- **值得的时间**：你这边一个周末的注意力；agent 这边按阶段跑。
+- **定位**：玩具项目，同时是"让 agent 自己把一个项目做完"的试验场。引擎层以后可以拿去做别的游戏。
+- **值得的时间**：你这边每阶段约 20 分钟（选几道题、玩一局）；agent 这边按阶段跑。
 - **我应该能说出**
-  - "视觉用 Google 3D Tiles，逻辑用 OSM 道路图，两层解耦，所以布景能换。"
-  - "可开区域是道路走廊加隐形墙，碰撞体只有几千个三角形。"
-  - "物理用固定步长，所以测试能重放，agent 能自己调。"
-  - "大世界靠 floating origin 和分块流式加载，不是一次载入。"
+  - "引擎和游戏分开：换游戏只换一层和一种交通工具。"
+  - "视觉用 Google 3D Tiles，逻辑用 OSM 道路图，两层解耦。"
+  - "画面 30 帧，物理固定 60 步，所以测试能重放。"
+  - "有一个自己玩游戏的测试员：先把 bug 变成一条会失败的测试，再修。"
 
-## 13. References
+## 14. References
 
 - [3DTilesRendererJS (NASA-AMMOS)](https://github.com/NASA-AMMOS/3DTilesRendererJS)
+- [anthropics/cwc-long-running-agents](https://github.com/anthropics/cwc-long-running-agents)
 - [Rapier 物理引擎](https://rapier.rs/)
-- [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles)
-- [Map Tiles API Usage and Billing](https://developers.google.com/maps/documentation/tile/usage-and-billing)
-- [Geofabrik OSM extracts](https://download.geofabrik.de/)
+- [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles)、[计费说明](https://developers.google.com/maps/documentation/tile/usage-and-billing)
+- [Claude Code：权限规则](https://code.claude.com/docs/en/permissions)、[hooks](https://code.claude.com/docs/en/hooks)、[subagents](https://code.claude.com/docs/en/sub-agents)、[/goal](https://code.claude.com/docs/en/goal)
+- [Harness design for long-running application development (Anthropic)](https://www.anthropic.com/research/harness-design-long-running-apps)

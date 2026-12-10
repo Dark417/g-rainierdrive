@@ -2,6 +2,20 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-09 (dev loop)
+
+- Wrote `docs/Dev Loop.md`: the single definition of the development loop (trigger `开工 P<n>`, roles, steps 0 to 6, task order, `tasks.json` format, stop conditions, when to ask the user). Design doc section 10 now points to it.
+- `setup/README.md` reduced to a pointer; AGENTS.md section 8 gained the trigger line.
+- Next: user installs the Claude Code config, then says `开工 P0`; step 1 generates the P0 tasks.
+
+## 2026-12-09 (design v2, autonomy setup)
+
+- Rewrote `docs/Design Doc.md` as v2: directory rules, engine / game split with module contracts, 30 fps cap with 60 Hz physics, shared car physics, Google tiles explainer, feedback loop (testkit bots, playtester agent, evaluator, F9), AI workflow.
+- Patched `Requirements.md` and `Roadmap.md` for the same decisions; marked `Tasks.md` stale.
+- Added `.agents/state/PROGRESS.md`, `scripts/autorun.ps1` (untested), `reports/README.md`, and Claude Code config in `setup/claude/` (settings, 3 hooks, 3 agents) with an installer; hooks tested with simulated input only.
+- Added AGENTS.md section 8 (autonomous mode) and filled the project, stack and commands.
+- Next: user reviews the design doc and installs the config; then regenerate tasks against v2 and write `.agents/state/tasks.json`; then P0.
+
 ## 2026-12-09 (roadmap)
 
 - Wrote `docs/Roadmap.md` (draft): high-level tasks per phase P0 to P10; end goal changed to all of WA + OR drivable (P9).

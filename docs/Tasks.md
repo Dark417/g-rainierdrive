@@ -2,6 +2,7 @@
 
 > 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
 > 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 起另拆。
+> ⚠️ 过时：本文按 Design Doc v1 拆的。v2 改了目录（`src/engine/*` + `src/games/rainier-drive`）、帧率（渲染 30 fps）、车辆（共用物理）、并加了 testkit 和 playtester。开工前要按 v2 重拆，并生成 `.agents/state/tasks.json`。第 1 节的数据结构仍然有效。
 
 ## Index
 

@@ -1,6 +1,7 @@
 # Docs Index
 
-> Context docs for this project: specs, designs, API notes, decisions. Not auto-loaded. Read this index first, then only the docs the task touches.
+> Design and planning docs only. Generated output (play-test reports, evaluator verdicts, F9 reports) lives in `reports/` and `debug/`, never here. Not auto-loaded: read this index first, then only the docs the task touches.
+> Precedence on conflict: Requirements, then Design Doc, then Roadmap (phase numbering), then Tasks.
 
 ## Docs
 
@@ -8,5 +9,7 @@
 |---|---|
 | [Requirements](Requirements.md) | Deciding what the player sees and does: functional requirements F1 to F10, non-functional requirements, out of scope, open assumptions |
 | [Roadmap](Roadmap.md) | Planning or starting a phase: high-level tasks per phase P0 to P10, up to all of WA + OR drivable; where it differs from the Design Doc |
-| [Design Doc](Design%20Doc.md) | Before any design or code work: goals, decisions, architecture, road corridor, phases P0 to P8, test loop, model split |
-| [Tasks](Tasks.md) | Building P0 or P1: one task per commit, shared data shapes, acceptance checks, implementer risks |
+| [Design Doc](Design%20Doc.md) | Before any code work: directory rules, engine / game split, module contracts (section 4), frame rate, cars, Google tiles, feedback loop with the playtester agent, AI workflow |
+| [Tasks](Tasks.md) | Building P0 or P1: one task per commit, shared data shapes. STALE against Design Doc v2 until regenerated |
+| [Project Study](project-study.md) | Setting up the autonomous loop, tests, or writing the GDD / feel spec: research findings specific to this game |
+| [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): the loop every agent follows: roles, steps 0 to 6, task order, stop conditions, when to ask the user |

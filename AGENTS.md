@@ -11,13 +11,15 @@
 - [5. Housekeeping](#5-housekeeping)
 - [6. Memory, History, Context](#6-memory-history-context)
 - [7. Skills](#7-skills)
+- [8. Autonomous Mode](#8-autonomous-mode)
 
 ---
 
 ## 1. Project
 
-- **What**: TODO, one line.
-- **Stack**: TODO (language, framework, datastore).
+- **What**: Rainier Drive, a local-only mini-GTA driving game through real Seattle (Space Needle to SeaTac loop first).
+- **Stack**: TypeScript, Vite, three.js + 3d-tiles-renderer, Rapier physics, Vitest, Playwright; Python for map-data tools.
+- **Docs**: `docs/index.md` routes to Requirements (what), Design Doc (how; module contracts in section 4), Roadmap (phases), Tasks.
 - **Layout**: see `README.md` section 2; update it when the layout changes.
 
 ## 2. Core Rules
@@ -52,9 +54,14 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Task | Command |
 |---|---|
-| Install | TODO |
-| Run | TODO |
-| Test | TODO |
+| Install | `npm install` (after task P0-1 creates `package.json`) |
+| Run | `npm run dev`, or double-click `start.cmd` |
+| Fast check | `npm run verify:logic` (typecheck + unit tests) |
+| Task done check | `npm run verify` (adds end-to-end, software rendering, `?tiles=off`) |
+| Play-test | `npm run playtest`, `npm run playtest:browser` |
+| Phase check | `npm run verify:phase` (adds real-GPU performance tests) |
+
+- These commands are the contract from `docs/Design Doc.md` 10.5. Until P0-1 lands they do not exist.
 
 ## 5. Housekeeping
 
@@ -81,3 +88,17 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 - Project skills live in `.agents/skills/<name>/SKILL.md`, shared by every tool.
 - User-level skills (for example `coding-workflow`) still apply when installed.
 - Never give a project skill the same name as a user-level skill; tools resolve duplicates differently.
+
+## 8. Autonomous Mode
+
+Applies when working from `.agents/state/tasks.json` (interactive or `scripts/autorun.ps1`). It replaces "plan first and wait for OK" for tasks the user already approved.
+
+- Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
+- Read `.agents/state/PROGRESS.md` first; update it before stopping. One task, one commit: `<task id>: <what>`.
+- Inside an approved task: decide small things yourself and log them in `PROGRESS.md`. Do not stop to ask.
+- The user's call (new dependency outside the pre-approved list in design doc 10.3, a change to a module contract, cost, deleting data): write a round to Jarvis Decide, mark the task `blocked`, continue with another task.
+- "Done" is `npm run verify` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add `.skip` / `.only`.
+- Generated output goes to `reports/` or `debug/`, never to `docs/`. `docs/` holds design and planning only.
+- Tests and play-tests run with `?tiles=off` unless a task says otherwise: each tiles-on page load is a billed Google request.
+- Never `git push`. Never read or write `.env*`.
+- Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source in `setup/claude/` until installed).

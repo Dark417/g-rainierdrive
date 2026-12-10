@@ -5,7 +5,7 @@
 ## Decisions
 
 - 2026-12-09: project created from the `0base` template.
-- 2026-12-09: map = Google Photorealistic 3D Tiles for visuals only; OSM road graph for all logic. Reason: tiles have no road semantics and change with LOD.
+- 2026-12-09 22:12: scenery default = downloadable open data (OSM buildings, public elevation, NAIP imagery, a few landmark models); Google 3D Tiles is an optional mode behind the same `Scenery` interface. Reason: per-session billing and no offline use if the game ever goes public. OSM road graph still drives all logic.
 - 2026-12-09: drivable area = road corridor (ribbon mesh + invisible walls) built from OSM; roadsides are not reachable yet.
 - 2026-12-09: GTA-style chase camera from above, mouse orbits; no in-car view; local only, no deploy.
 - 2026-12-09: first scope = Space Needle to SeaTac loop; phases P0 to P8 in `docs/Design Doc.md`.
@@ -13,10 +13,19 @@
 - 2026-12-09: Jarvis round 1 confirmed: loop = I-5 + SR-518 out, SR-509 + SR-99 + Alaskan Way back; road edge = invisible wall; physics = Rapier; fine-detail zones = Seattle Center, Downtown + Pike Place, SeaTac terminal; city range = loop + Seattle Center to Downtown grid.
 - 2026-12-09: agents do not start programs on the user's PC. Code and tests run in the agent sandbox; the user double-clicks `start.cmd` and presses F9 to write a report into `debug/`.
 - 2026-12-09: end goal = all of WA + OR drivable; phases P0 to P10 in `docs/Roadmap.md` (draft, P7 to P10 split not yet confirmed). Design Doc P7 and P8 are out of date until synced.
+- 2026-12-09: render capped at 30 fps by default (adjustable 30 / 60 / uncapped); physics fixed at 60 Hz regardless.
+- 2026-12-09: cars = Toyota, Subaru, Tesla models with colours; ONE shared physics spec and collision box for all; only visuals differ.
+- 2026-12-09: code is split into `src/engine/*` (reusable, no game rules) and `src/games/rainier-drive`; contracts in design doc section 4. Planes and paragliders are future games: keep the three interfaces open, write no code for them.
+- 2026-12-09: a playtester agent plays the game and writes `reports/playtest/<run>/Report.md`; every S1/S2 finding becomes a failing regression test before it is fixed.
+- 2026-12-09: `docs/` = design and planning only; generated output goes to `reports/` and `debug/` (both git-ignored).
+
+- 2026-12-09: future modes, not built now: on-foot character that enters the car (P11) and paraglider / wingsuit seen from high up (P12). P0 must only keep three doors open: `Scene.active` + `possess()`, camera parameters as config, key bindings in the game layer (design doc 3.3).
 
 ## Gotchas
 
 - Never read `.env.local` (Google API key). The app reads it through Vite.
+- A remote (cloud) session cannot write into `.claude/`. Claude Code config is kept in `setup/claude/` and installed by the user with `setup/install-claude-config.cmd`.
+- Tests and play-tests default to `?tiles=off`: each tiles-on page load is a billed Google root request.
 - Google tiles: do not cache or write tile data or heights derived from it to disk.
 
 ## Commands That Work
