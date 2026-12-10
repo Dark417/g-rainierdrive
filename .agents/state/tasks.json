@@ -280,7 +280,7 @@
       "spec": "docs/Tasks.md#p1-1",
       "check": "npx vitest run tests/unit/geo.test.ts",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "createEnu equirectangular, R=6371008.8 m, cos(origin lat) on lon; LatLon now defined in engine/geo, core re-exports type-only. geo.test.ts 3 tests pass."
     },
     {
@@ -293,7 +293,7 @@
       "spec": "docs/Tasks.md#p1-2",
       "check": "npx vitest run tests/unit/loopdata.test.ts",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "4367 ways, 19198 nodes, 1.59 MB. Beyond the 3 spec queries: I 5 tunnel=yes ways kept (downtown lid; only SR 99 tunnel ways are dropped, in post-processing); airport bbox widened to [47.43,-122.32,47.48,-122.26] with motorway..secondary and links; 4th query connect = drivable roads within 150 m of the highways. Without these Space Needle <-> SeaTac was not routable both ways (BFS checked)."
     },
     {
@@ -309,7 +309,7 @@
       "spec": "docs/Tasks.md#p1-3",
       "check": "npx vitest run tests/unit/roadgraph.test.ts",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "buildRoadGraph/RoadGraph/RoadEdge/LoopRoadsJson in engine/world; 200 m grid index; Dijkstra by length. Real data: build ~31 ms, 1000 nearestEdge ~16 ms, Needle->SeaTac 23.6 km, back 23.2 km."
     },
     {
