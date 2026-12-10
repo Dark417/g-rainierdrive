@@ -100,9 +100,9 @@
       ],
       "spec": "docs/Tasks.md#p0-7",
       "check": "npm run playtest",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "10 scenarios x 20000 ticks; output in reports/playtest/<YYMMDD-HHMM>/; FAIL sets exit code 1"
     },
     {
       "id": "P0-8",
