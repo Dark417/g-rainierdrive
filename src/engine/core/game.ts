@@ -1,6 +1,6 @@
 // Game-facing types (Design Doc 4.1 / 4.10, Tasks.md conventions 1-2). They live here because the engine may not import games.
 import type { ControlInput } from './loop';
-import type { PhysicsWorld, Pose } from '../sim';
+import type { PhysicsWorld, Pose, Vec3 } from '../sim';
 import type { Scenery } from '../scenery';
 import type { Vehicle } from '../vehicle';
 import type { SceneView } from '../render';
@@ -33,6 +33,8 @@ export interface Scene {
   scenery: Scenery;
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */
   safePoses?: Record<string, Pose>;
+  /** Local metres of a lat/lon; scenes on the map have it, `__rd.teleport({ lat, lon })` needs it. */
+  toLocal?(p: LatLon): Vec3;
   step(input: ControlInput): void;
   /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
   reset?(): void;

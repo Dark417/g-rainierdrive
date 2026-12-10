@@ -417,7 +417,7 @@
       "check": "npx playwright test tests/e2e/corridor.spec.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "2026-12-10 cloud: done on the fixture, real wiring owed. src/shell.ts startShell(game, { cameraConfig, ... }); src/main.ts = one call with the real game. SceneView.addPolygons (ShapeUtils triangulation, one mesh, indices flipped to face up), addLines (one LineSegments), setFog(300, 1500) (far plane 2000); corridor scene draws ground box + grey road + white edge lines. Test-only page tests/fixtures/corridor.html builds the game from mini-roads.json; tests/e2e/corridor.spec.ts case 1 green (screenshot reports/e2e/corridor-fixture.png). Owed: game.scenes.corridor on real data (P1-2), then acceptance case 1."
     },
     {
       "id": "P1-11",
