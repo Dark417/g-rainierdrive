@@ -3,6 +3,7 @@ import { createEnu, type Enu, type LatLon } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
 import { buildCorridor, buildRoadGraph, type Corridor, type LoopRoadsJson, type RoadEdge, type RoadGraph } from '../../engine/world';
 import { SPAWN_POSE } from './physics-scene';
+import roads from '../../../data/loop-roads.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -13,24 +14,24 @@ export interface RoadWorld { enu: Enu; graph: RoadGraph; corridor: Corridor }
 const MAX_GAP = 50;
 
 /**
- * Loop via points in driving order (I-5 + SR-518 out, SR-509 + SR-99 + Alaskan Way back). The closing leg runs from
- * the last point back to the first. UNVERIFIED: hand-picked coordinates; check them against data/loop-roads.json (P1-2).
+ * Loop via points in driving order (I-5 + SR-518 out, SR-509 + SR-99 + Alaskan Way back). The closing leg runs from the
+ * last point back to the first. Each point sits on the carriageway of the direction of travel (dual carriageways are
+ * separate one-way ways); checked against data/loop-roads.json on phase/P1 (52.2 km).
  */
 export const LOOP_VIA: LatLon[] = [
   ORIGIN, // Space Needle
-  { lat: 47.525, lon: -122.296 }, // I-5 along Boeing Field
-  { lat: 47.4645, lon: -122.285 }, // SR-518 midway
-  { lat: 47.443, lon: -122.2961 }, // SeaTac terminal front
-  { lat: 47.495, lon: -122.328 }, // SR-509 midway
-  { lat: 47.529, lon: -122.334 }, // 1st Ave S Bridge
-  { lat: 47.56, lon: -122.34 }, // SR-99 (East Marginal Way)
-  { lat: 47.608, lon: -122.342 }, // Alaskan Way near Pike Place
+  { lat: 47.5364, lon: -122.2982 }, // I-5 southbound at Boeing Field
+  { lat: 47.4676, lon: -122.3046 }, // SR-518 westbound
+  { lat: 47.444, lon: -122.301 }, // SeaTac Arrivals Drive
+  { lat: 47.4921, lon: -122.3252 }, // SR-509 northbound
+  { lat: 47.567, lon: -122.3393 }, // SR 99 northbound past the 1st Ave S Bridge
+  { lat: 47.6032, lon: -122.3376 }, // Alaskan Way northbound
 ];
 
 export const TELEPORTS: Record<'spaceNeedle' | 'seatac' | 'i5', LatLon> = {
   spaceNeedle: ORIGIN,
-  seatac: { lat: 47.443, lon: -122.2961 },
-  i5: { lat: 47.55, lon: -122.3205 },
+  seatac: { lat: 47.444, lon: -122.301 },
+  i5: { lat: 47.5364, lon: -122.2982 },
 };
 
 /** Graph and corridor of `data`, origin at the Space Needle; corridor poses at the car's spawn height. */
@@ -41,10 +42,9 @@ export function createRoadWorld(data: LoopRoadsJson): RoadWorld {
   return { enu, graph, corridor };
 }
 
-// P1-2 wiring: once data/loop-roads.json exists, add
-//   import roads from '../../../data/loop-roads.json';
-//   let built: RoadWorld | null = null;
-//   export const roadWorld = (): RoadWorld => (built ??= createRoadWorld(roads as LoopRoadsJson));
+let built: RoadWorld | null = null;
+/** The road world of data/loop-roads.json, built once. */
+export const roadWorld = (): RoadWorld => (built ??= createRoadWorld(roads as unknown as LoopRoadsJson));
 
 /** Points of the shortest drivable edge a -> b, in driving order (oneway edges only forward). */
 function edgeLookup(graph: RoadGraph): (a: number, b: number) => Vec3[] {

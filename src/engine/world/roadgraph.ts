@@ -131,6 +131,44 @@ class MinHeap {
   }
 }
 
+const CLASS_ORDER = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'];
+const classRank = (highway: string): number => {
+  const i = CLASS_ORDER.indexOf(highway.replace(/_link$/, ''));
+  return i < 0 ? CLASS_ORDER.length : i;
+};
+
+/**
+ * OSM ramps usually have no name or ref; the HUD would show nothing on them. Each unnamed `*_link` edge takes the
+ * ref (else the name) of the highest-class labelled edge reachable through a chain of unnamed links; ties by edge id.
+ * (Ported from phase/P1 6437753.)
+ */
+function labelUnnamedLinks(edges: RoadEdge[]): void {
+  const unnamed = (e: RoadEdge): boolean => e.name === '' && e.ref === '' && e.highway.endsWith('_link');
+  const atNode = new Map<number, RoadEdge[]>();
+  for (const e of edges) {
+    for (const n of e.from === e.to ? [e.from] : [e.from, e.to]) {
+      let l = atNode.get(n);
+      if (!l) atNode.set(n, (l = []));
+      l.push(e);
+    }
+  }
+  const todo = new Set(edges.filter(unnamed));
+  const sources = edges.filter((e) => !todo.has(e) && (e.name !== '' || e.ref !== ''));
+  sources.sort((a, b) => classRank(a.highway) - classRank(b.highway) || a.id - b.id);
+  for (const src of sources) {
+    const queue = [src.from, src.to];
+    while (queue.length) {
+      for (const e of atNode.get(queue.pop()!) ?? []) {
+        if (!todo.has(e)) continue;
+        todo.delete(e);
+        if (src.ref !== '') e.ref = src.ref;
+        else e.name = src.name;
+        queue.push(e.from, e.to);
+      }
+    }
+  }
+}
+
 export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph {
   const local = new Map<number, Vec3>();
   const pos = (id: number): Vec3 => {
@@ -173,6 +211,8 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
       start = i;
     }
   }
+
+  labelUnnamedLinks(edges);
 
   const edgeGrid = new Grid();
   for (const e of edges) {

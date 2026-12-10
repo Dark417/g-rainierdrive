@@ -12,8 +12,8 @@
     "test:acceptance": "vitest run tests/acceptance && playwright test tests/acceptance",
     "verify:logic": "npm run typecheck && npm run test",
     "verify": "npm run verify:logic && npm run test:e2e",
-    "fetch:osm": "tsx tools/fetch-osm.ts",
     "playtest": "tsx tools/playtest/headless.ts",
+    "fetch:osm": "tsx tools/fetch-osm.ts",
     "verify:phase": "npm run verify && npm run test:acceptance"
   },
   "dependencies": {

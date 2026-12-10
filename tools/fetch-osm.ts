@@ -1,137 +1,104 @@
-// One-off tool: fetch the OSM road network from Overpass into data/loop-roads.json.
-// Run: npm run fetch:osm   (behind a proxy: NODE_USE_ENV_PROXY=1 npm run fetch:osm)
-import { mkdirSync, writeFileSync, statSync } from 'node:fs';
-import { dirname } from 'node:path';
+// One-off: fetch the OSM road network for the loop from the public Overpass API into data/loop-roads.json.
+// Run: npm run fetch:osm. This is the only script that uses the network. See docs/Tasks.md 1.1, P1-2.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ORIGIN: [number, number] = [47.6205, -122.3493];
-export const GRID_BBOX: [number, number, number, number] = [47.597, -122.362, 47.627, -122.325];
-const LOOP_BBOX = '47.43,-122.36,47.63,-122.28';
-const SEATAC_BBOX = '47.425,-122.31,47.46,-122.275';
-const REFS = '(^|;)(I 5|SR 518|SR 509|SR 99)(;|$)';
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const USER_AGENT = 'road-data-fetch/1.0';
+const ORIGIN: [number, number] = [47.6205, -122.3493];
+const GRID_BBOX = [47.597, -122.362, 47.627, -122.325]; // S, W, N, E
+const LOOP_BBOX = [47.43, -122.36, 47.63, -122.25];
+const AIRPORT_BBOX = [47.43, -122.32, 47.48, -122.26];
+const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'loop-roads.json');
+
 const HEAD = '[out:json][timeout:180][maxsize:536870912];';
-const OUT = 'out body; >; out skel qt;';
-const g = GRID_BBOX.join(',');
+const TAIL = 'out body; >; out skel qt;';
+const bb = (b: number[]) => b.join(',');
+const HIGHWAYS = `(way["highway"~"^(motorway|trunk|primary)$"]["ref"~"(^|;)(I 5|SR 518|SR 509|SR 99)(;|$)"](${bb(LOOP_BBOX)});)->.hw;`;
 
-// Query 1: the loop motorways by ref (surface tunnels excluded). Query 2: links within 300 m of query 1,
-// plus the SeaTac terminal roads. Query 3: the city grid.
-export const QUERIES: string[] = [
-  `${HEAD}way["highway"~"^(motorway|trunk|primary)$"]["ref"~"${REFS}"]["tunnel"!="yes"](${LOOP_BBOX});${OUT}`,
-  `${HEAD}way["highway"~"^(motorway|trunk|primary)$"]["ref"~"${REFS}"]["tunnel"!="yes"](${LOOP_BBOX})->.main;` +
-    `(way(around.main:300)["highway"~"_link$"]["tunnel"!="yes"];` +
-    `way["highway"~"^(trunk|primary|secondary)$"](${SEATAC_BBOX}););${OUT}`,
-  `${HEAD}way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"](${g});${OUT}`,
-];
+const QUERIES: Record<string, string> = {
+  highways: `${HEAD}${HIGHWAYS}.hw;${TAIL}`,
+  ramps: `${HEAD}${HIGHWAYS}(way(around.hw:300)["highway"~"_link$"];way["highway"~"^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$"](${bb(AIRPORT_BBOX)}););${TAIL}`,
+  // Surface roads within 150 m of the highways: fills the gaps at interchanges and portals (loop must be routable).
+  connect: `${HEAD}${HIGHWAYS}way(around.hw:150)["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];${TAIL}`,
+  grid: `${HEAD}way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"](${bb(GRID_BBOX)});${TAIL}`,
+};
 
-const MIRRORS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-];
-const UA = 'rainier-drive-map-fetch/1.0';
-const DRIVABLE = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$/;
+interface El { type: string; id: number; lat?: number; lon?: number; nodes?: number[]; tags?: Record<string, string> }
 
-export interface OsmElement {
-  type: 'node' | 'way';
-  id: number;
-  lat?: number;
-  lon?: number;
-  nodes?: number[];
-  tags?: Record<string, string>;
-}
-export interface RoadWay {
-  id: number; name: string; ref: string; highway: string; lanes: number | null; oneway: boolean;
-  bridge: boolean; tunnel: boolean; covered: boolean; nodes: number[];
-}
-export interface RoadData {
-  meta: { source: string; fetchedAt: string; origin: [number, number]; gridBbox: [number, number, number, number] };
-  nodes: Record<string, [number, number]>;
-  ways: RoadWay[];
-}
-
-const yes = (v: string | undefined): boolean => v === 'yes' || v === 'true' || v === '1';
-
-/** Returns the normalised way, or null when it must be skipped. */
-export function normaliseWay(el: OsmElement): RoadWay | null {
-  const t = el.tags ?? {};
-  if (el.type !== 'way' || !el.nodes || el.nodes.length < 2) return null;
-  if (!DRIVABLE.test(t.highway ?? '')) return null;
-  if (t.oneway === 'reversible') return null;
-  const ref = t.ref ?? '';
-  const tunnel = (t.tunnel ?? 'no') !== 'no';
-  if (tunnel && /(^|;)SR 99(;|$)/.test(ref)) return null;
-  const lanesN = /^\d+$/.test(t.lanes ?? '') ? parseInt(t.lanes!, 10) : NaN;
-  let nodes = el.nodes.slice();
-  let oneway: boolean;
-  if (t.oneway === '-1') { nodes = nodes.reverse(); oneway = true; }
-  else if (t.oneway !== undefined) oneway = yes(t.oneway);
-  else oneway = t.highway === 'motorway' || t.junction === 'roundabout';
-  return {
-    id: el.id, name: t.name ?? '', ref, highway: t.highway!, lanes: lanesN > 0 ? lanesN : null, oneway,
-    bridge: (t.bridge ?? 'no') !== 'no', tunnel, covered: (t.covered ?? 'no') !== 'no', nodes,
-  };
-}
-
-/** Merges element lists from several queries into the file format; output is sorted by id. */
-export function buildRoadData(lists: OsmElement[][], fetchedAt: string): RoadData {
-  const coords = new Map<number, [number, number]>();
-  const ways = new Map<number, RoadWay>();
-  for (const el of lists.flat()) {
-    if (el.type === 'node' && el.lat !== undefined && el.lon !== undefined) coords.set(el.id, [el.lat, el.lon]);
-    else {
-      const w = normaliseWay(el);
-      if (w) ways.set(w.id, w);
-    }
-  }
-  const sorted = [...ways.values()].sort((a, b) => a.id - b.id);
-  const used = new Set(sorted.flatMap((w) => w.nodes));
-  const nodes: Record<string, [number, number]> = {};
-  for (const id of [...used].sort((a, b) => a - b)) {
-    const c = coords.get(id);
-    if (!c) throw new Error(`node ${id} used by a way has no coordinates`);
-    nodes[String(id)] = [Number(c[0].toFixed(7)), Number(c[1].toFixed(7))];
-  }
-  return { meta: { source: 'overpass-api.de', fetchedAt, origin: ORIGIN, gridBbox: GRID_BBOX }, nodes, ways: sorted };
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function runQuery(query: string, label: string): Promise<OsmElement[]> {
-  const errors: string[] = [];
-  for (let round = 0; round < 3; round++) {
-    for (const url of MIRRORS) {
+async function query(q: string): Promise<El[]> {
+  let last = '';
+  for (const url of ENDPOINTS) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'data=' + encodeURIComponent(query),
-          signal: AbortSignal.timeout(200_000),
+          headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'data=' + encodeURIComponent(q),
         });
-        if (res.status === 403) { errors.push(`${url}: 403 (skipped)`); continue; }
-        if (!res.ok) { errors.push(`${url}: HTTP ${res.status}`); continue; }
-        const json = (await res.json()) as { elements?: OsmElement[]; remark?: string };
-        if (json.remark?.includes('runtime error')) { errors.push(`${url}: ${json.remark}`); continue; }
-        console.log(`${label}: ${json.elements?.length ?? 0} elements from ${url}`);
-        return json.elements ?? [];
+        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+        const json = JSON.parse(text) as { elements: El[]; remark?: string };
+        if (json.remark && /error|timed out/i.test(json.remark)) throw new Error(json.remark);
+        return json.elements;
       } catch (e) {
-        const err = e as Error & { cause?: { code?: string; message?: string } };
-        errors.push(`${url}: ${err.message}${err.cause ? ` (${err.cause.code ?? err.cause.message})` : ''}`);
+        last = `${url}: ${(e as Error).message}`;
+        console.error(`attempt ${attempt} failed (${last})`);
+        await new Promise((r) => setTimeout(r, 5000 * attempt));
       }
     }
-    if (round < 2) await sleep(round === 0 ? 5_000 : 30_000);
   }
-  throw new Error(`${label} failed:\n  ${errors.join('\n  ')}`);
+  throw new Error(`all Overpass endpoints failed, last error: ${last}`);
 }
 
-async function main(): Promise<void> {
-  const lists: OsmElement[][] = [];
-  for (let i = 0; i < QUERIES.length; i++) lists.push(await runQuery(QUERIES[i]!, `query ${i + 1}`));
-  const data = buildRoadData(lists, new Date().toISOString().replace(/\.\d+Z$/, 'Z'));
-  const file = fileURLToPath(new URL('../data/loop-roads.json', import.meta.url));
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(data) + '\n');
-  console.log(`ways: ${data.ways.length}, nodes: ${Object.keys(data.nodes).length}, size: ${statSync(file).size} bytes`);
+const flag = (v: string | undefined) => v !== undefined && v !== 'no';
+
+async function main() {
+  const wayEls = new Map<number, El>();
+  const nodeEls = new Map<number, [number, number]>();
+  for (const [name, q] of Object.entries(QUERIES)) {
+    const els = await query(q);
+    let w = 0;
+    for (const e of els) {
+      if (e.type === 'way') { wayEls.set(e.id, e); w++; }
+      else if (e.type === 'node' && e.lat !== undefined && e.lon !== undefined) nodeEls.set(e.id, [e.lat, e.lon]);
+    }
+    console.log(`query ${name}: ${w} ways`);
+  }
+
+  const ways = [];
+  const used = new Set<number>();
+  for (const id of [...wayEls.keys()].sort((a, b) => a - b)) {
+    const e = wayEls.get(id)!;
+    const t = e.tags ?? {};
+    if (!e.nodes || e.nodes.length < 2 || t.oneway === 'reversible') continue;
+    if (t.tunnel === 'yes' && /(^|;)\s*SR 99\s*(;|$)/.test(t.ref ?? '')) continue; // Alaskan Way Tunnel: not drivable in the game
+    let nodes = e.nodes;
+    let oneway = t.oneway === 'yes' || t.oneway === '1' || t.oneway === 'true';
+    if (t.oneway === '-1') { nodes = [...nodes].reverse(); oneway = true; }
+    else if (t.oneway === undefined && (t.highway === 'motorway' || t.junction === 'roundabout')) oneway = true;
+    const lanes = parseInt(t.lanes ?? '', 10);
+    ways.push({
+      id, name: t.name ?? '', ref: t.ref ?? '', highway: t.highway ?? '',
+      lanes: Number.isFinite(lanes) ? lanes : null,
+      oneway, bridge: flag(t.bridge), tunnel: t.tunnel === 'yes', covered: t.covered === 'yes', nodes,
+    });
+    for (const n of nodes) used.add(n);
+  }
+
+  const nodes: Record<string, [number, number]> = {};
+  for (const n of [...used].sort((a, b) => a - b)) {
+    const c = nodeEls.get(n);
+    if (!c) throw new Error(`node ${n} missing from the response`);
+    nodes[n] = [Math.round(c[0] * 1e7) / 1e7, Math.round(c[1] * 1e7) / 1e7];
+  }
+
+  const meta = { source: 'overpass-api.de', fetchedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), origin: ORIGIN, gridBbox: GRID_BBOX };
+  const text = JSON.stringify({ meta, nodes, ways });
+  mkdirSync(dirname(OUT), { recursive: true });
+  writeFileSync(OUT, text);
+  console.log(`wrote ${OUT}: ${ways.length} ways, ${used.size} nodes, ${(text.length / 1024 / 1024).toFixed(2)} MB`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
-}
+main().catch((e) => { console.error(e); process.exit(1); });

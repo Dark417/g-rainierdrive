@@ -15,16 +15,11 @@
 
 ## Now
 
-- **Phase**: P1 (road corridor), planned 2026-12-10; P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3 and "P1 通用约定"; acceptance tests `tests/acceptance/P1/` (locked, not in `npm run verify`).
-- **Last task**: P1-10, P1-11, P1-12 (browser half), 2026-12-10, cloud, branch `claude/keen-newton-nvmaa6`, proven on the test-only page `/tests/fixtures/corridor.html?tiles=off` (game built from `tests/fixtures/mini-roads.json`): `tests/e2e/corridor.spec.ts` mirrors every P1 browser acceptance case; verify:logic, e2e (except `fps.spec.ts`, no GPU), playtest, P0 acceptance green.
-- **P1 partial, all waiting for `data/loop-roads.json`** (P1-2 blocked: Overpass resets TLS from the cloud sandbox; run `npm run fetch:osm` on the PC, then add `tests/unit/loopdata.test.ts`, see task notes). Engine code and synthetic tests are green; each stays `passes: false` until its real-data part lands:
-  - P1-3 `roadgraph.ts`: owes the Space Needle <-> SeaTac route both ways and real build < 500 ms.
-  - P1-6 `corridor.ts`: owes real-data cases, `roadWorld().corridor` and `world.acceptance`.
-  - P1-4 `roads.ts` (`createRoadWorld`, `buildLoopRoute`, `LOOP_VIA` unverified, `TELEPORTS`): owes `roadWorld()` (3 lines under `// P1-2 wiring:`), `game.routes.loop`, `game.teleports`, real-data `loop-route` cases.
-  - P1-7 `corridor-scene.ts` (`createCorridorScene(world, teleports)`): owes `game.scenes.corridor = (ctx) => createCorridorScene(roadWorld(), TELEPORTS)(ctx)` and acceptance group `corridor scene`.
-  - P1-8 `followRoute`: owes the whole-loop acceptance case (needs the corridor scene and `game.routes.loop`); record its time and max deviation in the task notes.
-  - P1-10 .. P1-12 (shell, road drawing, HUD, R, teleport by lat/lon, autopilot): owe only the real wiring above (`game.scenes.corridor`, `game.routes.loop = buildLoopRoute(roadWorld(), LOOP_VIA)`, `game.teleports = TELEPORTS`), then `tests/acceptance/P1/browser.acceptance.spec.ts`.
-- **Next task**: P1-2 (road data on the PC), the real wiring, then P1-9 (playtest), P1-13 (README). Phase branch: `phase/P1`.
+- **Phase**: P1 (road corridor); P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3; acceptance tests `tests/acceptance/P1/` (locked).
+- **Branch**: `claude/keen-newton-nvmaa6` is the primary P1 line (user decision 2026-12-10); it contains `phase/P1` up to 14cdc4a. Pull request #2 into `phase/P1`. Branch rules: AGENTS.md section 9.
+- **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-8 and P1-10 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
+- **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
+- **Next task**: P1-9 (playtest scenarios on the corridor), then P1-13 (default scene `corridor`, README; it conflicts with a P0 acceptance assert, see Tasks), playtester round, evaluator.
 
 ## Decisions made by agents (newest first)
 

@@ -1,6 +1,6 @@
 // Tasks P1-7: the `corridor` scene. The car drives the road corridor of a RoadWorld; runs headless (no three.js here).
 import type { EngineContext, LatLon, Scene } from '../../engine/core';
-import type { Pose } from '../../engine/sim';
+import type { Pose, Vec3 } from '../../engine/sim';
 import { createFlatScenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import { carPhysics } from './car-physics';
@@ -11,20 +11,58 @@ const GROUND_MARGIN = 500; // m of drawn ground beyond the outermost road
 const FOG_NEAR = 300; // m; the camera's far plane is 2000 m
 const FOG_FAR = 1500;
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
+const ROUTE_AHEAD = 25; // m past the nearest route point
+const ROUTE_SNAP = 150; // m; a named place this close to the route starts on it, facing along it
 
-/** Scene factory: the car starts on the road nearest the origin (the Space Needle), nose along the road. */
-export function createCorridorScene(world: RoadWorld, teleports: Record<string, LatLon>): (ctx: EngineContext) => Promise<Scene> {
+/** The pose on `route` nearest `p`, nose along the route; null when the route is farther than ROUTE_SNAP. */
+function poseOnRoute(route: Vec3[], p: Vec3, y: number): Pose | null {
+  let best = -1;
+  let bestD = ROUTE_SNAP;
+  for (let i = 0; i < route.length - 1; i++) {
+    const d = Math.hypot(route[i].x - p.x, route[i].z - p.z);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  if (best < 0) return null;
+  // Move a little way along the route, so the pose sits inside a block and not on a junction.
+  let left = ROUTE_AHEAD;
+  let i = best;
+  while (i < route.length - 2 && Math.hypot(route[i + 1].x - route[i].x, route[i + 1].z - route[i].z) < left) {
+    left -= Math.hypot(route[i + 1].x - route[i].x, route[i + 1].z - route[i].z);
+    i++;
+  }
+  const a = route[i];
+  const b = route[i + 1];
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const t = Math.min(left, len) / len;
+  const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+  return {
+    position: { x: a.x + (b.x - a.x) * t, y, z: a.z + (b.z - a.z) * t },
+    rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) },
+  };
+}
+
+/**
+ * Scene factory: the car starts on the road nearest the origin (the Space Needle), nose along the road. With `route`
+ * (the game's loop), the start and every teleport within ROUTE_SNAP of it sit on the route facing its direction of
+ * travel, so the autopilot never starts against the traffic on a divided road.
+ */
+export function createCorridorScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
   return async ({ physics, view }) => {
     const { enu, graph, corridor } = world;
     corridor.addColliders(physics);
     physics.step(); // colliders become visible to the car's wheel rays only after a step
 
-    const start = corridor.nearestValidPose({ x: 0, y: 0, z: 0 });
+    const local = route?.map((p) => enu.toLocal(p)) ?? [];
+    const place = (p: Vec3): Pose => {
+      const fallback = corridor.nearestValidPose(p);
+      return poseOnRoute(local, p, fallback.position.y) ?? fallback;
+    };
+    const start = place({ x: 0, y: 0, z: 0 });
     const car = createCar(physics, carPhysics);
     car.spawn(start);
 
     const safePoses: Record<string, Pose> = {};
-    for (const [name, ll] of Object.entries(teleports)) safePoses[name] = corridor.nearestValidPose(enu.toLocal(ll));
+    for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
 
     let carBox: { setPose(pose: Pose): void } | null = null;
     if (view) {

@@ -12,6 +12,7 @@
 - [6. Memory, History, Context](#6-memory-history-context)
 - [7. Skills](#7-skills)
 - [8. Autonomous Mode](#8-autonomous-mode)
+- [9. Branches and Sessions](#9-branches-and-sessions)
 
 ---
 
@@ -100,5 +101,17 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - "Done" is `npm run verify` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add `.skip` / `.only`.
 - Generated output goes to `reports/` or `debug/`, never to `docs/`. `docs/` holds design and planning only.
 - Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.
-- Never `git push`. Never read or write `.env*`.
+- `git push` only a named work branch (`git push origin phase/<name>` or `claude/<name>`); never `main`, never forced. Never read or write `.env*`.
 - Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source of truth: `setup/claude/`; reinstall after changing it).
+
+## 9. Branches and Sessions
+
+Plain idea: one session, one branch, one pull request into the phase branch. `main` moves only when a phase passes.
+
+- **Integration branch**: `phase/P<n>` while a phase is open. `main` gets one merge per phase, after the evaluator passes it (Dev Loop step 6).
+- **Start of a session** (any device): `git fetch`, then branch from the latest `phase/P<n>` as `claude/<topic>` (or work on `phase/P<n>` itself on the PC). Never resume a stale branch.
+- **End of a session**: push the branch, open a pull request into `phase/P<n>`, merge it once `npm run verify` is green.
+  - A session that ends red stays a draft pull request; the next session continues on that same branch.
+- **One device at a time.** If two must run together, split the tasks by id first and write the split into `.agents/state/PROGRESS.md`.
+  - Reason: on 2026-12-10 two devices each built P1-1 to P1-6 from the same base and the branches conflicted.
+- Push rules: section 8 (named `phase/*` or `claude/*` branch only; never `main`, never forced).

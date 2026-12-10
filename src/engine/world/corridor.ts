@@ -30,6 +30,9 @@ const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
 const GROUND_MARGIN = 50;
+/** Thin places: the wall is sampled every THIN_STEP metres and gets the largest of these half thicknesses that stays out of the road. */
+const THIN_STEP = 2;
+const THIN_HALVES = [WALL_HALF, 0.25, 0.12, 0.05, 0.02];
 
 const round = (v: number): number => Math.round(v * 100) / 100;
 
@@ -227,10 +230,26 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
             // corridor), so the neighbour's end face is buried and a car sliding past the kink cannot catch on it.
             const back = (a[0] - p0[0]) * nx + (a[1] - p0[1]) * nz > 0 ? WALL_HALF : 0;
             const ahead = (p3[0] - b[0]) * nx + (p3[1] - b[1]) * nz < 0 ? WALL_HALF : 0;
+            // A full box must not poke into the road on its far side. It would where two walls are closer than a
+            // box is thick: the gore between a ramp and the road it leaves, or a narrow median. There the whole wall
+            // gets the thickest box that stays out of the road (one box per wall: cut into pieces, a sliding car
+            // catches on the joints).
+            const samples = Math.max(3, Math.ceil(len / THIN_STEP) + 1);
+            const pokes = (half: number): boolean => {
+              const d = 2 * half + 0.02;
+              // the end samples sit a little in from the corners: level with a corner is the neighbouring wall's line
+              const inset = Math.min(0.3, len / 4);
+              for (let k = 0; k < samples; k++) {
+                const u = inset + ((len - 2 * inset) * k) / (samples - 1);
+                if (inside(a[0] + tx * u + nx * d, a[1] + tz * u + nz * d)) return true;
+              }
+              return false;
+            };
+            const half = THIN_HALVES.find((h) => !pokes(h)) ?? THIN_HALVES[THIN_HALVES.length - 1];
             const shift = (ahead - back) / 2;
             boxes.push({
-              center: { x: mx + tx * shift + nx * WALL_HALF, y: WALL_HEIGHT / 2, z: mz + tz * shift + nz * WALL_HALF },
-              halfExtents: { x: len / 2 + (ahead + back) / 2, y: WALL_HEIGHT / 2, z: WALL_HALF },
+              center: { x: mx + tx * shift + nx * half, y: WALL_HEIGHT / 2, z: mz + tz * shift + nz * half },
+              halfExtents: { x: len / 2 + (ahead + back) / 2, y: WALL_HEIGHT / 2, z: half },
               rotationY: Math.atan2(-tz, tx),
             });
           }
