@@ -16,3 +16,9 @@ if not exist node_modules (
   )
 )
 call npm run dev -- --open
+if errorlevel 1 (
+  echo.
+  echo The game did not start. If it says another Vite dev process is running,
+  echo the game is already up: open http://localhost:5173/?tiles=off in your browser.
+  pause
+)
