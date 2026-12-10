@@ -19,12 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-3 (road graph) done: `src/engine/world/roadgraph.ts`; build 31 ms, 1000 nearestEdge 16 ms; Needle->SeaTac 23.6 km, back 23.2 km.
-- **Next task**: P1-4 BLOCKED by an I-5 data gap near Tukwila (see tasks.json notes; rerun fetch:osm with wider bbox), then P1-4 (loop route); then P1-5 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Last task**: P1-4 (game roads) done: `src/games/rainier-drive/roads.ts`; loop 52.2 km, 7 legs, 50 m point spacing, no U-turns.
+- **Next task**: P1-5 (offset/ribbon), P1-6 (corridor; wires `roadWorld().corridor` and `game.scenes.corridor`), then P1-7 .. P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-4): `roadWorld()` returns `{ enu, graph }` for now; P1-6 adds `corridor`. The 1st Ave S Bridge via point is replaced by an SR 99 northbound point at 47.5670,-122.3393 (the bridge point sat on an off-ramp). `game.routes.loop` is built at module import.
 
 - 2026-12-10 (P1-3): `engine/world` exports `buildRoadGraph` and the types `RoadGraph`, `RoadEdge`, `LoopRoadsJson`. Edges split at way ends and nodes used by 2+ way slots; a two-way edge is one `RoadEdge` walked both ways; `route` returns `[]` when unreachable, `[node]` when from = to. `nearestEdge`/`nearestNode` use a 200 m grid with ring search and are slow only for points very far from any road.
 
