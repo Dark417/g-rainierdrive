@@ -33,3 +33,7 @@ STOP
 
 # copies the Claude desktop app saves when a file is sent to the chat
 Claude outputs/
+
+# Playwright output
+test-results/
+playwright-report/

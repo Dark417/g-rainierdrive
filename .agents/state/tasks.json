@@ -9,9 +9,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p0-1",
       "check": "npm run verify",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "vitest fails with 'reading config' when the shell cwd uses a lowercase drive letter (Git Bash cd /d/...); run from D:\\ or PowerShell"
     },
     {
       "id": "P0-2",
@@ -19,7 +19,9 @@
       "group": "P0-a",
       "title": "engine/core: fixed-step loop, rng, input and game interface types",
       "tier": "normal",
-      "depends": ["P0-1"],
+      "depends": [
+        "P0-1"
+      ],
       "spec": "docs/Tasks.md#p0-2",
       "check": "npx vitest run tests/unit/loop.test.ts tests/unit/rng.test.ts",
       "passes": false,
@@ -32,7 +34,9 @@
       "group": "P0-a",
       "title": "engine/sim: Rapier physics world wrapper",
       "tier": "normal",
-      "depends": ["P0-1"],
+      "depends": [
+        "P0-1"
+      ],
       "spec": "docs/Tasks.md#p0-3",
       "check": "npx vitest run tests/unit/sim.test.ts",
       "passes": false,
@@ -45,7 +49,10 @@
       "group": "P0-a",
       "title": "engine/vehicle: raycast car and tuning",
       "tier": "hard",
-      "depends": ["P0-2", "P0-3"],
+      "depends": [
+        "P0-2",
+        "P0-3"
+      ],
       "spec": "docs/Tasks.md#p0-4",
       "check": "npx vitest run tests/unit/car.test.ts",
       "passes": false,
@@ -58,7 +65,9 @@
       "group": "P0-a",
       "title": "Game layer: GameDefinition and headless physics scene",
       "tier": "normal",
-      "depends": ["P0-4"],
+      "depends": [
+        "P0-4"
+      ],
       "spec": "docs/Tasks.md#p0-5",
       "check": "npx vitest run tests/unit/physics-scene.test.ts",
       "passes": false,
@@ -71,7 +80,9 @@
       "group": "P0-a",
       "title": "engine/testkit: runHeadless, monkey bot, invariants, replay",
       "tier": "normal",
-      "depends": ["P0-5"],
+      "depends": [
+        "P0-5"
+      ],
       "spec": "docs/Tasks.md#p0-6",
       "check": "npx vitest run tests/unit/testkit.test.ts",
       "passes": false,
@@ -84,7 +95,9 @@
       "group": "P0-a",
       "title": "npm run playtest: headless round and report writer",
       "tier": "normal",
-      "depends": ["P0-6"],
+      "depends": [
+        "P0-6"
+      ],
       "spec": "docs/Tasks.md#p0-7",
       "check": "npm run playtest",
       "passes": false,
@@ -97,7 +110,9 @@
       "group": "P0-b",
       "title": "engine/render and browser shell: visible scene, WASD, fps cap",
       "tier": "normal",
-      "depends": ["P0-5"],
+      "depends": [
+        "P0-5"
+      ],
       "spec": "docs/Tasks.md#p0-8",
       "check": "npx playwright test tests/e2e/physics.spec.ts",
       "passes": false,
@@ -110,7 +125,9 @@
       "group": "P0-b",
       "title": "Chase camera with mouse orbit and recenter",
       "tier": "normal",
-      "depends": ["P0-8"],
+      "depends": [
+        "P0-8"
+      ],
       "spec": "docs/Tasks.md#p0-9",
       "check": "npx vitest run tests/unit/camera.test.ts",
       "passes": false,
@@ -123,7 +140,9 @@
       "group": "P0-b",
       "title": "window.__rd debug API and physics e2e",
       "tier": "normal",
-      "depends": ["P0-9"],
+      "depends": [
+        "P0-9"
+      ],
       "spec": "docs/Tasks.md#p0-10",
       "check": "npx playwright test tests/e2e/physics.spec.ts",
       "passes": false,
@@ -136,7 +155,9 @@
       "group": "P0-b",
       "title": "F9 report: screenshot, state and replay into debug/",
       "tier": "normal",
-      "depends": ["P0-10"],
+      "depends": [
+        "P0-10"
+      ],
       "spec": "docs/Tasks.md#p0-11",
       "check": "npx playwright test tests/e2e/report.spec.ts",
       "passes": false,
@@ -149,7 +170,9 @@
       "group": "P0-b",
       "title": "start.cmd",
       "tier": "normal",
-      "depends": ["P0-1"],
+      "depends": [
+        "P0-1"
+      ],
       "spec": "docs/Tasks.md#p0-12",
       "check": "npx vitest run tests/unit/startcmd.test.ts",
       "passes": false,

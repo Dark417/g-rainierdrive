@@ -4,10 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Planned (Dev Loop step 1 done); waiting for the user's OK on the task list. No game code exists.
-- **Last task**: none.
-- **Next task**: P0-1 (skeleton), once the user approves. Then P0-2, P0-3, P0-4 (hard), P0-5, P0-6, P0-7, playtest of group P0-a,
-  then P0-8 to P0-12.
+- **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); user approved the task list 2026-12-09.
+- **Last task**: P0-1 done (skeleton; verify green).
+- **Next task**: P0-2 (engine/core), then P0-3, P0-4 (hard), P0-5, P0-6, P0-7, playtest of group P0-a, then P0-8 to P0-12.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
@@ -28,6 +27,7 @@
 
 ## Known issues
 
+- 2026-12-09: vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - None in code. Open questions for the user: Jarvis rounds 2 and 3.
 - `docs/Tasks.md` sections 0, 3 and 4 are still written for design v1; re-split P1 when P1 starts.
 
