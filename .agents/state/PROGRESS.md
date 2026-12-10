@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Dev Loop step 2/3; group P0-a tasks done.
-- **Last task**: P0-7 done (npm run playtest, verdict PASS, 10 scenarios).
-- **Next task**: playtester on group P0-a, then P0-8 (render + browser shell), P0-9, P0-10, P0-11, P0-12.
+- **Phase**: P0 (physics sandbox). Dev Loop step 2; playtest of group P0-a (reports/playtest/261209-2257) found 2 S2, tasks P0-13 and P0-14 added at the front.
+- **Last task**: P0-7 done; playtest P0-a done (PASS with caveats).
+- **Next task**: P0-13 (hard: car fixes F1/F2/F7), then P0-14 (testkit teeth), then P0-8 to P0-12.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
@@ -27,6 +27,7 @@
 
 ## Known issues
 
+- 2026-12-09 (playtest 261209-2257, not scheduled): F5 monkey bot hugs the perimeter and rarely exceeds 25 m/s; F6 wall hits penetrate up to 0.45 m for one tick (no tunnelling); F8 spawn() accepts bad poses (below ground, inside walls, upside down) - P0-10 teleport must only use safe named poses; F9 any brake at standstill reverses.
 - 2026-12-09: vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - None in code. Open questions for the user: Jarvis rounds 2 and 3.
 - `docs/Tasks.md` sections 0, 3 and 4 are still written for design v1; re-split P1 when P1 starts.

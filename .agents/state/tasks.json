@@ -105,13 +105,44 @@
       "notes": "10 scenarios x 20000 ticks; output in reports/playtest/<YYMMDD-HHMM>/; FAIL sets exit code 1"
     },
     {
+      "id": "P0-13",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Fix car: steering mash stalls the car (F1), handbrake dead under throttle (F2), NaN inputs (F7)",
+      "tier": "hard",
+      "depends": [
+        "P0-7"
+      ],
+      "spec": "docs/Tasks.md#p0-13",
+      "check": "npx vitest run tests/unit/car-regression.test.ts tests/unit/car.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": "From playtest 261209-2257. Regression test written by the planner: .agents/state/regressions/car-regression.test.ts (move to tests/unit/)."
+    },
+    {
+      "id": "P0-14",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Testkit teeth: playtest scenarios assert outcomes, speed-cap uses the scene car spec (F3, F4)",
+      "tier": "normal",
+      "depends": [
+        "P0-13"
+      ],
+      "spec": "docs/Tasks.md#p0-14",
+      "check": "npx vitest run tests/unit/playtest-scenarios.test.ts tests/unit/testkit.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": "From playtest 261209-2257."
+    },
+    {
       "id": "P0-8",
       "phase": "P0",
       "group": "P0-b",
       "title": "engine/render and browser shell: visible scene, WASD, fps cap",
       "tier": "normal",
       "depends": [
-        "P0-5"
+        "P0-5",
+        "P0-14"
       ],
       "spec": "docs/Tasks.md#p0-8",
       "check": "npx playwright test tests/e2e/physics.spec.ts",

@@ -242,6 +242,33 @@ interface Corridor {
 - **不做**：截图（P1 的浏览器跑法）。
 - **验收**：`playtest-report.test.ts`：给一组假的 `RunResult`，生成的 `Report.md` 有 verdict 行、每个违规一条 finding、stats 表；`npm run playtest` 退出码 0。
 
+### P0-13
+
+**修车：连按 A/D 熄火、踩油门时手刹失效、NaN 输入**（来自 playtest `261209-2257`，F1 / F2 为 S2，F7 为 S4）
+
+- **目标**：键盘玩家左右连点方向、或踩着油门拉手刹时，车的表现合理。
+- **文件**：`src/engine/vehicle/car.ts`、`tests/unit/car-regression.test.ts`（planner 已写好，在 `.agents/state/regressions/`，原样移入 `tests/unit/`，不许改断言）、必要时 `data/cars.json` 和 `DEFAULT_CAR_PHYSICS`（两处保持一致）。
+- **做什么**：
+  - F1：全油门下方向每 1 / 5 / 20 tick 在 -1 / +1 之间切换，600 tick 后速度仍 > 15 m/s；高速时连点不把速度打掉 30% 以上。先查原因（转向无速率限制、轮胎侧向力吃掉驱动力等），再修。
+  - F2：油门踩住时拉手刹，120 tick 内速度比拉之前至少低 2 m/s。
+  - F7：`applyInput` 把非有限数当 0，并把各输入夹到合法范围。
+- **不做**：重调手感；漂移模型。
+- **验收**：`car-regression.test.ts` 全过；`car.test.ts` 和 `tests/acceptance/P0/car.acceptance.test.ts` 仍全过（数值带不变）；`npm run playtest` 仍 PASS。
+
+### P0-14
+
+**给 testkit 装牙：场景断言结果，speed-cap 用场景里的车的参数**（来自 playtest `261209-2257`，F3 / F4，S3）
+
+- **目标**：坏掉的车（不响应油门 / 刹车 / 方向 / 手刹，或场景里没有墙）不能再通过 `npm run playtest`。
+- **文件**：`tools/playtest/*`、`src/engine/testkit/*`、`tests/unit/playtest-scenarios.test.ts`、`tests/unit/testkit.test.ts`。
+- **做什么**：
+  - 脚本场景各自断言结果：加速场景要到 90% 极速；刹车场景要停下；转向场景航向要变且方向正确；手刹场景（松油门，另加一个踩油门的）要减速；撞墙场景车要停在墙前。断言失败算 violation，verdict 为 FAIL。
+  - `handbrake-turns` 现在全程踩油门，等于没测手刹，改掉。
+  - `speed-cap` 的极速来自被测的车：`Vehicle` 已有的参数或 `RunOptions.topSpeed`（可选，默认取场景当前车的参数），不再写死 `DEFAULT_CAR_PHYSICS`。
+  - 单元测试用"变异车"（包一层 `Scene`，把油门 / 方向 / 刹车 / 手刹置 0 或反向）证明每个场景都能抓到对应的坏车。
+- **不做**：改 monkey bot 的分布（F5，记入已知问题）；墙体穿透深度检查（F6，记入已知问题）。
+- **验收**：两个单元测试文件全过；`npm run playtest` PASS；`tests/acceptance/P0/testkit.acceptance.test.ts` 和 `project.acceptance.test.ts` 的 playtest 断言仍过。
+
 ### P0-8
 
 **`engine/render` 和浏览器外壳**
