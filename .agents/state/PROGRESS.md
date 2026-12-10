@@ -20,7 +20,7 @@
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
 - **Last task**: P1-3 (road graph) done: `src/engine/world/roadgraph.ts`; build 31 ms, 1000 nearestEdge 16 ms; Needle->SeaTac 23.6 km, back 23.2 km.
-- **Next task**: P1-4 (loop route); then P1-5 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Next task**: P1-4 BLOCKED by an I-5 data gap near Tukwila (see tasks.json notes; rerun fetch:osm with wider bbox), then P1-4 (loop route); then P1-5 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
