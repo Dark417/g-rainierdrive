@@ -20,7 +20,7 @@
 - **What**: Rainier Drive, a local-only mini-GTA driving game through real Seattle (Space Needle to SeaTac loop first).
 - **Stack**: TypeScript, Vite, three.js, Rapier physics, Vitest, Playwright; map-data tools are TypeScript run with tsx. Scenery comes from open data (design doc 8.1); Google 3D Tiles (`3d-tiles-renderer`) is an optional mode only, and no Google API key is required.
 - **Docs**: `docs/index.md` routes to Requirements (what), Design Doc (how; module contracts in section 4), Roadmap (phases), Tasks.
-- **Layout**: see `README.md` section 2; update it when the layout changes.
+- **Layout**: see `docs/Developer Guide.md` section 1; update it when the layout changes.
 
 ## 2. Core Rules
 
@@ -67,7 +67,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 - Stay inside this project folder unless asked.
 - Never commit secrets: `.env`, keys, tokens. Keep a `.env.example` instead.
-- Changing the stack, commands or layout updates `README.md` and this file in the same change.
+- Changing the stack, commands or layout updates `docs/Developer Guide.md` and this file in the same change. `README.md` is the plain-language intro for players: keep technical detail out of it.
 - Adding or removing a file in `.agents/rules/` updates the `CLAUDE.md` imports in the same change.
 - Explicit task instructions beat this file; this file beats user-level rules.
 

@@ -35,5 +35,9 @@ STOP
 Claude outputs/
 
 # Playwright output
+tests/test-results/
 test-results/
 playwright-report/
+
+# review copies written next to an edited doc
+*-temp.md

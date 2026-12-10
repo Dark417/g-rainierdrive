@@ -408,7 +408,7 @@ interface Corridor {
 | P1-10 | 浏览器里的 `corridor` 场景：路面、边线、出生点 | P1-7 | Sonnet | P1-b |
 | P1-11 | HUD：mph 和路名 | P1-10 | Sonnet | P1-b |
 | P1-12 | 按 R 复位、按经纬度 `teleport`、`__rd.autopilot` | P1-11、P1-8 | Sonnet | P1-b |
-| P1-13 | 默认场景改为 `corridor`，README 和 Design Doc 同步 | P1-12 | Sonnet | P1-b |
+| P1-13 | 默认场景改为 `corridor`，README、Developer Guide 和 Design Doc 同步 | P1-12 | Sonnet | P1-b |
 
 ### P1 通用约定
 
@@ -555,8 +555,8 @@ interface Corridor {
 **默认场景和文档**
 
 - **目标**：双击 `start.cmd` 直接进走廊；文档和代码一致。
-- **文件**：`src/games/rainier-drive/index.ts`、`README.md`、`docs/Design Doc.md`、受影响的测试。
-- **做什么**：`defaultScene` 改为 `corridor`（P0 验收测试断言默认是 `physics`：这一条和本任务冲突，停下来报告，由 planner 处理）；README 第 4 节加 `R`、HUD、`?scene=`；Design Doc 第 4 节的差异表并进各小节，加上 P1 的差异。
+- **文件**：`src/games/rainier-drive/index.ts`、`README.md`、`docs/Developer Guide.md`、`docs/Design Doc.md`、受影响的测试。
+- **做什么**：`defaultScene` 改为 `corridor`（P0 验收测试断言默认是 `physics`：这一条和本任务冲突，停下来报告，由 planner 处理）；README 第 2、3 节用平白的话更新（现在能做什么、加 `R` 键；不写技术细节），Developer Guide 第 3 节加 HUD、`?scene=`；Design Doc 第 4 节的差异表并进各小节，加上 P1 的差异。
 - **验收**：`npm run verify:phase` 全过。
 
 ### P1 退出清单
