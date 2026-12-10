@@ -5,6 +5,9 @@ import { createPhysicsScene } from './physics-scene';
 export { carPhysics } from './car-physics';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
+export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, createRoadWorld } from './roads';
+export type { RoadWorld } from './roads';
+export { createCorridorScene } from './corridor-scene';
 
 export const game: GameDefinition = {
   id: 'rainier-drive',

@@ -16,15 +16,18 @@
 ## Now
 
 - **Phase**: P1 (road corridor), planned 2026-12-10; P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3 and "P1 通用约定"; acceptance tests `tests/acceptance/P1/` (locked, not in `npm run verify`).
-- **Last task**: P1-8 engine part, 2026-12-10, cloud session on branch `claude/keen-newton-nvmaa6`; checked with `verify:logic` and `tests/unit/follow-route.test.ts`.
+- **Last task**: P1-4 + P1-7 game-layer factories, 2026-12-10, cloud session on branch `claude/keen-newton-nvmaa6`, against the synthetic fixture `tests/fixtures/mini-roads.json` (not OSM); `verify:logic`, playtest PASS, P0 acceptance pass. Fixture lap through the corridor scene: 6998 m, 365.6 s, max deviation 1.67 m, no violations.
 - **P1 partial, all waiting for `data/loop-roads.json`** (P1-2 blocked: Overpass resets TLS from the cloud sandbox; run `npm run fetch:osm` on the PC, then add `tests/unit/loopdata.test.ts`, see task notes). Engine code and synthetic tests are green; each stays `passes: false` until its real-data part lands:
   - P1-3 `roadgraph.ts`: owes the Space Needle <-> SeaTac route both ways and real build < 500 ms.
   - P1-6 `corridor.ts`: owes real-data cases, `roadWorld().corridor` and `world.acceptance`.
-  - P1-7 colliders, `spawn(pose, speed)`, wall slide: owes `corridor-scene.ts` / `game.scenes.corridor`, `safePoses`, `reset()` wiring, acceptance group `corridor scene`.
+  - P1-4 `roads.ts` (`createRoadWorld`, `buildLoopRoute`, `LOOP_VIA` unverified, `TELEPORTS`): owes `roadWorld()` (3 lines under `// P1-2 wiring:`), `game.routes.loop`, `game.teleports`, real-data `loop-route` cases.
+  - P1-7 `corridor-scene.ts` (`createCorridorScene(world, teleports)`): owes `game.scenes.corridor = (ctx) => createCorridorScene(roadWorld(), TELEPORTS)(ctx)` and acceptance group `corridor scene`.
   - P1-8 `followRoute`: owes the whole-loop acceptance case (needs the corridor scene and `game.routes.loop`); record its time and max deviation in the task notes.
 - **Next task**: P1-2 .. P1-4 (road data), then the game-layer corridor scene, then P1-9 (playtest), P1-10 .. P1-13 (browser). Phase branch: `phase/P1`.
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
 
 - 2026-12-10 (P1-8): `followRoute` resamples the route every 1 m; curvature = max over half-windows 4/8/16/32 m of |turning| / window; target speed = sqrt(4 / curvature), 4..cruise m/s, braking pass at 3 m/s^2, 2 m/s at the end, then brake to a stop (no brake below 1 m/s, so it never reverses). Look-ahead 4 m + 0.5 s * speed; steering maps the pursuit angle with the shared car's wheelbase 2.8 m and its speed-dependent max steer (constants in `bots.ts`, the bot only sees `VehicleState`). Closed route (ends within 1 m): curvature wraps; progress searches 40 samples forward only.
 - 2026-12-10 (P1-7): walls = 1 m thick boxes, inner face on the ring edge, friction 0, ONE compound collider (`PhysicsWorld.addStaticBoxes`, in the Design Doc 4 drift table): 40000 separate colliders cost 4.5 ms per step, the compound ~20 us. A box runs 0.5 m past a vertex where the next wall turns toward the road (ghost hits stopped cars at 7 degree kinks). `spawn` sets linvel along the nose.
@@ -36,6 +39,8 @@
 - 2026-12-09 (planner): the game exports `game`, `carPhysics`, `chaseCameraConfig` from `src/games/rainier-drive/index.ts`; `GameDefinition`, `Scene`, `EngineContext` live in `engine/core`; `EngineContext = { physics, view | null }`; `runHeadless` takes a required `game`; reverse = brake held, throttle 0, speed < 0.5 m/s; `tsconfig.json` excludes `tests/acceptance`. Older P0 decisions: `.agents/history.md` and the Design Doc drift table.
 
 ## Known issues
+
+- 2026-12-10 (P1-7): the corridor scene's `dispose` leaves the corridor colliders in the physics world (`addColliders` returns no handles); fine while the world is disposed with the scene.
 
 - 2026-12-10 (P1-8): `followRoute` proven on synthetic corridors only; real OSM ramps tighter than R 25 or kinks between 1-lane ramps and junctions are untested. Its car constants (wheelbase, max steer) must change if `data/cars.json` physics changes.
 - 2026-12-10 (P1-7): wall slide proven on a synthetic network only (a car sliding into a dead-end cap stops).
