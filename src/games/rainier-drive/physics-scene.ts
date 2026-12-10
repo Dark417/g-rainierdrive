@@ -64,10 +64,10 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
 
   let carBox: { setPose(pose: Pose): void } | null = null;
   if (view) {
-    view.addBox({ ...GROUND, color: 0x6b8f5e });
+    view.addBox({ ...GROUND, color: 0x6b8f5e, grid: true });
     for (const w of PERIMETER) view.addBox({ ...w, color: 0x888888 });
     for (const w of TEST_WALLS) view.addBox({ ...w, color: 0xc0504d });
-    carBox = view.addBox({ center: SPAWN_POSE.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93 });
+    carBox = view.addBox({ center: SPAWN_POSE.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
   }
 
   const scene: Scene = {

@@ -146,9 +146,9 @@
       ],
       "spec": "docs/Tasks.md#p0-8",
       "check": "npx playwright test tests/e2e/physics.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Naive follow camera inside createView (P0-9 replaces it); canvas data-frames/data-speed/data-z are temporary until window.__rd (P0-10); render ignores interpolation alpha (stepped motion); keyboard input has setOverride for P0-10"
     },
     {
       "id": "P0-9",

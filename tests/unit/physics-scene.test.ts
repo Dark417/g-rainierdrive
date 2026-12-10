@@ -81,7 +81,7 @@ describe('physics scene (headless)', () => {
     world = await createPhysicsWorld();
     const boxes: unknown[] = [];
     let poses = 0;
-    const view = { addBox: (s: unknown) => (boxes.push(s), { setPose: () => { poses++; } }) };
+    const view = { addBox: (s: unknown) => (boxes.push(s), { setPose: () => { poses++; }, remove: () => {} }) };
     const scene = await game.scenes.physics({ physics: world, view });
     expect(boxes.length).toBe(1 + 4 + 3 + 1);
     scene.step(NONE);

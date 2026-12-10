@@ -1,6 +1,8 @@
 export { SIM_HZ, SIM_DT, MAX_FRAME_DT, createLoop, createLoopCore } from './loop';
 export type { ControlInput, Stepper, LoopOptions, LoopCore } from './loop';
 export { createRng } from './rng';
+export { createKeyboardInput } from './input';
+export type { KeyboardInput } from './input';
 export type {
   EngineContext,
   GameDefinition,

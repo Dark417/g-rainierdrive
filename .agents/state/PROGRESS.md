@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); group P0-a done incl. playtest fixes.
-- **Last task**: P0-14 done (playtest scenarios assert outcomes, mutants caught).
-- **Next task**: P0-8 (render + browser shell), then P0-9, P0-10, P0-11, P0-12, playtest of group P0-b, evaluator.
+- **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); group P0-b in progress.
+- **Last task**: P0-8 done (engine/render + browser shell; WASD drives, 30 fps cap).
+- **Next task**: P0-9 (chase camera), then P0-10, P0-11, P0-12, playtest of group P0-b, evaluator.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
