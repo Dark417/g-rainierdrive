@@ -19,12 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-2 (OSM fetch) done: `data/loop-roads.json` committed (4367 ways, 1.59 MB).
-- **Next task**: P1-3 (road graph); then P1-4 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Last task**: P1-3 (road graph) done: `src/engine/world/roadgraph.ts`; build 31 ms, 1000 nearestEdge 16 ms; Needle->SeaTac 23.6 km, back 23.2 km.
+- **Next task**: P1-4 (loop route); then P1-5 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-3): `engine/world` exports `buildRoadGraph` and the types `RoadGraph`, `RoadEdge`, `LoopRoadsJson`. Edges split at way ends and nodes used by 2+ way slots; a two-way edge is one `RoadEdge` walked both ways; `route` returns `[]` when unreachable, `[node]` when from = to. `nearestEdge`/`nearestNode` use a 200 m grid with ring search and are slow only for points very far from any road.
 
 - 2026-12-10 (P1-2): fetch-osm keeps I 5 tunnel ways (downtown lid) and drops only SR 99 tunnel ways; adds airport-area motorway..secondary + links and a 4th query (roads within 150 m of the highways). BFS over the data: Space Needle <-> SeaTac and <-> Pike Place routable both ways, all four highways and Alaskan Way in one strongly connected component. Reversible lanes are excluded.
 

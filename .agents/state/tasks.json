@@ -308,9 +308,9 @@
       ],
       "spec": "docs/Tasks.md#p1-3",
       "check": "npx vitest run tests/unit/roadgraph.test.ts",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "buildRoadGraph/RoadGraph/RoadEdge/LoopRoadsJson in engine/world; 200 m grid index; Dijkstra by length. Real data: build ~31 ms, 1000 nearestEdge ~16 ms, Needle->SeaTac 23.6 km, back 23.2 km."
     },
     {
       "id": "P1-4",
