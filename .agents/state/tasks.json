@@ -236,9 +236,9 @@
       ],
       "spec": "docs/Tasks.md#p0-15",
       "check": "npx vitest run tests/unit/camera.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": "User request after playing P0 (2026-12-09)."
+      "passes": true,
+      "status": "done",
+      "notes": "orbit(deltaYaw, deltaPitch=0); elevation clamped 5..80 deg; drag up raises the camera (one sign in main.ts to invert)"
     }
   ]
 }

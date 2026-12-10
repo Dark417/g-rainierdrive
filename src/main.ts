@@ -69,7 +69,7 @@ async function start(): Promise<void> {
     if (SCROLL_KEYS.has(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey) e.preventDefault();
   });
 
-  // Mouse: hold the left button and drag sideways to orbit; release (or lose focus) and the camera recentres. Optional.
+  // Mouse: hold the left button and drag sideways to orbit and up/down to tilt; release (or lose focus) and the camera recentres. Optional.
   const ORBIT_PER_PX = 0.005;
   let dragging = false;
   const endDrag = () => {
@@ -81,7 +81,7 @@ async function start(): Promise<void> {
   window.addEventListener('mouseup', endDrag);
   window.addEventListener('blur', endDrag);
   window.addEventListener('mousemove', (e) => {
-    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX);
+    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX, -e.movementY * ORBIT_PER_PX); // drag up = camera higher
   });
 
   const physics = await createPhysicsWorld();

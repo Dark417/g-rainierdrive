@@ -6,7 +6,7 @@ export type { ChaseCameraConfig } from './chase-math';
 
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
-  orbit(deltaYaw: number): void;
+  orbit(deltaYaw: number, deltaPitch?: number): void;
   zoom(delta: number): void;
   readonly camera: unknown;
 } {
@@ -20,8 +20,8 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
       camera.position.set(c.x, c.y, c.z);
       camera.lookAt(p.x, p.y + 1, p.z);
     },
-    orbit(deltaYaw) {
-      applyOrbit(state, deltaYaw);
+    orbit(deltaYaw, deltaPitch = 0) {
+      applyOrbit(state, deltaYaw, deltaPitch, cfg);
     },
     zoom() {
       // P3 (F3.4).

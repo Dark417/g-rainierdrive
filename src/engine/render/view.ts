@@ -43,8 +43,8 @@ export interface SceneView {
 export interface View extends SceneView {
   /** Advance the chase camera by `dt` seconds toward `target`. */
   follow(target: VehicleState, dt: number): void;
-  /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians (0 = held, keeps it from recentring). */
-  orbit(deltaYaw: number): void;
+  /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
+  orbit(deltaYaw: number, deltaPitch?: number): void;
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -123,8 +123,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     follow(target, dt) {
       chase.update(target, dt);
     },
-    orbit(deltaYaw) {
-      chase.orbit(deltaYaw);
+    orbit(deltaYaw, deltaPitch = 0) {
+      chase.orbit(deltaYaw, deltaPitch);
     },
     render() {
       renderer.render(scene, camera);

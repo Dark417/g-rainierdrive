@@ -119,4 +119,85 @@ describe('chase camera', () => {
     expect(p().z).toBeGreaterThan(cfg.distance * 2 - 1);
     expect(p().y).toBeGreaterThan(cfg.height * 2 - 1);
   });
+
+  describe('pitch', () => {
+    const t = target(0, 0, 0);
+    const dist = (p: { x: number; y: number; z: number }) => Math.hypot(p.x, p.y - 0.75, p.z);
+    const e0 = Math.atan2(cfg.height, cfg.distance);
+    const MAX = (80 * Math.PI) / 180;
+    const MIN = (5 * Math.PI) / 180;
+
+    it('dragging up raises the camera at an unchanged distance to the car', () => {
+      const { cam, pos, settle } = make();
+      settle(t, 10);
+      const before = { ...pos() };
+      cam.orbit(0, 0.2);
+      settle(t, 1);
+      expect(pos().y).toBeGreaterThan(before.y + 1);
+      expect(dist(pos())).toBeCloseTo(dist(before), 3);
+      cam.orbit(0, -0.4);
+      settle(t, 1);
+      expect(pos().y).toBeLessThan(before.y);
+      expect(dist(pos())).toBeCloseTo(dist(before), 3);
+    });
+
+    it('clamps at the upper and lower limits and never goes below the ground', () => {
+      const up = make();
+      up.settle(t, 10);
+      up.cam.orbit(0, 10);
+      up.settle(t, 1);
+      expect(Math.asin((up.pos().y - 0.75) / dist(up.pos()))).toBeCloseTo(MAX, 3);
+      up.cam.orbit(0, 10);
+      up.settle(t, 1);
+      expect(Math.asin((up.pos().y - 0.75) / dist(up.pos()))).toBeCloseTo(MAX, 3);
+      const down = make();
+      down.settle(t, 10);
+      down.cam.orbit(0, -10);
+      down.settle(t, 1);
+      expect(Math.asin((down.pos().y - 0.75) / dist(down.pos()))).toBeCloseTo(MIN, 3);
+      expect(down.pos().y).toBeGreaterThan(0.75);
+      expect(down.pos().z).toBeGreaterThan(0); // still behind the car, not flipped over
+    });
+
+    it('honours custom minPitch and maxPitch', () => {
+      const s = createChaseState();
+      applyOrbit(s, 0, 5, { ...cfg, maxPitch: 1 });
+      expect(e0 + s.pitch).toBeCloseTo(1, 6);
+      applyOrbit(s, 0, -5, { ...cfg, minPitch: 0.2 });
+      expect(e0 + s.pitch).toBeCloseTo(0.2, 6);
+    });
+
+    it('returns to the default height after recentring, together with yaw', () => {
+      const { cam, pos, settle } = make();
+      settle(t, 10);
+      const home = { ...pos() };
+      cam.orbit(1, 0.4);
+      settle(t, cfg.recenterDelay * 0.9);
+      expect(pos().y).toBeGreaterThan(home.y + 1);
+      settle(t, cfg.recenterDelay * 0.1 + cfg.recenterTime + 2);
+      expect(pos().y).toBeCloseTo(home.y, 2);
+      expect(pos().x).toBeCloseTo(home.x, 2);
+      expect(pos().z).toBeCloseTo(home.z, 2);
+    });
+
+    it('orbit(0, 0) while held keeps the pitch', () => {
+      const s = createChaseState();
+      const tgt = { x: 0, y: 0, z: 0, heading: 0 };
+      applyOrbit(s, 0, 0.3, cfg);
+      for (let i = 0; i < 300; i++) {
+        applyOrbit(s, 0, 0, cfg);
+        stepChase(s, cfg, tgt, DT);
+      }
+      expect(s.pitch).toBe(0.3);
+    });
+
+    it('orbit(yaw) with one argument leaves the height alone', () => {
+      const { cam, pos, settle } = make();
+      settle(t, 10);
+      const y = pos().y;
+      cam.orbit(1);
+      settle(t, 1);
+      expect(pos().y).toBeCloseTo(y, 6);
+    });
+  });
 });
