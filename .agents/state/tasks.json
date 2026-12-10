@@ -39,9 +39,9 @@
       ],
       "spec": "docs/Tasks.md#p0-3",
       "check": "npx vitest run tests/unit/sim.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "raycastDown sees added/removed colliders only after the next step() (Rapier 0.21 query pipeline)"
     },
     {
       "id": "P0-4",

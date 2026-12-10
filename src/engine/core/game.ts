@@ -1,10 +1,10 @@
 // Game-facing types (Design Doc 4.1 / 4.10, Tasks.md conventions 1-2). They live here because the engine may not import games.
 // The types below marked "placeholder" stand in for modules that do not exist yet; replace each with a type-only import when its
-// module lands (sim: PhysicsWorld, vehicle: Vehicle, world: WorldConstraint, scenery: Scenery, geo: LatLon, render: SceneView).
+// module lands (vehicle: Vehicle, world: WorldConstraint, scenery: Scenery, geo: LatLon, render: SceneView).
 import type { ControlInput } from './loop';
+import type { PhysicsWorld } from '../sim';
 
-/** placeholder: engine/sim PhysicsWorld */
-export interface PhysicsWorld {}
+export type { PhysicsWorld };
 /** placeholder: engine/vehicle Vehicle */
 export interface Vehicle {}
 /** placeholder: engine/world WorldConstraint */
