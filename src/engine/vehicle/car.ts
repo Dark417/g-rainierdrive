@@ -1,0 +1,199 @@
+// Raycast car on Rapier's DynamicRayCastVehicleController (Design Doc 4.3, Tasks.md P0-4).
+import RAPIER from '@dimforge/rapier3d-compat';
+import { SIM_DT, type ControlInput } from '../core';
+import type { PhysicsWorld, Pose, Vec3 } from '../sim';
+
+export interface VehicleState {
+  pose: Pose;
+  velocity: Vec3;
+  speed: number; // m/s along the nose, positive = forward
+  heading: number; // radians, 0 = north (-z), clockwise positive
+  onGround: boolean;
+  upright: number; // dot(car up, world up), 1 = upright
+}
+
+export interface Vehicle {
+  readonly kind: 'car' | 'character' | 'paraglider' | 'aircraft';
+  spawn(pose: Pose): void;
+  /** Once per physics step, before world.step(). */
+  applyInput(input: ControlInput): void;
+  /** After world.step(). */
+  postStep(): void;
+  state(): VehicleState;
+  dispose(): void;
+}
+
+/** The one physics spec every car shares (Design Doc 6). Forces in newtons, totals for the whole car. */
+export interface CarPhysicsSpec {
+  massKg: number;
+  halfExtents: Vec3; // collision box; x = half width, y = half height, z = half length
+  wheelRadius: number;
+  suspensionRest: number;
+  suspensionStiffness: number; // per kg of chassis mass (Rapier convention)
+  suspensionDamping: number; // per kg of chassis mass, used for compression and relaxation
+  engineForce: number; // N at the wheels, all four driven
+  brakeForce: number; // N, all four wheels
+  handbrakeForce: number; // N, rear wheels only
+  maxSteer: number; // radians at low speed
+  steerAtTopSpeed: number; // fraction of maxSteer left at topSpeed, 0..1
+  topSpeed: number; // m/s
+  drag: number; // N per (m/s)^2
+  rollingResistance: number; // N, opposes rolling when no pedal is pressed
+}
+
+/** Tuned default, the single source for the game's `carPhysics` (P0-5 re-exports it). Values measured in tests/unit/car.test.ts. */
+export const DEFAULT_CAR_PHYSICS: CarPhysicsSpec = {
+  massKg: 1500,
+  halfExtents: { x: 0.9, y: 0.75, z: 2.3 },
+  wheelRadius: 0.35,
+  suspensionRest: 0.3,
+  suspensionStiffness: 30,
+  suspensionDamping: 4,
+  engineForce: 5000,
+  brakeForce: 11000,
+  handbrakeForce: 6000,
+  maxSteer: 0.55,
+  steerAtTopSpeed: 0.05,
+  topSpeed: 30,
+  drag: 0.4,
+  rollingResistance: 700,
+};
+
+/** Reverse top speed (planner convention 4). */
+export const REVERSE_TOP_SPEED = 8;
+/** Below this forward speed, a held brake (with no throttle) drives backwards. */
+const REVERSE_BELOW = 0.5;
+
+export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
+  const raw = world.raw as RAPIER.World;
+  const h = spec.halfExtents;
+
+  // Chassis: the collider carries no mass; mass sits low (at the wheel axles) so the car cannot roll over.
+  const comY = -h.y;
+  const body = raw.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setCcdEnabled(true)
+      .setCanSleep(false)
+      .setAdditionalMassProperties(
+        spec.massKg,
+        { x: 0, y: comY, z: 0 },
+        {
+          x: (spec.massKg / 12) * (4 * h.y * h.y + 4 * h.z * h.z),
+          y: (spec.massKg / 12) * (4 * h.x * h.x + 4 * h.z * h.z),
+          z: (spec.massKg / 12) * (4 * h.x * h.x + 4 * h.y * h.y),
+        },
+        { x: 0, y: 0, z: 0, w: 1 },
+      ),
+  );
+  raw.createCollider(RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z).setDensity(0).setFriction(0.3).setRestitution(0), body);
+
+  const ctrl = raw.createVehicleController(body);
+  ctrl.indexUpAxis = 1;
+  ctrl.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
+  const wx = h.x - 0.1;
+  const wz = h.z - 0.9;
+  const wy = -h.y + 0.45;
+  // Order: front-left, front-right, rear-left, rear-right. Front is -z.
+  const wheels: Vec3[] = [
+    { x: -wx, y: wy, z: -wz },
+    { x: wx, y: wy, z: -wz },
+    { x: -wx, y: wy, z: wz },
+    { x: wx, y: wy, z: wz },
+  ];
+  for (let i = 0; i < 4; i++) {
+    ctrl.addWheel(wheels[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, spec.suspensionRest, spec.wheelRadius);
+    ctrl.setWheelSuspensionStiffness(i, spec.suspensionStiffness);
+    ctrl.setWheelSuspensionCompression(i, spec.suspensionDamping);
+    ctrl.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
+    ctrl.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
+    ctrl.setWheelMaxSuspensionForce(i, spec.massKg * 100);
+  }
+
+  let st: VehicleState = read();
+
+  function read(): VehicleState {
+    const p = body.translation();
+    const q = body.rotation();
+    const v = body.linvel();
+    // nose = rotate (0, 0, -1) by q; roof = rotate (0, 1, 0) by q
+    const fx = -2 * (q.x * q.z + q.w * q.y);
+    const fz = -(1 - 2 * (q.x * q.x + q.y * q.y));
+    const fy = -2 * (q.y * q.z - q.w * q.x);
+    const upY = 1 - 2 * (q.x * q.x + q.z * q.z);
+    let onGround = false;
+    for (let i = 0; i < 4; i++) if (ctrl.wheelIsInContact(i)) onGround = true;
+    return {
+      pose: { position: { x: p.x, y: p.y, z: p.z }, rotation: { x: q.x, y: q.y, z: q.z, w: q.w } },
+      velocity: { x: v.x, y: v.y, z: v.z },
+      speed: v.x * fx + v.y * fy + v.z * fz,
+      heading: Math.atan2(fx, -fz),
+      onGround,
+      upright: upY,
+    };
+  }
+
+  return {
+    kind: 'car',
+    spawn(pose) {
+      body.setTranslation(pose.position, true);
+      body.setRotation(pose.rotation, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      st = read();
+    },
+    applyInput(input) {
+      const v = st.speed;
+      const throttle = clamp01(input.throttle);
+      const brake = clamp01(input.brake);
+      let drive = 0; // N along the nose
+      let wheelBrake = 0; // N, all wheels
+      if (throttle > 0) {
+        drive = spec.engineForce * throttle * taper(v, spec.topSpeed);
+        if (v < -REVERSE_BELOW) wheelBrake = spec.brakeForce * brake;
+      } else if (brake > 0 && v < REVERSE_BELOW) {
+        drive = -spec.engineForce * brake * taper(-v, REVERSE_TOP_SPEED);
+      } else {
+        wheelBrake = brake > 0 ? spec.brakeForce * brake : spec.rollingResistance;
+      }
+
+      const steerMax = spec.maxSteer * lerp(1, spec.steerAtTopSpeed, Math.min(1, Math.abs(v) / spec.topSpeed));
+      const steer = -Math.max(-1, Math.min(1, input.steer)) * steerMax;
+      const handbrake = input.handbrake > 0 ? spec.handbrakeForce : 0;
+      for (let i = 0; i < 4; i++) {
+        const rear = i >= 2;
+        ctrl.setWheelEngineForce(i, -drive / 4);
+        ctrl.setWheelSteering(i, rear ? 0 : steer);
+        ctrl.setWheelBrake(i, ((wheelBrake / 4 + (rear ? handbrake / 2 : 0)) * SIM_DT));
+      }
+
+      // Air drag on the chassis, horizontal only.
+      const vel = body.linvel();
+      const k = spec.drag * Math.hypot(vel.x, vel.z);
+      body.resetForces(true);
+      body.addForce({ x: -k * vel.x, y: 0, z: -k * vel.z }, true);
+
+      ctrl.updateVehicle(SIM_DT);
+    },
+    postStep() {
+      st = read();
+    },
+    state() {
+      return st;
+    },
+    dispose() {
+      raw.removeVehicleController(ctrl);
+      raw.removeRigidBody(body);
+    },
+  };
+}
+
+/** 1 up to 90% of the limit, then linearly to 0 at the limit. */
+function taper(v: number, limit: number): number {
+  return Math.max(0, Math.min(1, (limit - v) / (0.1 * limit)));
+}
+function clamp01(x: number): number {
+  return Math.max(0, Math.min(1, x));
+}
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}

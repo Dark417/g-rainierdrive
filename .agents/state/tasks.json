@@ -55,9 +55,9 @@
       ],
       "spec": "docs/Tasks.md#p0-4",
       "check": "npx vitest run tests/unit/car.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Tuned spec is DEFAULT_CAR_PHYSICS in src/engine/vehicle/car.ts; data/cars.json (physics section) moved to P0-5. Feel trade-offs: low centre of mass (no rollover, no body roll), handbrake slows in a straight line without drift"
     },
     {
       "id": "P0-5",
