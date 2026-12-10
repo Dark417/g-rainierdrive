@@ -19,8 +19,8 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: none in P1 (P0-18 was the last of P0).
-- **Next task**: P1-1 (engine/geo) once the user approves; then P1-2 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Last task**: P1-1 (engine/geo), done 2026-12-10.
+- **Next task**: P1-2 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 

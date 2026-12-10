@@ -279,9 +279,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p1-1",
       "check": "npx vitest run tests/unit/geo.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "createEnu in src/engine/geo; LatLon moved there, core re-exports type-only. verify:logic green; e2e 28 passed via an executablePath override (playwright wants chromium rev 1255, sandbox has 1243)."
     },
     {
       "id": "P1-2",
