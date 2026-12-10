@@ -335,6 +335,21 @@ interface Corridor {
 - **不做**：自动装 Node；更新检测。
 - **验收**：`startcmd.test.ts`：CRLF 行尾；含 `%~dp0`、`npm install`、`npm run dev -- --open`；`node_modules` 的判断在 `npm install` 之前。真机双击由用户在阶段末做一次。
 
+### P0-15
+
+**追车镜头：鼠标上下拖动改俯仰**（用户试玩后提出，2026-12-09）
+
+- **目标**：按住左键拖动时，左右转、上下抬高或压低镜头；松手后和水平方向一样回到默认位置。
+- **文件**：`src/engine/render/chase-math.ts`、`chase-camera.ts`、`view.ts`、`src/main.ts`、`src/games/rainier-drive/camera.ts`、`tests/unit/camera.test.ts`。
+- **做什么**：
+  - `orbit(deltaYaw, deltaPitch = 0)`：第二个参数是新增的可选项，原有调用不变。
+  - 俯仰是相机绕车的仰角偏移：保持到车的距离不变，在球面上移动。向上拖（鼠标往屏幕上方）镜头升高、更俯视；向下拖镜头降低。
+  - 仰角夹在配置的范围内：`ChaseCameraConfig` 新增可选的 `minPitch` / `maxPitch`（弧度，相对地平面的仰角），默认约 5° 到 80°，所以镜头不会钻到地面以下，也不会翻过头顶。
+  - 回正：松手 `recenterDelay` 秒后，俯仰偏移和水平偏移一起在 `recenterTime` 内回到 0。
+  - 鼠标灵敏度和水平一致（0.005 rad / px）。
+- **不做**：滚轮缩放；pointer lock；触屏。
+- **验收**：`camera.test.ts` 新增：向上拖后相机更高且到车距离不变；夹在上下限；永不低于地面；松手后回到默认高度；`orbit(yaw)` 单参数行为不变。`tests/acceptance/P0/camera.acceptance.test.ts` 仍全过。
+
 ### P0 退出清单
 
 | Roadmap "做完的标志" / Requirements | 验收测试 |

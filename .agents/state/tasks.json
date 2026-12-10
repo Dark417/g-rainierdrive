@@ -209,6 +209,21 @@
       "passes": true,
       "status": "done",
       "notes": "start.cmd not executed in tests (would launch the dev server); user double-clicks it once at phase end"
+    },
+    {
+      "id": "P0-15",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Chase camera: vertical mouse drag changes pitch",
+      "tier": "normal",
+      "depends": [
+        "P0-9"
+      ],
+      "spec": "docs/Tasks.md#p0-15",
+      "check": "npx vitest run tests/unit/camera.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": "User request after playing P0 (2026-12-09)."
     }
   ]
 }

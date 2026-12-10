@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). All 14 tasks done; npm run verify:phase green (78 unit, 11 e2e, 33 + 7 acceptance). Dev Loop step 3 (phase-end playtest).
-- **Last task**: P0-12 done (start.cmd).
-- **Next task**: playtester on group P0-b / whole phase, then evaluator (step 4), then READY block for the user (step 5).
+- **Phase**: P0 (physics sandbox). User played it 2026-12-09: 'looks good', asked for vertical mouse drag (task P0-15). Phase-end playtest running.
+- **Last task**: P0-12 done; start.cmd now pauses on failure (e81c66f).
+- **Next task**: P0-15 (camera pitch) after the phase-end playtester finishes, then fix its S1/S2 if any, evaluator, merge to main, then plan P1.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
