@@ -37,7 +37,7 @@
 |---|---|---|
 | P0 | 在一块平地上开方块车，手感和镜头调好 | 无 |
 | P1 | 在灰色的真实路网上开完 Space Needle ↔ SeaTac 一圈 | 无 |
-| P2 | 同一圈，周围是真实的 3D 西雅图 | Google API key；看画面 |
+| P2 | 同一圈，周围是用公开数据建出来的 3D 西雅图（楼、地形、航拍图、地标） | 看画面。不需要 Google API key |
 | P3 | 看路牌、地标名字、小地图，能传送 | 无 |
 | P4 | 路上有别的车，城区有行人 | 无 |
 | P5 | 选车（Toyota、Subaru、Tesla 六款）、换颜色 | 无 |
@@ -151,7 +151,7 @@
   2. 全州地图：能缩放、看到自己在哪、点城市传送。
   3. 传送点：Tacoma、Bellevue、Olympia、Spokane、Bellingham、Leavenworth、Mt Baker、Olympic。
   4. 渡轮：码头之间做成传送，岛上的路才到得了。
-  5. 检查偏远地区的 Google 景色够不够看；不够就调镜头或精细度。
+  5. 检查偏远地区的景色（公开数据）够不够看；不够就调镜头或精细度。
   6. NPC 车密度按地方变：城里多，山里少。
 - **做完的标志**：自动驾驶跑通 Seattle → Spokane、Seattle → Bellingham、Olympic 半岛一圈。
 

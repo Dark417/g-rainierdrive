@@ -18,7 +18,7 @@
 ## 1. Project
 
 - **What**: Rainier Drive, a local-only mini-GTA driving game through real Seattle (Space Needle to SeaTac loop first).
-- **Stack**: TypeScript, Vite, three.js + 3d-tiles-renderer, Rapier physics, Vitest, Playwright; Python for map-data tools.
+- **Stack**: TypeScript, Vite, three.js, Rapier physics, Vitest, Playwright; map-data tools are TypeScript run with tsx. Scenery comes from open data (design doc 8.1); Google 3D Tiles (`3d-tiles-renderer`) is an optional mode only, and no Google API key is required.
 - **Docs**: `docs/index.md` routes to Requirements (what), Design Doc (how; module contracts in section 4), Roadmap (phases), Tasks.
 - **Layout**: see `README.md` section 2; update it when the layout changes.
 

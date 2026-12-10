@@ -13,7 +13,7 @@
 
 ## 1. What This Is
 
-- **Purpose**: a relaxing driving game on real roads with Google's 3D city as scenery; also a test bed for letting AI agents build a project end to end.
+- **Purpose**: a relaxing driving game on real roads, with scenery built from open data (OSM buildings, public elevation and aerial imagery); no Google API key needed; also a test bed for letting AI agents build a project end to end.
 - **Users**: me, on my own PC.
 - **Status**: phase P0 (physics sandbox) is built and playable; see [4. Run It](#4-run-it). Next: P1 (road corridor).
 
@@ -95,7 +95,7 @@ Needs Node.js 20 or newer. Phase P0 (physics sandbox) is playable: a flat arena,
 |---|---|
 | `?fps=30` | render frame cap (default 30; `0` = uncapped). Physics always runs at 60 Hz |
 | `?scene=physics` | which scene to load (only `physics` exists in P0) |
-| `?tiles=off` | no Google 3D Tiles. Keep it off: each tiles-on page load is a billed Google request |
+| `?tiles=off` | no Google 3D Tiles (an optional mode that is not built yet; the default scenery will be open data). Tests always pass it |
 
 ### 4.2 Test
 
