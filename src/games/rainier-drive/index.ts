@@ -1,15 +1,24 @@
 import type { GameDefinition } from '../../engine/core';
 import { bindings } from './bindings';
 import { createPhysicsScene } from './physics-scene';
+import { createCorridorScene } from './corridor-scene';
+import { LOOP_VIA, TELEPORTS, buildLoopRoute, roadWorld } from './roads';
 
 export { carPhysics } from './car-physics';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
+export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, createRoadWorld, roadWorld } from './roads';
+export type { RoadWorld } from './roads';
+export { createCorridorScene } from './corridor-scene';
+export { createHud } from './hud';
+export { RESET_KEY } from './bindings';
+
+const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
 
 export const game: GameDefinition = {
   id: 'rainier-drive',
   defaultScene: 'physics',
-  scenes: { physics: createPhysicsScene },
+  scenes: { physics: createPhysicsScene, corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx) },
   // One placeholder car; the real catalogue arrives with P5 (data/cars.json "cars").
   vehicles: [
     {
@@ -23,6 +32,6 @@ export const game: GameDefinition = {
     },
   ],
   bindings,
-  routes: {},
-  teleports: {},
+  routes: { loop },
+  teleports: TELEPORTS,
 };

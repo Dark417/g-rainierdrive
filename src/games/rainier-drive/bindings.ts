@@ -1,5 +1,8 @@
 import type { ControlInput } from '../../engine/core';
 
+/** Puts the car back on the road (`Scene.reset`); the shell listens for it. */
+export const RESET_KEY = 'KeyR';
+
 /** Keys are `KeyboardEvent.code`. Reverse is handled by the car (brake with no throttle). */
 export function bindings(keys: ReadonlySet<string>): ControlInput {
   return {

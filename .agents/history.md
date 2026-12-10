@@ -2,6 +2,21 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P1 browser half on the fixture, cloud session)
+
+- P1-10 shell split (`src/shell.ts`), road polygons + edge lines + fog; P1-11 HUD (`hud.ts`, `Scene.roadName`); P1-12 R reset, teleport by lat/lon, `__rd.autopilot` with `followRoute { start }`, replay start speed. One commit each; all stay `passes: false`.
+- Proven on the test-only page `tests/fixtures/corridor.html` (synthetic `mini-roads.json`): `tests/e2e/corridor.spec.ts` mirrors the P1 browser acceptance cases, green; full e2e green except `fps.spec.ts` (no GPU); playtest and P0 acceptance green.
+- Next: P1-2 data on the PC, then three lines of wiring in `src/games/rainier-drive/index.ts` (see PROGRESS), then the P1 acceptance tests.
+
+## 2026-12-10 (P1 engine half, cloud session)
+
+- On branch `claude/keen-newton-nvmaa6` (not `phase/P1`), one commit per task: P1-1 `engine/geo`, P1-5 polyline offset and ribbon (both done); engine code with synthetic tests only for P1-3 road graph, P1-6 corridor (`polygon-clipping` added), P1-7 corridor colliders + `spawn(pose, speed)` + wall slide, P1-8 `followRoute` (all four stay `passes: false`).
+- P1-2 is blocked: `tools/fetch-osm.ts` is written, but Overpass reset every TLS handshake from the cloud sandbox, so `data/loop-roads.json` does not exist. No data was faked.
+- Not started: P1-4 and P1-9 to P1-13 (game layer; they import the data file).
+- Checks: `npm run verify:logic` green (135 unit tests), P0 acceptance and `npm run playtest` green after P1-7. The e2e step ran only for P1-1 with a browser-path override (21 passed, `fps.spec.ts` failed: no GPU).
+- Nothing left the container: the shell guard hook denies every push, although the user said yes to pushing this branch.
+- Next: on the PC run `npm run fetch:osm` and commit the data; then the real-data cases of P1-3 / P1-6 / P1-7 / P1-8, P1-4, and P1-9 onward. Risk to check first on real data: `polygon-clipping` throwing on coincident ribbon ends.
+
 ## 2026-12-10 (P1 planned)
 
 - On branch `phase/P1`: rewrote `docs/Tasks.md` section 3 for design v2 (13 tasks, P1-1 to P1-13), added them to `.agents/state/tasks.json`, wrote `tests/acceptance/P1/` (3 files, locked, not yet runnable).

@@ -12,8 +12,8 @@
 
 | File | What it does |
 |---|---|
-| `settings.json` | Allow list (tests, tools, local git), deny list (push, hard reset, clean, `.env*`), hook wiring |
-| `hooks/guard-shell.mjs` | Blocks `git push`, `reset --hard`, `clean`, recursive force delete and `.env` access in any shell command |
+| `settings.json` | Allow list (tests, tools, local git), deny list (hard reset, clean, `.env*`), hook wiring |
+| `hooks/guard-shell.mjs` | Blocks `git push` except a named `phase/*` or `claude/*` branch; blocks `reset --hard`, `clean`, recursive force delete and `.env` access in any shell command |
 | `hooks/verify-on-stop.mjs` | Claude may not stop while `npm run verify:logic` fails, tests gained `.skip` / `.only`, or `tests/acceptance` changed |
 | `hooks/log-request.mjs` | Appends each prompt and each stop to `.chat-log/requests.jsonl` (git-ignored) |
 | `agents/implementer.md` | One task at a time; done is decided by `npm run verify` |

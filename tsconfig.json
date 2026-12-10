@@ -12,6 +12,6 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "tests/unit", "tests/e2e", "tools", "vite.config.ts", "playwright.config.ts"],
+  "include": ["src", "tests/unit", "tests/e2e", "tests/fixtures", "tools", "vite.config.ts", "playwright.config.ts"],
   "exclude": ["tests/acceptance", "node_modules"]
 }

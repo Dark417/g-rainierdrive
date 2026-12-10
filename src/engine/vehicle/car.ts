@@ -16,7 +16,8 @@ export interface Vehicle {
   readonly kind: 'car' | 'character' | 'paraglider' | 'aircraft';
   /** Forward top speed in m/s of this vehicle's spec; the speed-cap invariant reads it. */
   readonly topSpeed: number;
-  spawn(pose: Pose): void;
+  /** `forwardSpeed`: initial speed in m/s along the nose (negative = backwards). */
+  spawn(pose: Pose, forwardSpeed?: number): void;
   /** Once per physics step, before world.step(). */
   applyInput(input: ControlInput): void;
   /** After world.step(). */
@@ -140,10 +141,17 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   return {
     kind: 'car',
     topSpeed: spec.topSpeed,
-    spawn(pose) {
+    spawn(pose, forwardSpeed = 0) {
       body.setTranslation(pose.position, true);
       body.setRotation(pose.rotation, true);
-      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      const q = pose.rotation;
+      const v = finite(forwardSpeed);
+      // nose = rotate (0, 0, -1) by q, as in read()
+      body.setLinvel({
+        x: -2 * (q.x * q.z + q.w * q.y) * v,
+        y: -2 * (q.y * q.z - q.w * q.x) * v,
+        z: -(1 - 2 * (q.x * q.x + q.y * q.y)) * v,
+      }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       steerAngle = 0;
       st = read();

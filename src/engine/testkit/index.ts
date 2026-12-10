@@ -1,4 +1,4 @@
-export { monkey, replayBot } from './bots';
+export { followRoute, monkey, replayBot } from './bots';
 export type { Bot, Recording } from './bots';
 export { INVARIANTS } from './invariants';
 export type { Invariant, RunContext } from './invariants';
