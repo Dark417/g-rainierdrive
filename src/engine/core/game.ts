@@ -41,6 +41,8 @@ export interface Scene {
   possess(next: Vehicle): void;
   constraint: WorldConstraint | null;
   scenery: Scenery;
+  /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */
+  safePoses?: Record<string, Pose>;
   step(input: ControlInput): void;
   dispose(): void;
 }

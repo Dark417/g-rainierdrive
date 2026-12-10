@@ -77,6 +77,7 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
     },
     constraint,
     scenery: createFlatScenery(),
+    safePoses: { center: SPAWN_POSE },
     step(input) {
       const v = scene.active;
       v.applyInput(input);

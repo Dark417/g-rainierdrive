@@ -30,6 +30,8 @@ export interface LoopCore {
   /** Feed the wall-clock seconds since the previous call. Steps physics, then renders unless the frame came too early. */
   frame(dtSeconds: number): void;
   stepManually(n: number): void;
+  /** While paused, frames still render but never step physics; only stepManually advances it. */
+  setPaused(paused: boolean): void;
 }
 
 export const MAX_FRAME_DT = 0.25;
@@ -39,6 +41,7 @@ const EPS = 1e-9;
 export function createLoopCore(opts: LoopOptions): LoopCore {
   let acc = 0;
   let pending = 0; // time from frames skipped by the fps cap
+  let paused = false;
 
   return {
     frame(dtSeconds) {
@@ -49,6 +52,10 @@ export function createLoopCore(opts: LoopOptions): LoopCore {
         return;
       }
       pending = 0;
+      if (paused) {
+        opts.render(0);
+        return;
+      }
       acc += Math.min(total, MAX_FRAME_DT);
       while (acc >= SIM_DT - EPS) {
         opts.stepper.step(opts.readInput());
@@ -60,11 +67,15 @@ export function createLoopCore(opts: LoopOptions): LoopCore {
     stepManually(n) {
       for (let i = 0; i < n; i++) opts.stepper.step(opts.readInput());
     },
+    setPaused(p) {
+      paused = p;
+      acc = 0;
+    },
   };
 }
 
 /** requestAnimationFrame driver around createLoopCore. */
-export function createLoop(opts: LoopOptions): { start(): void; stop(): void; stepManually(n: number): void } {
+export function createLoop(opts: LoopOptions): { start(): void; stop(): void; stepManually(n: number): void; setPaused(paused: boolean): void } {
   const core = createLoopCore(opts);
   let handle: number | null = null;
   let last = 0;
@@ -87,5 +98,6 @@ export function createLoop(opts: LoopOptions): { start(): void; stop(): void; st
       handle = null;
     },
     stepManually: core.stepManually,
+    setPaused: core.setPaused,
   };
 }

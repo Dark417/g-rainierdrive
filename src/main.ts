@@ -1,5 +1,6 @@
+/// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around the game's scene.
-import { createKeyboardInput, createLoop } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, type DebugApi } from './engine/core';
 import { createView } from './engine/render';
 import { createPhysicsWorld } from './engine/sim';
 import { chaseCameraConfig, game } from './games/rainier-drive';
@@ -12,6 +13,7 @@ export const options = {
 };
 
 const DEFAULT_FPS = 30;
+const SETTLE_STEPS = 120;
 
 /** `?fps=` wins (and is remembered), then localStorage, then 30. 0 = uncapped. */
 function resolveFpsCap(): number {
@@ -59,9 +61,12 @@ async function start(): Promise<void> {
 
   const physics = await createPhysicsWorld();
   const scene = await makeScene({ physics, view });
+  // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
+  // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
+  for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
   const input = createKeyboardInput(window, game.bindings);
   const fpsCap = resolveFpsCap();
-  let frames = 0;
+  const frameStats = createFrameStats();
   let lastRender = performance.now();
 
   const loop = createLoop({
@@ -76,13 +81,13 @@ async function start(): Promise<void> {
       if (dragging) view.orbit(0); // holding still keeps the camera where it is
       view.follow(s, dt);
       view.render();
-      // Readable state for tests until window.__rd (P0-10) replaces it.
-      frames++;
-      canvas.dataset.frames = String(frames);
-      canvas.dataset.speed = s.speed.toFixed(3);
-      canvas.dataset.z = s.pose.position.z.toFixed(3);
+      frameStats.mark(now);
     },
   });
+  if (import.meta.env.DEV) {
+    const rd = createDebugApi({ sceneName: options.scene, scene, keyboard: input, keyTarget: window, loop, frameStats });
+    (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
+  }
   loop.start();
 }
 

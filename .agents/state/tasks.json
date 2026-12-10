@@ -176,9 +176,9 @@
       ],
       "spec": "docs/Tasks.md#p0-10",
       "check": "npx playwright test tests/e2e/physics.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "__rd is dev-only (import.meta.env.DEV); loop starts held until first keydown/input/resume so paused stepping is deterministic - revisit before P4 traffic; tests/package.json {type:commonjs} exists because the locked browser spec uses __dirname; __rd does not record inputs yet (P0-11)"
     },
     {
       "id": "P0-11",

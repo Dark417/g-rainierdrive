@@ -15,3 +15,5 @@ export type {
   SceneView,
   LatLon,
 } from './game';
+export { createDebugApi, createFrameStats } from './debug';
+export type { DebugApi, DebugRecording, DebugState } from './debug';
