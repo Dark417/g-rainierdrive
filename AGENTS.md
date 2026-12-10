@@ -27,6 +27,8 @@
 
 These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
+- **Reply in Chinese** (user rule, 2026-12-10): every reply to the user in this project is in Chinese; technical terms stay in English (commit, branch, skill, hook, test). Code, commit messages and English docs keep their own language.
+
 - **Think before coding**: state assumptions; if the request has two readings, ask.
 - **Simplicity first**: the least code that solves it; nothing unrequested.
 - **Surgical changes**: every changed line traces to the request; no drive-by cleanup.
