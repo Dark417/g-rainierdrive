@@ -34,6 +34,8 @@ export interface Scene {
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */
   safePoses?: Record<string, Pose>;
   step(input: ControlInput): void;
+  /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
+  reset?(): void;
   dispose(): void;
 }
 

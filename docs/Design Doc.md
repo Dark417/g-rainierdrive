@@ -179,6 +179,7 @@ flowchart TD
 | 4.1 core | `GameDefinition`、`Scene`、`EngineContext` 定义在 `engine/core/game.ts`；`WorldConstraint`、`LatLon` 暂时也在这里，P1 搬到 `world` / `geo` | 引擎不能 import 游戏 |
 | 4.1 core | 帧率上限：离该画的时刻不到 10% 间隔就画；物理步允许提前 10%，欠的时间留在累加器里。所以上限在不是整数倍的屏幕上会超出最多约 10%（165 Hz 屏、上限 30 时约 32.8 fps） | P0-17、P0-18 |
 | 4.1 core | `render(alpha)` 的 `alpha` 目前没用上：画的是最新的物理状态，不做插值 | P0-8 |
+| 4.2 sim | 多了 `addStaticBoxes(boxes, { friction? })`：许多静态盒子合成一个复合碰撞体（每盒一个碰撞体时 40000 个墙段每步约 5 ms，复合体与数量无关）；给了 `friction` 时接触取两者中较小的摩擦 | P1-7 |
 | 4.3 vehicle | `Vehicle` 多了只读的 `topSpeed`；`CarPhysicsSpec` 多了 `steerRate`（rad/s，现为 3） | P0-14、P0-13 |
 | 4.3 vehicle | 拉手刹时后轮断开驱动；非有限数的输入当 0 | P0-13 |
 | 4.6 scenery | `createFlatScenery().object3d` 是 `null`，地面由游戏层用 `SceneView.addBox` 画 | 无头路径不能依赖 three |

@@ -1,8 +1,8 @@
 // Tasks P1-6. Road corridor: one union of edge ribbons and junction 12-gons, its rings as wall segments,
-// and the query half of WorldConstraint. Colliders come with P1-7.
+// and the query half of WorldConstraint. Tasks P1-7: colliders (ground slab + one box per wall segment).
 import polygonClipping from 'polygon-clipping';
 import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
-import type { PhysicsWorld, Pose, Vec3 } from '../sim';
+import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
 import { ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
 
@@ -26,6 +26,10 @@ const JUNCTION_SIDES = 12;
 const JUNCTION_TURN = 0.1;
 const OVERRUN = 0.5;
 const TILE = 100;
+const WALL_HEIGHT = 2;
+/** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
+const WALL_HALF = 0.5;
+const GROUND_MARGIN = 50;
 
 const round = (v: number): number => Math.round(v * 100) / 100;
 
@@ -197,8 +201,42 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
     walls,
     contains,
     nearestValidPose,
-    addColliders() {
-      throw new Error('addColliders: P1-7');
+    addColliders(world) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < walls.length; i += 2) {
+        minX = Math.min(minX, walls[i]); maxX = Math.max(maxX, walls[i]);
+        minZ = Math.min(minZ, walls[i + 1]); maxZ = Math.max(maxZ, walls[i + 1]);
+      }
+      if (minX > maxX) return;
+      world.addStaticBox(
+        { x: (minX + maxX) / 2, y: -0.5, z: (minZ + maxZ) / 2 },
+        { x: (maxX - minX) / 2 + GROUND_MARGIN, y: 0.5, z: (maxZ - minZ) / 2 + GROUND_MARGIN },
+      );
+      const boxes: StaticBox[] = [];
+      for (const poly of rings2d) {
+        for (const r of poly) {
+          for (let i = 0; i < r.length; i++) {
+            const p0 = r[(i + r.length - 1) % r.length], a = r[i], b = r[(i + 1) % r.length], p3 = r[(i + 2) % r.length];
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+            const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+            // outward normal: the side that is not inside the corridor, 5 cm off the segment
+            let nx = -tz, nz = tx;
+            if (inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+            // Where the neighbouring wall turns toward the road, this box runs WALL_HALF past the vertex (outside the
+            // corridor), so the neighbour's end face is buried and a car sliding past the kink cannot catch on it.
+            const back = (a[0] - p0[0]) * nx + (a[1] - p0[1]) * nz > 0 ? WALL_HALF : 0;
+            const ahead = (p3[0] - b[0]) * nx + (p3[1] - b[1]) * nz < 0 ? WALL_HALF : 0;
+            const shift = (ahead - back) / 2;
+            boxes.push({
+              center: { x: mx + tx * shift + nx * WALL_HALF, y: WALL_HEIGHT / 2, z: mz + tz * shift + nz * WALL_HALF },
+              halfExtents: { x: len / 2 + (ahead + back) / 2, y: WALL_HEIGHT / 2, z: WALL_HALF },
+              rotationY: Math.atan2(-tz, tx),
+            });
+          }
+        }
+      }
+      world.addStaticBoxes(boxes, { friction: 0 });
     },
   };
 }
