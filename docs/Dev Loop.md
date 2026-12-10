@@ -215,8 +215,8 @@ flowchart TD
 
 | 文件 | 作用 |
 |---|---|
-| `settings.json` | 允许清单（跑测试、工具脚本、本地 git）；禁止清单（push、`reset --hard`、`clean`、`.env*`）；接上 hooks |
-| `hooks/guard-shell.mjs` | 检查每条 shell 命令的全文，拦住换了写法的 push、强制重置、递归强删、碰 `.env` |
+| `settings.json` | 允许清单（跑测试、工具脚本、本地 git）；禁止清单（`reset --hard`、`clean`、`.env*`）；接上 hooks |
+| `hooks/guard-shell.mjs` | 检查每条 shell 命令的全文，只放行 `git push <remote> phase/<名>` 或 `claude/<名>`（不许 main、不许强推）；拦住强制重置、递归强删、碰 `.env` |
 | `hooks/verify-on-stop.mjs` | agent 想收工时：代码有改动而 `verify:logic` 不过、测试里新增 `.skip` / `.only`、或动了验收测试，就不让停 |
 | `hooks/log-request.mjs` | 每次你发话和 agent 收工，各记一行到 `.chat-log/requests.jsonl` |
 | `agents/implementer.md`、`implementer-hard.md`、`playtester.md`、`evaluator.md` | subagent 的定义：模型、能用的工具、规则、输出格式 |

@@ -100,5 +100,5 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - "Done" is `npm run verify` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add `.skip` / `.only`.
 - Generated output goes to `reports/` or `debug/`, never to `docs/`. `docs/` holds design and planning only.
 - Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.
-- Never `git push`. Never read or write `.env*`.
+- `git push` only a named work branch (`git push origin phase/<name>` or `claude/<name>`); never `main`, never forced. Never read or write `.env*`.
 - Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source of truth: `setup/claude/`; reinstall after changing it).

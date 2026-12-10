@@ -63,7 +63,8 @@
 
 - **From another machine or a cloud session** (the user plans to continue P1 from the phone): `git switch phase/P1`, `npm install`, `npx playwright install chromium`. Saying `开工 P1` there counts as the OK on the P1 task list.
   - P1-2 needs to reach `overpass-api.de`; if the sandbox blocks it, mark P1-2 `blocked` and say so: it can be run on the PC.
-  - `.claude/hooks/guard-shell.mjs` denies every `git push` (project rule). A cloud session cannot hand work back without a push: ask the user before changing that rule.
+  - Push rule (user, 2026-12-10): `git push <remote> phase/<name>` or `claude/<name>` is allowed; `main`, bare `git push` and forced pushes are denied by `.claude/hooks/guard-shell.mjs`. A session that started before this change can take it without merging: `git fetch origin && git checkout origin/phase/P1 -- .claude setup/claude`.
+  - `phase/P1` on the PC already has P1-1 .. P1-6 on real data (`data/loop-roads.json` is committed). Work done elsewhere on the same tasks must be reconciled against it, not merged blind.
   - No GPU there: frame-rate numbers mean nothing; `tests/e2e/fps.spec.ts` may fail if the page cannot reach 55 fps uncapped.
 
 1. `git status`, `git log --oneline -5`.
