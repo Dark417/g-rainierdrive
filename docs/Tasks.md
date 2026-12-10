@@ -366,6 +366,16 @@ interface Corridor {
 - **不做**：滚轮缩放；pointer lock；触屏。
 - **验收**：`camera.test.ts` 新增：向上拖后相机更高且到车距离不变；夹在上下限；永不低于地面；松手后回到默认高度；`orbit(yaw)` 单参数行为不变。`tests/acceptance/P0/camera.acceptance.test.ts` 仍全过。
 
+### P0-17
+
+**修帧率上限：默认 30 fps 实际只有约 22 fps，且忽快忽慢**（来自 evaluator 第 1 轮 B1，S2）
+
+- **目标**：上限 30 时真的是每秒 30 帧、间隔均匀；上限 60 时在 60 Hz 屏上每帧都画。
+- **文件**：`src/engine/core/loop.ts`、`tests/unit/loop.test.ts`、`tests/e2e/fps.spec.ts`。
+- **原因**：原来"累计时间 < 1/cap 就跳过"的判断，遇到真实的帧时间戳（两帧有时 33.3 ms、有时 33.4 ms）会多等一次屏幕刷新。
+- **做什么**：离该画的时刻不到 10% 间隔就现在画；超出的时间带到下一帧，平均帧率不变；物理用的时间和上限计时分开记，物理仍是每秒 60 步。
+- **验收**：`loop.test.ts` 的 B1 用例（60 / 120 / 144 Hz，时间戳取整或抖动）全过；`fps.spec.ts` 在浏览器里量到上限 30 时 27 到 33 fps、p95 ≤ 40 ms，上限 60 时 ≥ 55 fps。
+
 ### P0 退出清单
 
 | Roadmap "做完的标志" / Requirements | 验收测试 |

@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). All 16 tasks done; verify:phase green (84 unit, 21 e2e, 33 + 7 acceptance). Dev Loop step 4 (evaluator).
-- **Last task**: P0-15 done (camera pitch by vertical drag).
-- **Next task**: evaluator review (reports/eval/P0.md), then merge phase/P0 to main, then plan P1.
+- **Phase**: P0 (physics sandbox). Evaluator round 1: FAIL on B1 (fps cap), fixed in P0-17. Waiting for evaluator round 2.
+- **Last task**: P0-17 done (fps cap reaches 30; verify green).
+- **Next task**: evaluator round 2, then merge phase/P0 to main, update Design Doc for the contract drift list in reports/eval/P0.md, then plan P1.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).

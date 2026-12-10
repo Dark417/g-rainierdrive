@@ -36,27 +36,41 @@ export interface LoopCore {
 
 export const MAX_FRAME_DT = 0.25;
 const EPS = 1e-9;
+/** Fraction of the capped frame interval by which a frame may be early and still render. */
+const CAP_TOLERANCE = 0.1;
 
 /** Accumulator loop with no clock and no requestAnimationFrame: the caller supplies dt. */
 export function createLoopCore(opts: LoopOptions): LoopCore {
   let acc = 0;
-  let pending = 0; // time from frames skipped by the fps cap
+  let pending = 0; // fps-cap clock: time since the last render was due
+  let elapsed = 0; // real time since the last render, not yet given to physics
   let paused = false;
 
   return {
     frame(dtSeconds) {
       const cap = opts.fpsCap();
       const total = pending + dtSeconds;
-      if (cap > 0 && total < 1 / cap - 1e-6) {
-        pending = total;
-        return;
+      elapsed += dtSeconds;
+      if (cap > 0) {
+        // Real frame timestamps are uneven (two 60 Hz frames are 33.3 ms as often as 33.4 ms), so a frame that is within
+        // CAP_TOLERANCE of being due renders now instead of waiting a whole extra display refresh. What ran over the
+        // interval carries into the next one, so the average rate stays at the cap.
+        const interval = 1 / cap;
+        if (total < interval * (1 - CAP_TOLERANCE)) {
+          pending = total;
+          return;
+        }
+        pending = Math.min(Math.max(0, total - interval), interval);
+      } else {
+        pending = 0;
       }
-      pending = 0;
       if (paused) {
+        elapsed = 0;
         opts.render(0);
         return;
       }
-      acc += Math.min(total, MAX_FRAME_DT);
+      acc += Math.min(elapsed, MAX_FRAME_DT);
+      elapsed = 0;
       while (acc >= SIM_DT - EPS) {
         opts.stepper.step(opts.readInput());
         acc -= SIM_DT;
