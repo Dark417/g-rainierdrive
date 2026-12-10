@@ -2,6 +2,15 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P0 done)
+
+- Ran the dev loop for P0 (physics sandbox) on branch `phase/P0`: 18 tasks, one commit each; merged to `main`.
+- Built: `engine/{core,sim,vehicle,scenery,render,testkit}`, the `rainier-drive` game layer with the `physics` scene, `npm run playtest`, `window.__rd`, F9 report, `start.cmd`; README section 4 says how to run.
+- Three Playtester rounds and two Evaluator rounds found and fixed: steering mash stalling the car, handbrake dead under throttle, playtest scenarios that a broken car could pass, canvas offset and page scroll, and a 30 fps cap that rendered 22 fps.
+- User asked for vertical mouse drag (P0-15) and a push (`main` and `phase/P0` pushed once, on request).
+- Evidence: `reports/eval/P0.md`, `reports/playtest/261210-0011/Playtester.md`. Open items: `.agents/state/PROGRESS.md` (READY questions, known issues).
+- Next: plan P1 (road corridor).
+
 ## 2026-12-09 (dev loop)
 
 - Wrote `docs/Dev Loop.md`: the single definition of the development loop (trigger `开工 P<n>`, roles, steps 0 to 6, task order, `tasks.json` format, stop conditions, when to ask the user). Design doc section 10 now points to it.

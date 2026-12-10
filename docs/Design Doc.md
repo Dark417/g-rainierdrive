@@ -171,6 +171,27 @@ flowchart TD
 
 每个模块：职责、公开接口、不做什么、怎么测。接口是契约，名字和形状照这里来；内部实现由实现者定。
 
+> ⚠️ **P0 落地后的接口差异（2026-12-10）**：下面各小节写的是开工前的契约。P0 做完后有这些出入，**以本表和代码为准**；来源是 `reports/eval/P0.md` 的 drift 清单。P1 开工重拆任务时把它们并进各小节。
+
+| 小节 | 现在的样子 | 原因 |
+|---|---|---|
+| 4.1 core | `createLoop` 多返回 `setPaused`；另导出 `createLoopCore`（不带时钟，测试用）、`createKeyboardInput`、`createStepRecorder`、`createFrameStats`、`DebugApi` | P0-2、P0-8、P0-10、P0-11 |
+| 4.1 core | `GameDefinition`、`Scene`、`EngineContext` 定义在 `engine/core/game.ts`；`WorldConstraint`、`LatLon` 暂时也在这里，P1 搬到 `world` / `geo` | 引擎不能 import 游戏 |
+| 4.1 core | 帧率上限：离该画的时刻不到 10% 间隔就画；物理步允许提前 10%，欠的时间留在累加器里。所以上限在不是整数倍的屏幕上会超出最多约 10%（165 Hz 屏、上限 30 时约 32.8 fps） | P0-17、P0-18 |
+| 4.1 core | `render(alpha)` 的 `alpha` 目前没用上：画的是最新的物理状态，不做插值 | P0-8 |
+| 4.3 vehicle | `Vehicle` 多了只读的 `topSpeed`；`CarPhysicsSpec` 多了 `steerRate`（rad/s，现为 3） | P0-14、P0-13 |
+| 4.3 vehicle | 拉手刹时后轮断开驱动；非有限数的输入当 0 | P0-13 |
+| 4.6 scenery | `createFlatScenery().object3d` 是 `null`，地面由游戏层用 `SceneView.addBox` 画 | 无头路径不能依赖 three |
+| 4.7 render | `ChaseCameraConfig` 多了可选的 `minPitch` / `maxPitch`（默认 5° 和 80°）；`orbit(deltaYaw, deltaPitch = 0)` | P0-15，用户要求 |
+| 4.7 render | `SceneView.addBox(spec)` 返回 `{ setPose, remove }`；`BoxSpec` 有可选的 `grid`、`marker` | P0-8 |
+| 4.9 testkit | `runHeadless` 多一个必填的 `game` 和可选的 `topSpeed`；`RunResult` 多了 `topSpeed`；出现违规的那一 tick 就停 | 约定 3、P0-14 |
+| 4.9 debug | `__rd` 只在 dev 模式存在；`setSeed`、`autopilot`、按经纬度 `teleport` 现在会抛 "not available yet"；`teleport` 只接受场景的 `safePoses` 里的名字 | P0-10 |
+| 4.9 debug | core 里的 `DebugRecording` 和 testkit 的 `Recording` 形状相同但各自定义 | core 不能 import testkit |
+| 4.10 game | `Scene` 多了可选的 `safePoses` | P0-10 |
+| 9.4 | 一轮 playtest 是 11 个场景、每个 20,000 tick（不是 5 个 seed × 100,000） | Tasks P0-7 |
+| 9.7 | F9 的备注是固定文字 `F9`；按 1 / 2 做 A/B 还没做；`replay.json` 不存起始速度 | P0-11 |
+| 10 | `verify:phase` = `verify` + `tests/acceptance/`（还没有真显卡性能用例）；`playtest:browser` 还不存在 | P0-1 |
+
 ### 4.1 `engine/core`
 
 - **职责**：主循环、输入、随机数、配置、调试接口的注册表。

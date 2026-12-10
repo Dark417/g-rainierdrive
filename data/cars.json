@@ -1,0 +1,19 @@
+{
+  "physics": {
+    "massKg": 1500,
+    "halfExtents": [0.9, 0.75, 2.3],
+    "wheelRadius": 0.35,
+    "suspensionRest": 0.3,
+    "suspensionStiffness": 30,
+    "suspensionDamping": 4,
+    "engineForce": 5000,
+    "brakeForce": 11000,
+    "handbrakeForce": 6000,
+    "maxSteer": 0.55,
+    "steerAtTopSpeed": 0.05,
+    "steerRate": 3,
+    "topSpeed": 30,
+    "drag": 0.4,
+    "rollingResistance": 700
+  }
+}

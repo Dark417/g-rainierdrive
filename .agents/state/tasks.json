@@ -1,0 +1,274 @@
+{
+  "tasks": [
+    {
+      "id": "P0-1",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p0-1",
+      "check": "npm run verify",
+      "passes": true,
+      "status": "done",
+      "notes": "vitest fails with 'reading config' when the shell cwd uses a lowercase drive letter (Git Bash cd /d/...); run from D:\\ or PowerShell"
+    },
+    {
+      "id": "P0-2",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "engine/core: fixed-step loop, rng, input and game interface types",
+      "tier": "normal",
+      "depends": [
+        "P0-1"
+      ],
+      "spec": "docs/Tasks.md#p0-2",
+      "check": "npx vitest run tests/unit/loop.test.ts tests/unit/rng.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "game.ts holds placeholder interfaces (PhysicsWorld, Vehicle, WorldConstraint, Scenery, SceneView); P0-3/P0-4/P0-8 replace them with type-only imports"
+    },
+    {
+      "id": "P0-3",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "engine/sim: Rapier physics world wrapper",
+      "tier": "normal",
+      "depends": [
+        "P0-1"
+      ],
+      "spec": "docs/Tasks.md#p0-3",
+      "check": "npx vitest run tests/unit/sim.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "raycastDown sees added/removed colliders only after the next step() (Rapier 0.21 query pipeline)"
+    },
+    {
+      "id": "P0-4",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "engine/vehicle: raycast car and tuning",
+      "tier": "hard",
+      "depends": [
+        "P0-2",
+        "P0-3"
+      ],
+      "spec": "docs/Tasks.md#p0-4",
+      "check": "npx vitest run tests/unit/car.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Tuned spec is DEFAULT_CAR_PHYSICS in src/engine/vehicle/car.ts; data/cars.json (physics section) moved to P0-5. Feel trade-offs: low centre of mass (no rollover, no body roll), handbrake slows in a straight line without drift"
+    },
+    {
+      "id": "P0-5",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Game layer: GameDefinition and headless physics scene",
+      "tier": "normal",
+      "depends": [
+        "P0-4"
+      ],
+      "spec": "docs/Tasks.md#p0-5",
+      "check": "npx vitest run tests/unit/physics-scene.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "WorldConstraint shape defined in engine/core/game.ts (engine/world arrives in P1); SceneView placeholder has addBox()->{setPose}, P0-8 moves it to engine/render; scene exports SPAWN_POSE as teleport 'center'; chaseCameraConfig lag/recenter values are guesses until P0-9"
+    },
+    {
+      "id": "P0-6",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "engine/testkit: runHeadless, monkey bot, invariants, replay",
+      "tier": "normal",
+      "depends": [
+        "P0-5"
+      ],
+      "spec": "docs/Tasks.md#p0-6",
+      "check": "npx vitest run tests/unit/testkit.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "speed-cap reads topSpeed from engine/vehicle DEFAULT_CAR_PHYSICS (add RunOptions.topSpeed if game spec diverges); run stops at first violating tick; monkey seeds 1-30 x 20000 ticks clean"
+    },
+    {
+      "id": "P0-7",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "npm run playtest: headless round and report writer",
+      "tier": "normal",
+      "depends": [
+        "P0-6"
+      ],
+      "spec": "docs/Tasks.md#p0-7",
+      "check": "npm run playtest",
+      "passes": true,
+      "status": "done",
+      "notes": "10 scenarios x 20000 ticks; output in reports/playtest/<YYMMDD-HHMM>/; FAIL sets exit code 1"
+    },
+    {
+      "id": "P0-13",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Fix car: steering mash stalls the car (F1), handbrake dead under throttle (F2), NaN inputs (F7)",
+      "tier": "hard",
+      "depends": [
+        "P0-7"
+      ],
+      "spec": "docs/Tasks.md#p0-13",
+      "check": "npx vitest run tests/unit/car-regression.test.ts tests/unit/car.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "F1: steering had no rate limit (new spec field steerRate 3 rad/s); F2: Rapier ignores wheel brake while engine force is set, so handbrake cuts rear drive; F7: non-finite inputs count as 0. Regression test is tests/unit/car-regression.test.ts"
+    },
+    {
+      "id": "P0-14",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Testkit teeth: playtest scenarios assert outcomes, speed-cap uses the scene car spec (F3, F4)",
+      "tier": "normal",
+      "depends": [
+        "P0-13"
+      ],
+      "spec": "docs/Tasks.md#p0-14",
+      "check": "npx vitest run tests/unit/playtest-scenarios.test.ts tests/unit/testkit.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Scenarios in tools/playtest/scenarios.ts assert outcomes; Vehicle.topSpeed added; 6 mutant cars each caught by at least one scenario"
+    },
+    {
+      "id": "P0-8",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "engine/render and browser shell: visible scene, WASD, fps cap",
+      "tier": "normal",
+      "depends": [
+        "P0-5",
+        "P0-14"
+      ],
+      "spec": "docs/Tasks.md#p0-8",
+      "check": "npx playwright test tests/e2e/physics.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Naive follow camera inside createView (P0-9 replaces it); canvas data-frames/data-speed/data-z are temporary until window.__rd (P0-10); render ignores interpolation alpha (stepped motion); keyboard input has setOverride for P0-10"
+    },
+    {
+      "id": "P0-9",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Chase camera with mouse orbit and recenter",
+      "tier": "normal",
+      "depends": [
+        "P0-8"
+      ],
+      "spec": "docs/Tasks.md#p0-9",
+      "check": "npx vitest run tests/unit/camera.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Left-button drag orbits (0.005 rad/px); recenter after 2 s over 1.5 s; no mouse e2e test"
+    },
+    {
+      "id": "P0-10",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "window.__rd debug API and physics e2e",
+      "tier": "normal",
+      "depends": [
+        "P0-9"
+      ],
+      "spec": "docs/Tasks.md#p0-10",
+      "check": "npx playwright test tests/e2e/physics.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "__rd is dev-only (import.meta.env.DEV); loop starts held until first keydown/input/resume so paused stepping is deterministic - revisit before P4 traffic; tests/package.json {type:commonjs} exists because the locked browser spec uses __dirname; __rd does not record inputs yet (P0-11)"
+    },
+    {
+      "id": "P0-11",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "F9 report: screenshot, state and replay into debug/",
+      "tier": "normal",
+      "depends": [
+        "P0-10"
+      ],
+      "spec": "docs/Tasks.md#p0-11",
+      "check": "npx playwright test tests/e2e/report.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "F9 saves debug/<YYMMDD-HHMMSS>/ via dev-server endpoint POST /__rd/report (tools/dev/report-plugin.ts, localhost only); replay.json holds last 600 inputs + start pose but no start velocity, so a mid-motion buffer does not replay bit-exact; F9 note is fixed text 'F9'"
+    },
+    {
+      "id": "P0-12",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "start.cmd",
+      "tier": "normal",
+      "depends": [
+        "P0-1"
+      ],
+      "spec": "docs/Tasks.md#p0-12",
+      "check": "npx vitest run tests/unit/startcmd.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "start.cmd not executed in tests (would launch the dev server); user double-clicks it once at phase end"
+    },
+    {
+      "id": "P0-16",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Browser shell fixes: canvas offset and page scroll (F1), fps clamp (F2), scene lookup (F4), early report (F5), pixel ratio (F7), replay validation (F8)",
+      "tier": "normal",
+      "depends": [
+        "P0-11"
+      ],
+      "spec": "docs/Tasks.md#p0-16",
+      "check": "npx playwright test tests/e2e/shell-regression.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Canvas fixed at 0,0; fps accepts 0 or 5..240; scene lookup via Object.hasOwn; report draws a frame first; pixel ratio capped at 2; replay validates finite numbers"
+    },
+    {
+      "id": "P0-15",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Chase camera: vertical mouse drag changes pitch",
+      "tier": "normal",
+      "depends": [
+        "P0-9"
+      ],
+      "spec": "docs/Tasks.md#p0-15",
+      "check": "npx vitest run tests/unit/camera.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "orbit(deltaYaw, deltaPitch=0); elevation clamped 5..80 deg; drag up raises the camera (one sign in main.ts to invert)"
+    },
+    {
+      "id": "P0-17",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Fix fps cap: 30 fps cap rendered about 22 fps with judder (evaluator B1)",
+      "tier": "normal",
+      "depends": [
+        "P0-8"
+      ],
+      "spec": "docs/Tasks.md#p0-17",
+      "check": "npx vitest run tests/unit/loop.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "From reports/eval/P0.md round 1. Done by the orchestrator (5-line fix in loop.ts, test first): a frame within 10% of being due renders now; overrun carries over; physics time tracked separately from the cap clock. e2e tests/e2e/fps.spec.ts measures default 30 and ?fps=60."
+    },
+    {
+      "id": "P0-18",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Even physics steps per rendered frame; fps e2e test judges inside the gate (evaluator N10, N8)",
+      "tier": "normal",
+      "depends": [
+        "P0-17"
+      ],
+      "spec": "reports/eval/P0.md",
+      "check": "npx vitest run tests/unit/loop.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "From reports/eval/P0.md round 2. Done by the orchestrator, test first: a physics step may run up to 10% early with the debt kept in the accumulator; Playwright workers: 1; fps.spec.ts asserts the uncapped rate instead of returning early."
+    }
+  ]
+}

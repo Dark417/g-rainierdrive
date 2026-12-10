@@ -1,0 +1,64 @@
+// Thin Rapier wrapper (Design Doc 4.2). Knows nothing about cars or roads.
+import RAPIER from '@dimforge/rapier3d-compat';
+import { SIM_DT } from '../core';
+
+export interface Vec3 { x: number; y: number; z: number }
+export interface Quat { x: number; y: number; z: number; w: number }
+export interface Pose { position: Vec3; rotation: Quat }
+export type ColliderHandle = number;
+
+export interface PhysicsWorld {
+  /** The Rapier `World`; only the vehicle module (and tests) may touch it. */
+  readonly raw: unknown;
+  addStaticBox(center: Vec3, halfExtents: Vec3, rotationY?: number): ColliderHandle;
+  addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
+  remove(handle: ColliderHandle): void;
+  /** Rapier updates its query structures in `step()`: added/removed colliders are visible to rays after the next step. */
+  raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
+  /** Advances exactly one SIM_DT. */
+  step(): void;
+  dispose(): void;
+}
+
+let ready: Promise<void> | null = null;
+
+export async function createPhysicsWorld(): Promise<PhysicsWorld> {
+  ready ??= RAPIER.init();
+  await ready;
+  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  world.timestep = SIM_DT;
+  const down = { x: 0, y: -1, z: 0 };
+
+  return {
+    raw: world,
+    addStaticBox(c, h, rotationY = 0) {
+      const desc = RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z)
+        .setTranslation(c.x, c.y, c.z)
+        .setRotation({ x: 0, y: Math.sin(rotationY / 2), z: 0, w: Math.cos(rotationY / 2) });
+      return world.createCollider(desc).handle;
+    },
+    addStaticTrimesh(vertices, indices) {
+      return world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices)).handle;
+    },
+    remove(handle) {
+      const collider = world.getCollider(handle);
+      if (collider) world.removeCollider(collider, false);
+    },
+    /** Rapier updates its query structures in `step()`: added/removed colliders are visible to rays after the next step. */
+  raycastDown(from, maxDist) {
+      const hit = world.castRayAndGetNormal(new RAPIER.Ray(from, down), maxDist, true);
+      if (!hit) return null;
+      const t = hit.timeOfImpact;
+      return {
+        point: { x: from.x, y: from.y - t, z: from.z },
+        normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
+      };
+    },
+    step() {
+      world.step();
+    },
+    dispose() {
+      world.free();
+    },
+  };
+}
