@@ -1,4 +1,4 @@
-// The three.js renderer, lights and a naive follow camera (P0-9 swaps the camera for the chase camera).
+// The three.js renderer, lights and the chase camera.
 import {
   AmbientLight,
   BoxGeometry,
@@ -12,12 +12,12 @@ import {
   MeshLambertMaterial,
   Object3D,
   PerspectiveCamera,
-  Quaternion,
   Scene,
-  Vector3,
   WebGLRenderer,
 } from 'three';
-import type { Pose, Vec3 } from '../sim';
+import type { Vec3, Pose } from '../sim';
+import type { VehicleState } from '../vehicle';
+import { createChaseCamera, type ChaseCameraConfig } from './chase-camera';
 
 export interface BoxSpec {
   center: Vec3;
@@ -41,8 +41,10 @@ export interface SceneView {
 }
 
 export interface View extends SceneView {
-  /** Put the camera behind and above `pose` and look at it. */
-  follow(pose: Pose): void;
+  /** Advance the chase camera by `dt` seconds toward `target`. */
+  follow(target: VehicleState, dt: number): void;
+  /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians (0 = held, keeps it from recentring). */
+  orbit(deltaYaw: number): void;
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -63,11 +65,7 @@ function gridTexture(cells: number, anisotropy: number): CanvasTexture {
   return t;
 }
 
-const CAM_BACK = 12;
-const CAM_UP = 8;
-const CAM_LOOK_AHEAD = 10;
-
-export function createView(canvas: HTMLCanvasElement): View {
+export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
   // preserveDrawingBuffer: the F9 report reads the canvas back.
   const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
   const scene = new Scene();
@@ -76,9 +74,8 @@ export function createView(canvas: HTMLCanvasElement): View {
   const sun = new DirectionalLight(0xffffff, 1.2);
   sun.position.set(50, 100, 30);
   scene.add(sun);
-  const camera = new PerspectiveCamera(60, 1, 0.1, 2000);
-  const nose = new Vector3();
-  const quat = new Quaternion();
+  const chase = createChaseCamera(cameraConfig);
+  const camera = chase.camera as PerspectiveCamera;
 
   return {
     addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker }) {
@@ -121,14 +118,11 @@ export function createView(canvas: HTMLCanvasElement): View {
         },
       };
     },
-    follow(pose) {
-      quat.set(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
-      nose.set(0, 0, -1).applyQuaternion(quat);
-      nose.y = 0;
-      nose.normalize();
-      const p = pose.position;
-      camera.position.set(p.x - nose.x * CAM_BACK, p.y + CAM_UP, p.z - nose.z * CAM_BACK);
-      camera.lookAt(p.x + nose.x * CAM_LOOK_AHEAD, p.y, p.z + nose.z * CAM_LOOK_AHEAD);
+    follow(target, dt) {
+      chase.update(target, dt);
+    },
+    orbit(deltaYaw) {
+      chase.orbit(deltaYaw);
     },
     render() {
       renderer.render(scene, camera);

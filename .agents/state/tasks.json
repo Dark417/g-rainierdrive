@@ -161,9 +161,9 @@
       ],
       "spec": "docs/Tasks.md#p0-9",
       "check": "npx vitest run tests/unit/camera.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Left-button drag orbits (0.005 rad/px); recenter after 2 s over 1.5 s; no mouse e2e test"
     },
     {
       "id": "P0-10",
