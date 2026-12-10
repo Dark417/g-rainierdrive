@@ -355,8 +355,8 @@
       "spec": "docs/Tasks.md#p1-6",
       "check": "npx vitest run tests/unit/corridor.test.ts tests/acceptance/P1/world.acceptance.test.ts",
       "passes": false,
-      "status": "todo",
-      "notes": ""
+      "status": "blocked",
+      "notes": "P1-6 code done; NOT passing: 1 acceptance case fails that also fails on base 3cae9ad and does not depend on the corridor: 'nearestEdge names the road at a known place' - nearest edge to 47.55,-122.3205 is edge 2632, an OSM motorway_link with no name and no ref (18.9 m away; I-5 proper is farther), so `${ref} ${name}`.trim() is empty. Needs a decision outside P1-6: give unnamed links a name/ref (fetch-osm or buildRoadGraph inheriting from the connected motorway) or move the test point. Everything else: npm run verify green (127 unit, 22 e2e), tests/unit/corridor.test.ts 7/7, other 12 world acceptance cases pass. Corridor: union per 500 m cell in cell-local coords (polygon-clipping throws 'Unable to find segment in SweepLine tree' on the one-shot union, any rounding), cell retried as 4 sub-cells on error (12 retries on real data); real data ~0.9-1.05 s, 883 polygon pieces (split at cell lines), 30002 wall segments, holes 767 -> 647 kept (120 < 20 m2 dropped); a 12-gon patches every node with degree >= 2; self-intersecting ribbons fall back to per-segment quads + 12-gons. Corridor.addColliders throws until P1-7; game.scenes.corridor is a placeholder that rejects until P1-7."
     },
     {
       "id": "P1-7",

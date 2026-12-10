@@ -19,12 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-5 (offset/ribbon) done: `src/engine/world/offset.ts` exports `offsetPolyline`, `ribbon`.
-- **Next task**: P1-6 (corridor; wires `roadWorld().corridor` and `game.scenes.corridor`), then P1-7 .. P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
+- **Last task**: P1-6 (corridor) code done, status `blocked`: `src/engine/world/corridor.ts` exports `buildCorridor`, `Corridor`, `WorldConstraint`; `roadWorld().corridor` is wired (lazy getter). One acceptance case still fails, also on 3cae9ad and unrelated to the corridor: `nearestEdge names the road at a known place` (nearest edge to 47.55,-122.3205 is edge 2632, an unnamed motorway_link without ref). Needs a decision: name/ref for unnamed links, or a different test point.
+- **Next task**: resolve the P1-6 blocker above, then P1-7 (colliders, real `corridor` scene replacing the placeholder in `game.scenes`), P1-8, P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-6): polygon-clipping throws on the one-shot union of the real network (with any rounding), so the union runs per 500 m cell in cell-local coordinates, each result clipped to its cell, and a cell that throws is split in 4 (down to 31.25 m; 12 splits on real data). Grid lines sit at 0.005 + k * 31.25 so no 1 cm-rounded vertex is on one. `polygons` are therefore per-cell pieces (883 on real data); cut edges are dropped from `walls` (30002 segments) and `contains` tests only the rings of the point's own cell, so cuts never flip inside/outside. A 12-gon (radius = largest half-width) patches every node with degree >= 2, not only >= 3, because flat ribbon caps leave a wedge gap at any bend; dead ends keep their flat cap as a wall. Self-intersecting ribbons are replaced by per-segment quads + 12-gons at inner vertices. `nearestValidPose` stays >= 3 m from edge ends (dead-end caps are walls), y = 1. `Corridor.addColliders` throws and `game.scenes.corridor` rejects until P1-7. `roadWorld().corridor` is built on first access (~1 s).
 
 - 2026-12-10 (P1-5): "left" of travel (dx, dz) is (dz, -dx) (east -> north). `offsetPolyline` returns `[]` for < 2 distinct points; ribbon rings have positive shoelace area in (x, z). For P1-6: 5 of 5220 real ribbons self-intersect (4 closed cul-de-sac edges with from === to: 261, 435, 3389, 3390; 1 kinked short edge 4145) and 3 have a short inner fold (3390, 4145, 2888); polygon-clipping should absorb these in the union, but test it. 224 edges are shorter than their width (junction stubs).
 

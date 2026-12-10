@@ -11,7 +11,8 @@ export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
 export const game: GameDefinition = {
   id: 'rainier-drive',
   defaultScene: 'physics',
-  scenes: { physics: createPhysicsScene },
+  // P1-7 replaces the corridor placeholder with the real scene.
+  scenes: { physics: createPhysicsScene, corridor: () => Promise.reject(new Error('the corridor scene arrives with P1-7')) },
   // One placeholder car; the real catalogue arrives with P5 (data/cars.json "cars").
   vehicles: [
     {

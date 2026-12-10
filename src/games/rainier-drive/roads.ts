@@ -1,5 +1,5 @@
 import { createEnu, type LatLon } from '../../engine/geo';
-import { buildRoadGraph, type LoopRoadsJson, type RoadGraph } from '../../engine/world';
+import { buildCorridor, buildRoadGraph, type Corridor, type LoopRoadsJson, type RoadGraph } from '../../engine/world';
 import type { Vec3 } from '../../engine/sim';
 import roadsJson from '../../../data/loop-roads.json';
 
@@ -28,6 +28,8 @@ const MAX_GAP = 50;
 export interface RoadWorld {
   enu: ReturnType<typeof createEnu>;
   graph: RoadGraph;
+  /** Built on first access (about 1 s), so importing the game stays fast for scenes that do not need it. */
+  readonly corridor: Corridor;
 }
 
 let cached: RoadWorld | undefined;
@@ -35,7 +37,15 @@ let cached: RoadWorld | undefined;
 export function roadWorld(): RoadWorld {
   if (!cached) {
     const enu = createEnu(ORIGIN);
-    cached = { enu, graph: buildRoadGraph(roadsJson as unknown as LoopRoadsJson, enu) };
+    const graph = buildRoadGraph(roadsJson as unknown as LoopRoadsJson, enu);
+    let corridor: Corridor | undefined;
+    cached = {
+      enu,
+      graph,
+      get corridor() {
+        return (corridor ??= buildCorridor(graph));
+      },
+    };
   }
   return cached;
 }
