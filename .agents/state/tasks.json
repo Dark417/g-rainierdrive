@@ -338,9 +338,9 @@
       ],
       "spec": "docs/Tasks.md#p1-5",
       "check": "npx vitest run tests/unit/offset.test.ts",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "offsetPolyline (miter, bevel past 2|d|, +d = left of travel, dedupe < 0.05 m) and ribbon (implicitly closed ring, left forward, right back) in src/engine/world/offset.ts; 5 unit tests; npm run verify:logic green (e2e not run in cloud sandbox)."
     },
     {
       "id": "P1-6",

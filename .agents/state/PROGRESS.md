@@ -19,13 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-1 (engine/geo), done 2026-12-10.
-- **Next task**: P1-2 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Last task**: P1-5 (polyline offset and ribbon, `src/engine/world/offset.ts`), done 2026-12-10 in a cloud session on branch `claude/keen-newton-nvmaa6`; checked with `npm run verify:logic` only (e2e cannot run there). P1-1 done before it.
+- **Next task**: P1-2 .. P1-4 (road data; P1-2 needs Overpass), then P1-6 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-5): offset sign: positive `d` = left of the direction of travel (heading north, +d is west). `ribbon` returns an implicitly closed ring (first point not repeated): left side forward, right side back. Fewer than two distinct points gives `[]`. The bevel on the inner side of a very sharp turn can make the offset line self-cross; P1-6's union is expected to absorb that.
 - 2026-12-10 (user): the agent fetches the road network from Overpass itself; the new dependency `polygon-clipping` is approved.
 - 2026-12-10 (planner): the OSM fetch tool is TypeScript (`tools/fetch-osm.ts`, `npm run fetch:osm`), not Python.
 - 2026-12-10 (planner): additive P1 contracts: `Vehicle.spawn(pose, forwardSpeed = 0)`, `Scene.reset?()`, `RoadGraph.nearestNode`, `followRoute(...)` returns `Bot & { progress() }`, game exports `ORIGIN` and `roadWorld()`.
