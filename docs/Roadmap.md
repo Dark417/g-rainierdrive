@@ -1,7 +1,7 @@
 # Rainier Drive Roadmap
 
 > 每个阶段要做的任务，high level，一直到整个 WA + OR 都能开。细到 commit 的拆分见 [Tasks](Tasks.md)（目前只有 P0、P1）。
-> 状态：草稿（2026-12-09）。P0 到 P6 和 [Design Doc](Design%20Doc.md) 一致；P7 起按"整个 WA + OR"重排，等你确认。
+> 状态：草稿（2026-12-09）。**进度：P0 已做完并合并（2026-12-10）；P1 已拆好任务，待开工。**P0 到 P6 和 [Design Doc](Design%20Doc.md) 一致；P7 起按"整个 WA + OR"重排，等你确认。
 
 ## Index
 

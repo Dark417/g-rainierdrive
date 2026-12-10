@@ -55,6 +55,11 @@
 
 ## How to resume
 
+- **From another machine or a cloud session** (the user plans to continue P1 from the phone): `git switch phase/P1`, `npm install`, `npx playwright install chromium`. Saying `开工 P1` there counts as the OK on the P1 task list.
+  - P1-2 needs to reach `overpass-api.de`; if the sandbox blocks it, mark P1-2 `blocked` and say so: it can be run on the PC.
+  - `.claude/hooks/guard-shell.mjs` denies every `git push` (project rule). A cloud session cannot hand work back without a push: ask the user before changing that rule.
+  - No GPU there: frame-rate numbers mean nothing; `tests/e2e/fps.spec.ts` may fail if the page cannot reach 55 fps uncapped.
+
 1. `git status`, `git log --oneline -5`.
 2. Read your task in `.agents/state/tasks.json`.
 3. Read the design doc sections the task names.

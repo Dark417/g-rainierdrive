@@ -2,6 +2,14 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P1 planned)
+
+- On branch `phase/P1`: rewrote `docs/Tasks.md` section 3 for design v2 (13 tasks, P1-1 to P1-13), added them to `.agents/state/tasks.json`, wrote `tests/acceptance/P1/` (3 files, locked, not yet runnable).
+- User decided: the agent fetches the road network from Overpass; `polygon-clipping` is approved.
+- Docs synced: Design Doc (decisions, dependency list, fetch tool name), `docs/index.md`, Roadmap status; committed the user's Round Summary rule in `.agents/rules/ai-coding.md`.
+- Pushed `main` and `phase/P1` on the user's request; the user will continue from the phone.
+- Next: `开工 P1` starts at P1-1. See the cloud notes under "How to resume" in `.agents/state/PROGRESS.md`.
+
 ## 2026-12-10 (P0 done)
 
 - Ran the dev loop for P0 (physics sandbox) on branch `phase/P0`: 18 tasks, one commit each; merged to `main`.

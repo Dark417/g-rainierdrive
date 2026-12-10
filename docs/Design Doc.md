@@ -2,7 +2,7 @@
 
 > 怎么做：架构、模块和接口、数据、帧率、车辆、Google 3D Tiles、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
 > 做什么见 [Requirements](Requirements.md)；分几步见 [Roadmap](Roadmap.md)；细到 commit 见 [Tasks](Tasks.md)；开发循环见 [Dev Loop](Dev%20Loop.md)。
-> 状态：v2（2026-12-09）。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
+> 状态：v2（2026-12-09）；P0 已做完（2026-12-10），和代码的出入见第 4 节开头的差异表。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
 
 ## Index
 
@@ -94,7 +94,7 @@ debug/                你按 F9 生成的报告（git-ignore）
 
 ### 2.3 还没确认
 
-- 14million「开工前 第2轮」：路网谁来拉；`polygon-clipping`。
+- ~~14million「开工前 第2轮」：路网谁来拉；`polygon-clipping`~~ 已定（2026-12-10，chat）：agent 自己从 Overpass 拉；`polygon-clipping` 批准。
 - 14million「AI 开发流程 · 第3轮」：文档语言、规则放哪层、0base 加什么。
   - 其中"在哪跑"和"自主模式"，按你 12-09 晚的话（去 IDE 里写、让它自己滚）当作已定：本地为主、任务范围内不停。
 
@@ -739,7 +739,7 @@ shots/*.png      检查点和出问题时的截图
 | `npm run playtest:browser` | 浏览器里的一轮 | 每组任务后 |
 | `npm run verify:phase` | `verify` + 真显卡上的性能用例 | 阶段末 |
 
-- **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`。清单以外的要问你。
+- **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`、`polygon-clipping`（2026-12-10 批准，P1 用）。清单以外的要问你。
 - **本项目的试玩方式**：见第 9 节（开车的 bot、不变量、截图评分表）。
 - **更多依据**：[Project Study](project-study.md) 和 `D:\2Alfred\1D\2C\Gen AI Coding.md`。
 
@@ -756,7 +756,7 @@ shots/*.png      检查点和出问题时的截图
 ### P1 道路走廊
 
 - 建：`engine/geo`、`engine/world`（道路图、走廊）、`corridor` 场景、HUD（路名、车速）、按 R 复位。
-- 数据：`tools/fetch_osm.py` 调 Overpass 一次，存成 `data/loop-roads.json` 并提交。游戏运行时不联网拉路。
+- 数据：`tools/fetch-osm.ts`（`npm run fetch:osm`）调 Overpass 一次，存成 `data/loop-roads.json` 并提交。游戏运行时不联网拉路。
 - Playtester：跟路线 bot 跑完整圈；浏览器跑法。
 
 ### P2 西雅图景色
