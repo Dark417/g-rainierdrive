@@ -221,9 +221,9 @@
       ],
       "spec": "docs/Tasks.md#p0-16",
       "check": "npx playwright test tests/e2e/shell-regression.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": "From playtest 261209-2334. Regression test written by the planner: tests/e2e/shell-regression.spec.ts."
+      "passes": true,
+      "status": "done",
+      "notes": "Canvas fixed at 0,0; fps accepts 0 or 5..240; scene lookup via Object.hasOwn; report draws a frame first; pixel ratio capped at 2; replay validates finite numbers"
     },
     {
       "id": "P0-15",

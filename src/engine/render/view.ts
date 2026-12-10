@@ -68,6 +68,8 @@ function gridTexture(cells: number, anisotropy: number): CanvasTexture {
 export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
   // preserveDrawingBuffer: the F9 report reads the canvas back.
   const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pixelRatio());
   const scene = new Scene();
   scene.background = new Color(0x9ec5e8);
   scene.add(new AmbientLight(0xffffff, 0.7));
@@ -128,6 +130,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       renderer.render(scene, camera);
     },
     resize(width, height) {
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

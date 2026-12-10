@@ -15,16 +15,26 @@ export const options = {
 const DEFAULT_FPS = 30;
 const SETTLE_STEPS = 120;
 
-/** `?fps=` wins (and is remembered), then localStorage, then 30. 0 = uncapped. */
+/** Valid cap: 0 (uncapped) or 5 to 240 fps. */
+const validFps = (n: number) => n === 0 || (n >= 5 && n <= 240);
+
+/** `?fps=` wins (and is remembered), then localStorage, then 30. 0 = uncapped. Invalid values are ignored. */
 function resolveFpsCap(): number {
-  const parse = (v: string | null) => (v !== null && v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+  const parse = (v: string | null) => {
+    if (v === null || v.trim() === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) && validFps(n) ? n : null;
+  };
   const fromUrl = parse(options.fps);
   try {
     if (fromUrl !== null) {
       localStorage.setItem('rd.fps', String(fromUrl));
       return fromUrl;
     }
-    return parse(localStorage.getItem('rd.fps')) ?? DEFAULT_FPS;
+    const stored = localStorage.getItem('rd.fps');
+    const fromStore = parse(stored);
+    if (fromStore === null && stored !== null) localStorage.removeItem('rd.fps');
+    return fromStore ?? DEFAULT_FPS;
   } catch {
     return fromUrl ?? DEFAULT_FPS;
   }
@@ -40,7 +50,7 @@ function toast(text: string): void {
 }
 
 async function start(): Promise<void> {
-  const makeScene = game.scenes[options.scene];
+  const makeScene = Object.hasOwn(game.scenes, options.scene) ? game.scenes[options.scene] : undefined;
   if (!makeScene) {
     const el = document.getElementById('error');
     if (el) el.textContent = `Unknown scene: ${options.scene}`;
@@ -52,6 +62,12 @@ async function start(): Promise<void> {
   const fit = () => view.resize(window.innerWidth, window.innerHeight);
   fit();
   window.addEventListener('resize', fit);
+
+  // Keys the game uses that would also scroll the page. Browser shortcuts (F5, F12, Ctrl/Alt/Meta combos) are left alone.
+  const SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
+  window.addEventListener('keydown', (e) => {
+    if (SCROLL_KEYS.has(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey) e.preventDefault();
+  });
 
   // Mouse: hold the left button and drag sideways to orbit; release (or lose focus) and the camera recentres. Optional.
   const ORBIT_PER_PX = 0.005;
@@ -78,24 +94,27 @@ async function start(): Promise<void> {
   const frameStats = createFrameStats();
   let lastRender = performance.now();
 
+  const drawFrame = (dt: number) => {
+    if (dragging) view.orbit(0); // holding still keeps the camera where it is
+    view.follow(scene.active.state(), dt);
+    view.render();
+  };
+
   const recorder = createStepRecorder(scene);
   const loop = createLoop({
     stepper: recorder,
     readInput: () => input.read(),
     fpsCap: () => fpsCap,
     render: () => {
-      const s = scene.active.state();
       const now = performance.now();
       const dt = Math.min(0.1, (now - lastRender) / 1000);
       lastRender = now;
-      if (dragging) view.orbit(0); // holding still keeps the camera where it is
-      view.follow(s, dt);
-      view.render();
+      drawFrame(dt);
       frameStats.mark(now);
     },
   });
   if (import.meta.env.DEV) {
-    const rd = createDebugApi({ sceneName: options.scene, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas });
+    const rd = createDebugApi({ sceneName: options.scene, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0) });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'F9' || e.repeat) return;

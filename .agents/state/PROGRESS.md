@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Phase-end playtest done (reports/playtest/261209-2334): 1 S2 (F1 canvas offset). Tasks P0-16 and P0-15 open.
-- **Last task**: P0-12 done; phase-end playtest done.
-- **Next task**: P0-16 (browser shell fixes), then P0-15 (camera pitch), evaluator, merge to main, then plan P1.
+- **Phase**: P0 (physics sandbox). Both playtest rounds done and their S2 fixed. One task open: P0-15.
+- **Last task**: P0-16 done (browser shell fixes; verify:phase green: 78 unit, 21 e2e, 33 + 7 acceptance).
+- **Next task**: P0-15 (camera pitch), then evaluator, merge to main, then plan P1.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).

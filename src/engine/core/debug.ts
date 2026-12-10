@@ -94,6 +94,8 @@ export interface DebugDeps {
   recorder: { recording(sceneName: string, seed: number): DebugRecording };
   /** The canvas the report screenshots (needs preserveDrawingBuffer). */
   canvas: HTMLCanvasElement;
+  /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
+  drawFrame?: () => void;
 }
 
 /**
@@ -157,6 +159,12 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       loop.setPaused(false);
     },
     replay(rec) {
+      const finite = (...v: unknown[]) => v.every((x) => typeof x === 'number' && Number.isFinite(x));
+      const p = rec?.spawn;
+      const bad =
+        !p || !p.position || !p.rotation || !finite(p.position.x, p.position.y, p.position.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w) ||
+        !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
+      if (bad) throw new Error('__rd.replay: spawn and every input must be finite numbers');
       scene.active.spawn(rec.spawn);
       for (const input of rec.inputs) scene.step(input);
     },
@@ -169,7 +177,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
           note,
           state: api.state(),
           replay: deps.recorder.recording(deps.sceneName, 0),
-          screenshot: deps.canvas.toDataURL('image/png'),
+          screenshot: (deps.drawFrame?.(), deps.canvas.toDataURL('image/png')),
         }),
       });
       const body = (await res.json().catch(() => null)) as { dir?: string; error?: string } | null;
