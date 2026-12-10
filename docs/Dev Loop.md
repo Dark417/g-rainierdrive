@@ -81,7 +81,7 @@ flowchart TD
 
 - **谁**：调度员。
 - **做**
-  1. `git status` 干净；切到分支 `phase/P<n>`，没有就建。
+  1. `git status` 干净；从最新的 `main` 建工作分支 `claude/<主题>`（phase 分支已停用，见 AGENTS.md 第 9 节）。
   2. 读 `.agents/state/PROGRESS.md`。
   3. `.claude/settings.json` 存在（没有就提醒你先安装，见第 8 节）。
 - **不满足就停**，说明缺什么。
@@ -141,7 +141,7 @@ flowchart TD
 - **谁**：调度员。
 - **做**：读这个阶段的 `blocked` 任务、被撤销的提交、试玩和评审报告。提出最多 3 条改进，每条必须指向一次具体的失败。
   - 优先变成测试或 hook；其次是项目记忆里的一行；最后才是改规则文档。
-- 改进提案进 14million，你确认后才写入。然后把分支合并回 `main`，这个阶段结束。
+- 改进提案进 14million，你确认后才写入。工作分支已通过 pull request 合并进 `main`，这个阶段结束。
 
 ## 4. 任务的顺序
 
