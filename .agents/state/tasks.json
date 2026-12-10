@@ -387,7 +387,7 @@
       "check": "npx vitest run tests/unit/follow-route.test.ts tests/acceptance/P1/drive.acceptance.test.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "2026-12-10 engine part done: followRoute (pure pursuit, curvature speed profile, default cruise 22 m/s) in engine/testkit/bots.ts; tests/unit/follow-route.test.ts drives the real carPhysics on synthetic corridors, all inside the corridor, never stuck: 2 km straight 97.2 s, 20.6 m/s, max dev 0.00 m; 90 deg junction of two 7 m streets 500 m 35.6 s, 14.0 m/s, 1.66 m; S bend (R 40, 7 m) 426 m 32.2 s, 13.2 m/s, 0.54 m; closed loop 4001 m (7 m streets, 90 deg corner, 3.5 m 270 deg ramp R 50, 14 m primary) 207.9 s, 19.2 m/s, 1.64 m (0.41 m on the ramp). Owed: the whole-loop case of tests/acceptance/P1/drive.acceptance.test.ts, which needs data/loop-roads.json (P1-2 blocked), the corridor scene and game.routes.loop; record its time and max deviation here then."
     },
     {
       "id": "P1-9",
