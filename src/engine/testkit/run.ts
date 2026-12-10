@@ -3,7 +3,7 @@ import type { ControlInput, GameDefinition } from '../core';
 import { createPhysicsWorld } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { Bot, Recording } from './bots';
-import { DEFAULT_TOP_SPEED, type Invariant } from './invariants';
+import type { Invariant } from './invariants';
 
 export interface RunOptions {
   /** Passed in by the caller: the engine does not know which game exists. */
@@ -13,6 +13,8 @@ export interface RunOptions {
   ticks: number;
   seed: number;
   invariants: Invariant[];
+  /** m/s for the speed-cap invariant; default is the active car's own top speed. */
+  topSpeed?: number;
 }
 
 export interface Violation {
@@ -26,6 +28,8 @@ export interface RunResult {
   ok: boolean;
   /** Ticks actually run: fewer than asked when a violation stops the run. */
   ticks: number;
+  /** Top speed in m/s of the car under test (the cap the speed-cap invariant used). */
+  topSpeed: number;
   /** Path length on the ground plane, in metres. */
   distanceM: number;
   violations: Violation[];
@@ -54,12 +58,12 @@ export async function runHeadless(opts: RunOptions): Promise<RunResult> {
       distanceM += Math.hypot(next.pose.position.x - state.pose.position.x, next.pose.position.z - state.pose.position.z);
       state = next;
       for (const inv of invariants) {
-        const detail = inv.check({ tick, state, constraint: scene.constraint, topSpeed: DEFAULT_TOP_SPEED });
+        const detail = inv.check({ tick, state, constraint: scene.constraint, topSpeed: opts.topSpeed ?? scene.active.topSpeed });
         if (detail !== null) violations.push({ id: inv.id, tick, detail, state });
       }
       if (violations.length > 0) break;
     }
-    return { ok: violations.length === 0, ticks: ran, distanceM, violations, recording };
+    return { ok: violations.length === 0, ticks: ran, topSpeed: opts.topSpeed ?? scene.active.topSpeed, distanceM, violations, recording };
   } finally {
     scene.dispose();
     physics.dispose();

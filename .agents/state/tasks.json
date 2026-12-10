@@ -130,9 +130,9 @@
       ],
       "spec": "docs/Tasks.md#p0-14",
       "check": "npx vitest run tests/unit/playtest-scenarios.test.ts tests/unit/testkit.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": "From playtest 261209-2257."
+      "passes": true,
+      "status": "done",
+      "notes": "Scenarios in tools/playtest/scenarios.ts assert outcomes; Vehicle.topSpeed added; 6 mutant cars each caught by at least one scenario"
     },
     {
       "id": "P0-8",

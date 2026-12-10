@@ -88,6 +88,12 @@ describe('runHeadless', () => {
     expect(r.violations.map((v) => v.id)).toContain('no-tunnel');
   });
 
+  it('takes the speed-cap top speed from the car under test unless RunOptions.topSpeed is given', async () => {
+    const run = (topSpeed?: number) => runHeadless({ game, scene: 'physics', bot: monkey(1), ticks: 5, seed: 1, invariants: [], topSpeed });
+    expect((await run()).topSpeed).toBe(30);
+    expect((await run(12)).topSpeed).toBe(12);
+  });
+
   it('rejects an unknown scene', async () => {
     await expect(runHeadless({ game, scene: 'nope', bot: monkey(1), ticks: 1, seed: 1, invariants: [] })).rejects.toThrow(/unknown scene/);
   });

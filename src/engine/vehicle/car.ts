@@ -14,6 +14,8 @@ export interface VehicleState {
 
 export interface Vehicle {
   readonly kind: 'car' | 'character' | 'paraglider' | 'aircraft';
+  /** Forward top speed in m/s of this vehicle's spec; the speed-cap invariant reads it. */
+  readonly topSpeed: number;
   spawn(pose: Pose): void;
   /** Once per physics step, before world.step(). */
   applyInput(input: ControlInput): void;
@@ -137,6 +139,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
 
   return {
     kind: 'car',
+    topSpeed: spec.topSpeed,
     spawn(pose) {
       body.setTranslation(pose.position, true);
       body.setRotation(pose.rotation, true);

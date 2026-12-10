@@ -3,27 +3,13 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ControlInput } from '../../src/engine/core';
 import { INVARIANTS, monkey, replayBot, runHeadless, type Bot, type RunResult } from '../../src/engine/testkit';
 import { game } from '../../src/games/rainier-drive';
+import { SCENE, SCENARIOS, TICKS, runScenario } from './scenarios';
 import { buildReport, buildSummary, type ScenarioOutcome } from './report';
 
 const PHASE = 'P0';
-const SCENE = 'physics';
-const TICKS = 20_000;
 const MONKEY_SEEDS = [1, 2, 3, 4, 5];
-
-const ctl = (throttle: number, brake: number, steer: number, handbrake = 0): ControlInput => ({ throttle, brake, steer, handbrake });
-
-/** Repeats a list of [ticks, controls] steps forever. */
-function script(steps: [number, ControlInput][]): Bot {
-  const total = steps.reduce((n, [t]) => n + t, 0);
-  return (_s, tick) => {
-    let t = tick % total;
-    for (const [n, c] of steps) { if (t < n) return c; t -= n; }
-    return steps[0][1];
-  };
-}
 
 const run = (bot: Bot, seed: number): Promise<RunResult> =>
   runHeadless({ game, scene: SCENE, bot, ticks: TICKS, seed, invariants: INVARIANTS });
@@ -52,8 +38,7 @@ async function main(): Promise<void> {
   mkdirSync(join(dir, 'replays'), { recursive: true });
 
   const outcomes: ScenarioOutcome[] = [];
-  const add = async (name: string, seed: number, bot: Bot) => {
-    const result = await run(bot, seed);
+  const add = (name: string, seed: number, result: RunResult) => {
     const replays = result.violations.map((v, i) => {
       const file = `replays/${name}-s${seed}-${v.id}-t${v.tick}-${i}.json`;
       writeFileSync(join(dir, file), JSON.stringify({ scenario: name, violation: { id: v.id, tick: v.tick, detail: v.detail }, recording: result.recording }));
@@ -63,11 +48,8 @@ async function main(): Promise<void> {
     console.log(`${name} seed ${seed}: ${result.ticks} ticks, ${result.distanceM.toFixed(0)} m, ${result.violations.length} violation(s)`);
   };
 
-  for (const seed of MONKEY_SEEDS) await add('monkey', seed, monkey(seed));
-  await add('accelerate-brake', 0, script([[600, ctl(1, 0, 0)], [300, ctl(0, 1, 0)], [120, ctl(0, 0, 0)]]));
-  await add('full-lock-circle', 0, script([[900, ctl(1, 0, 1)], [900, ctl(1, 0, -1)], [200, ctl(0, 1, 0)]]));
-  await add('wall-hit', 0, script([[900, ctl(1, 0, 0)], [240, ctl(0, 1, 0)]])); // north into the test wall, back out, repeat
-  await add('handbrake-turns', 0, script([[300, ctl(1, 0, 0)], [60, ctl(1, 0, 1, 1)], [300, ctl(1, 0, 0)], [60, ctl(1, 0, -1, 1)]]));
+  for (const seed of MONKEY_SEEDS) add('monkey', seed, await run(monkey(seed), seed));
+  for (const sc of SCENARIOS) add(sc.name, 0, await runScenario(game, sc));
 
   const det = await replayDeterminism(7);
   outcomes.push({ name: 'replay-determinism', seed: 7, result: det });

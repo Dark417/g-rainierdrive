@@ -1,12 +1,12 @@
 // Invariants checked after every step (Design Doc 9.3). check returns a violation description, or null when fine.
 import type { WorldConstraint } from '../core';
-import { DEFAULT_CAR_PHYSICS, type VehicleState } from '../vehicle';
+import type { VehicleState } from '../vehicle';
 
 export interface RunContext {
   tick: number;
   state: VehicleState;
   constraint: WorldConstraint | null;
-  /** The car's top speed in m/s (every car shares one physics spec). */
+  /** Top speed in m/s of the car under test. */
   topSpeed: number;
 }
 
@@ -54,4 +54,3 @@ const speedCap: Invariant = {
 };
 
 export const INVARIANTS: Invariant[] = [finite, noTunnel, upright, speedCap];
-export const DEFAULT_TOP_SPEED = DEFAULT_CAR_PHYSICS.topSpeed;
