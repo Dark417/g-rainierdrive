@@ -191,9 +191,9 @@
       ],
       "spec": "docs/Tasks.md#p0-11",
       "check": "npx playwright test tests/e2e/report.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F9 saves debug/<YYMMDD-HHMMSS>/ via dev-server endpoint POST /__rd/report (tools/dev/report-plugin.ts, localhost only); replay.json holds last 600 inputs + start pose but no start velocity, so a mid-motion buffer does not replay bit-exact; F9 note is fixed text 'F9'"
     },
     {
       "id": "P0-12",

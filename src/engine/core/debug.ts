@@ -2,7 +2,7 @@
 import type { Pose } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
-import type { ControlInput } from './loop';
+import type { ControlInput, Stepper } from './loop';
 import type { LatLon, Scene } from './game';
 
 /** Same shape as testkit's Recording (core may not import testkit). */
@@ -34,6 +34,34 @@ export interface DebugApi {
 }
 
 const WINDOW_MS = 2000;
+export const REPORT_STEPS = 600; // last 10 s at 60 Hz
+const REPORT_URL = '/__rd/report';
+
+/**
+ * Wraps a scene as the loop's stepper and remembers the inputs actually applied in the last REPORT_STEPS steps,
+ * plus the pose before the oldest one (the replay's spawn). Velocity is not part of a Recording, so a replay of a
+ * buffer that starts mid-motion starts from rest at that pose.
+ */
+export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepper & { recording(sceneName: string, seed: number): DebugRecording } {
+  const inputs: ControlInput[] = [];
+  const poses: Pose[] = [];
+  return {
+    step(input) {
+      const pose = scene.active.state().pose;
+      inputs.push({ ...input });
+      poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
+      if (inputs.length > capacity) {
+        inputs.shift();
+        poses.shift();
+      }
+      scene.step(input);
+    },
+    recording(sceneName, seed) {
+      const spawn = poses[0] ?? scene.active.state().pose;
+      return { seed, scene: sceneName, spawn: structuredClone(spawn), inputs: inputs.map((i) => ({ ...i })) };
+    },
+  };
+}
 
 /** Render-frame statistics over the last ~2 s. Call mark() once per rendered frame. */
 export function createFrameStats(): { mark(nowMs: number): void; read(): { fps: number; frameMsP95: number } } {
@@ -62,6 +90,10 @@ export interface DebugDeps {
   keyTarget: Window;
   loop: { stepManually(n: number): void; setPaused(paused: boolean): void };
   frameStats: { read(): { fps: number; frameMsP95: number } };
+  /** What the report's replay is read from; wrap the scene with createStepRecorder and give the loop the same object. */
+  recorder: { recording(sceneName: string, seed: number): DebugRecording };
+  /** The canvas the report screenshots (needs preserveDrawingBuffer). */
+  canvas: HTMLCanvasElement;
 }
 
 /**
@@ -80,7 +112,9 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     mode = 'running';
     loop.setPaused(false);
   };
-  deps.keyTarget.addEventListener('keydown', release);
+  deps.keyTarget.addEventListener('keydown', (e) => {
+    if (e.code !== 'F9') release(); // F9 files a report; it must not start the held scene
+  });
   const notYet = (what: string) => new Error(`__rd.${what} is not available yet (arrives with a later task)`);
 
   return {
@@ -126,8 +160,21 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       scene.active.spawn(rec.spawn);
       for (const input of rec.inputs) scene.step(input);
     },
-    async report() {
-      throw notYet('report');
+    async report(note = '') {
+      const api = this as unknown as DebugApi;
+      const res = await fetch(REPORT_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-rd-report': '1' },
+        body: JSON.stringify({
+          note,
+          state: api.state(),
+          replay: deps.recorder.recording(deps.sceneName, 0),
+          screenshot: deps.canvas.toDataURL('image/png'),
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as { dir?: string; error?: string } | null;
+      if (!res.ok || !body?.dir) throw new Error(`__rd.report failed: ${body?.error ?? res.status}`);
+      return body.dir;
     },
     scene: () => deps.sceneName,
   };

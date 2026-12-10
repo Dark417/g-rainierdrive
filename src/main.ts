@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around the game's scene.
-import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, type DebugApi } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi } from './engine/core';
 import { createView } from './engine/render';
 import { createPhysicsWorld } from './engine/sim';
 import { chaseCameraConfig, game } from './games/rainier-drive';
@@ -28,6 +28,15 @@ function resolveFpsCap(): number {
   } catch {
     return fromUrl ?? DEFAULT_FPS;
   }
+}
+
+/** Small corner message; there is no HUD in P0. */
+function toast(text: string): void {
+  const el = document.createElement('div');
+  el.textContent = text;
+  el.style.cssText = 'position:fixed;left:12px;bottom:12px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
 }
 
 async function start(): Promise<void> {
@@ -69,8 +78,9 @@ async function start(): Promise<void> {
   const frameStats = createFrameStats();
   let lastRender = performance.now();
 
+  const recorder = createStepRecorder(scene);
   const loop = createLoop({
-    stepper: scene,
+    stepper: recorder,
     readInput: () => input.read(),
     fpsCap: () => fpsCap,
     render: () => {
@@ -85,8 +95,13 @@ async function start(): Promise<void> {
     },
   });
   if (import.meta.env.DEV) {
-    const rd = createDebugApi({ sceneName: options.scene, scene, keyboard: input, keyTarget: window, loop, frameStats });
+    const rd = createDebugApi({ sceneName: options.scene, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'F9' || e.repeat) return;
+      e.preventDefault();
+      rd.report('F9').then((dir) => toast(`Report saved: ${dir}`), (err) => toast(`Report failed: ${String(err)}`));
+    });
   }
   loop.start();
 }

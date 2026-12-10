@@ -5,8 +5,8 @@
 ## Now
 
 - **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); group P0-b in progress.
-- **Last task**: P0-10 done (window.__rd; browser acceptance 6/7, last one needs F9).
-- **Next task**: P0-11 (F9 report), then P0-12, playtest of group P0-b, evaluator.
+- **Last task**: P0-11 done (F9 report; browser acceptance 7/7).
+- **Next task**: P0-12 (start.cmd), then playtest of group P0-b, evaluator.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
@@ -27,6 +27,7 @@
 
 ## Known issues
 
+- 2026-12-09: F9 replay.json has no start velocity; a report taken mid-motion (buffer full, 600 steps) replays from rest at the start pose, not bit-exact.
 - 2026-12-09 (playtest 261209-2257, not scheduled): F5 monkey bot hugs the perimeter and rarely exceeds 25 m/s; F6 wall hits penetrate up to 0.45 m for one tick (no tunnelling); F8 spawn() accepts bad poses (below ground, inside walls, upside down) - P0-10 teleport must only use safe named poses; F9 any brake at standstill reverses.
 - 2026-12-09: vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - None in code. Open questions for the user: Jarvis rounds 2 and 3.
