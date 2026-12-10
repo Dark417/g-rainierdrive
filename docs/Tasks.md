@@ -2,7 +2,7 @@
 
 > 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
 > 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 起另拆。
-> ⚠️ 过时：本文按 Design Doc v1 拆的。v2 改了目录（`src/engine/*` + `src/games/rainier-drive`）、帧率（渲染 30 fps）、车辆（共用物理）、并加了 testkit 和 playtester。开工前要按 v2 重拆，并生成 `.agents/state/tasks.json`。第 1 节的数据结构仍然有效。
+> 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09），和 `.agents/state/tasks.json` 一致。⚠️ 第 0、3、4 节仍是按 v1 写的（旧目录、旧帧率），P1 开工时重拆；第 1 节的数据结构仍然有效。
 
 ## Index
 
@@ -100,169 +100,224 @@ interface Corridor {
 
 ## 2. P0 物理试验场
 
-| ID | Task | 依赖 | 模型 | 大小 |
+> 按 Design Doc v2 重拆（2026-12-09）。本节覆盖第 0 节里和它冲突的旧约定（旧目录 `src/sim`、`src/map` 等不再用）。
+> 调度用的字段在 `.agents/state/tasks.json`；这里是每个任务的详细说明。验收测试在 `tests/acceptance/P0/`，对 implementer 锁定。
+
+| ID | Task | 依赖 | tier | 组 |
 |---|---|---|---|---|
-| P0-1 | Vite + TS 骨架、npm scripts、边界测试 | — | Sonnet | S |
-| P0-2 | 固定步长循环 `core/loop.ts` | P0-1 | Sonnet | S |
-| P0-3 | Rapier 世界：地面、墙 `sim/world.ts` | P0-1 | Sonnet | S |
-| P0-4 | Raycast 车辆和调参 `sim/vehicle.ts` | P0-3 | Opus | L |
-| P0-5 | 渲染外壳：physics 场景、方块车、键盘 | P0-2, P0-4 | Sonnet | M |
-| P0-6 | GTA 追车镜头 `game/camera.ts` | P0-5 | Sonnet | S |
-| P0-7 | 自动驾驶控制器（纯追踪） | P0-4 | Sonnet | S |
-| P0-8 | `map/geo.ts` + `window.__rd` | P0-5, P0-7 | Sonnet | M |
-| P0-9 | Playwright 设置 + physics e2e | P0-8 | Sonnet | M |
-| P0-10 | F9 报告 + Vite middleware | P0-9 | Sonnet | S |
-| P0-11 | `start.cmd` | P0-1 | Sonnet | S |
+| P0-1 | 骨架：Vite + TS、npm scripts、Vitest、Playwright、边界测试 | — | normal | P0-a |
+| P0-2 | `engine/core`：循环、随机数、输入类型、游戏接口类型 | P0-1 | normal | P0-a |
+| P0-3 | `engine/sim`：Rapier 世界包装 | P0-1 | normal | P0-a |
+| P0-4 | `engine/vehicle`：车和调参 | P0-2, P0-3 | hard | P0-a |
+| P0-5 | 游戏层：`GameDefinition`、`physics` 场景（无头可跑） | P0-4 | normal | P0-a |
+| P0-6 | `engine/testkit`：`runHeadless`、bot、不变量、回放 | P0-5 | normal | P0-a |
+| P0-7 | `npm run playtest`：无头一轮 + 报告 | P0-6 | normal | P0-a |
+| P0-8 | `engine/render` + 浏览器外壳：看得见、WASD 能开、帧率上限 | P0-5 | normal | P0-b |
+| P0-9 | 追车镜头 + 鼠标 | P0-8 | normal | P0-b |
+| P0-10 | `window.__rd` + physics e2e | P0-9 | normal | P0-b |
+| P0-11 | F9 报告 | P0-10 | normal | P0-b |
+| P0-12 | `start.cmd` | P0-1 | normal | P0-b |
 
-### P0-1 骨架
+### P0 通用约定
 
-- **目标**：`npm run dev` 能打开空白页，`?scene=` 能被读到。
-- **文件**：`package.json`、`tsconfig.json`、`vite.config.ts`、`index.html`、`src/main.ts`、`.gitignore`、`.gitattributes`、`tests/unit/boundaries.test.ts`。
+- **目录**：`src/engine/<module>/index.ts` 是模块的唯一出口；游戏在 `src/games/rainier-drive/`。单元测试 `tests/unit/`，端到端 `tests/e2e/`。
+- **坐标**：x = 东，y = 上，z = 南（北是 -z）。`heading` 弧度，0 = 朝北，顺时针为正；车头方向 = `(sin h, 0, -cos h)`。单位旋转（identity）= 朝北。
+- **接口**：名字和形状照 Design Doc 第 4 节。下面"Planner 补的约定"是第 4 节没写死、但多个任务要对上的地方。
+- **Planner 补的约定**（2026-12-09，记在 `PROGRESS.md`）
+  1. `GameDefinition`、`Scene`、`EngineContext`、`VehicleCatalogEntry` 这些**类型**放在 `engine/core`（引擎不能 import 游戏）；游戏层实现它们。
+  2. `EngineContext = { physics: PhysicsWorld; view: SceneView | null }`。`view` 为 `null` 表示无头（Node）。`SceneView` 接口在 `engine/render` 定义，`core` 只做 type-only import。
+  3. `runHeadless` 的参数多一个必填的 `game: GameDefinition`（引擎不知道有哪个游戏，要由调用方传进来）。
+  4. 倒车：`ControlInput` 没有倒车量。车在 `throttle = 0`、`brake > 0`、前进速度 < 0.5 m/s 时，把刹车当倒车油门，倒车极速约 8 m/s。
+  5. `src/games/rainier-drive/index.ts` 导出：`game: GameDefinition`、`carPhysics: CarPhysicsSpec`（全游戏唯一一份）、`chaseCameraConfig: ChaseCameraConfig`。
+  6. `physics` 场景的 `constraint` 不为空：是一个"场地围墙内"的 `WorldConstraint`，`no-tunnel` 不变量用它判断。
+  7. `__rd.teleport` 在 P0 只接受场景提供的名字（`physics` 场景提供 `center`）；传经纬度要等 P1 的 `geo`，P0 里抛出说明性的错误。`__rd.autopilot` 同理，P1 才实现。
+- **不做**（整个 P0）：HUD、路、geo、自动驾驶、车型外观、设置菜单、lil-gui 调参面板、声音。
+
+### P0-1
+
+**骨架**
+
+- **目标**：`npm run dev` 能打开页面；所有命令契约（Design Doc 10）存在并能跑。
+- **文件**：`package.json`、`tsconfig.json`、`vite.config.ts`、`playwright.config.ts`、`index.html`、`src/main.ts`、`.gitattributes`、`tests/unit/boundaries.test.ts`、`tests/e2e/smoke.spec.ts`。
 - **做什么**
-  - 依赖：`three`、`@dimforge/rapier3d-compat`；dev：`vite`、`typescript`、`vitest`、`@playwright/test`、`@types/three`。
-  - scripts：`dev`、`build`、`typecheck`（`tsc --noEmit`）、`test`（`vitest run`）、`test:e2e`（`playwright test`）。
-  - Vitest 配置放 `vite.config.ts` 的 `test` 字段：`environment: 'node'`，`include: ['tests/unit/**/*.test.ts']`。
-  - `main.ts`：读 `new URLSearchParams(location.search).get('scene')`，`physics`（默认）或 `corridor`，其它值报错显示在页面上。
-  - `.gitignore`：`node_modules/ dist/ debug/ test-results/ .env.local`。
+  - 依赖只用预先批准的清单（Design Doc 10）：`three`、`@dimforge/rapier3d-compat`；dev：`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`，加 `@types/three`、`@types/node`（类型包，视为同一批）。
+  - scripts
+    - `dev`：`vite`
+    - `build`：`vite build`
+    - `typecheck`：`tsc --noEmit`
+    - `test`：`vitest run tests/unit`
+    - `test:e2e`：`playwright test tests/e2e`
+    - `test:acceptance`：`vitest run tests/acceptance && playwright test tests/acceptance`
+    - `verify:logic`：`typecheck` + `test`
+    - `verify`：`verify:logic` + `test:e2e`
+    - `playtest`：`tsx tools/playtest/headless.ts`（P0-7 才有这个文件；现在先写上）
+    - `verify:phase`：`verify` + `test:acceptance`
+  - Vitest：`environment: 'node'`，`include: ['tests/**/*.test.ts']`（`*.spec.ts` 只归 Playwright）。
+  - Playwright：`testDir: 'tests'`，`testMatch: '**/*.spec.ts'`；`webServer` 用 `npm run dev -- --port 5173 --strictPort`；Chromium 加 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
+  - `tsconfig.json`：`strict`；`include` 为 `src`、`tests/unit`、`tests/e2e`、`tools`。**不包含 `tests/acceptance`**（它引用还没写的模块，会让 typecheck 一直失败）。
+  - `main.ts`：读 `?scene=`（默认 `physics`）、`?tiles=`、`?fps=`；未知的 scene 把错误显示在页面上。
+  - `boundaries.test.ts`：扫描 `src/` 的 import，守住 Design Doc 3.1 的三条规则（空目录也要通过）。
   - `.gitattributes`：`*.cmd text eol=crlf`。
-- **验收**：`npm run typecheck && npm run build && npm test` 退出码 0；`boundaries.test.ts` 扫描 `src/sim/**/*.ts`，断言没有一行匹配 `from ['"]three`（现在空目录也要通过）。
+- **验收**：`npm run verify` 退出码 0。`smoke.spec.ts`：页面加载没有 console 报错；`?scene=bogus` 页面上能看到报错文字。
 
-### P0-2 固定步长循环
+### P0-2
 
-- **目标**：画面帧率和物理步数解耦。
-- **文件**：`src/core/loop.ts`、`tests/unit/loop.test.ts`。
+**`engine/core`**
+
+- **目标**：画面帧率和物理步数解耦；有唯一的随机数来源；游戏接口的类型就位。
+- **文件**：`src/engine/core/*`、`tests/unit/loop.test.ts`、`tests/unit/rng.test.ts`。
 - **做什么**
-  - `export const STEP = 1 / 60`；纯函数 `advance(acc: number, dt: number): { steps: number; acc: number }`：累加，`dt` 先夹到 0.25 s，单帧最多 5 步，余量留在 `acc`。
-  - `startLoop(step: () => void, render: (alpha: number) => void)`：`requestAnimationFrame` 外壳，调 `advance`。
-- **验收**：`loop.test.ts` 断言：1 秒内 60 次 `dt=1/60` 共 60 步；1 次 `dt=1` 只给 5 步；`dt=0.01` 连续 5 次得 3 步且余量正确。
+  - Design Doc 4.1 的全部导出：`SIM_HZ`、`SIM_DT`、`ControlInput`、`Stepper`、`createLoop`、`createRng`。
+  - `createLoop`：累加器；一帧的 `dt` 夹到 0.25 s；`fpsCap()` 大于 0 时跳过太早到来的帧。循环核心写成不依赖 `requestAnimationFrame` 的纯函数，方便测。
+  - 类型：`GameDefinition`、`Scene`、`EngineContext`、`VehicleCatalogEntry`（Design Doc 4.10 + 上面的约定 1、2）。
+- **不做**：读键盘（P0-8）；`DebugApi` 的实现（P0-10）。
+- **验收**：`loop.test.ts`：60 次 `dt = 1/60` 共 60 步；一次 `dt = 1` 不超过 0.25 s 的步数；`stepManually(n)` 和循环走 n 步的结果一致；`fpsCap = 30` 时每秒渲染次数约 30 而物理步数仍是 60。`rng.test.ts`：同一 seed 序列相同，不同 seed 不同，值在 [0, 1)。
 
-### P0-3 Rapier 世界
+### P0-3
 
-- **目标**：Node 里能建世界、加地面和墙。
-- **文件**：`src/sim/world.ts`、`tests/unit/world.test.ts`。
+**`engine/sim`**
+
+- **目标**：Node 里能建物理世界、加静态盒子、推进、向下射线。
+- **文件**：`src/engine/sim/*`、`tests/unit/sim.test.ts`。
+- **做什么**：Design Doc 4.2 的接口。`createPhysicsWorld()` 内部缓存 Rapier 的初始化；重力 -9.81；步长 `SIM_DT`。
+- **不做**：不认识车和路。为了单测需要的动态刚体，直接用 `raw`，不加公开接口。
+- **验收**：`sim.test.ts`：盒子从 10 m 落到地面，停住的高度正确；`raycastDown` 打到地面的点和法线正确；`remove` 之后射线打不到；两个全新世界逐步结果相同。
+
+### P0-4
+
+**`engine/vehicle`（hard）**
+
+- **目标**：车能加速、刹车、倒车、转向、手刹；撞墙不穿不飞；可重放。
+- **文件**：`src/engine/vehicle/*`、`tests/unit/car.test.ts`、`data/cars.json`（只写 `physics` 一段）。
 - **做什么**
-  - `initPhysics(): Promise<void>`：只调一次 `RAPIER.init()`，重复调用直接返回。
-  - `createWorld()`：重力 -9.81，`timestep = STEP`。
-  - `addGround(world, halfSize)`：固定 cuboid，上表面在 y = 0。
-  - `addWall(world, x1, z1, x2, z2)`：固定 cuboid，半尺寸 (长/2, 1, 0.25)，底在 y = 0，绕 y 轴转到线段方向。
-  - `buildPhysicsWorld(world)`：500 m 见方地面 + 四周边墙 + 场内 3 面测试墙（固定坐标写成常量，P0-4 测试要用）。
-- **不做**：车辆。
-- **验收**：`world.test.ts`：1 m 方块从 y=5 落下，120 步后 y ∈ [0.45, 0.55]；方块以 30 m/s 射向一面墙，180 步内始终没越过墙中线。
+  - Design Doc 4.3 的接口和实现要点（Rapier raycast vehicle controller，底盘开 CCD，重心放低）。
+  - `spawn(pose)`：`pose.position` 是底盘中心；车落下后自己稳住。
+  - 倒车按约定 4。手刹只锁后轮。
+  - 调出一份 `CarPhysicsSpec` 让下面的验收范围全部通过。设计值：1500 kg、碰撞盒 4.6 × 1.8 × 1.5 m、极速 30 m/s、0 到极速约 10 秒。改了设计值要同步 Design Doc 第 6 节。
+  - 这份 spec 先放在 `tests/unit/car.test.ts` 能 import 到的地方（`src/engine/vehicle` 里的默认值），P0-5 由游戏层导出为 `carPhysics`。
+- **不做**：读键盘；外观；车型差别。
+- **验收**：`car.test.ts` 至少覆盖验收测试 `tests/acceptance/P0/car.acceptance.test.ts` 的每一条（加速、刹停距离、滑行、倒车、手刹、转向方向、高速打满方向不甩尾、全速撞墙、重放逐位相同），并打印平均每步耗时（目标 < 1 ms，断言 < 2 ms）。
 
-### P0-4 Raycast 车辆（Opus）
+### P0-5
 
-- **目标**：车能开、能刹、撞墙不穿不飞、可重放。
-- **文件**：`src/sim/vehicle.ts`、`tests/unit/vehicle.test.ts`。
+**游戏层和 `physics` 场景**
+
+- **目标**：一个能在 Node 里无头跑的完整场景：平地、围墙、几面测试墙、一辆车。
+- **文件**：`src/games/rainier-drive/*`、`src/engine/scenery/*`（只有 `createFlatScenery`）、`tests/unit/physics-scene.test.ts`。
 - **做什么**
-  - `type Controls = { throttle: number; steer: number; brake: number }`：throttle、steer ∈ [-1, 1]，brake ∈ [0, 1]。
-  - `createVehicle(world, x, z, heading): Vehicle`：底盘 cuboid 半尺寸 (0.9, 0.5, 2.2)，质量 1200 kg，开 CCD；`world.createVehicleController(chassis)`，四个轮子，半径 0.35 m，悬挂静长 0.3 m，后驱。
-  - `vehicleStep(v, c: Controls)`：设引擎力、转向、刹车，`updateVehicle(STEP)`；调用方随后 `world.step()`。
-  - 极速 `MAX_SPEED = 30` m/s：引擎力按 `1 - speed/MAX_SPEED` 衰减。
-  - 转向角 `0.5 rad * steer / (1 + speed/15)`。
-  - `vehicleState(v): { x, y, z, heading, speed, upY }`，speed 单位 m/s，`upY` = 车顶方向的 y 分量。
-  - `teleportVehicle(v, x, z, heading, speed = 0)`：放到 y = 1，速度沿车头方向。
-- **不做**：车型参数、档位、轮胎模型以外的手感细节。
-- **验收**：`vehicle.test.ts`（在 `buildPhysicsWorld` 里跑）：
-  - 油门 1 跑 600 步，速度 ∈ [27, 33] m/s。
-  - 30 m/s 时 brake=1，停下距离 ∈ [45, 80] m，横向偏移 < 1 m。
-  - 30 m/s 正对测试墙，跑 180 步：车心从未越过墙中线；每步 y < 2；结束时 `upY > 0.5`。
-  - 同一组 1200 步的输入序列（固定种子生成）在两个全新世界里跑，终点 x、z、heading 用 `toBe` 严格相等。
-  - 上面 600 步油门测试打印平均每步耗时；断言 < 2 ms（留余量，目标 < 1 ms）。
+  - `game: GameDefinition`：`id`、`defaultScene: 'physics'`、`scenes.physics`、`vehicles`（一辆占位车）、`bindings`、`routes: {}`、`teleports: {}`。
+  - `bindings(keys)`：W 油门、S 刹车（倒车由车处理）、A / D 转向、空格手刹。键名用 `KeyboardEvent.code`。
+  - `physics` 场景：500 m 见方平地，四周 2 m 高的墙，场内 3 面测试墙（坐标写成导出的常量）；车在中心朝北。
+  - `Scene`：`active`、`possess()`、`constraint`（约定 6）、`scenery`（平地）、`step(input)`（`applyInput` → `physics.step()` → `postStep`）、`dispose()`。
+  - `ctx.view` 不为 `null` 时，把地面、墙、车登记成可见的盒子，并在 `step` 之后更新车的位置；为 `null` 时什么都不画。
+  - 导出 `carPhysics`、`chaseCameraConfig`（距离 12 m、高 8 m，其余取合理值）。
+- **不做**：渲染器本身（P0-8）；鼠标（P0-9）。
+- **验收**：`physics-scene.test.ts`（无头）：场景建得起来；`active.kind === 'car'`；油门 300 步后车向北移动；`possess()` 换成另一辆车后 `step` 驱动的是新车；`constraint.contains` 场内为真、墙外为假；`bindings` 的每个键映射正确。
 
-### P0-5 渲染外壳
+### P0-6
 
-- **目标**：浏览器里看到平地、墙、方块车，WASD 能开。
-- **文件**：`src/main.ts`、`src/core/input.ts`、`src/game/cars.ts`。
+**`engine/testkit`**
+
+- **目标**：程序自己开车、自己判断对错、留下回放。
+- **文件**：`src/engine/testkit/*`、`tests/unit/testkit.test.ts`。
 - **做什么**
-  - `main.ts` 的 `physicsScene()`：`WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })`，地面 + `GridHelper(500, 50)`，墙画成灰色盒子（physics 场景的墙可见），环境光 + 平行光。
-  - `game/cars.ts`：`createCarMesh(color = 0xd03030)`：1.8 × 1.0 × 4.4 的盒子，车头加一块浅色标记。
-  - `core/input.ts`：`readControls(): Controls`：W/S 油门倒车，A/D 转向，空格刹车；`setOverride(c: Controls | null)` 给 `__rd.input` 用，非 null 时键盘失效。
-  - 每步：`vehicleStep` → `world.step()`；每帧把车的位置和旋转拷到网格。镜头先固定在车后。
-- **不做**：鼠标镜头（P0-6）、HUD（P1-9）。
-- **验收**：`npm run build` 通过；沙盒无头 Chromium 截图能看到车和网格（自动化在 P0-9）。
+  - Design Doc 4.9 里 P0 要的部分：`Bot`、`monkey(seed)`、`replayBot(rec)`、`Recording`、`Invariant`、`INVARIANTS`、`runHeadless`、`RunResult`。
+  - P0 的不变量（Design Doc 9.3）：`finite`、`no-tunnel`、`upright`、`speed-cap`。
+  - `runHeadless` 按约定 3 多收一个 `game`；自己建物理世界和 `EngineContext`（`view: null`）；每一步检查不变量；`recording` 记下 seed、场景、出生位姿和全部输入。
+  - `monkey`：每隔一段随机的步数换一组随机的油门、刹车、转向、手刹；全部来自 `createRng(seed)`。
+- **不做**：`routeFollower`、`wallHugger`、`stopAndGo`（P1）；浏览器跑法（P1）。
+- **验收**：`testkit.test.ts`：猴子跑 5,000 步没有违规；回放一份录像得到完全相同的 `distanceM`；一个必定失败的不变量会让 `ok` 为假并带上 tick 和状态；把车直接放到墙外，`no-tunnel` 会报。
 
-### P0-6 追车镜头
+### P0-7
 
-- **目标**：GTA 式俯视追车，鼠标左右转，松手回车尾。
-- **文件**：`src/game/camera.ts`、`tests/unit/camera.test.ts`。
+**`npm run playtest`**
+
+- **目标**：一条命令跑完无头的一轮试玩，并写出报告。
+- **文件**：`tools/playtest/headless.ts`、`tools/playtest/report.ts`、`tests/unit/playtest-report.test.ts`。
 - **做什么**
-  - 纯函数 `chasePose(car: { x, z, heading }, yaw: number): { pos: [x, y, z]; target: [x, y, z] }`：车后 20 m、高 18 m，看向车前 5 m。
-  - 纯函数 `relaxYaw(yaw, dt)`：松开鼠标后按时间常数 0.6 s 指数回 0。
-  - 左键拖动 `yaw += dx * 0.005`，松开回正；`camera.position` 按 `1 - exp(-dt/0.15)` 平滑跟随。
-- **不做**：缩放、上下俯仰、车内视角。
-- **验收**：`camera.test.ts`：heading=0 时镜头在车的 +z 方向 20 m、y=18；yaw=π/2 时在车的侧面；`relaxYaw(1, 1.8)` < 0.06。
+  - P0 的一轮：`physics` 场景，猴子 20,000 步 × 5 个 seed。
+  - 输出到 `reports/playtest/<YYMMDD-HHMM>/`：`Report.md`（格式照 Design Doc 9.5，英文）、`summary.json`、每个违规一份 `replays/<id>.json`。
+  - `summary.json`：`{ run, phase, commit, verdict: "PASS" | "FAIL", scenarios: [{ name, seed, ticks, distanceM, violations }] }`。
+  - 有违规时退出码非 0。
+- **不做**：截图（P1 的浏览器跑法）。
+- **验收**：`playtest-report.test.ts`：给一组假的 `RunResult`，生成的 `Report.md` 有 verdict 行、每个违规一条 finding、stats 表；`npm run playtest` 退出码 0。
 
-### P0-7 自动驾驶控制器
+### P0-8
 
-- **目标**：脚本能沿一条折线开车，给所有"跑一圈"的测试用。
-- **文件**：`src/sim/vehicle.ts`（加函数）、`tests/unit/autopilot.test.ts`。
+**`engine/render` 和浏览器外壳**
+
+- **目标**：浏览器里看到平地、墙、方块车，WASD 能开，画面默认 30 fps。
+- **文件**：`src/engine/render/*`、`src/engine/core/input.ts`、`src/main.ts`、`tests/e2e/physics.spec.ts`。
 - **做什么**
-  - `autopilot(s: VehicleState, route: Pt[], cursor: number, targetSpeed = 22): { controls: Controls; cursor: number }`。
-  - 纯追踪：前视距离 `max(8, speed * 0.8)` m；`cursor` 只往前走，不回头搜索。
-  - 速度：P 控制到 `targetSpeed`；前方 30 m 内转角 > 30° 时目标降到 12 m/s。
-  - 到达终点后 brake=1。
-- **不做**：避障、路径规划。
-- **验收**：`autopilot.test.ts`：physics 世界里一个 150 m 见方的方形路线，跑 60 秒，车心到路线的最大距离 < 3 m，且绕完至少一圈。
+  - `engine/render`：`createView(canvas)` 实现 `SceneView`（加盒子、设位姿、删除、渲染一帧）；环境光 + 平行光；`preserveDrawingBuffer: true`（F9 截图要用）。只有这里和 `scenery` 能 import `three`。
+  - 平地：`createFlatScenery()` 的 `object3d` 加进画面，带网格线，能看出车在动。
+  - 车：一个盒子，车头有一块浅色标记。
+  - `core/input.ts`：收集按下的键（`KeyboardEvent.code`），交给 `game.bindings`；有 override 时键盘失效（P0-10 用）。
+  - `main.ts`：建物理世界和 `view` → `game.scenes[scene](ctx)` → `createLoop`。`fpsCap`：`?fps=` 优先，其次 `localStorage`（读写包在 try/catch 里），默认 30；`0` = 不限。
+  - 镜头先固定在车后上方（P0-9 换成追车镜头）。
+- **不做**：鼠标镜头；HUD；设置菜单。
+- **验收**：`physics.spec.ts`：页面加载无报错；画面不是一片纯色；按住 W 后车在动（用页面上能读到的状态判断，实现方式自定，P0-10 会换成 `__rd`）。
 
-### P0-8 geo 与调试接口
+### P0-9
 
-- **目标**：脚本能读状态、给输入、传送、开自动驾驶。
-- **文件**：`src/map/geo.ts`、`src/core/debug.ts`、`src/main.ts`、`tests/unit/geo.test.ts`。
+**追车镜头**
+
+- **目标**：GTA 式车后上方视角；鼠标拖动绕车转；松手回车尾。
+- **文件**：`src/engine/render/*`、`tests/unit/camera.test.ts`、`src/main.ts`（接鼠标）。
 - **做什么**
-  - `geo.ts`：WGS84 → ECEF → ENU，`latLonToLocal(lat, lon): Pt`、`localToLatLon(x, z): [lat, lon]`，原点常量 `ORIGIN = [47.6205, -122.3493]`。
-  - `debug.ts` 的 `installDebug(ctx)`，挂 `window.__rd`：
-    - `state()` → `{ scene, step, x, y, z, lat, lon, heading, speed, road, inCorridor, fps, errors }`；P0 里 `road = null`、`inCorridor = null`。
-    - `input(c: Controls | null)` → `setOverride`。
-    - `teleport(lat, lon, heading = 0)` → `latLonToLocal` 后 `teleportVehicle`（P1-8 加贴路）。
-    - `autopilot(name: string | null)` → 从场景提供的 `routes: Record<string, Pt[]>` 取；physics 场景提供 `square`（P0-7 那条）。
-  - `errors`：`window.onerror`、`unhandledrejection`、`console.error` 收进最近 20 条。
-- **不做**：P1 的路名和走廊判断。
-- **验收**：`geo.test.ts`：原点 → (0, 0)；SeaTac (47.4502, -122.3088) → x ≈ 3040、z ≈ 18940，误差 < 50 m；任意点往返误差 < 0.01 m。
+  - `createChaseCamera(cfg)`（Design Doc 4.7）。计算部分写成不依赖 three 的纯函数。
+  - 位置按 `positionLag` 平滑跟随；最后一次 `orbit()` 之后过 `recenterDelay` 秒，偏航角在 `recenterTime` 秒内回到 0。
+  - 按住鼠标左键左右拖 → `orbit(dx * 系数)`；按住不动时不回正。`zoom()` 先留空实现（P3）。
+- **不做**：上下俯仰；车内视角。
+- **验收**：`camera.test.ts` 至少覆盖 `tests/acceptance/P0/camera.acceptance.test.ts` 的每一条。
 
-### P0-9 Playwright + physics e2e
+### P0-10
 
-- **目标**：沙盒里无头浏览器能脚本开车。
-- **文件**：`playwright.config.ts`、`tests/e2e/physics.spec.ts`。
+**`window.__rd`**
+
+- **目标**：脚本能读状态、代替键盘、暂停和单步、重放。
+- **文件**：`src/engine/core/debug.ts`（或 `testkit` 里，实现者定）、`src/main.ts`、`tests/e2e/physics.spec.ts`。
 - **做什么**
-  - `webServer: { command: 'npm run dev -- --port 5173 --strictPort', url: 'http://localhost:5173' }`。
-  - Chromium 参数 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
-- **不做**：corridor 场景（P1-10）。
-- **验收**：`npm run test:e2e` 通过；`physics.spec.ts` 断言：页面加载后 `__rd.state().errors` 为空；`input({throttle:1,steer:0,brake:0})` 3 秒后 speed > 5；`autopilot('square')` 20 秒后车仍在场地内；最后截图存 `test-results/physics.png`。
+  - Design Doc 4.9 的 `RdDebug`，只在 dev 构建里挂上。
+  - `state()`：P0 里 `roadName = ''`、`inConstraint` 用场景的 `constraint`；`fps` 和 `frameMsP95` 取最近约 2 秒。
+  - `input(i)`：缺的字段补 0；`null` 交还键盘。`pause()` / `step(n)` / `resume()`：暂停时 `step(n)` 同步走 n 个物理步。
+  - `teleport`、`autopilot` 按约定 7。`replay(rec)`：复位到录像的出生位姿并按录像输入走。
+  - `report()` 在 P0-11 实现；现在先返回被拒绝的 Promise。
+- **验收**：`physics.spec.ts` 改用 `__rd`：`pause()` 后 `input({ throttle: 1 })` + `step(300)`，`speed > 5`；`input(null)` 后键盘 W 仍然能开；`teleport('center')` 回到中心；同一份录像 `replay` 两次终点相同。
 
-### P0-10 F9 报告
+### P0-11
 
-- **目标**：用户按 F9，截图和状态落到 `debug/`。
-- **文件**：`src/core/debug.ts`、`vite.config.ts`、`tests/e2e/physics.spec.ts`（加用例）。
+**F9 报告**
+
+- **目标**：按 F9，截图和状态落到 `debug/`。
+- **文件**：`src/engine/core/debug.ts`、`vite.config.ts`、`tests/e2e/report.spec.ts`。
 - **做什么**
-  - 客户端：F9 → `canvas.toDataURL('image/png')` + `__rd.state()`，`POST /__rd/report`。
-  - `vite.config.ts` 里一个 inline plugin，`configureServer` 加 middleware：写 `debug/<YYYYMMDD-HHmmss>.png` 和同名 `.json`，返回 `{ ok: true, name }`。
-- **不做**：上传、历史管理、生产构建里的支持（只在 dev server 有）。
-- **验收**：e2e 用例按 F9，断言 `debug/` 里新出现一对同名 `.png`（> 1 KB）和 `.json`（含 `speed` 字段）。
+  - 客户端：F9 或 `__rd.report(note)` → 画布截图 + `state()` + 最近 10 秒（600 步）的输入回放 + note，`POST` 给 dev server。
+  - `vite.config.ts` 里一个 inline plugin：写进 `debug/<YYMMDD-HHMMSS>/`：`screenshot.png`、`state.json`、`replay.json`（`Recording` 的形状）、`note.txt`；返回目录路径。
+  - `__rd.report()` 返回这个路径。
+- **不做**：生产构建里的支持；A/B 参数切换（需要时再加）。
+- **验收**：`report.spec.ts`：调用后 `debug/` 里新出现一个目录，`screenshot.png` 大于 1 KB，`state.json` 有 `speed`，`replay.json` 有 `inputs`。
 
-### P0-11 start.cmd
+### P0-12
 
-- **目标**：用户双击就能玩。
+**`start.cmd`**
+
+- **目标**：双击就能玩。
 - **文件**：`start.cmd`、`tests/unit/startcmd.test.ts`。
-- **做什么**
-  - `cd /d "%~dp0"`；找不到 `node` 就提示、打开 `https://nodejs.org/`、`pause` 退出。
-  - 没有 `node_modules` 就 `call npm install`，失败 `pause` 退出；然后 `call npm run dev -- --open`。
-- **不做**：自动装 Node、更新检测、后台服务。
-- **验收**：`startcmd.test.ts`：文件是 CRLF 行尾；含 `%~dp0`、`npm install`、`npm run dev -- --open`；`node_modules` 判断在 `npm install` 之前。真机验证由用户在 P0 结束时双击一次。
+- **做什么**：`cd /d "%~dp0"`；找不到 `node` 就提示并 `pause`；没有 `node_modules` 就 `call npm install`，失败则 `pause` 退出；然后 `call npm run dev -- --open`。
+- **不做**：自动装 Node；更新检测。
+- **验收**：`startcmd.test.ts`：CRLF 行尾；含 `%~dp0`、`npm install`、`npm run dev -- --open`；`node_modules` 的判断在 `npm install` 之前。真机双击由用户在阶段末做一次。
 
 ### P0 退出清单
 
-| Design Doc P0 验收 / 交付 | 对应 |
+| Roadmap "做完的标志" / Requirements | 验收测试 |
 |---|---|
-| 油门到底 10 秒，速度到目标值 ±10% | P0-4 测试（目标 30 m/s） |
-| 全速刹车，停车距离在预期范围 | P0-4 测试（45–80 m） |
-| 全速撞墙，不穿墙、不飞起来 | P0-3、P0-4 测试 |
-| 同一组输入重放两次，终点一致 | P0-4 测试（严格相等） |
-| `npm run dev` 打开，500 m 平地 + 墙 + 方块车 | P0-5、P0-9 |
-| GTA 镜头，鼠标转、松手回车尾 | P0-6 |
-| `window.__rd` 和 `?scene=` | P0-1、P0-8、P0-9 |
-| 每帧物理 < 1 ms | P0-4 测试打印每步耗时；记进验收记录 |
-| F9、`start.cmd` | P0-10、P0-11 |
-| `src/sim/` 不依赖 three | `boundaries.test.ts` |
+| 车的加速、刹车、撞墙自动测试通过（F2.1 到 F2.4） | `tests/acceptance/P0/car.acceptance.test.ts` |
+| 镜头跟随、鼠标转、松手回正（F3.1 到 F3.3） | `camera.acceptance.test.ts` |
+| 无头试玩和不变量、回放 | `testkit.acceptance.test.ts`、`project.acceptance.test.ts` |
+| 浏览器里能开、调试接口、F9 | `browser.acceptance.spec.ts` |
+| 命令契约、`start.cmd`（F1.1） | `project.acceptance.test.ts` |
+| 你双击能开 | 阶段末你玩 10 分钟 |
 
 ---
 

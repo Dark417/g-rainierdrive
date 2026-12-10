@@ -4,20 +4,32 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Not started. No game code exists.
+- **Phase**: P0 (physics sandbox). Planned (Dev Loop step 1 done); waiting for the user's OK on the task list. No game code exists.
 - **Last task**: none.
-- **Next task**: none yet. `tasks.json` does not exist. `开工 P0` starts at `docs/Dev Loop.md` step 1 (plan): build the P0 tasks from
-  `docs/Design Doc.md` v2; `docs/Tasks.md` is stale but its section 1 data shapes still hold.
-- **Branch**: `main`. Create `phase/P0` before the first code commit.
+- **Next task**: P0-1 (skeleton), once the user approves. Then P0-2, P0-3, P0-4 (hard), P0-5, P0-6, P0-7, playtest of group P0-a,
+  then P0-8 to P0-12.
+- **Branch**: `phase/P0`.
+- **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
+  and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-09 (planner): `GameDefinition`, `Scene`, `EngineContext` types live in `engine/core`, because the engine may not import the game.
+- 2026-12-09 (planner): `EngineContext = { physics, view | null }`; `view: null` means headless. `SceneView` is defined in `engine/render`.
+- 2026-12-09 (planner): `runHeadless` takes an extra required `game: GameDefinition` (additive to design doc 4.9).
+- 2026-12-09 (planner): reverse = brake held with throttle 0 and forward speed below 0.5 m/s; reverse top speed about 8 m/s.
+- 2026-12-09 (planner): the game exports `game`, `carPhysics`, `chaseCameraConfig` from `src/games/rainier-drive/index.ts`.
+- 2026-12-09 (planner): the physics scene has an arena `WorldConstraint`; the `no-tunnel` invariant uses it.
+- 2026-12-09 (planner): in P0 `__rd.teleport` takes scene-provided names only (`center`); lat/lon and `autopilot` arrive with P1.
+- 2026-12-09 (planner): `tsconfig.json` excludes `tests/acceptance` so typecheck does not fail on modules that do not exist yet.
+- 2026-12-09 (planner): the uncommitted design v2 and loop setup were committed to `main` as a baseline (235dec1) so step 0 could start clean.
 - 2026-12-09: physics step fixed at 60 Hz while render is capped at 30 fps (design doc 5).
 - 2026-12-09: `reports/` is git-ignored; evidence worth keeping is promoted to `tests/fixtures/`.
 
 ## Known issues
 
 - None in code. Open questions for the user: Jarvis rounds 2 and 3.
+- `docs/Tasks.md` sections 0, 3 and 4 are still written for design v1; re-split P1 when P1 starts.
 
 ## How to resume
 
