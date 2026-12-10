@@ -293,8 +293,8 @@
       "spec": "docs/Tasks.md#p1-2",
       "check": "npx vitest run tests/unit/loopdata.test.ts",
       "passes": false,
-      "status": "todo",
-      "notes": ""
+      "status": "blocked",
+      "notes": "Blocked 2026-12-10: Overpass unreachable from the cloud sandbox. Last error: overpass-api.de fetch failed (ECONNRESET) in TLS handshake (curl: (35) Recv failure: Connection reset by peer), over ~4 min of retries; other mirrors get proxy 403. Script tools/fetch-osm.ts is written and unit-tested (tests/unit/fetch-osm.test.ts); data/loop-roads.json NOT fetched and tests/unit/loopdata.test.ts NOT added (would fail verify:logic). To finish on a machine with Overpass access: NODE_USE_ENV_PROXY=1 npm run fetch:osm (plain npm run fetch:osm without a proxy), then add tests/unit/loopdata.test.ts per the spec (nodes have coords, file < 15 MB, refs I 5 / SR 518 / SR 509 / SR 99, Alaskan Way, no tunnel SR 99). Queries: (1) motorway|trunk|primary with ref~(^|;)(I 5|SR 518|SR 509|SR 99)(;|$), tunnel!=yes, bbox 47.43,-122.36,47.63,-122.28; (2) query 1 as .main plus _link ways within around.main:300 plus trunk|primary|secondary in SeaTac bbox 47.425,-122.31,47.46,-122.275; (3) highway motorway..residential/unclassified/living_street and *_link in gridBbox. All [out:json][timeout:180][maxsize:536870912], out body; >; out skel qt."
     },
     {
       "id": "P1-3",
