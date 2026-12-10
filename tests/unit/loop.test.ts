@@ -118,3 +118,56 @@ describe('fps cap with real-world frame timestamps (B1)', () => {
     expect(r.fps).toBeLessThanOrEqual(31);
   });
 });
+
+// Evaluator round 2, N10 and N9 (reports/eval/P0.md): uneven timestamps gave 1, 2 or 3 physics steps per rendered frame.
+describe('steps per rendered frame with real-world timestamps (N10)', () => {
+  function run(cap: number, hz: number, seconds: number, stamp: (t: number, i: number) => number) {
+    let steps = 0;
+    let sinceRender = 0;
+    const perRender: number[] = [];
+    const alphas: number[] = [];
+    const core = createLoopCore({
+      stepper: { step: () => { steps++; sinceRender++; } },
+      readInput: () => NONE,
+      render: (a) => { perRender.push(sinceRender); sinceRender = 0; alphas.push(a); },
+      fpsCap: () => cap,
+    });
+    let prev = stamp(0, 0);
+    const n = Math.round(hz * seconds);
+    for (let i = 1; i <= n; i++) {
+      const now = stamp(i / hz, i);
+      core.frame(now - prev);
+      prev = now;
+    }
+    return { steps, perRender, alphas };
+  }
+  const rounded = (t: number) => Math.round(t * 10000) / 10000;
+  const jitter = (t: number, i: number) => t + (((i * 7919) % 5) - 2) * 0.0001;
+
+  for (const [name, stamp] of [['rounded to 0.1 ms', rounded], ['+-0.2 ms jitter', jitter]] as const) {
+    it(`60 Hz, ${name}, cap 30: every rendered frame carries exactly 2 steps`, () => {
+      const r = run(30, 60, 10, stamp);
+      expect(new Set(r.perRender)).toEqual(new Set([2]));
+      expect(Math.abs(r.steps - 600)).toBeLessThanOrEqual(1);
+    });
+
+    it(`60 Hz, ${name}, uncapped: every rendered frame carries exactly 1 step`, () => {
+      const r = run(0, 60, 10, stamp);
+      expect(new Set(r.perRender)).toEqual(new Set([1]));
+      expect(Math.abs(r.steps - 600)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  it('one hour at 59.94 Hz and at 144 Hz does not drift from 60 steps a second', () => {
+    for (const hz of [59.94, 144]) {
+      const r = run(30, hz, 3600, jitter);
+      expect(Math.abs(r.steps - 216000)).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('alpha stays in [0, 1)', () => {
+    const r = run(30, 144, 20, jitter);
+    expect(Math.min(...r.alphas)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...r.alphas)).toBeLessThan(1);
+  });
+});

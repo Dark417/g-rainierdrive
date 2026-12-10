@@ -254,6 +254,21 @@
       "passes": true,
       "status": "done",
       "notes": "From reports/eval/P0.md round 1. Done by the orchestrator (5-line fix in loop.ts, test first): a frame within 10% of being due renders now; overrun carries over; physics time tracked separately from the cap clock. e2e tests/e2e/fps.spec.ts measures default 30 and ?fps=60."
+    },
+    {
+      "id": "P0-18",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Even physics steps per rendered frame; fps e2e test judges inside the gate (evaluator N10, N8)",
+      "tier": "normal",
+      "depends": [
+        "P0-17"
+      ],
+      "spec": "reports/eval/P0.md",
+      "check": "npx vitest run tests/unit/loop.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "From reports/eval/P0.md round 2. Done by the orchestrator, test first: a physics step may run up to 10% early with the debt kept in the accumulator; Playwright workers: 1; fps.spec.ts asserts the uncapped rate instead of returning early."
     }
   ]
 }

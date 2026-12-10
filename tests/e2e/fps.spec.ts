@@ -18,11 +18,8 @@ async function measure(page: Page, query: string): Promise<{ fps: number; p95: n
 
 test('the fps cap is reached, not just respected', async ({ page }) => {
   const free = await measure(page, '&fps=0');
-  // A machine that cannot reach 55 fps uncapped cannot show whether the cap is reached; the unit tests in loop.test.ts still cover the logic.
-  if (free.fps < 55) {
-    test.info().annotations.push({ type: 'not judged', description: `only ${free.fps.toFixed(1)} fps uncapped` });
-    return;
-  }
+  // The page must reach the display rate uncapped, or the cap cannot be judged. Tests run one at a time (playwright.config.ts) so it does.
+  expect(free.fps, 'uncapped frame rate').toBeGreaterThanOrEqual(55);
   const capped = await measure(page, '&fps=30');
   expect(capped.fps).toBeGreaterThanOrEqual(27);
   expect(capped.fps).toBeLessThanOrEqual(33);

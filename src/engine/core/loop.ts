@@ -35,7 +35,12 @@ export interface LoopCore {
 }
 
 export const MAX_FRAME_DT = 0.25;
-const EPS = 1e-9;
+/**
+ * A physics step may run this much early. Real frame times are uneven (33.3 ms, then 33.4 ms), and without the tolerance a
+ * frame gets 1 step and the next gets 3, which shows as stutter. The time borrowed stays in the accumulator as debt, so the
+ * average rate is still exactly 60 steps a second.
+ */
+const STEP_TOLERANCE = SIM_DT * 0.1;
 /** Fraction of the capped frame interval by which a frame may be early and still render. */
 const CAP_TOLERANCE = 0.1;
 
@@ -71,12 +76,11 @@ export function createLoopCore(opts: LoopOptions): LoopCore {
       }
       acc += Math.min(elapsed, MAX_FRAME_DT);
       elapsed = 0;
-      while (acc >= SIM_DT - EPS) {
+      while (acc >= SIM_DT - STEP_TOLERANCE) {
         opts.stepper.step(opts.readInput());
         acc -= SIM_DT;
       }
-      if (acc < 0) acc = 0;
-      opts.render(acc / SIM_DT);
+      opts.render(Math.max(0, acc / SIM_DT));
     },
     stepManually(n) {
       for (let i = 0; i < n; i++) opts.stepper.step(opts.readInput());

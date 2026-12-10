@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Evaluator round 1: FAIL on B1 (fps cap), fixed in P0-17. Waiting for evaluator round 2.
-- **Last task**: P0-17 done (fps cap reaches 30; verify green).
-- **Next task**: evaluator round 2, then merge phase/P0 to main, update Design Doc for the contract drift list in reports/eval/P0.md, then plan P1.
+- **Phase**: P0 (physics sandbox). Evaluator round 2: PASS WITH CONDITIONS (reports/eval/P0.md). Conditions: Playtester round on the final commit, user double-clicks start.cmd and looks at real 30 fps.
+- **Last task**: P0-18 done (even steps per frame; fps e2e judges in the gate). verify:phase green: 95 unit, 22 e2e, 33 + 7 acceptance.
+- **Next task**: final Playtester round, update Design Doc for the drift list, READY block, merge phase/P0 to main, then plan P1.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
@@ -27,6 +27,7 @@
 
 ## Known issues
 
+- 2026-12-10 (eval round 2, not scheduled): N9 fps cap overshoots up to 10% on displays that are not a multiple of it (32.8 fps at 165 Hz); the drawn pose is not interpolated with alpha; N4 W+S together ignores the brake; N3 see F9 replay above.
 - 2026-12-09 (playtest 261209-2334, not scheduled): F3 chase camera has no collision, near the perimeter wall it sits outside the wall; F6 holding throttle into a wall at a shallow angle crawls at 3.7 m/s; F10 production build is one 4.9 MB chunk.
 - 2026-12-09: F9 replay.json has no start velocity; a report taken mid-motion (buffer full, 600 steps) replays from rest at the start pose, not bit-exact.
 - 2026-12-09 (playtest 261209-2257, not scheduled): F5 monkey bot hugs the perimeter and rarely exceeds 25 m/s; F6 wall hits penetrate up to 0.45 m for one tick (no tunnelling); F8 spawn() accepts bad poses (below ground, inside walls, upside down) - P0-10 teleport must only use safe named poses; F9 any brake at standstill reverses.
