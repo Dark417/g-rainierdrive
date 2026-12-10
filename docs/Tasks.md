@@ -335,6 +335,22 @@ interface Corridor {
 - **不做**：自动装 Node；更新检测。
 - **验收**：`startcmd.test.ts`：CRLF 行尾；含 `%~dp0`、`npm install`、`npm run dev -- --open`；`node_modules` 的判断在 `npm install` 之前。真机双击由用户在阶段末做一次。
 
+### P0-16
+
+**浏览器外壳修补**（来自阶段末 playtest `261209-2334`：F1 为 S2，其余 S3 / S4）
+
+- **目标**：画面铺满窗口且页面不会滚动；坏的 URL 参数不会把游戏弄黑。
+- **文件**：`index.html`、`src/main.ts`、`src/engine/render/view.ts`、`src/engine/core/debug.ts`、`tests/e2e/shell-regression.spec.ts`（planner 已写好，不许改断言）。
+- **做什么**：
+  - F1：画布顶到 (0, 0)，铺满窗口，`body` 不出现滚动条（`#error` 空的时候不占位）；游戏用到的键（Space、方向键、PageUp / PageDown / Home / End）`preventDefault`，F5、F12、Ctrl 组合键等浏览器按键不拦。
+  - F2：`?fps=` 只接受 0（不限）或 5 到 240 之间的数；其它值忽略、不写入 `localStorage`；`localStorage` 里读到非法值时也回到 30。
+  - F4：场景查找用 `Object.hasOwn`，`?scene=__proto__` 之类显示 "Unknown scene"。
+  - F5：`report()` 截图前先渲染一帧，保证不是空白图。
+  - F7：渲染器 `setPixelRatio(min(devicePixelRatio, 2))`，resize 时保持。
+  - F8：`__rd.replay` 先校验 `spawn` 和 `inputs` 都是有限数，不合法就抛错，不动车。
+- **不做**：镜头穿墙（F3）、贴墙蹭行速度（F6）、打包分块（F10），记入已知问题。
+- **验收**：`shell-regression.spec.ts` 全过；`npm run verify:phase` 全过。
+
 ### P0-15
 
 **追车镜头：鼠标上下拖动改俯仰**（用户试玩后提出，2026-12-09）

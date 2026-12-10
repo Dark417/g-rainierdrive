@@ -211,6 +211,21 @@
       "notes": "start.cmd not executed in tests (would launch the dev server); user double-clicks it once at phase end"
     },
     {
+      "id": "P0-16",
+      "phase": "P0",
+      "group": "P0-b",
+      "title": "Browser shell fixes: canvas offset and page scroll (F1), fps clamp (F2), scene lookup (F4), early report (F5), pixel ratio (F7), replay validation (F8)",
+      "tier": "normal",
+      "depends": [
+        "P0-11"
+      ],
+      "spec": "docs/Tasks.md#p0-16",
+      "check": "npx playwright test tests/e2e/shell-regression.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": "From playtest 261209-2334. Regression test written by the planner: tests/e2e/shell-regression.spec.ts."
+    },
+    {
       "id": "P0-15",
       "phase": "P0",
       "group": "P0-b",

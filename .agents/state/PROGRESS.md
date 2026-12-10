@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). User played it 2026-12-09: 'looks good', asked for vertical mouse drag (task P0-15). Phase-end playtest running.
-- **Last task**: P0-12 done; start.cmd now pauses on failure (e81c66f).
-- **Next task**: P0-15 (camera pitch) after the phase-end playtester finishes, then fix its S1/S2 if any, evaluator, merge to main, then plan P1.
+- **Phase**: P0 (physics sandbox). Phase-end playtest done (reports/playtest/261209-2334): 1 S2 (F1 canvas offset). Tasks P0-16 and P0-15 open.
+- **Last task**: P0-12 done; phase-end playtest done.
+- **Next task**: P0-16 (browser shell fixes), then P0-15 (camera pitch), evaluator, merge to main, then plan P1.
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
@@ -27,6 +27,7 @@
 
 ## Known issues
 
+- 2026-12-09 (playtest 261209-2334, not scheduled): F3 chase camera has no collision, near the perimeter wall it sits outside the wall; F6 holding throttle into a wall at a shallow angle crawls at 3.7 m/s; F10 production build is one 4.9 MB chunk.
 - 2026-12-09: F9 replay.json has no start velocity; a report taken mid-motion (buffer full, 600 steps) replays from rest at the start pose, not bit-exact.
 - 2026-12-09 (playtest 261209-2257, not scheduled): F5 monkey bot hugs the perimeter and rarely exceeds 25 m/s; F6 wall hits penetrate up to 0.45 m for one tick (no tunnelling); F8 spawn() accepts bad poses (below ground, inside walls, upside down) - P0-10 teleport must only use safe named poses; F9 any brake at standstill reverses.
 - 2026-12-09: vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
