@@ -24,9 +24,9 @@
       ],
       "spec": "docs/Tasks.md#p0-2",
       "check": "npx vitest run tests/unit/loop.test.ts tests/unit/rng.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "game.ts holds placeholder interfaces (PhysicsWorld, Vehicle, WorldConstraint, Scenery, SceneView); P0-3/P0-4/P0-8 replace them with type-only imports"
     },
     {
       "id": "P0-3",
