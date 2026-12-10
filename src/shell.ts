@@ -8,6 +8,8 @@ import { createPhysicsWorld } from './engine/sim';
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
+  /** Speed (m/s) and, when the scene has one, the road name, once per rendered frame. */
+  createHud(): { update(speed: number, roadName?: string): void };
 }
 
 const params = new URLSearchParams(location.search);
@@ -99,10 +101,13 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const frameStats = createFrameStats();
   let lastRender = performance.now();
 
+  const hud = extras.createHud();
   const drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
-    view.follow(scene.active.state(), dt);
+    const s = scene.active.state();
+    view.follow(s, dt);
     view.render();
+    hud.update(s.speed, scene.roadName?.());
   };
 
   const recorder = createStepRecorder(scene);

@@ -186,7 +186,7 @@ flowchart TD
 | 4.7 render | `ChaseCameraConfig` 多了可选的 `minPitch` / `maxPitch`（默认 5° 和 80°）；`orbit(deltaYaw, deltaPitch = 0)` | P0-15，用户要求 |
 | 4.7 render | `SceneView.addBox(spec)` 返回 `{ setPose, remove }`；`BoxSpec` 有可选的 `grid`、`marker` | P0-8 |
 | 4.7 render | `SceneView` 多了 `addPolygons(polygons, { color, y })`（带洞多边形合成一个 mesh）、`addLines(segments, { color, y })`（一个 `LineSegments`）、`setFog(near, far)` | P1-10 |
-| 4.10 game | `Scene` 多了可选的 `toLocal(p: LatLon): Vec3`（按经纬度 `teleport` 用）；浏览器外壳是 `src/shell.ts` 的 `startShell(game, extras)` | P1-10 |
+| 4.10 game | `Scene` 多了可选的 `toLocal(p: LatLon): Vec3`（按经纬度 `teleport` 用）和 `roadName(): string`（场景每 6 步更新一次，HUD 和 `__rd.state().roadName` 都读它）；浏览器外壳是 `src/shell.ts` 的 `startShell(game, extras)` | P1-10 |
 | 4.9 testkit | `runHeadless` 多一个必填的 `game` 和可选的 `topSpeed`；`RunResult` 多了 `topSpeed`；出现违规的那一 tick 就停 | 约定 3、P0-14 |
 | 4.9 debug | `__rd` 只在 dev 模式存在；`setSeed`、`autopilot`、按经纬度 `teleport` 现在会抛 "not available yet"；`teleport` 只接受场景的 `safePoses` 里的名字 | P0-10 |
 | 4.9 debug | core 里的 `DebugRecording` 和 testkit 的 `Recording` 形状相同但各自定义 | core 不能 import testkit |

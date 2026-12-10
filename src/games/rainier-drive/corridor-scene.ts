@@ -5,15 +5,17 @@ import { createFlatScenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import { carPhysics } from './car-physics';
 import type { RoadWorld } from './roads';
+import { roadLabel } from './hud';
 
 const GROUND_MARGIN = 500; // m of drawn ground beyond the outermost road
 const FOG_NEAR = 300; // m; the camera's far plane is 2000 m
 const FOG_FAR = 1500;
+const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 
 /** Scene factory: the car starts on the road nearest the origin (the Space Needle), nose along the road. */
 export function createCorridorScene(world: RoadWorld, teleports: Record<string, LatLon>): (ctx: EngineContext) => Promise<Scene> {
   return async ({ physics, view }) => {
-    const { enu, corridor } = world;
+    const { enu, graph, corridor } = world;
     corridor.addColliders(physics);
     physics.step(); // colliders become visible to the car's wheel rays only after a step
 
@@ -44,6 +46,9 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       carBox = view.addBox({ center: start.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
     }
 
+    let road = roadLabel(graph.nearestEdge(start.position).edge);
+    let steps = 0;
+
     const scene: Scene = {
       active: car as Vehicle,
       possess(next) {
@@ -53,12 +58,14 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       scenery: createFlatScenery(),
       safePoses,
       toLocal: (p) => enu.toLocal(p),
+      roadName: () => road,
       step(input) {
         const v = scene.active;
         v.applyInput(input);
         physics.step();
         v.postStep();
         carBox?.setPose(v.state().pose);
+        if (++steps % ROAD_NAME_EVERY === 0) road = roadLabel(graph.nearestEdge(v.state().pose.position).edge);
       },
       reset() {
         const v = scene.active;

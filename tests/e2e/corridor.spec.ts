@@ -33,7 +33,31 @@ test('the fixture corridor loads in under 5 s with a picture, inside the corrido
   expect(png.length).toBeGreaterThan(5000);
   const s = await page.evaluate(() => window.__rd.state());
   expect(s.inConstraint).toBe(true);
+  expect(s.roadName.length).toBeGreaterThan(0);
   expect(Math.hypot(s.pose.position.x, s.pose.position.z)).toBeLessThan(400);
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
+});
+
+test('the HUD shows the speed in mph and the road name (F6.1, F6.2)', async ({ page }) => {
+  await open(page);
+  const hud = page.locator('#hud');
+  await expect(hud).toContainText('mph');
+  const road = await page.evaluate(() => window.__rd.state().roadName);
+  expect(road).toBe('SR 99'); // the fixture way nearest the origin has a ref and no name
+  await expect(hud).toContainText(road);
+  await page.evaluate(() => { window.__rd.pause(); window.__rd.input({ throttle: 1 }); window.__rd.step(240); window.__rd.resume(); });
+  await page.waitForTimeout(600);
+  const text = (await hud.textContent()) ?? '';
+  const mph = Number(/(\d+)\s*mph/.exec(text)?.[1]);
+  const speed = await page.evaluate(() => window.__rd.state().speed);
+  expect(mph).toBeGreaterThan(3);
+  expect(Math.abs(mph - Math.abs(speed) * 2.23694)).toBeLessThan(8);
+});
+
+test('the physics scene HUD shows only the speed', async ({ page }) => {
+  await page.goto('/?scene=physics&tiles=off');
+  await page.waitForFunction(() => window.__rd?.scene() === 'physics', undefined, { timeout: 60_000 });
+  await expect(page.locator('#hud')).toHaveText('0 mph');
+  expect(await page.evaluate(() => window.__rd.state().roadName)).toBe('');
 });

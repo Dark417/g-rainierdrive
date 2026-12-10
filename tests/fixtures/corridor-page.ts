@@ -2,7 +2,7 @@
 // scene, loop route and teleports built from the synthetic fixture mini-roads.json instead of data/loop-roads.json.
 import { startShell } from '../../src/shell';
 import type { LoopRoadsJson } from '../../src/engine/world';
-import { ORIGIN, buildLoopRoute, chaseCameraConfig, createCorridorScene, createRoadWorld, game } from '../../src/games/rainier-drive';
+import { ORIGIN, buildLoopRoute, chaseCameraConfig, createCorridorScene, createHud, createRoadWorld, game } from '../../src/games/rainier-drive';
 import mini from './mini-roads.json';
 
 const world = createRoadWorld(mini as unknown as LoopRoadsJson);
@@ -19,5 +19,5 @@ void startShell(
     routes: { loop: buildLoopRoute(world, VIA) },
     teleports: FIXTURE_TELEPORTS,
   },
-  { cameraConfig: chaseCameraConfig },
+  { cameraConfig: chaseCameraConfig, createHud },
 );

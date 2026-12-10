@@ -35,6 +35,8 @@ export interface Scene {
   safePoses?: Record<string, Pose>;
   /** Local metres of a lat/lon; scenes on the map have it, `__rd.teleport({ lat, lon })` needs it. */
   toLocal?(p: LatLon): Vec3;
+  /** Label of the road under the active vehicle, refreshed by the scene every few steps; HUD and `__rd.state()` show it. */
+  roadName?(): string;
   step(input: ControlInput): void;
   /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
   reset?(): void;

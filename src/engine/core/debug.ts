@@ -124,7 +124,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       const s = scene.active.state();
       return {
         ...s,
-        roadName: '',
+        roadName: scene.roadName?.() ?? '',
         inConstraint: scene.constraint ? scene.constraint.contains(s.pose.position) : true,
         ...deps.frameStats.read(),
       };

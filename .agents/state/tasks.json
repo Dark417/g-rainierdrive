@@ -432,7 +432,7 @@
       "check": "npx playwright test tests/e2e/corridor.spec.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "2026-12-10 cloud: done on the fixture, real wiring owed. src/games/rainier-drive/hud.ts: roadLabel (name, else ref with I 5 -> I-5, else —), hudText (integer mph of |speed|), createHud (#hud). Scene.roadName?() = label of the nearest edge, refreshed by the corridor scene every 6 steps; HUD and __rd.state().roadName both read it; physics scene has none, HUD shows only mph. Unit tests/unit/hud.test.ts; e2e corridor.spec.ts HUD cases green on the fixture page. Owed: acceptance HUD case on the real corridor scene (P1-2)."
     },
     {
       "id": "P1-12",
