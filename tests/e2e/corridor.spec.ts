@@ -4,12 +4,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { DebugApi } from '../../src/engine/core';
+import { createEnu } from '../../src/engine/geo';
 
 declare global {
   interface Window { __rd: DebugApi }
 }
 
 const URL = '/tests/fixtures/corridor.html?tiles=off';
+const enu = createEnu({ lat: 47.6205, lon: -122.3493 });
 
 async function open(page: Page): Promise<{ errors: string[]; foreign: string[] }> {
   const errors: string[] = [];
@@ -60,4 +62,127 @@ test('the physics scene HUD shows only the speed', async ({ page }) => {
   await page.waitForFunction(() => window.__rd?.scene() === 'physics', undefined, { timeout: 60_000 });
   await expect(page.locator('#hud')).toHaveText('0 mph');
   expect(await page.evaluate(() => window.__rd.state().roadName)).toBe('');
+});
+
+test('teleport by lat/lon lands on the fixture I 5, by name on the fixture SR 518, with the right road names', async ({ page }) => {
+  await open(page);
+  const ll = enu.toLatLon({ x: 395, y: 0, z: 1200 }); // between the fixture's two I 5 carriageways (x = 390, 410)
+  const i5 = await page.evaluate((p) => {
+    window.__rd.pause();
+    window.__rd.teleport(p);
+    window.__rd.input({});
+    window.__rd.step(120);
+    return window.__rd.state();
+  }, ll);
+  expect(i5.inConstraint).toBe(true);
+  expect(i5.upright).toBeGreaterThan(0.9);
+  expect(i5.roadName).toMatch(/I.?5/);
+  expect(Math.abs(i5.pose.position.x - 390)).toBeLessThan(3);
+  const seatac = await page.evaluate(() => {
+    window.__rd.teleport('seatac');
+    window.__rd.step(120);
+    return window.__rd.state();
+  });
+  expect(seatac.inConstraint).toBe(true);
+  expect(seatac.roadName).toBe('SR 518');
+  expect(seatac.pose.position.z).toBeGreaterThan(2500); // the fixture's "SeaTac" is 2.8 km south of the origin
+  const bad = await page.evaluate(() => {
+    try { window.__rd.teleport({ lat: NaN, lon: 0 }); return 'accepted'; } catch (e) { return String(e); }
+  });
+  expect(bad).toContain('finite');
+});
+
+test('R puts the car back on the road (F2.6)', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { window.__rd.input({ throttle: 1 }); });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('KeyR');
+  await page.waitForTimeout(1200);
+  const s = await page.evaluate(() => window.__rd.state());
+  expect(s.inConstraint).toBe(true);
+  expect(s.upright).toBeGreaterThan(0.95);
+});
+
+test('R resets a car tipped on its side to upright, at rest, on the road', async ({ page }) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const rd = window.__rd;
+    rd.pause();
+    const p = rd.state().pose.position;
+    const h = Math.SQRT1_2;
+    rd.replay({ seed: 0, scene: 'corridor', spawn: { position: { x: p.x, y: 2, z: p.z }, rotation: { x: 0, y: 0, z: h, w: h } }, inputs: [] });
+    rd.step(60);
+    const tipped = rd.state().upright;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR' }));
+    rd.input({});
+    rd.step(60);
+    return { tipped, after: rd.state() };
+  });
+  expect(s.tipped).toBeLessThan(0.5);
+  expect(s.after.upright).toBeGreaterThan(0.95);
+  expect(s.after.inConstraint).toBe(true);
+  expect(Math.abs(s.after.speed)).toBeLessThan(0.5);
+});
+
+test('the autopilot follows the fixture loop from three places and never leaves the road', async ({ page }) => {
+  await open(page);
+  for (const where of ['spaceNeedle', 'i5', 'seatac']) {
+    const r = await page.evaluate((name) => {
+      const rd = window.__rd;
+      rd.pause();
+      rd.teleport(name);
+      rd.autopilot('loop');
+      const a = rd.state().pose.position;
+      let inside = true;
+      let dist = 0;
+      let prev = a;
+      for (let i = 0; i < 30; i++) {
+        rd.step(60);
+        const s = rd.state();
+        inside = inside && s.inConstraint;
+        dist += Math.hypot(s.pose.position.x - prev.x, s.pose.position.z - prev.z);
+        prev = s.pose.position;
+      }
+      rd.autopilot(null);
+      return { inside, dist };
+    }, where);
+    expect(r.inside, `${where}: stayed on the road`).toBe(true);
+    expect(r.dist, `${where}: moved in 30 s`).toBeGreaterThan(200);
+  }
+});
+
+test('a key press takes over from the autopilot; autopilot(null) hands back; unknown routes are refused', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(() => {
+    const rd = window.__rd;
+    rd.pause();
+    rd.autopilot('loop');
+    rd.step(300);
+    const driving = rd.state().speed;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS' })); // brake: the player takes over
+    rd.step(600);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS' }));
+    const afterBrake = rd.state().speed;
+    let unknown = '';
+    try { rd.autopilot('nowhere'); } catch (e) { unknown = String(e); }
+    return { driving, afterBrake, unknown };
+  });
+  expect(r.driving).toBeGreaterThan(3);
+  expect(r.afterBrake).toBeLessThan(0.5); // held brake stops (and may start reversing slowly), it does not keep cruising
+  expect(r.unknown).toContain('unknown route "nowhere"');
+  expect(r.unknown).toContain('loop');
+});
+
+test('replay starts at the recorded speed', async ({ page }) => {
+  await open(page);
+  const speed = await page.evaluate(() => {
+    const rd = window.__rd;
+    rd.pause();
+    const pose = rd.state().pose;
+    rd.replay({ seed: 0, scene: 'corridor', spawn: pose, speed: 10, inputs: [{ throttle: 0, brake: 0, steer: 0, handbrake: 0 }] });
+    return rd.state().speed;
+  });
+  expect(speed).toBeGreaterThan(9);
+  expect(speed).toBeLessThan(11);
 });

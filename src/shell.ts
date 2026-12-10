@@ -4,12 +4,15 @@
 import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition } from './engine/core';
 import { createView, type ChaseCameraConfig } from './engine/render';
 import { createPhysicsWorld } from './engine/sim';
+import { followRoute } from './engine/testkit';
 
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
   /** Speed (m/s) and, when the scene has one, the road name, once per rendered frame. */
   createHud(): { update(speed: number, roadName?: string): void };
+  /** `KeyboardEvent.code` that calls `scene.reset()`. */
+  resetKey: string;
 }
 
 const params = new URLSearchParams(location.search);
@@ -123,8 +126,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       frameStats.mark(now);
     },
   });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === extras.resetKey && !e.repeat) scene.reset?.();
+  });
   if (import.meta.env.DEV) {
-    const rd = createDebugApi({ sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0) });
+    const rd = createDebugApi({
+      sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0),
+      routes: game.routes, followRoute,
+    });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'F9' || e.repeat) return;

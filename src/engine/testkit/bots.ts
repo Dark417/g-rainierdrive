@@ -62,11 +62,22 @@ const TOP_SPEED = 30;
  * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end.
  * A route whose last point is within 1 m of its first is closed: curvature wraps across the seam.
  * `progress()` = fraction of the route length passed; monotonic, found by searching forward from the last point only.
+ * `start`: begin at the route segment nearest this point (a closed route is rotated to begin there, an open one is cut
+ * there); `progress()` then counts from it. Without it the bot begins at the first point.
  */
-export function followRoute(route: Vec3[], opts: { cruise?: number } = {}): Bot & { progress(): number } {
+export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number } {
   const cruise = opts.cruise ?? 22;
-  const pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
+  let pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
   const closed = pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 1;
+  if (opts.start && pts.length > 2) {
+    let k = 0;
+    let best = Infinity;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const d = segDist(opts.start, pts[i], pts[i + 1]);
+      if (d < best) { best = d; k = i; }
+    }
+    pts = closed ? [...pts.slice(k), ...pts.slice(1, k + 1)] : pts.slice(k);
+  }
 
   // Resample every DS metres.
   const xs: number[] = [pts[0].x];
@@ -144,6 +155,14 @@ export function followRoute(route: Vec3[], opts: { cruise?: number } = {}): Bot 
     return { throttle: 0, brake: 0, steer, handbrake: 0 };
   };
   return Object.assign(bot, { progress: () => (length > 0 ? Math.min(1, sAt[idx] / length) : 1) });
+}
+
+/** Distance in x/z from p to segment a-b. */
+function segDist(p: Vec3, a: Vec3, b: Vec3): number {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const l2 = dx * dx + dz * dz;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2));
+  return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
 }
 
 /** Angle wrapped to -pi..pi. */

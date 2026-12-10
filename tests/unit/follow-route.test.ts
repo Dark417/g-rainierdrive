@@ -166,3 +166,42 @@ describe('followRoute on synthetic corridors (P1-8)', () => {
     ], route);
   }, 120_000);
 });
+
+describe('followRoute { start } (P1-12: the autopilot starts wherever the car is)', () => {
+  const state = (x: number, z: number, heading: number, speed = 0) => ({
+    pose: { position: { x, y: 1, z }, rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) } },
+    velocity: { x: 0, y: 0, z: 0 }, speed, heading, onGround: true, upright: 1,
+  });
+
+  it('a closed route is rotated to begin at the segment nearest the car', () => {
+    // 400 m square, clockwise on the map: north, east, south, west; the car is halfway down the south-going side
+    const sq: P[] = [...line([0, 0], [0, -400]), ...line([0, -400], [400, -400]), ...line([400, -400], [400, 0]), ...line([400, 0], [0, 0]), [0, 0]];
+    const route: Vec3[] = sq.map(([x, z]) => ({ x, y: 0, z }));
+    const car = state(400, -200, Math.PI); // heading south
+    const from = followRoute(route, { start: car.pose.position });
+    const u = from(car, 0);
+    expect(Math.abs(u.steer)).toBeLessThan(0.05);
+    expect(u.throttle).toBeGreaterThan(0);
+    expect(from.progress()).toBeLessThan(0.05); // the route now begins at the nearest segment, at most 50 m behind the car
+  });
+
+  it('drives on from the middle of a 2 km straight, northward and inside the corridor', async () => {
+    const graph = buildRoadGraph(make([{ id: 1, pts: [...line([0, 60], [0, -2060]), [0, -2060]] }]), enu);
+    const corridor = buildCorridor(graph);
+    const w = await createPhysicsWorld();
+    world = w;
+    corridor.addColliders(w);
+    w.step();
+    const car = createCar(w, carPhysics);
+    car.spawn({ position: { x: 0, y: 1, z: -1000 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    const bot = followRoute([...line([0, 0], [0, -2000]), [0, -2000] as P].map(([x, z]) => ({ x, y: 0, z })), { start: { x: 0, y: 0, z: -1000 } });
+    for (let tick = 0; tick < 20 * 60; tick++) {
+      car.applyInput(bot(car.state(), tick));
+      w.step();
+      car.postStep();
+      expect(corridor.contains(car.state().pose.position), `left the corridor at tick ${tick}`).toBe(true);
+    }
+    expect(car.state().pose.position.z).toBeLessThan(-1150);
+    expect(bot.progress()).toBeGreaterThan(0.1);
+  }, 60_000);
+});

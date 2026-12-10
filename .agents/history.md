@@ -2,6 +2,12 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P1 browser half on the fixture, cloud session)
+
+- P1-10 shell split (`src/shell.ts`), road polygons + edge lines + fog; P1-11 HUD (`hud.ts`, `Scene.roadName`); P1-12 R reset, teleport by lat/lon, `__rd.autopilot` with `followRoute { start }`, replay start speed. One commit each; all stay `passes: false`.
+- Proven on the test-only page `tests/fixtures/corridor.html` (synthetic `mini-roads.json`): `tests/e2e/corridor.spec.ts` mirrors the P1 browser acceptance cases, green; full e2e green except `fps.spec.ts` (no GPU); playtest and P0 acceptance green.
+- Next: P1-2 data on the PC, then three lines of wiring in `src/games/rainier-drive/index.ts` (see PROGRESS), then the P1 acceptance tests.
+
 ## 2026-12-10 (P1 engine half, cloud session)
 
 - On branch `claude/keen-newton-nvmaa6` (not `phase/P1`), one commit per task: P1-1 `engine/geo`, P1-5 polyline offset and ribbon (both done); engine code with synthetic tests only for P1-3 road graph, P1-6 corridor (`polygon-clipping` added), P1-7 corridor colliders + `spawn(pose, speed)` + wall slide, P1-8 `followRoute` (all four stay `passes: false`).

@@ -448,7 +448,7 @@
       "check": "npx playwright test tests/acceptance/P1/browser.acceptance.spec.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "2026-12-10 cloud: done on the fixture, real wiring owed. R = RESET_KEY in bindings.ts, the shell calls scene.reset?.(). __rd.teleport({lat,lon}) = constraint.nearestValidPose(scene.toLocal(p)), throws without toLocal or for non-finite input. __rd.autopilot(name) drives game.routes[name] with testkit followRoute (injected by the shell) via a function override in KeyboardInput; autopilot(null) and any key but F9 hand back. followRoute gains { start } (begins at the nearest segment, closed routes rotated), unit-tested. Replay records and replays the start forward speed. e2e corridor.spec.ts: teleport lat/lon onto fixture I 5 and by name, R, autopilot from spaceNeedle / i5 / seatac (inside, > 200 m in 30 s), key takeover, replay speed: green. Owed: game.routes.loop, game.teleports, game.scenes.corridor on real data (P1-2), then tests/acceptance/P1/browser.acceptance.spec.ts."
     },
     {
       "id": "P1-13",

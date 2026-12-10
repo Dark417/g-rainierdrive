@@ -9,6 +9,7 @@ export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, createRoadWorld } from './
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { createHud } from './hud';
+export { RESET_KEY } from './bindings';
 
 export const game: GameDefinition = {
   id: 'rainier-drive',

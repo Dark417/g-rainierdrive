@@ -188,11 +188,12 @@ flowchart TD
 | 4.7 render | `SceneView` 多了 `addPolygons(polygons, { color, y })`（带洞多边形合成一个 mesh）、`addLines(segments, { color, y })`（一个 `LineSegments`）、`setFog(near, far)` | P1-10 |
 | 4.10 game | `Scene` 多了可选的 `toLocal(p: LatLon): Vec3`（按经纬度 `teleport` 用）和 `roadName(): string`（场景每 6 步更新一次，HUD 和 `__rd.state().roadName` 都读它）；浏览器外壳是 `src/shell.ts` 的 `startShell(game, extras)` | P1-10 |
 | 4.9 testkit | `runHeadless` 多一个必填的 `game` 和可选的 `topSpeed`；`RunResult` 多了 `topSpeed`；出现违规的那一 tick 就停 | 约定 3、P0-14 |
-| 4.9 debug | `__rd` 只在 dev 模式存在；`setSeed`、`autopilot`、按经纬度 `teleport` 现在会抛 "not available yet"；`teleport` 只接受场景的 `safePoses` 里的名字 | P0-10 |
+| 4.9 debug | `__rd` 只在 dev 模式存在；`setSeed` 现在会抛 "not available yet"；`teleport(name)` 只接受场景的 `safePoses` 里的名字，`teleport({ lat, lon })` 落到 `constraint.nearestValidPose(scene.toLocal(p))`，场景没有 `toLocal` 时抛错；`autopilot(name)` 用 `game.routes[name]` 和外壳注入的 `followRoute`（core 不 import testkit），任何按键（F9 除外）接管；`R` 调 `scene.reset()`，键名 `RESET_KEY` 在游戏层 `bindings.ts`，由外壳监听 | P0-10、P1-12 |
+| 4.9 testkit | `followRoute(route, { cruise?, start? })`：给了 `start` 就从离它最近的路段开始（闭合路线旋转到那里），`progress()` 从那里算 | P1-12 |
 | 4.9 debug | core 里的 `DebugRecording` 和 testkit 的 `Recording` 形状相同但各自定义 | core 不能 import testkit |
 | 4.10 game | `Scene` 多了可选的 `safePoses` | P0-10 |
 | 9.4 | 一轮 playtest 是 11 个场景、每个 20,000 tick（不是 5 个 seed × 100,000） | Tasks P0-7 |
-| 9.7 | F9 的备注是固定文字 `F9`；按 1 / 2 做 A/B 还没做；`replay.json` 不存起始速度 | P0-11 |
+| 9.7 | F9 的备注是固定文字 `F9`；按 1 / 2 做 A/B 还没做；`replay.json` 存起始的沿车头速度 `speed`（侧向速度和角速度不存） | P0-11、P1-12 |
 | 10 | `verify:phase` = `verify` + `tests/acceptance/`（还没有真显卡性能用例）；`playtest:browser` 还不存在 | P0-1 |
 
 ### 4.1 `engine/core`

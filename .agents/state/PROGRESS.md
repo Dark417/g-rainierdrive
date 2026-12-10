@@ -16,17 +16,19 @@
 ## Now
 
 - **Phase**: P1 (road corridor), planned 2026-12-10; P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3 and "P1 通用约定"; acceptance tests `tests/acceptance/P1/` (locked, not in `npm run verify`).
-- **Last task**: P1-4 + P1-7 game-layer factories, 2026-12-10, cloud session on branch `claude/keen-newton-nvmaa6`, against the synthetic fixture `tests/fixtures/mini-roads.json` (not OSM); `verify:logic`, playtest PASS, P0 acceptance pass. Fixture lap through the corridor scene: 6998 m, 365.6 s, max deviation 1.67 m, no violations.
+- **Last task**: P1-10, P1-11, P1-12 (browser half), 2026-12-10, cloud, branch `claude/keen-newton-nvmaa6`, proven on the test-only page `/tests/fixtures/corridor.html?tiles=off` (game built from `tests/fixtures/mini-roads.json`): `tests/e2e/corridor.spec.ts` mirrors every P1 browser acceptance case; verify:logic, e2e (except `fps.spec.ts`, no GPU), playtest, P0 acceptance green.
 - **P1 partial, all waiting for `data/loop-roads.json`** (P1-2 blocked: Overpass resets TLS from the cloud sandbox; run `npm run fetch:osm` on the PC, then add `tests/unit/loopdata.test.ts`, see task notes). Engine code and synthetic tests are green; each stays `passes: false` until its real-data part lands:
   - P1-3 `roadgraph.ts`: owes the Space Needle <-> SeaTac route both ways and real build < 500 ms.
   - P1-6 `corridor.ts`: owes real-data cases, `roadWorld().corridor` and `world.acceptance`.
   - P1-4 `roads.ts` (`createRoadWorld`, `buildLoopRoute`, `LOOP_VIA` unverified, `TELEPORTS`): owes `roadWorld()` (3 lines under `// P1-2 wiring:`), `game.routes.loop`, `game.teleports`, real-data `loop-route` cases.
   - P1-7 `corridor-scene.ts` (`createCorridorScene(world, teleports)`): owes `game.scenes.corridor = (ctx) => createCorridorScene(roadWorld(), TELEPORTS)(ctx)` and acceptance group `corridor scene`.
   - P1-8 `followRoute`: owes the whole-loop acceptance case (needs the corridor scene and `game.routes.loop`); record its time and max deviation in the task notes.
-- **Next task**: P1-2 .. P1-4 (road data), then the game-layer corridor scene, then P1-9 (playtest), P1-10 .. P1-13 (browser). Phase branch: `phase/P1`.
+  - P1-10 .. P1-12 (shell, road drawing, HUD, R, teleport by lat/lon, autopilot): owe only the real wiring above (`game.scenes.corridor`, `game.routes.loop = buildLoopRoute(roadWorld(), LOOP_VIA)`, `game.teleports = TELEPORTS`), then `tests/acceptance/P1/browser.acceptance.spec.ts`.
+- **Next task**: P1-2 (road data on the PC), the real wiring, then P1-9 (playtest), P1-13 (README). Phase branch: `phase/P1`.
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-10..12): `src/shell.ts` `startShell(game, { cameraConfig, createHud, resetKey })`; `main.ts` is one call. Scene gains optional `toLocal(LatLon)` and `roadName()` (refreshed every 6 steps by the scene). `SceneView.addPolygons / addLines / setFog`. Autopilot = testkit `followRoute(route, { start })` injected by the shell; a function override in `KeyboardInput`; any key but F9 takes over. `RESET_KEY` lives in `bindings.ts`. Replay records the start forward speed.
 - 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
 
 - 2026-12-10 (P1-8): `followRoute` resamples the route every 1 m; curvature = max over half-windows 4/8/16/32 m of |turning| / window; target speed = sqrt(4 / curvature), 4..cruise m/s, braking pass at 3 m/s^2, 2 m/s at the end, then brake to a stop (no brake below 1 m/s, so it never reverses). Look-ahead 4 m + 0.5 s * speed; steering maps the pursuit angle with the shared car's wheelbase 2.8 m and its speed-dependent max steer (constants in `bots.ts`, the bot only sees `VehicleState`). Closed route (ends within 1 m): curvature wraps; progress searches 40 samples forward only.
@@ -40,12 +42,13 @@
 
 ## Known issues
 
+- 2026-12-10 (P1-12): the autopilot starts from the car's spot but keeps its heading; facing against the route (e.g. a teleport landing on a carriageway the other way) it U-turns, which a divided motorway does not allow. Untested on real data.
 - 2026-12-10 (P1-7): the corridor scene's `dispose` leaves the corridor colliders in the physics world (`addColliders` returns no handles); fine while the world is disposed with the scene.
 
 - 2026-12-10 (P1-8): `followRoute` proven on synthetic corridors only; real OSM ramps tighter than R 25 or kinks between 1-lane ramps and junctions are untested. Its car constants (wheelbase, max steer) must change if `data/cars.json` physics changes.
 - 2026-12-10 (P1-7): wall slide proven on a synthetic network only (a car sliding into a dead-end cap stops).
 - 2026-12-10 (P1-6): polygon-clipping can still throw on unlucky real geometry; untested on real OSM. The 0.5 m overrun pokes up to ~4 cm out at sharp degree-2 corners.
-- P0 findings not scheduled (camera has no collision, fps cap overshoot, F9 replay has no start velocity, spawn accepts bad poses, 4.9 MB chunk): see `reports/playtest/` and `reports/eval/P0.md`.
+- P0 findings not scheduled (camera has no collision, fps cap overshoot, spawn accepts bad poses, 4.9 MB chunk; replay now has start speed but no sideways velocity or spin): see `reports/playtest/` and `reports/eval/P0.md`.
 - vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - Open questions for the user: Jarvis rounds 2 and 3. `docs/Tasks.md` sections 0 and 1.2-1.3 are still design v1 (section 3 wins).
 

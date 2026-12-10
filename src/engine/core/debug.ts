@@ -1,5 +1,5 @@
 // Debug API behind window.__rd (Design Doc 4.9). Pure logic: main.ts wires it to `window`.
-import type { Pose } from '../sim';
+import type { Pose, Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
 import type { ControlInput, Stepper } from './loop';
@@ -10,6 +10,8 @@ export interface DebugRecording {
   seed: number;
   scene: string;
   spawn: Pose;
+  /** Forward speed at `spawn`, m/s (0 when missing). */
+  speed?: number;
   inputs: ControlInput[];
 }
 
@@ -19,8 +21,9 @@ export interface DebugApi {
   state(): DebugState;
   /** Missing fields are 0. null hands control back to the keyboard. */
   input(i: Partial<ControlInput> | null): void;
-  /** P0: scene-provided names only (`center`). */
+  /** A name of the scene's `safePoses`, or a lat/lon: the constraint's nearest valid pose (scenes with `toLocal` only). */
   teleport(p: LatLon | string): void;
+  /** Drives a route of the game with the bot from the car's position on it; null or any key press hands control back. */
   autopilot(route: string | null): void;
   setSeed(n: number): void;
   pause(): void;
@@ -39,26 +42,30 @@ const REPORT_URL = '/__rd/report';
 
 /**
  * Wraps a scene as the loop's stepper and remembers the inputs actually applied in the last REPORT_STEPS steps,
- * plus the pose before the oldest one (the replay's spawn). Velocity is not part of a Recording, so a replay of a
- * buffer that starts mid-motion starts from rest at that pose.
+ * plus the pose and forward speed before the oldest one (the replay's spawn). Sideways and vertical velocity and spin
+ * are not recorded, so a replay that starts mid-slide is close, not exact.
  */
 export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepper & { recording(sceneName: string, seed: number): DebugRecording } {
   const inputs: ControlInput[] = [];
   const poses: Pose[] = [];
+  const speeds: number[] = [];
   return {
     step(input) {
-      const pose = scene.active.state().pose;
+      const { pose, speed } = scene.active.state();
       inputs.push({ ...input });
       poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
+      speeds.push(speed);
       if (inputs.length > capacity) {
         inputs.shift();
         poses.shift();
+        speeds.shift();
       }
       scene.step(input);
     },
     recording(sceneName, seed) {
       const spawn = poses[0] ?? scene.active.state().pose;
-      return { seed, scene: sceneName, spawn: structuredClone(spawn), inputs: inputs.map((i) => ({ ...i })) };
+      const speed = speeds[0] ?? scene.active.state().speed;
+      return { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
     },
   };
 }
@@ -96,6 +103,10 @@ export interface DebugDeps {
   canvas: HTMLCanvasElement;
   /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
   drawFrame?: () => void;
+  /** Routes `autopilot(name)` may drive, lat/lon (the game's `routes`). */
+  routes?: Record<string, LatLon[]>;
+  /** The autopilot's bot (core may not import testkit: the shell passes testkit's followRoute). */
+  followRoute?: (route: Vec3[], opts: { start: Vec3 }) => (s: VehicleState, tick: number) => ControlInput;
 }
 
 /**
@@ -114,8 +125,16 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     mode = 'running';
     loop.setPaused(false);
   };
+  let autopilotOn = false;
+  const stopAutopilot = () => {
+    if (!autopilotOn) return;
+    autopilotOn = false;
+    keyboard.setOverride(null);
+  };
   deps.keyTarget.addEventListener('keydown', (e) => {
-    if (e.code !== 'F9') release(); // F9 files a report; it must not start the held scene
+    if (e.code === 'F9') return; // F9 files a report; it must not start the held scene or take over from the autopilot
+    release();
+    stopAutopilot(); // the player takes over
   });
   const notYet = (what: string) => new Error(`__rd.${what} is not available yet (arrives with a later task)`);
 
@@ -131,17 +150,34 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     },
     input(i) {
       if (i !== null) release();
+      autopilotOn = false;
       keyboard.setOverride(i === null ? null : { throttle: 0, brake: 0, steer: 0, handbrake: 0, ...i });
     },
     teleport(p) {
-      if (typeof p !== 'string') throw new Error('__rd.teleport(lat/lon) needs the geo module (P1); pass a scene pose name');
+      if (typeof p !== 'string') {
+        const { constraint, toLocal } = scene;
+        if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
+        if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
+        scene.active.spawn(constraint.nearestValidPose(toLocal(p)));
+        return;
+      }
       const poses = scene.safePoses ?? {};
       const pose = Object.prototype.hasOwnProperty.call(poses, p) ? poses[p] : undefined;
       if (!pose) throw new Error(`__rd.teleport: unknown pose "${p}"; available: ${Object.keys(poses).join(', ') || '(none)'}`);
       scene.active.spawn(pose);
     },
-    autopilot() {
-      throw notYet('autopilot');
+    autopilot(name) {
+      if (name === null) return stopAutopilot();
+      const routes = deps.routes ?? {};
+      const route = Object.hasOwn(routes, name) ? routes[name] : undefined;
+      if (!route) throw new Error(`__rd.autopilot: unknown route "${name}"; available: ${Object.keys(routes).join(', ') || '(none)'}`);
+      const { toLocal } = scene;
+      if (!toLocal || !deps.followRoute) throw new Error('__rd.autopilot needs a scene on the map (P1 corridor)');
+      const bot = deps.followRoute(route.map((p) => toLocal(p)), { start: scene.active.state().pose.position });
+      let tick = 0;
+      release();
+      autopilotOn = true;
+      keyboard.setOverride(() => bot(scene.active.state(), tick++));
     },
     setSeed() {
       throw notYet('setSeed');
@@ -164,8 +200,8 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       const bad =
         !p || !p.position || !p.rotation || !finite(p.position.x, p.position.y, p.position.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w) ||
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
-      if (bad) throw new Error('__rd.replay: spawn and every input must be finite numbers');
-      scene.active.spawn(rec.spawn);
+      if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
+      scene.active.spawn(rec.spawn, rec.speed ?? 0);
       for (const input of rec.inputs) scene.step(input);
     },
     async report(note = '') {
