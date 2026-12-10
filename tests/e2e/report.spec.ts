@@ -13,7 +13,9 @@ test('report() writes screenshot, state, replay and note into debug/', async ({ 
   try {
     expect(statSync(join(dir, 'screenshot.png')).size).toBeGreaterThan(1000);
     expect(typeof JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')).speed).toBe('number');
-    expect(JSON.parse(readFileSync(join(dir, 'replay.json'), 'utf8')).inputs.length).toBeGreaterThan(0);
+    const replay = JSON.parse(readFileSync(join(dir, 'replay.json'), 'utf8'));
+    expect(replay.inputs.length).toBeGreaterThan(0);
+    expect(typeof replay.speed).toBe('number'); // the replay starts at the recorded speed (P1-12)
     expect(readFileSync(join(dir, 'note.txt'), 'utf8')).toContain('e2e');
   } finally {
     rmSync(dir, { recursive: true, force: true });

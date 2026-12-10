@@ -1,327 +1,261 @@
-import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'polygon-clipping';
-import type { PhysicsWorld, Pose, Vec3 } from '../sim';
+// Tasks P1-6. Road corridor: one union of edge ribbons and junction 12-gons, its rings as wall segments,
+// and the query half of WorldConstraint. Tasks P1-7: colliders (ground slab + one box per wall segment).
+import polygonClipping from 'polygon-clipping';
+import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
+import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
 import { ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
 
-/** Design Doc 4.5: what the world allows a vehicle to do. Cars use the corridor. */
+/** Design Doc 4.5. What the world allows a vehicle; the car uses the corridor. */
 export interface WorldConstraint {
   contains(p: Vec3, margin?: number): boolean;
   nearestValidPose(p: Vec3): Pose;
   addColliders(world: PhysicsWorld): void;
 }
 
-/** Tasks.md "P1 通用约定" 3: the drivable road surface and its walls. */
 export interface Corridor extends WorldConstraint {
-  /** Each entry = [outer ring, ...holes]; rings are open (first point not repeated), y = 0. */
+  /** Each polygon = [outer ring, ...holes]; rings are closed without repeating the first point; y = 0. */
   readonly polygons: Vec3[][][];
-  /** Wall segments as x1, z1, x2, z2, one after another: every edge of every ring. */
+  /** Wall segments `x1, z1, x2, z2`, one per edge of every ring (outer and holes). */
   readonly walls: Float32Array;
 }
 
-const JOINT_SIDES = 12;
-const SIMPLIFY_TOL = 0.3;
-const MIN_HOLE_AREA = 20;
 const BAND = 20;
-const SPAWN_Y = 1;
-const END_CLEARANCE = 3;
-// Design doc R4: one big union is slow and polygon-clipping throws on it ("Unable to find segment in SweepLine tree"),
-// so the union runs per 500 m cell, each result clipped to its cell; a cell whose union throws is split in 4.
-// Grid lines sit at GRID_OFFSET + k * MIN_CELL so that no 1 cm-rounded input vertex lies on one.
-const CELL = 500;
-const MIN_CELL = CELL / 16;
-const GRID_OFFSET = 0.005;
+const MIN_HOLE_AREA = 20;
+const JUNCTION_SIDES = 12;
+const JUNCTION_TURN = 0.1;
+const OVERRUN = 0.5;
+const TILE = 100;
+const WALL_HEIGHT = 2;
+/** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
+const WALL_HALF = 0.5;
+const GROUND_MARGIN = 50;
+/** Thin places: the wall is sampled every THIN_STEP metres and gets the largest of these half thicknesses that stays out of the road. */
+const THIN_STEP = 2;
+const THIN_HALVES = [WALL_HALF, 0.25, 0.12, 0.05, 0.02];
 
-const round = (v: number) => Math.round(v * 100) / 100;
-const onGrid = (v: number) => {
-  const k = (v - GRID_OFFSET) / MIN_CELL;
-  return Math.abs(k - Math.round(k)) * MIN_CELL < 1e-6;
-};
+const round = (v: number): number => Math.round(v * 100) / 100;
 
-function toRing(pts: { x: number; z: number }[]): Ring {
-  const r: Ring = pts.map((p) => [round(p.x), round(p.z)]);
-  r.push([r[0][0], r[0][1]]);
-  return r;
+function signedArea(r: Pair[]): number {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+  return a / 2;
 }
 
-function ngon(c: Vec3, radius: number): Ring {
-  const pts = [];
-  for (let i = 0; i < JOINT_SIDES; i++) {
-    const a = (i / JOINT_SIDES) * Math.PI * 2;
-    pts.push({ x: c.x + Math.cos(a) * radius, z: c.z + Math.sin(a) * radius });
+/** Distance of b from the line a-c. */
+function offLine(a: Pair, b: Pair, c: Pair): number {
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  return len === 0 ? Math.hypot(b[0] - a[0], b[1] - a[1]) : Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / len;
+}
+
+/** Drops the repeated closing point, points within 5 cm of the last kept one, and collinear points (off-line < 1 cm). */
+function simplify(ring: Ring): Pair[] {
+  const r: Pair[] = [];
+  for (const p of ring) {
+    const q = r[r.length - 1];
+    if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.05) r.push(p);
   }
-  return toRing(pts);
-}
-
-function segmentsCross(a: Ring[number], b: Ring[number], c: Ring[number], d: Ring[number]): boolean {
-  const o = (p: Ring[number], q: Ring[number], r: Ring[number]) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-
-/** True when two non-adjacent edges of the closed ring cross. */
-function selfIntersects(r: Ring): boolean {
-  const n = r.length - 1;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue;
-      if (segmentsCross(r[i], r[i + 1], r[j], r[j + 1])) return true;
-    }
+  while (r.length > 1 && Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) < 0.05) r.pop();
+  const out: Pair[] = [];
+  for (const p of r) {
+    while (out.length >= 2 && offLine(out[out.length - 2], out[out.length - 1], p) < 0.01) out.pop();
+    out.push(p);
   }
-  return false;
-}
-
-/**
- * The surface of one edge. A ribbon that crosses itself (closed loops, kinks, folds) is
- * replaced by one quad per segment plus an n-gon at each inner vertex, which is always simple.
- */
-function edgeSurface(pts: Vec3[], half: number): Polygon[] {
-  const r = ribbon(pts, half);
-  if (r.length < 3) return [];
-  const ring = toRing(r);
-  if (!selfIntersects(ring)) return [[ring]];
-  const out: Polygon[] = [];
-  for (let i = 1; i < pts.length; i++) {
-    const q = ribbon([pts[i - 1], pts[i]], half);
-    if (q.length >= 3) out.push([toRing(q)]);
-    if (i < pts.length - 1) out.push([ngon(pts[i], half)]);
-  }
+  while (out.length > 3 && offLine(out[out.length - 2], out[out.length - 1], out[0]) < 0.01) out.pop();
+  while (out.length > 3 && offLine(out[out.length - 1], out[0], out[1]) < 0.01) out.shift();
   return out;
 }
 
-type P2 = [number, number];
-
-function perpDist(p: P2, a: P2, b: P2): number {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const l = Math.hypot(dx, dz);
-  if (l === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]);
-  return Math.abs(dx * (a[1] - p[1]) - dz * (a[0] - p[0])) / l;
+/** The point OVERRUN metres past b on the line a -> b (b itself if a and b coincide). */
+function beyond(a: Vec3, b: Vec3): Vec3 {
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  if (len === 0) return b;
+  return { x: b.x + ((b.x - a.x) / len) * OVERRUN, y: 0, z: b.z + ((b.z - a.z) / len) * OVERRUN };
 }
 
-function dp(pts: P2[], lo: number, hi: number, keep: boolean[]): void {
-  let best = -1;
-  let bestD = SIMPLIFY_TOL;
-  for (let i = lo + 1; i < hi; i++) {
-    const d = perpDist(pts[i], pts[lo], pts[hi]);
-    if (d > bestD) {
-      bestD = d;
-      best = i;
-    }
-  }
-  if (best < 0) return;
-  keep[best] = true;
-  dp(pts, lo, best, keep);
-  dp(pts, best, hi, keep);
+/** Squared distance from (px, pz) to segment k of `w`. */
+function segDist2(w: Float32Array, k: number, px: number, pz: number): number {
+  const x1 = w[k * 4], z1 = w[k * 4 + 1], dx = w[k * 4 + 2] - x1, dz = w[k * 4 + 3] - z1;
+  const l2 = dx * dx + dz * dz;
+  const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / l2));
+  const ex = px - (x1 + s * dx), ez = pz - (z1 + s * dz);
+  return ex * ex + ez * ez;
 }
 
-/** Douglas-Peucker on a closed ring (input repeats the first point); returns an open ring. Points on grid lines are kept. */
-function simplifyRing(ring: Ring): P2[] {
-  const pts = ring.slice(0, -1) as P2[];
-  if (pts.length <= 3) return pts;
-  let far = 1;
-  let farD = -1;
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
-    if (d > farD) {
-      farD = d;
-      far = i;
-    }
-  }
-  const closed = [...pts, pts[0]];
-  const keep = closed.map((p, i) => i === 0 || i === far || i === closed.length - 1 || onGrid(p[0]) || onGrid(p[1]));
-  const anchors = keep.flatMap((k, i) => (k ? [i] : []));
-  for (let i = 1; i < anchors.length; i++) dp(closed, anchors[i - 1], anchors[i], keep);
-  return pts.filter((_, i) => keep[i]);
-}
+/** `spawnY`: height of the returned pose's position (the vehicle's spawn height; world does not know the car). */
+export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}): Corridor {
+  const spawnY = opts.spawnY ?? 1;
 
-function area(r: P2[]): number {
-  let s = 0;
-  for (let i = 0; i < r.length; i++) {
-    const a = r[i];
-    const b = r[(i + 1) % r.length];
-    s += a[0] * b[1] - b[0] * a[1];
-  }
-  return Math.abs(s) / 2;
-}
-
-/** Band index: segment ids (x1, z1, x2, z2 packed) per 20 m row of z. */
-function addToBands(bands: Map<number, number[]>, segs: ArrayLike<number>): void {
-  for (let s = 0; s < segs.length / 4; s++) {
-    const z1 = segs[s * 4 + 1];
-    const z2 = segs[s * 4 + 3];
-    for (let b = Math.floor(Math.min(z1, z2) / BAND); b <= Math.floor(Math.max(z1, z2) / BAND); b++) {
-      let list = bands.get(b);
-      if (!list) bands.set(b, (list = []));
-      list.push(s);
-    }
-  }
-}
-
-function yawToward(dx: number, dz: number): Pose['rotation'] {
-  // Identity faces north (-z); a turn by yaw about +y maps (0, 0, -1) to (-sin yaw, 0, -cos yaw).
-  const yaw = Math.atan2(-dx, -dz);
-  return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
-}
-
-/** Road graph -> one drivable surface (union of ribbons and junction patches) with walls on every ring edge. */
-export function buildCorridor(graph: RoadGraph): Corridor {
-  const pieces: Polygon[] = [];
+  // 1. a ribbon per edge; 2. a 12-gon at every node, radius = half the widest incident edge.
+  // Where edges meet, each ribbon runs 0.5 m past the node: end caps that lie exactly on top of each other
+  // (a straight way split at a node) make polygon-clipping throw. The 12-gon is turned a little so its vertices
+  // do not sit on the sides of axis-aligned ribbons.
   const degree = new Map<number, number>();
-  const maxHalf = new Map<number, number>();
+  const nodeHalf = new Map<number, number>();
   for (const e of graph.edges) {
-    pieces.push(...edgeSurface(e.points, e.width / 2));
     for (const n of [e.from, e.to]) {
       degree.set(n, (degree.get(n) ?? 0) + 1);
-      maxHalf.set(n, Math.max(maxHalf.get(n) ?? 0, e.width / 2));
+      nodeHalf.set(n, Math.max(nodeHalf.get(n) ?? 0, e.width / 2));
     }
   }
-  // Ribbons end in flat caps, so any node where 2+ edge ends meet leaves a wedge gap on the outer side of the turn.
-  for (const [id, d] of degree) if (d >= 2) pieces.push([ngon(graph.nodes.get(id)!.pos, maxHalf.get(id)!)]);
-
-  const boxes = pieces.map((poly) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; // prettier-ignore
-    for (const [x, z] of poly[0]) {
-      x0 = Math.min(x0, x);
-      z0 = Math.min(z0, z);
-      x1 = Math.max(x1, x);
-      z1 = Math.max(z1, z);
+  const pieces: Polygon[] = [];
+  for (const e of graph.edges) {
+    const pts = e.points.slice();
+    if ((degree.get(e.from) ?? 0) > 1) pts.unshift(beyond(pts[1], pts[0]));
+    if ((degree.get(e.to) ?? 0) > 1) pts.push(beyond(pts[pts.length - 2], pts[pts.length - 1]));
+    const ring = ribbon(pts, e.width / 2).map((p): Pair => [round(p.x), round(p.z)]);
+    if (ring.length >= 3) pieces.push([ring]);
+  }
+  for (const [id, r] of nodeHalf) {
+    const c = graph.nodes.get(id)!.pos;
+    const ring: Pair[] = [];
+    for (let i = 0; i < JUNCTION_SIDES; i++) {
+      const a = (i / JUNCTION_SIDES) * 2 * Math.PI + JUNCTION_TURN;
+      ring.push([round(c.x + r * Math.cos(a)), round(c.z + r * Math.sin(a))]);
     }
-    return [x0, z0, x1, z1];
-  });
-  const cells = new Map<string, number[]>();
-  boxes.forEach(([x0, z0, x1, z1], i) => {
-    for (let cx = Math.floor((x0 - GRID_OFFSET) / CELL); cx <= Math.floor((x1 - GRID_OFFSET) / CELL); cx++) {
-      for (let cz = Math.floor((z0 - GRID_OFFSET) / CELL); cz <= Math.floor((z1 - GRID_OFFSET) / CELL); cz++) {
-        const key = `${cx},${cz}`;
-        let list = cells.get(key);
-        if (!list) cells.set(key, (list = []));
-        list.push(i);
+    pieces.push([ring]);
+  }
+
+  // 3. union: first per 100 m tile (by a piece's first vertex, no clipping), then the tile results in one go.
+  // Far faster than one big union (R4); the last union is exact, so no walls are left along tile borders.
+  const tiles = new Map<string, Polygon[]>();
+  for (const piece of pieces) {
+    const [x, z] = piece[0][0];
+    const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
+    const l = tiles.get(k);
+    if (l) l.push(piece); else tiles.set(k, [piece]);
+  }
+  const parts: MultiPolygon[] = [...tiles.values()].map((l) => polygonClipping.union(l[0], ...l.slice(1)));
+  const merged: MultiPolygon = parts.length ? polygonClipping.union(parts[0], ...parts.slice(1)) : [];
+
+  // 4. simplify rings, drop holes under 20 m^2 (R5).
+  const rings2d: Pair[][][] = [];
+  for (const poly of merged) {
+    const outer = simplify(poly[0]);
+    if (outer.length < 3) continue;
+    const holes = poly.slice(1).map(simplify).filter((h) => h.length >= 3 && Math.abs(signedArea(h)) >= MIN_HOLE_AREA);
+    rings2d.push([outer, ...holes]);
+  }
+  const polygons = rings2d.map((poly) => poly.map((r) => r.map(([x, z]): Vec3 => ({ x, y: 0, z }))));
+
+  // 5. wall segments = every ring edge, indexed by band floor(z / 20).
+  const segs: number[] = [];
+  for (const poly of rings2d) {
+    for (const r of poly) {
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], b = r[(i + 1) % r.length];
+        segs.push(a[0], a[1], b[0], b[1]);
       }
     }
-  });
-
-  // A leaf is a cell whose union succeeded. `contains` tests only the rings of the point's leaf, cut edges included,
-  // so a slightly different cut on the two sides of a grid line can never flip inside/outside.
-  interface Leaf {
-    x0: number;
-    z0: number;
-    size: number;
-    polys: MultiPolygon;
-    segs: number[];
-    bands: Map<number, number[]>;
   }
-  const leaves = new Map<string, Leaf[]>();
-  const unionCell = (key: string, x0: number, z0: number, size: number, ids: number[]): void => {
-    const mine = ids.filter((i) => boxes[i][0] < x0 + size && boxes[i][2] > x0 && boxes[i][1] < z0 + size && boxes[i][3] > z0);
-    if (mine.length === 0) return;
-    // Work in cell-local coordinates: small magnitudes keep polygon-clipping out of its precision trouble.
-    const local = (poly: Polygon): Polygon => poly.map((r) => r.map(([x, z]) => [x - x0, z - z0] as [number, number]));
-    const square: Polygon = [[[0, 0], [size, 0], [size, size], [0, size], [0, 0]]];
-    let polys: MultiPolygon;
-    try {
-      const u = polygonClipping.union(local(pieces[mine[0]]), ...mine.slice(1).map((i) => local(pieces[i])));
-      polys = polygonClipping.intersection(u, square).map((poly) => poly.map((r) => r.map(([x, z]) => [x + x0, z + z0] as [number, number])));
-    } catch (err) {
-      if (size <= MIN_CELL) throw err;
-      const h = size / 2;
-      for (const [dx, dz] of [[0, 0], [h, 0], [0, h], [h, h]]) unionCell(key, x0 + dx, z0 + dz, h, mine);
-      return;
-    }
-    let list = leaves.get(key);
-    if (!list) leaves.set(key, (list = []));
-    list.push({ x0, z0, size, polys, segs: [], bands: new Map() });
-  };
-  for (const [key, ids] of cells) {
-    const [cx, cz] = key.split(',').map(Number);
-    unionCell(key, GRID_OFFSET + cx * CELL, GRID_OFFSET + cz * CELL, CELL, ids);
-  }
-
-  const polygons: Vec3[][][] = [];
-  const wallSegs: number[] = [];
-  for (const list of leaves.values()) {
-    for (const leaf of list) {
-      for (const poly of leaf.polys) {
-        const rings: Vec3[][] = [];
-        poly.forEach((ring, k) => {
-          const s = simplifyRing(ring);
-          if (s.length < 3 || (k > 0 && (rings.length === 0 || area(s) < MIN_HOLE_AREA))) return;
-          rings.push(s.map(([x, z]) => ({ x, y: 0, z })));
-          for (let i = 0; i < s.length; i++) {
-            const a = s[i];
-            const b = s[(i + 1) % s.length];
-            leaf.segs.push(a[0], a[1], b[0], b[1]);
-            // A segment along a grid line is a cut between two cells, not a wall.
-            if ((a[0] === b[0] && onGrid(a[0])) || (a[1] === b[1] && onGrid(a[1]))) continue;
-            wallSegs.push(a[0], a[1], b[0], b[1]);
-          }
-        });
-        if (rings.length) polygons.push(rings);
-      }
-      addToBands(leaf.bands, leaf.segs);
+  const walls = new Float32Array(segs);
+  const bands = new Map<number, number[]>();
+  for (let k = 0; k < walls.length / 4; k++) {
+    const z1 = walls[k * 4 + 1], z2 = walls[k * 4 + 3];
+    for (let b = Math.floor(Math.min(z1, z2) / BAND); b <= Math.floor(Math.max(z1, z2) / BAND); b++) {
+      const l = bands.get(b);
+      if (l) l.push(k); else bands.set(b, [k]);
     }
   }
-  const walls = new Float32Array(wallSegs);
-  const wallBands = new Map<number, number[]>();
-  addToBands(wallBands, walls);
 
+  /** Even-odd ray cast towards +x over the segments of p's band. */
   function inside(px: number, pz: number): boolean {
-    const key = `${Math.floor((px - GRID_OFFSET) / CELL)},${Math.floor((pz - GRID_OFFSET) / CELL)}`;
-    const leaf = leaves.get(key)?.find((l) => px >= l.x0 && px < l.x0 + l.size && pz >= l.z0 && pz < l.z0 + l.size);
-    if (!leaf) return false;
-    const w = leaf.segs;
     let odd = false;
-    for (const s of leaf.bands.get(Math.floor(pz / BAND)) ?? []) {
-      const x1 = w[s * 4];
-      const z1 = w[s * 4 + 1];
-      const x2 = w[s * 4 + 2];
-      const z2 = w[s * 4 + 3];
-      if (z1 > pz !== z2 > pz && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
+    for (const k of bands.get(Math.floor(pz / BAND)) ?? []) {
+      const x1 = walls[k * 4], z1 = walls[k * 4 + 1], x2 = walls[k * 4 + 2], z2 = walls[k * 4 + 3];
+      if ((z1 > pz) !== (z2 > pz) && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
     }
     return odd;
   }
 
-  function wallDistanceAtLeast(px: number, pz: number, margin: number): boolean {
-    for (let b = Math.floor((pz - margin) / BAND); b <= Math.floor((pz + margin) / BAND); b++) {
-      for (const s of wallBands.get(b) ?? []) {
-        const ax = walls[s * 4];
-        const az = walls[s * 4 + 1];
-        const dx = walls[s * 4 + 2] - ax;
-        const dz = walls[s * 4 + 3] - az;
-        const l2 = dx * dx + dz * dz;
-        const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
-        if (Math.hypot(px - ax - u * dx, pz - az - u * dz) < margin) return false;
-      }
+  function contains(p: Vec3, margin = 0): boolean {
+    if (!inside(p.x, p.z)) return false;
+    if (margin <= 0) return true;
+    const m2 = margin * margin;
+    for (let b = Math.floor((p.z - margin) / BAND); b <= Math.floor((p.z + margin) / BAND); b++) {
+      for (const k of bands.get(b) ?? []) if (segDist2(walls, k, p.x, p.z) < m2) return false;
     }
     return true;
+  }
+
+  function nearestValidPose(p: Vec3): Pose {
+    const { edge, t } = graph.nearestEdge(p);
+    const pts = edge.points;
+    let left = t * edge.length;
+    let k = 1;
+    for (; k < pts.length - 1; k++) {
+      const seg = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+      if (left <= seg) break;
+      left -= seg;
+    }
+    const a = pts[k - 1], b = pts[k];
+    const seg = Math.hypot(b.x - a.x, b.z - a.z);
+    const s = seg === 0 ? 0 : Math.min(1, left / seg);
+    // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
+    const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    return {
+      position: { x: a.x + s * (b.x - a.x), y: spawnY, z: a.z + s * (b.z - a.z) },
+      rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) },
+    };
   }
 
   return {
     polygons,
     walls,
-    contains(p, margin = 0) {
-      return inside(p.x, p.z) && (margin <= 0 || wallDistanceAtLeast(p.x, p.z, margin));
-    },
-    nearestValidPose(p) {
-      const { edge, t } = graph.nearestEdge(p);
-      const pts = edge.points;
-      const lens = [0];
-      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
-      const total = lens[lens.length - 1];
-      // Keep clear of the edge ends: a dead end has a wall across its cap.
-      const clear = Math.min(END_CLEARANCE, total / 2);
-      const s = Math.max(clear, Math.min(total - clear, t * total));
-      let i = 1;
-      while (i < pts.length - 1 && lens[i] < s) i++;
-      const a = pts[i - 1];
-      const b = pts[i];
-      const seg = lens[i] - lens[i - 1];
-      const u = seg === 0 ? 0 : (s - lens[i - 1]) / seg;
-      return {
-        position: { x: a.x + (b.x - a.x) * u, y: SPAWN_Y, z: a.z + (b.z - a.z) * u },
-        rotation: yawToward(b.x - a.x, b.z - a.z),
-      };
-    },
-    addColliders() {
-      throw new Error('Corridor.addColliders arrives with P1-7');
+    contains,
+    nearestValidPose,
+    addColliders(world) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < walls.length; i += 2) {
+        minX = Math.min(minX, walls[i]); maxX = Math.max(maxX, walls[i]);
+        minZ = Math.min(minZ, walls[i + 1]); maxZ = Math.max(maxZ, walls[i + 1]);
+      }
+      if (minX > maxX) return;
+      world.addStaticBox(
+        { x: (minX + maxX) / 2, y: -0.5, z: (minZ + maxZ) / 2 },
+        { x: (maxX - minX) / 2 + GROUND_MARGIN, y: 0.5, z: (maxZ - minZ) / 2 + GROUND_MARGIN },
+      );
+      const boxes: StaticBox[] = [];
+      for (const poly of rings2d) {
+        for (const r of poly) {
+          for (let i = 0; i < r.length; i++) {
+            const p0 = r[(i + r.length - 1) % r.length], a = r[i], b = r[(i + 1) % r.length], p3 = r[(i + 2) % r.length];
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+            const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+            // outward normal: the side that is not inside the corridor, 5 cm off the segment
+            let nx = -tz, nz = tx;
+            if (inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+            // Where the neighbouring wall turns toward the road, this box runs WALL_HALF past the vertex (outside the
+            // corridor), so the neighbour's end face is buried and a car sliding past the kink cannot catch on it.
+            const back = (a[0] - p0[0]) * nx + (a[1] - p0[1]) * nz > 0 ? WALL_HALF : 0;
+            const ahead = (p3[0] - b[0]) * nx + (p3[1] - b[1]) * nz < 0 ? WALL_HALF : 0;
+            // A full box must not poke into the road on its far side. It would where two walls are closer than a
+            // box is thick: the gore between a ramp and the road it leaves, or a narrow median. There the whole wall
+            // gets the thickest box that stays out of the road (one box per wall: cut into pieces, a sliding car
+            // catches on the joints).
+            const samples = Math.max(3, Math.ceil(len / THIN_STEP) + 1);
+            const pokes = (half: number): boolean => {
+              const d = 2 * half + 0.02;
+              // the end samples sit a little in from the corners: level with a corner is the neighbouring wall's line
+              const inset = Math.min(0.3, len / 4);
+              for (let k = 0; k < samples; k++) {
+                const u = inset + ((len - 2 * inset) * k) / (samples - 1);
+                if (inside(a[0] + tx * u + nx * d, a[1] + tz * u + nz * d)) return true;
+              }
+              return false;
+            };
+            const half = THIN_HALVES.find((h) => !pokes(h)) ?? THIN_HALVES[THIN_HALVES.length - 1];
+            const shift = (ahead - back) / 2;
+            boxes.push({
+              center: { x: mx + tx * shift + nx * half, y: WALL_HEIGHT / 2, z: mz + tz * shift + nz * half },
+              halfExtents: { x: len / 2 + (ahead + back) / 2, y: WALL_HEIGHT / 2, z: half },
+              rotationY: Math.atan2(-tz, tx),
+            });
+          }
+        }
+      }
+      world.addStaticBoxes(boxes, { friction: 0 });
     },
   };
 }

@@ -2,6 +2,14 @@
 import {
   AmbientLight,
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  Fog,
+  LineBasicMaterial,
+  LineSegments,
+  ShapeUtils,
+  Vector2,
   Color,
   DirectionalLight,
   CanvasTexture,
@@ -38,6 +46,12 @@ export interface BoxHandle {
 /** What a scene may ask of the picture. The game layer sees only this, never three. */
 export interface SceneView {
   addBox(spec: BoxSpec): BoxHandle;
+  /** Flat filled polygons at height `y`, as ONE mesh. Each polygon = [outer ring, ...holes]; points use x and z. */
+  addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;
+  /** Line segments `x1, z1, x2, z2, ...` at height `y`, as ONE LineSegments. */
+  addLines(segments: Float32Array, opts: { color: number; y: number }): void;
+  /** Linear fog in the sky colour from `near` to `far` metres; far geometry fades out before the far plane. */
+  setFog(near: number, far: number): void;
 }
 
 export interface View extends SceneView {
@@ -71,7 +85,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio());
   const scene = new Scene();
-  scene.background = new Color(0x9ec5e8);
+  const SKY = 0x9ec5e8;
+  scene.background = new Color(SKY);
   scene.add(new AmbientLight(0xffffff, 0.7));
   const sun = new DirectionalLight(0xffffff, 1.2);
   sun.position.set(50, 100, 30);
@@ -119,6 +134,37 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
           for (const e of extra) e.dispose();
         },
       };
+    },
+    addPolygons(polygons, { color, y }) {
+      const pos: number[] = [];
+      const index: number[] = [];
+      for (const poly of polygons) {
+        const rings = poly.map((r) => r.map((p) => new Vector2(p.x, p.z)));
+        const base = pos.length / 3;
+        const tris = ShapeUtils.triangulateShape(rings[0], rings.slice(1)); // may reverse rings in place; read them after
+        for (const r of rings) for (const v of r) pos.push(v.x, y, v.y);
+        for (const t of tris) index.push(base + t[0], base + t[2], base + t[1]); // (x, z) is mirrored seen from above: flip to face up
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+      const normals = new Float32Array(pos.length);
+      for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+      geo.setAttribute('normal', new BufferAttribute(normals, 3));
+      geo.setIndex(new BufferAttribute(new Uint32Array(index), 1));
+      scene.add(new Mesh(geo, new MeshLambertMaterial({ color, side: DoubleSide })));
+    },
+    addLines(segments, { color, y }) {
+      const pos = new Float32Array((segments.length / 4) * 6);
+      for (let i = 0, j = 0; i < segments.length; i += 4, j += 6) {
+        pos[j] = segments[i]; pos[j + 1] = y; pos[j + 2] = segments[i + 1];
+        pos[j + 3] = segments[i + 2]; pos[j + 4] = y; pos[j + 5] = segments[i + 3];
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(pos, 3));
+      scene.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+    },
+    setFog(near, far) {
+      scene.fog = new Fog(SKY, near, far);
     },
     follow(target, dt) {
       chase.update(target, dt);

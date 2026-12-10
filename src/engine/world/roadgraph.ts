@@ -1,44 +1,35 @@
+// Tasks P1-3. Road graph from the OSM JSON: way splitting, nearest queries, Dijkstra route.
 import type { createEnu } from '../geo';
 import type { Vec3 } from '../sim';
 
+export interface LoopRoadsJson {
+  meta: { source: string; fetchedAt: string; origin: [number, number]; gridBbox: [number, number, number, number] };
+  nodes: Record<string, [number, number]>;
+  ways: {
+    id: number; name: string; ref: string; highway: string;
+    lanes: number | null; oneway: boolean; bridge: boolean; tunnel: boolean; covered: boolean;
+    nodes: number[];
+  }[];
+}
+
 export interface RoadEdge {
-  id: number;
-  from: number;
-  to: number;
+  id: number; from: number; to: number;
   points: Vec3[];
-  name: string;
-  ref: string;
-  highway: string;
-  lanes: number;
-  oneway: boolean;
-  width: number;
-  bridge: boolean;
-  tunnel: boolean;
-  covered: boolean;
+  length: number;
+  name: string; ref: string; highway: string;
+  lanes: number; oneway: boolean; width: number;
+  bridge: boolean; tunnel: boolean; covered: boolean;
 }
 
 export interface RoadGraph {
   nodes: Map<number, { id: number; pos: Vec3 }>;
   edges: RoadEdge[];
+  /** `t` is 0..1 along the edge by length. */
   nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
+  /** Id of the graph node closest to p. */
   nearestNode(p: Vec3): number;
+  /** Node ids from `fromNode` to `toNode` (shortest by length, oneway respected); [] when unreachable. */
   route(fromNode: number, toNode: number): number[];
-}
-
-export interface LoopRoadsJson {
-  nodes: Record<string, [number, number]>;
-  ways: {
-    id: number;
-    name: string;
-    ref: string;
-    highway: string;
-    lanes: number | null;
-    oneway: boolean;
-    bridge: boolean;
-    tunnel: boolean;
-    covered: boolean;
-    nodes: number[];
-  }[];
 }
 
 const LANE_WIDTH = 3.5;
@@ -47,73 +38,101 @@ const CELL = 200;
 function defaultLanes(highway: string, oneway: boolean): number {
   if (highway.endsWith('_link')) return 1;
   switch (highway) {
-    case 'motorway':
-      return 3;
+    case 'motorway': return 3;
     case 'trunk':
-    case 'primary':
-      return oneway ? 2 : 4;
-    default:
-      return 2;
+    case 'primary': return oneway ? 2 : 4;
+    default: return 2;
   }
 }
 
-const cellKey = (cx: number, cz: number) => (cx + 32768) * 65536 + (cz + 32768);
-
-/** Distance from (px, pz) to segment a-b, and the clamped parameter along it. */
-function segDist(px: number, pz: number, a: Vec3, b: Vec3): { d: number; u: number } {
+/** Closest point on segment a-b to p: parameter s in 0..1 and distance. */
+function nearOnSeg(p: Vec3, a: Vec3, b: Vec3): { s: number; d: number } {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const l2 = dx * dx + dz * dz;
-  const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / l2));
-  return { d: Math.hypot(px - (a.x + u * dx), pz - (a.z + u * dz)), u };
+  const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2));
+  return { s, d: Math.hypot(p.x - (a.x + s * dx), p.z - (a.z + s * dz)) };
+}
+
+/** Uniform grid of item ids; query expands ring by ring until no unseen cell can beat the best hit. */
+class Grid {
+  private cells = new Map<string, number[]>();
+  private minX = Infinity; private maxX = -Infinity; private minZ = Infinity; private maxZ = -Infinity;
+  private key(i: number, j: number): string { return `${i},${j}`; }
+  add(id: number, x0: number, z0: number, x1: number, z1: number): void {
+    this.minX = Math.min(this.minX, x0); this.maxX = Math.max(this.maxX, x1);
+    this.minZ = Math.min(this.minZ, z0); this.maxZ = Math.max(this.maxZ, z1);
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+        const k = this.key(i, j);
+        const c = this.cells.get(k);
+        if (c) c.push(id); else this.cells.set(k, [id]);
+      }
+    }
+  }
+  /** `dist(id)` returns the exact distance from p to the item; the closest item id (or -1) is returned. */
+  nearest(p: Vec3, dist: (id: number) => number): number {
+    const ci = Math.floor(p.x / CELL);
+    const cj = Math.floor(p.z / CELL);
+    const maxR = Math.ceil(Math.max(this.maxX - p.x, p.x - this.minX, this.maxZ - p.z, p.z - this.minZ) / CELL) + 1;
+    let best = -1;
+    let bestD = Infinity;
+    for (let r = 0; r <= maxR; r++) {
+      if (bestD <= (r - 1) * CELL) break;
+      for (let i = ci - r; i <= ci + r; i++) {
+        for (let j = cj - r; j <= cj + r; j++) {
+          if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+          const c = this.cells.get(this.key(i, j));
+          if (!c) continue;
+          for (const id of c) {
+            const d = dist(id);
+            if (d < bestD) { bestD = d; best = id; }
+          }
+        }
+      }
+    }
+    return best;
+  }
 }
 
 class MinHeap {
-  private k: number[] = [];
-  private v: number[] = [];
-  get size() {
-    return this.k.length;
-  }
-  push(key: number, val: number) {
-    let i = this.k.length;
-    this.k.push(key);
-    this.v.push(val);
+  private a: [number, number][] = [];
+  get size(): number { return this.a.length; }
+  push(k: number, v: number): void {
+    const a = this.a;
+    a.push([k, v]);
+    let i = a.length - 1;
     while (i > 0) {
       const p = (i - 1) >> 1;
-      if (this.k[p] <= key) break;
-      this.k[i] = this.k[p];
-      this.v[i] = this.v[p];
+      if (a[p][0] <= a[i][0]) break;
+      [a[p], a[i]] = [a[i], a[p]];
       i = p;
     }
-    this.k[i] = key;
-    this.v[i] = val;
   }
   pop(): [number, number] {
-    const rk = this.k[0];
-    const rv = this.v[0];
-    const lk = this.k.pop()!;
-    const lv = this.v.pop()!;
-    const n = this.k.length;
-    if (n > 0) {
+    const a = this.a;
+    const top = a[0];
+    const last = a.pop() as [number, number];
+    if (a.length) {
+      a[0] = last;
       let i = 0;
       for (;;) {
-        let c = 2 * i + 1;
-        if (c >= n) break;
-        if (c + 1 < n && this.k[c + 1] < this.k[c]) c++;
-        if (this.k[c] >= lk) break;
-        this.k[i] = this.k[c];
-        this.v[i] = this.v[c];
-        i = c;
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l;
+        if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]];
+        i = m;
       }
-      this.k[i] = lk;
-      this.v[i] = lv;
     }
-    return [rk, rv];
+    return top;
   }
 }
 
 const CLASS_ORDER = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'];
-const classRank = (highway: string) => {
+const classRank = (highway: string): number => {
   const i = CLASS_ORDER.indexOf(highway.replace(/_link$/, ''));
   return i < 0 ? CLASS_ORDER.length : i;
 };
@@ -121,9 +140,10 @@ const classRank = (highway: string) => {
 /**
  * OSM ramps usually have no name or ref; the HUD would show nothing on them. Each unnamed `*_link` edge takes the
  * ref (else the name) of the highest-class labelled edge reachable through a chain of unnamed links; ties by edge id.
+ * (Ported from phase/P1 6437753.)
  */
 function labelUnnamedLinks(edges: RoadEdge[]): void {
-  const unnamed = (e: RoadEdge) => e.name === '' && e.ref === '' && e.highway.endsWith('_link');
+  const unnamed = (e: RoadEdge): boolean => e.name === '' && e.ref === '' && e.highway.endsWith('_link');
   const atNode = new Map<number, RoadEdge[]>();
   for (const e of edges) {
     for (const n of e.from === e.to ? [e.from] : [e.from, e.to]) {
@@ -150,14 +170,14 @@ function labelUnnamedLinks(edges: RoadEdge[]): void {
 }
 
 export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph {
-  const pos = new Map<number, Vec3>();
-  const local = (id: number): Vec3 => {
-    let p = pos.get(id);
+  const local = new Map<number, Vec3>();
+  const pos = (id: number): Vec3 => {
+    let p = local.get(id);
     if (!p) {
       const ll = data.nodes[String(id)];
-      p = enu.toLocal({ lat: ll[0], lon: ll[1] });
-      p = { x: p.x, y: 0, z: p.z };
-      pos.set(id, p);
+      const q = enu.toLocal({ lat: ll[0], lon: ll[1] });
+      p = { x: q.x, y: 0, z: q.z };
+      local.set(id, p);
     }
     return p;
   };
@@ -165,34 +185,28 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
   const uses = new Map<number, number>();
   for (const w of data.ways) for (const n of w.nodes) uses.set(n, (uses.get(n) ?? 0) + 1);
 
+  const nodes: RoadGraph['nodes'] = new Map();
+  const addNode = (id: number): void => { if (!nodes.has(id)) nodes.set(id, { id, pos: pos(id) }); };
   const edges: RoadEdge[] = [];
-  const nodes = new Map<number, { id: number; pos: Vec3 }>();
-  const addNode = (id: number) => {
-    if (!nodes.has(id)) nodes.set(id, { id, pos: local(id) });
-  };
+
   for (const w of data.ways) {
     if (w.nodes.length < 2) continue;
     const lanes = w.lanes ?? defaultLanes(w.highway, w.oneway);
     let start = 0;
     for (let i = 1; i < w.nodes.length; i++) {
       if (i !== w.nodes.length - 1 && (uses.get(w.nodes[i]) ?? 0) < 2) continue;
-      const ids = w.nodes.slice(start, i + 1);
-      addNode(ids[0]);
-      addNode(ids[ids.length - 1]);
+      const points = w.nodes.slice(start, i + 1).map(pos);
+      let length = 0;
+      for (let k = 1; k < points.length; k++) length += Math.hypot(points[k].x - points[k - 1].x, points[k].z - points[k - 1].z);
+      const from = w.nodes[start];
+      const to = w.nodes[i];
+      addNode(from);
+      addNode(to);
       edges.push({
-        id: edges.length,
-        from: ids[0],
-        to: ids[ids.length - 1],
-        points: ids.map(local),
-        name: w.name,
-        ref: w.ref,
-        highway: w.highway,
-        lanes,
-        oneway: w.oneway,
-        width: lanes * LANE_WIDTH,
-        bridge: w.bridge,
-        tunnel: w.tunnel,
-        covered: w.covered,
+        id: edges.length, from, to, points, length,
+        name: w.name, ref: w.ref, highway: w.highway,
+        lanes, oneway: w.oneway, width: lanes * LANE_WIDTH,
+        bridge: w.bridge, tunnel: w.tunnel, covered: w.covered,
       });
       start = i;
     }
@@ -200,147 +214,78 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
 
   labelUnnamedLinks(edges);
 
-  // adjacency: node -> [edge index, other node, length]
-  const adj = new Map<number, [number, number][]>();
-  const lengths = edges.map((e) => {
-    let l = 0;
-    for (let i = 1; i < e.points.length; i++) l += Math.hypot(e.points[i].x - e.points[i - 1].x, e.points[i].z - e.points[i - 1].z);
-    return l;
-  });
-  const link = (a: number, b: number, len: number) => {
-    let l = adj.get(a);
-    if (!l) adj.set(a, (l = []));
-    l.push([b, len]);
-  };
-  edges.forEach((e, i) => {
-    link(e.from, e.to, lengths[i]);
-    if (!e.oneway) link(e.to, e.from, lengths[i]);
-  });
-
-  // grid indexes
-  const segCells = new Map<number, number[]>(); // pairs: edge index, segment index
-  edges.forEach((e, ei) => {
-    for (let s = 0; s + 1 < e.points.length; s++) {
-      const a = e.points[s];
-      const b = e.points[s + 1];
-      const x0 = Math.floor(Math.min(a.x, b.x) / CELL);
-      const x1 = Math.floor(Math.max(a.x, b.x) / CELL);
-      const z0 = Math.floor(Math.min(a.z, b.z) / CELL);
-      const z1 = Math.floor(Math.max(a.z, b.z) / CELL);
-      for (let cx = x0; cx <= x1; cx++) {
-        for (let cz = z0; cz <= z1; cz++) {
-          const k = cellKey(cx, cz);
-          let l = segCells.get(k);
-          if (!l) segCells.set(k, (l = []));
-          l.push(ei, s);
-        }
-      }
+  const edgeGrid = new Grid();
+  for (const e of edges) {
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1];
+      const b = e.points[k];
+      edgeGrid.add(e.id, Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z));
     }
-  });
-  const nodeCells = new Map<number, number[]>();
-  for (const n of nodes.values()) {
-    const k = cellKey(Math.floor(n.pos.x / CELL), Math.floor(n.pos.z / CELL));
-    let l = nodeCells.get(k);
-    if (!l) nodeCells.set(k, (l = []));
-    l.push(n.id);
+  }
+  const nodeIds = [...nodes.keys()];
+  const nodeGrid = new Grid();
+  nodeIds.forEach((id, i) => { const p = nodes.get(id)!.pos; nodeGrid.add(i, p.x, p.z, p.x, p.z); });
+
+  const out = new Map<number, { to: number; len: number }[]>();
+  const link = (a: number, b: number, len: number): void => {
+    const l = out.get(a);
+    if (l) l.push({ to: b, len }); else out.set(a, [{ to: b, len }]);
+  };
+  for (const e of edges) {
+    link(e.from, e.to, e.length);
+    if (!e.oneway) link(e.to, e.from, e.length);
   }
 
-  /** Visit ring r around p's cell; stop once best distance <= r * CELL (everything closer is covered). */
-  const ringSearch = (p: Vec3, visit: (cx: number, cz: number) => number): void => {
-    const c0x = Math.floor(p.x / CELL);
-    const c0z = Math.floor(p.z / CELL);
+  function project(p: Vec3, e: RoadEdge): { t: number; dist: number } {
     let best = Infinity;
-    const maxR = 2000; // 400 km: beyond this the graph is not near
-    for (let r = 0; r <= maxR; r++) {
-      for (let dx = -r; dx <= r; dx++) {
-        for (let dz = -r; dz <= r; dz++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          best = Math.min(best, visit(c0x + dx, c0z + dz));
-        }
-      }
-      if (best <= r * CELL) return;
+    let bestAlong = 0;
+    let along = 0;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1];
+      const b = e.points[k];
+      const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+      const { s, d } = nearOnSeg(p, a, b);
+      if (d < best) { best = d; bestAlong = along + s * segLen; }
+      along += segLen;
     }
-  };
+    return { t: e.length === 0 ? 0 : bestAlong / e.length, dist: best };
+  }
 
   return {
     nodes,
     edges,
     nearestEdge(p) {
-      let bd = Infinity;
-      let be = -1;
-      let bs = 0;
-      let bu = 0;
-      ringSearch(p, (cx, cz) => {
-        const l = segCells.get(cellKey(cx, cz));
-        if (l) {
-          for (let i = 0; i < l.length; i += 2) {
-            const pts = edges[l[i]].points;
-            const { d, u } = segDist(p.x, p.z, pts[l[i + 1]], pts[l[i + 1] + 1]);
-            if (d < bd) {
-              bd = d;
-              be = l[i];
-              bs = l[i + 1];
-              bu = u;
-            }
-          }
-        }
-        return bd;
-      });
-      if (be < 0) throw new Error('nearestEdge: empty graph');
-      const e = edges[be];
-      let before = 0;
-      for (let i = 0; i < bs; i++) before += Math.hypot(e.points[i + 1].x - e.points[i].x, e.points[i + 1].z - e.points[i].z);
-      const segLen = Math.hypot(e.points[bs + 1].x - e.points[bs].x, e.points[bs + 1].z - e.points[bs].z);
-      const total = lengths[be];
-      return { edge: e, t: total === 0 ? 0 : (before + bu * segLen) / total, dist: bd };
+      const id = edgeGrid.nearest(p, (i) => project(p, edges[i]).dist);
+      if (id < 0) throw new Error('nearestEdge: the road graph has no edges');
+      return { edge: edges[id], ...project(p, edges[id]) };
     },
     nearestNode(p) {
-      let bd = Infinity;
-      let bn = -1;
-      ringSearch(p, (cx, cz) => {
-        const l = nodeCells.get(cellKey(cx, cz));
-        if (l) {
-          for (const id of l) {
-            const q = nodes.get(id)!.pos;
-            const d = Math.hypot(p.x - q.x, p.z - q.z);
-            if (d < bd) {
-              bd = d;
-              bn = id;
-            }
-          }
-        }
-        return bd;
+      const i = nodeGrid.nearest(p, (k) => {
+        const q = nodes.get(nodeIds[k])!.pos;
+        return Math.hypot(p.x - q.x, p.z - q.z);
       });
-      if (bn < 0) throw new Error('nearestNode: empty graph');
-      return bn;
+      if (i < 0) throw new Error('nearestNode: the road graph has no nodes');
+      return nodeIds[i];
     },
     route(fromNode, toNode) {
       if (!nodes.has(fromNode) || !nodes.has(toNode)) return [];
-      if (fromNode === toNode) return [fromNode];
       const dist = new Map<number, number>([[fromNode, 0]]);
       const prev = new Map<number, number>();
       const heap = new MinHeap();
       heap.push(0, fromNode);
-      while (heap.size > 0) {
+      while (heap.size) {
         const [d, n] = heap.pop();
         if (d > (dist.get(n) ?? Infinity)) continue;
         if (n === toNode) break;
-        for (const [m, len] of adj.get(n) ?? []) {
+        for (const { to, len } of out.get(n) ?? []) {
           const nd = d + len;
-          if (nd < (dist.get(m) ?? Infinity)) {
-            dist.set(m, nd);
-            prev.set(m, n);
-            heap.push(nd, m);
-          }
+          if (nd < (dist.get(to) ?? Infinity)) { dist.set(to, nd); prev.set(to, n); heap.push(nd, to); }
         }
       }
-      if (!prev.has(toNode)) return [];
-      const out = [toNode];
-      for (let n = toNode; n !== fromNode; ) {
-        n = prev.get(n)!;
-        out.push(n);
-      }
-      return out.reverse();
+      if (!dist.has(toNode)) return [];
+      const path = [toNode];
+      while (path[0] !== fromNode) path.unshift(prev.get(path[0])!);
+      return path;
     },
   };
 }
