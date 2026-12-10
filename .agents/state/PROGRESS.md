@@ -16,7 +16,7 @@
 ## Now
 
 - **Phase**: P1 (road corridor); P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3; acceptance tests `tests/acceptance/P1/` (locked).
-- **Branch**: `claude/keen-newton-nvmaa6` is the primary P1 line (user decision 2026-12-10); it contains `phase/P1` up to 14cdc4a. Pull request #2 into `phase/P1`. Branch rules: AGENTS.md section 9.
+- **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-8 and P1-10 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
 - **Next task**: P1-9 (playtest scenarios on the corridor), then P1-13 (default scene `corridor`, README; it conflicts with a P0 acceptance assert, see Tasks), playtester round, evaluator.
