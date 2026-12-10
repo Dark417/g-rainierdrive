@@ -2,12 +2,26 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
+## READY: P0 (physics sandbox), 2026-12-10
+
+- **Start**: double-click `start.cmd` (or `npm run dev -- --open`), then `http://localhost:5173/?tiles=off`; press a key. Keys: README section 4.
+- **This phase added**: a 500 m arena with one car (W/S/A/D, Space handbrake, S reverses at standstill); chase camera with mouse
+  drag for yaw and pitch; 30 fps cap with 60 Hz physics (`?fps=`); F9 bug report to `debug/`; `window.__rd`; `npm run playtest`.
+- **Evidence**: `npm run verify:phase` green (95 unit, 22 e2e, 33 + 7 acceptance); evaluator round 2 PASS WITH CONDITIONS
+  (`reports/eval/P0.md`); final Playtester round PASS, 0 S1 / 0 S2 (`reports/playtest/261210-0011/Playtester.md`).
+- **Questions for the user (yes / no)**:
+  1. Does a double-click of `start.cmd` open the game with no server already running?
+  2. Does the default 30 fps look smooth on your screen (it was about 22 fps when you first played)?
+  3. Is the car feel acceptable: no rollover, no body roll, handbrake slows without drifting, sharp steering at mid speed?
+  4. Is the camera right: distance, drag speed, up/down direction, 2 s recentre?
+  5. Did F9 save a report you could open?
+
 ## Now
 
-- **Phase**: P0 (physics sandbox). Evaluator round 2: PASS WITH CONDITIONS (reports/eval/P0.md). Conditions: Playtester round on the final commit, user double-clicks start.cmd and looks at real 30 fps.
-- **Last task**: P0-18 done (even steps per frame; fps e2e judges in the gate). verify:phase green: 95 unit, 22 e2e, 33 + 7 acceptance.
-- **Next task**: final Playtester round, update Design Doc for the drift list, READY block, merge phase/P0 to main, then plan P1.
-- **Branch**: `phase/P0`.
+- **Phase**: P0 closed and merged to `main` on 2026-12-10 (18 tasks). The user played it on 2026-12-09 and said it looks good; the READY questions above are still open.
+- **Last task**: P0-18; final Playtester round PASS.
+- **Next task**: plan P1 (road corridor): re-split `docs/Tasks.md` sections 0, 3, 4 for design v2, write `tests/acceptance/P1/`, fold the Design Doc section 4 delta table into the subsections, ask the user the two open decisions (who fetches the road network; `polygon-clipping`).
+- **Branch**: `main` (create `phase/P1` when P1 starts).
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
 
@@ -27,6 +41,7 @@
 
 ## Known issues
 
+- 2026-12-10 (playtest 261210-0011, not scheduled): G1 with the camera pitched low next to the perimeter wall the car is hidden (camera has no collision); G2 `?fps=0x10` is accepted as 16; `replay` with an out-of-arena spawn lets the car fall out of the world.
 - 2026-12-10 (eval round 2, not scheduled): N9 fps cap overshoots up to 10% on displays that are not a multiple of it (32.8 fps at 165 Hz); the drawn pose is not interpolated with alpha; N4 W+S together ignores the brake; N3 see F9 replay above.
 - 2026-12-09 (playtest 261209-2334, not scheduled): F3 chase camera has no collision, near the perimeter wall it sits outside the wall; F6 holding throttle into a wall at a shallow angle crawls at 3.7 m/s; F10 production build is one 4.9 MB chunk.
 - 2026-12-09: F9 replay.json has no start velocity; a report taken mid-motion (buffer full, 600 steps) replays from rest at the start pose, not bit-exact.
