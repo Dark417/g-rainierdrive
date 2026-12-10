@@ -19,13 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-6 (corridor) code done, status `blocked`: `src/engine/world/corridor.ts` exports `buildCorridor`, `Corridor`, `WorldConstraint`; `roadWorld().corridor` is wired (lazy getter). One acceptance case still fails, also on 3cae9ad and unrelated to the corridor: `nearestEdge names the road at a known place` (nearest edge to 47.55,-122.3205 is edge 2632, an unnamed motorway_link without ref). Needs a decision: name/ref for unnamed links, or a different test point.
-- **Next task**: resolve the P1-6 blocker above, then P1-7 (colliders, real `corridor` scene replacing the placeholder in `game.scenes`), P1-8, P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
+- **Last task**: P1-6 (corridor) done: `src/engine/world/corridor.ts` exports `buildCorridor`, `Corridor`, `WorldConstraint`; `roadWorld().corridor` is wired (lazy getter); unnamed `*_link` edges inherit a label in `buildRoadGraph`.
+- **Next task**: P1-7 (colliders, real `corridor` scene replacing the placeholder in `game.scenes`), then P1-8, P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (planner): unnamed `*_link` edges inherit a label in `buildRoadGraph` (the ref, else the name, of the highest-class labelled edge reachable through unnamed links; ties by edge id), because the HUD shows the road name (F6.2) and the acceptance point / `i5` teleport sits on an unnamed I-5 ramp. Non-link edges stay unnamed if OSM has none. The acceptance test is unchanged.
 - 2026-12-10 (P1-6): polygon-clipping throws on the one-shot union of the real network (with any rounding), so the union runs per 500 m cell in cell-local coordinates, each result clipped to its cell, and a cell that throws is split in 4 (down to 31.25 m; 12 splits on real data). Grid lines sit at 0.005 + k * 31.25 so no 1 cm-rounded vertex is on one. `polygons` are therefore per-cell pieces (883 on real data); cut edges are dropped from `walls` (30002 segments) and `contains` tests only the rings of the point's own cell, so cuts never flip inside/outside. A 12-gon (radius = largest half-width) patches every node with degree >= 2, not only >= 3, because flat ribbon caps leave a wedge gap at any bend; dead ends keep their flat cap as a wall. Self-intersecting ribbons are replaced by per-segment quads + 12-gons at inner vertices. `nearestValidPose` stays >= 3 m from edge ends (dead-end caps are walls), y = 1. `Corridor.addColliders` throws and `game.scenes.corridor` rejects until P1-7. `roadWorld().corridor` is built on first access (~1 s).
 
 - 2026-12-10 (P1-5): "left" of travel (dx, dz) is (dz, -dx) (east -> north). `offsetPolyline` returns `[]` for < 2 distinct points; ribbon rings have positive shoelace area in (x, z). For P1-6: 5 of 5220 real ribbons self-intersect (4 closed cul-de-sac edges with from === to: 261, 435, 3389, 3390; 1 kinked short edge 4145) and 3 have a short inner fold (3390, 4145, 2888); polygon-clipping should absorb these in the union, but test it. 224 edges are shorter than their width (junction stubs).
@@ -42,13 +43,8 @@
 - 2026-12-10 (planner): `WorldConstraint` moves to `engine/world`, `LatLon` to `engine/geo`; core re-exports them type-only.
 - 2026-12-09 (planner): `GameDefinition`, `Scene`, `EngineContext` types live in `engine/core`, because the engine may not import the game.
 - 2026-12-09 (planner): `EngineContext = { physics, view | null }`; `view: null` means headless. `SceneView` is defined in `engine/render`.
-- 2026-12-09 (planner): `runHeadless` takes an extra required `game: GameDefinition` (additive to design doc 4.9).
-- 2026-12-09 (planner): reverse = brake held with throttle 0 and forward speed below 0.5 m/s; reverse top speed about 8 m/s.
 - 2026-12-09 (planner): the game exports `game`, `carPhysics`, `chaseCameraConfig` from `src/games/rainier-drive/index.ts`.
-- 2026-12-09 (planner): the physics scene has an arena `WorldConstraint`; the `no-tunnel` invariant uses it.
-- 2026-12-09 (planner): in P0 `__rd.teleport` takes scene-provided names only (`center`); lat/lon and `autopilot` arrive with P1.
 - 2026-12-09 (planner): `tsconfig.json` excludes `tests/acceptance` so typecheck does not fail on modules that do not exist yet.
-- 2026-12-09 (planner): the uncommitted design v2 and loop setup were committed to `main` as a baseline (235dec1) so step 0 could start clean.
 - 2026-12-09: physics step fixed at 60 Hz while render is capped at 30 fps (design doc 5).
 - 2026-12-09: `reports/` is git-ignored; evidence worth keeping is promoted to `tests/fixtures/`.
 

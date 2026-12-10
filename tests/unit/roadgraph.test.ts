@@ -55,6 +55,37 @@ describe('buildRoadGraph (synthetic)', () => {
   });
 });
 
+describe('buildRoadGraph: unnamed links inherit a label', () => {
+  // Motorway 1-2 (ref I 5), unnamed links 2-3 and 3-4, residential 4-5 (name Elm St), unnamed residential 5-6.
+  const way = (id: number, nodes: number[], highway: string, ref = '', name = '') => ({
+    id, name, ref, highway, lanes: null, oneway: false, bridge: false, tunnel: false, covered: false, nodes,
+  });
+  const data: LoopRoadsJson = {
+    nodes: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [String(n), [47.6205, -122.3493 + n * D] as [number, number]])),
+    ways: [
+      way(1, [1, 2], 'motorway', 'I 5'),
+      way(2, [2, 3], 'motorway_link'),
+      way(3, [3, 4], 'motorway_link'),
+      way(4, [4, 5], 'residential', '', 'Elm St'),
+      way(5, [5, 6], 'residential'),
+    ],
+  };
+
+  it('the whole link chain takes the motorway ref, not the side street name; non-links stay unnamed', () => {
+    const g = buildRoadGraph(data, enu);
+    const byHighway = (h: string) => g.edges.filter((e) => e.highway === h);
+    for (const e of byHighway('motorway_link')) expect([e.ref, e.name]).toEqual(['I 5', '']);
+    const res = byHighway('residential');
+    expect(res.map((e) => `${e.ref}|${e.name}`).sort()).toEqual(['|', '|Elm St']);
+  });
+
+  it('on the real data the edge nearest 47.55,-122.3205 has a label', () => {
+    const g = buildRoadGraph(roads as unknown as LoopRoadsJson, enu);
+    const e = g.nearestEdge(enu.toLocal({ lat: 47.55, lon: -122.3205 })).edge;
+    expect(`${e.ref} ${e.name}`.trim().length).toBeGreaterThan(0);
+  });
+});
+
 describe('buildRoadGraph (real data)', () => {
   const t0 = performance.now();
   const g = buildRoadGraph(roads as unknown as LoopRoadsJson, enu);
