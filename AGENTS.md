@@ -108,6 +108,9 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 
 Plain idea: one session, one branch, one pull request into the phase branch. `main` moves only when a phase passes.
 
+- **Branches follow sessions, not devices** (user decision 2026-12-10). There is no long-lived branch per device.
+  - Sessions are sequential: the user works on one device at a time. By day that is the PC (the game runs and is play-tested there); at night a cloud session started from the phone may carry on.
+  - Morning hand-over: merge the cloud session's pull request into `phase/P<n>`, pull on the PC, continue from there.
 - **Integration branch**: `phase/P<n>` while a phase is open. `main` gets one merge per phase, after the evaluator passes it (Dev Loop step 6).
 - **Start of a session** (any device): `git fetch`, then branch from the latest `phase/P<n>` as `claude/<topic>` (or work on `phase/P<n>` itself on the PC). Never resume a stale branch.
 - **End of a session**: push the branch, open a pull request into `phase/P<n>`, merge it once `npm run verify` is green.
