@@ -19,12 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-4 (game roads) done: `src/games/rainier-drive/roads.ts`; loop 52.2 km, 7 legs, 50 m point spacing, no U-turns.
-- **Next task**: P1-5 (offset/ribbon), P1-6 (corridor; wires `roadWorld().corridor` and `game.scenes.corridor`), then P1-7 .. P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
+- **Last task**: P1-5 (offset/ribbon) done: `src/engine/world/offset.ts` exports `offsetPolyline`, `ribbon`.
+- **Next task**: P1-6 (corridor; wires `roadWorld().corridor` and `game.scenes.corridor`), then P1-7 .. P1-9 (group P1-a), playtest, P1-10 .. P1-13 (group P1-b).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-5): "left" of travel (dx, dz) is (dz, -dx) (east -> north). `offsetPolyline` returns `[]` for < 2 distinct points; ribbon rings have positive shoelace area in (x, z). For P1-6: 5 of 5220 real ribbons self-intersect (4 closed cul-de-sac edges with from === to: 261, 435, 3389, 3390; 1 kinked short edge 4145) and 3 have a short inner fold (3390, 4145, 2888); polygon-clipping should absorb these in the union, but test it. 224 edges are shorter than their width (junction stubs).
 
 - 2026-12-10 (P1-4): `roadWorld()` returns `{ enu, graph }` for now; P1-6 adds `corridor`. The 1st Ave S Bridge via point is replaced by an SR 99 northbound point at 47.5670,-122.3393 (the bridge point sat on an off-ramp). `game.routes.loop` is built at module import.
 

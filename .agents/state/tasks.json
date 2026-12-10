@@ -338,9 +338,9 @@
       ],
       "spec": "docs/Tasks.md#p1-5",
       "check": "npx vitest run tests/unit/offset.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "offset.ts: offsetPolyline (left = (dz,-dx) in x=east,z=south; miter, bevel when cos(half turn) < 0.5; drops points < 0.05 m; returns [] if < 2 points) and ribbon (left + reversed right, positive shoelace area in (x,z)). Real graph, 5220 edges, 22 ms: 0 empty / near-zero-area ribbons, 0 bevel corners, 5 self-intersecting rings (4 closed cul-de-sac loops from===to: 261, 435, 3389, 3390; 1 short kinked primary 4145), 3 edges with a short inner fold (3390, 4145, 2888), 224 edges shorter than their width."
     },
     {
       "id": "P1-6",
