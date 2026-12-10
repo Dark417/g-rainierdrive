@@ -310,7 +310,7 @@
       "check": "npx vitest run tests/unit/roadgraph.test.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "engine code and synthetic tests done in src/engine/world/roadgraph.ts and tests/unit/roadgraph.test.ts; real-data cases owed once data/loop-roads.json exists (Space Needle <-> SeaTac route both ways; real build < 500 ms)"
     },
     {
       "id": "P1-4",

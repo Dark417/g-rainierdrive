@@ -21,11 +21,14 @@
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
 - **Last task**: P1-5 (polyline offset and ribbon, `src/engine/world/offset.ts`), done 2026-12-10 in a cloud session on branch `claude/keen-newton-nvmaa6`; checked with `npm run verify:logic` only (e2e cannot run there). P1-1 done before it.
 - **P1-2 blocked** (2026-12-10): `tools/fetch-osm.ts` + `fetch:osm` written and unit-tested, but Overpass resets TLS from the cloud sandbox, so `data/loop-roads.json` and `tests/unit/loopdata.test.ts` are missing. Run `npm run fetch:osm` on the PC, then add the test (see task notes). P1-3 and P1-7 need the data.
+- **P1-3 partial** (2026-12-10): `src/engine/world/roadgraph.ts` (`buildRoadGraph`, `RoadGraph`, `LoopRoadsJson`) and synthetic `tests/unit/roadgraph.test.ts` done and green; still `passes: false` because the two real-data cases (Space Needle <-> SeaTac route both ways, real build < 500 ms) need `data/loop-roads.json` from P1-2. Add them once the data exists.
 - **Next task**: P1-2 .. P1-4 (road data; P1-2 needs Overpass), then P1-6 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-3): `RoadEdge.id` = index in `graph.edges`; `from`/`to` are OSM node ids; `RoadEdge.length` added; `nearestEdge.t` is 0..1 by length; `route(a, a)` = `[a]`; unknown node id gives `[]`; empty graph makes the nearest queries throw. Nodes are way endpoints and nodes used 2+ times; `oneway` edges only go from to.
 
 - 2026-12-10 (P1-5): offset sign: positive `d` = left of the direction of travel (heading north, +d is west). `ribbon` returns an implicitly closed ring (first point not repeated): left side forward, right side back. Fewer than two distinct points gives `[]`. The bevel on the inner side of a very sharp turn can make the offset line self-cross; P1-6's union is expected to absorb that.
 - 2026-12-10 (user): the agent fetches the road network from Overpass itself; the new dependency `polygon-clipping` is approved.
