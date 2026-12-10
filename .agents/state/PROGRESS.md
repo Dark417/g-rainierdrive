@@ -7,7 +7,7 @@
 - **Start**: double-click `start.cmd` (or `npm run dev -- --open`), then `http://localhost:5173/?tiles=off`; press a key. Keys: README section 3.2.
 - **This phase added**: a 500 m arena with one car (W/S/A/D, Space handbrake, S reverses at standstill); chase camera with mouse
   drag for yaw and pitch; 30 fps cap with 60 Hz physics (`?fps=`); F9 bug report to `debug/`; `window.__rd`; `npm run playtest`.
-- **Evidence**: `npm run verify:phase` green (95 unit, 22 e2e, 33 + 7 acceptance); evaluator round 2 PASS WITH CONDITIONS
+- **Evidence**: `npm run verify:phase` green at P0 close (95 unit, 22 e2e, 33 + 7 acceptance); evaluator round 2 PASS WITH CONDITIONS
   (`reports/eval/P0.md`); final Playtester round PASS, 0 S1 / 0 S2 (`reports/playtest/261210-0011/Playtester.md`).
 - **Questions for the user (yes / no)**:
   1. Does a double-click of `start.cmd` open the game with no server already running?
@@ -50,8 +50,8 @@
 - 2026-12-09: F9 replay.json has no start velocity; a report taken mid-motion (buffer full, 600 steps) replays from rest at the start pose, not bit-exact.
 - 2026-12-09 (playtest 261209-2257, not scheduled): F5 monkey bot hugs the perimeter and rarely exceeds 25 m/s; F6 wall hits penetrate up to 0.45 m for one tick (no tunnelling); F8 spawn() accepts bad poses (below ground, inside walls, upside down) - P0-10 teleport must only use safe named poses; F9 any brake at standstill reverses.
 - 2026-12-09: vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
-- None in code. Open questions for the user: Jarvis rounds 2 and 3.
-- `docs/Tasks.md` sections 0, 3 and 4 are still written for design v1; re-split P1 when P1 starts.
+- Open question for the user: Jarvis round 3 (doc language, rule layers, 0base).
+- `docs/Tasks.md` was aligned with design v2 on 2026-12-10 (sections 0, 1, 4); if anything still disagrees, section 3 wins.
 
 ## How to resume
 

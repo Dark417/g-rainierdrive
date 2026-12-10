@@ -1,6 +1,6 @@
 # Setup
 
-> Claude Code configuration prepared for this project, not active yet. A remote session may not write into `.claude/`, so you install it yourself.
+> Source copy of the Claude Code configuration. It is installed in `.claude/`; change it here, then install again. A remote session may not write into `.claude/`, so you install it yourself.
 
 ## Install
 
@@ -17,8 +17,9 @@
 | `hooks/verify-on-stop.mjs` | Claude may not stop while `npm run verify:logic` fails, tests gained `.skip` / `.only`, or `tests/acceptance` changed |
 | `hooks/log-request.mjs` | Appends each prompt and each stop to `.chat-log/requests.jsonl` (git-ignored) |
 | `agents/implementer.md` | One task at a time; done is decided by `npm run verify` |
+| `agents/implementer-hard.md` | Same rules on Opus, for `tier: hard` tasks |
 | `agents/playtester.md` | Plays the game, writes `reports/playtest/<run>/Report.md`; never edits source |
 | `agents/evaluator.md` | Read-only phase review |
 
 - After installing, `setup/claude/` stays as the reviewed source. Change it there, then install again.
-- Tested: the three hook scripts, with simulated hook input. Not tested: the settings file and agents inside a real Claude Code session, and `scripts/autorun.ps1`.
+- Tested: the three hook scripts, with simulated hook input. P0 ran end to end through the settings file and the agents. Not tested: `scripts/autorun.ps1`.
