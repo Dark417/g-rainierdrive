@@ -2,7 +2,7 @@
 
 > 怎么做：架构、模块和接口、数据、帧率、车辆、背景（Scenery）、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
 > 做什么见 [Requirements](Requirements.md)；分几步见 [Roadmap](Roadmap.md)；细到 commit 见 [Tasks](Tasks.md)；开发循环见 [Dev Loop](Dev%20Loop.md)。
-> 状态：v2（2026-12-09）；P0 已做完（2026-12-10），和代码的出入见第 4 节开头的差异表。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
+> 状态：v2（2026-12-09）；P0 已做完（2026-12-10），和代码的出入见第 4 节开头的差异表。2026-12-10 开工 P2 前做了一次设计复查，结论在 2.4。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
 
 ## Index
 
@@ -97,6 +97,23 @@ debug/                你按 F9 生成的报告（git-ignore）
 - ~~14million「开工前 第2轮」：路网谁来拉；`polygon-clipping`~~ 已定（2026-12-10，chat）：agent 自己从 Overpass 拉；`polygon-clipping` 批准。
 - 14million「AI 开发流程 · 第3轮」：文档语言、规则放哪层、0base 加什么。
   - 其中"在哪跑"和"自主模式"，按你 12-09 晚的话（去 IDE 里写、让它自己滚）当作已定：本地为主、任务范围内不停。
+
+### 2.4 设计复查（2026-12-10）
+
+平白地说：开工 P2 之前，把 P1 到 P12 的设计对着代码和数据查了一遍。方向可行；有 7 处要补，都写回了对应的小节。
+
+| # | 问题 | 证据 | 怎么改 | 阶段 |
+|---|---|---|---|---|
+| D1 | 立交被合并成平面路口 | 走廊是一次 2D 并集；`data/loop-roads.json` 里有 474 对上下交叉、没有共用节点的路 | 走廊按 OSM `layer` 分层，各层各自并集，只在共用节点处连通（第 7 节） | P2 |
+| D2 | 桥面没有高度来源 | 公开高程是地面高度；桥下是水面或下层的路 | 桥和隧道的高度在两端之间插值，并压在下层路之上至少 5.5 m（第 7 节） | P2 |
+| D3 | 物理用的高度绑在画面模块上 | `on-surface` 不变量和整圈测试要在 Node 里跑，不能依赖 three 和缓存的瓦片 | 高度烤进路网文件：每个节点带 `ele`；`Scenery.heightAt` 只给画面用（4.5、4.6） | P2 |
+| D4 | 大数据放哪没写 | 航拍图、楼、地形瓦片：环线估计几百 MB，两个州只能按需下载 | 不进 git：放 `data/cache/`，由 `npm run fetch:scenery` 下载；进 git 的只有路网文件（8.1） | P2 起 |
+| D5 | 投影只在西雅图附近准 | `createEnu` 用原点处固定的经度比例；到 OR 南端（42°N）东西向被拉长约 10% | P7 换成覆盖两个州的等角投影，接口不变（4.4） | P7 |
+| D6 | floating origin 只写了画面 | Rapier 是 32 位浮点；离原点 100 km 时分辨率约 1 cm | 挪原点时物理世界一起平移：刚体平移，碰撞体按块重建（第 11 节 P6） | P6 |
+| D7 | NPC "不走物理" 和 "撞上被挡住" 矛盾 | 4.8 对 Requirements F8.5 | 玩家附近的 NPC 各配一个运动学碰撞盒，数量有上限（4.8） | P4 |
+
+- 查过没问题的：引擎和游戏分层、固定 60 Hz 物理、复合碰撞体的墙、`followRoute`、回放和不变量、阶段顺序。
+- 公开数据的三个来源（8.1）在 2026-12-10 实测能访问，不需要 key。
 
 ## 3. 架构总览
 
@@ -326,6 +343,7 @@ export function createEnu(origin: LatLon): {
 ```
 
 - 原点：Space Needle（47.6205, -122.3493）。
+- 现在的实现是原点处的等距圆柱近似：环线范围内误差约 0.3%，够用。P7 扩到两个州时换成一个等角投影（Lambert conformal conic），`toLocal` / `toLatLon` 的形状不变；floating origin 只做平移。
 - **测**：原点映射到 (0,0,0)；往返误差小于 1 cm；向北 1 km 的点 z 约为 -1000。
 
 ### 4.5 `engine/world`
@@ -360,6 +378,7 @@ export function buildCorridor(graph: RoadGraph): Corridor;   // Corridor impleme
 ```
 
 - `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1；`Corridor` 的形状在 Tasks 第 3 节「P1 通用约定」。
+- **P2 起**：节点带高度（`pos.y`，来自路网文件里的 `ele`），边带 `layer`；走廊分层，`contains` 看 `p.y` 选层（第 7 节）。`corridor` 场景保持全平，带高度的是 `city` 场景。
 - **不做**：不渲染。路面的显示由游戏层拿 `Corridor` 的多边形去画。
 - **测**：见第 7 节。
 
@@ -382,7 +401,8 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可�
 ```
 
 - **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
-- **不做**：不参与碰撞。高度只用来摆放走廊。
+- **不做**：不参与碰撞，也不给物理提供高度。路面的高度来自路网文件里每个节点的 `ele`（D3）；`heightAt` 只用来画地形和摆楼。
+- **数据**：从 `data/cache/` 读（8.1）。缓存里没有的块就不画，不报错。
 
 ### 4.7 `engine/render`
 
@@ -409,6 +429,7 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
 
 - **职责**：NPC 车和行人。只沿道路图移动，不走物理引擎。
 - **规则**：在玩家 300 m 环上生成；出圈删除；前车太近就减速；总数有上限。
+- **碰撞**（D7）：NPC 自己沿道路图移动，不由物理引擎推；离玩家最近的若干辆各带一个运动学碰撞盒，所以玩家撞上去会被挡住。
 - 接口到 P4 拆任务时再定。
 
 ### 4.9 `engine/testkit`
@@ -547,9 +568,14 @@ export interface Scene {
   3. 中心线向两侧各偏移半个宽度，得到带子多边形。
   4. 路口：相交的带子合并成一块，路口内部不立墙。
   5. 合并后的外轮廓立 2 m 高的隐形墙。
-- **碰撞**：P1 全平，一块地面板 + 墙盒子。P2 起路面改成带高度的三角网格。
-- **高度**（P2）：车靠近某段（300 m 内）时，沿中心线查 `scenery.heightAt`，平滑后生成那一段的路面。
-  - 只存在内存里，不写硬盘。
+- **碰撞**：P1 全平，一块地面板 + 墙盒子。P2 起路面改成带高度的三角网格（每条边一条带子），墙盒子放在所在路面的高度上，没有整块地面板。
+- **分层**（P2，D1）：每条边有 `layer`（OSM 的 `layer`；没写时桥算 1、隧道算 -1、其余 0）。
+  - 同一层的带子才合并；不同层的带子上下交叉时互不相干，各有各的墙。
+  - 两层只在共用节点处连通：那个节点的路口圆盘同时属于两层，落在圆盘里的端墙去掉。
+  - 上下两层靠高度分开：上层的路面和墙在上面，下层的车从底下过。
+- **桥和隧道的高度**（P2，D2）：一串连续的桥（或隧道）边，高度在两端节点之间按长度线性插值；和下层的路交叉处，如果净空不到 5.5 m，把桥面抬到够。
+- **高度**（P2）：`npm run fetch:osm` 下载路网时顺带查公开高程，给每个节点写上 `ele`，并把长于 25 m 的线段加密。建图时沿每条路平滑一次（坡度不超过 12%）。
+  - 所以物理和测试不需要地形瓦片，离线、可重放。
 - **有盖路段**：OSM 标了 `tunnel` 或 `covered` 的，高度在两端之间线性插值；车在下面时画轮廓。
 - **复位**：按 R 调 `constraint.nearestValidPose`，把车摆回最近的路中间。
 - **测**（`tests/unit/corridor.test.ts`）
@@ -567,14 +593,16 @@ export interface Scene {
 
 | 数据 | 用来做什么 | 来源 | 许可 |
 |---|---|---|---|
-| OSM 建筑轮廓和高度 | 楼：拉高成盒子；有 3D 标签的做出屋顶形状 | Geofabrik / Overpass | ODbL，要署名 |
-| 高程 | 地形、山 | USGS 3DEP、Washington DNR Lidar | 公开 |
-| 航拍图 | 铺在地面上 | NAIP | 公开 |
+| OSM 建筑轮廓和高度 | 楼：拉高成盒子 | Overpass | ODbL，要署名 |
+| 高程 | 地形、山、路面高度 | AWS Terrain Tiles（terrarium 格式，美国部分来自 USGS 3DEP） | 公开，要署名 |
+| 航拍图 | 铺在地面上 | USGS National Map 的影像瓦片（NAIP） | 公共领域 |
 | 地标 | Space Needle 等少数几个 | 手工放低模（CC0 或自己做） | — |
 
 - **代价**：市区没有真实的外墙和纹理，比 Google 差一截。"一眼看出是西雅图"要靠天际线形状、地标模型、水岸和远山来撑。
 - **实现**：`engine/scenery` 多一个 `createOpenDataScenery()`，和 Google 的实现用同一个 `Scenery` 接口，可以切换。
-- 数据怎么切块、楼怎么生成，到 P2 开工拆任务时再定。P0、P1 不受影响。
+- **存放**（D4）：`data/cache/`，不进 git。`npm run fetch:scenery` 一次下载环线周围的全部数据，之后离线。地形和航拍图按网络地图通用的 z/x/y 瓦片存，P6 起扩大范围时沿用同一套。
+- **抓取礼貌**：只在你的 PC 上跑；并发不超过 8；User-Agent 用通用名字，不带个人信息；已有的文件不重下。
+- 细到任务见 [Tasks](Tasks.md) 的 P2 一节。
 
 ### 8.2 可选模式：Google
 
@@ -780,7 +808,7 @@ shots/*.png      检查点和出问题时的截图
 ### P6 起
 
 - 路网切成 2 km 小块，按需加载和卸载（`tools/build-chunks.ts`，用 tsx 跑；具体的库到 P6 拆任务时定）。
-- Floating origin：每开出约 5 km，把世界原点挪到车的位置。
+- Floating origin：每开出约 5 km，把世界原点挪到车的位置。画面和物理一起挪（D6）：刚体平移，碰撞体按块用新原点重建；挪动发生在固定的 tick，回放仍然可重放。
 - 之后见 Roadmap。
 
 ## 12. 风险
