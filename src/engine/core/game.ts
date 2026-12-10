@@ -1,20 +1,13 @@
 // Game-facing types (Design Doc 4.1 / 4.10, Tasks.md conventions 1-2). They live here because the engine may not import games.
-// The types below marked "placeholder" stand in for modules that do not exist yet; replace each with a type-only import when its
-// module lands (world: WorldConstraint).
 import type { ControlInput } from './loop';
-import type { PhysicsWorld, Pose, Vec3 } from '../sim';
+import type { PhysicsWorld, Pose } from '../sim';
 import type { Scenery } from '../scenery';
 import type { Vehicle } from '../vehicle';
 import type { SceneView } from '../render';
 import type { LatLon } from '../geo';
+import type { WorldConstraint } from '../world';
 
-export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon };
-/** Design Doc 4.5. Lives here until engine/world exists (P1). */
-export interface WorldConstraint {
-  contains(p: Vec3, margin?: number): boolean;
-  nearestValidPose(p: Vec3): Pose;
-  addColliders(world: PhysicsWorld): void;
-}
+export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon, WorldConstraint };
 
 /** `view: null` means headless (Node). */
 export interface EngineContext {

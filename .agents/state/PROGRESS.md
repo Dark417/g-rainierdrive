@@ -19,14 +19,17 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-5 (polyline offset and ribbon, `src/engine/world/offset.ts`), done 2026-12-10 in a cloud session on branch `claude/keen-newton-nvmaa6`; checked with `npm run verify:logic` only (e2e cannot run there). P1-1 done before it.
+- **Last task**: P1-6 engine part (corridor, `src/engine/world/corridor.ts`), 2026-12-10, cloud session on branch `claude/keen-newton-nvmaa6`; checked with `npm run verify:logic` + `tests/unit/corridor.test.ts` only. P1-1, P1-5 done before it.
 - **P1-2 blocked** (2026-12-10): `tools/fetch-osm.ts` + `fetch:osm` written and unit-tested, but Overpass resets TLS from the cloud sandbox, so `data/loop-roads.json` and `tests/unit/loopdata.test.ts` are missing. Run `npm run fetch:osm` on the PC, then add the test (see task notes). P1-3 and P1-7 need the data.
 - **P1-3 partial** (2026-12-10): `src/engine/world/roadgraph.ts` (`buildRoadGraph`, `RoadGraph`, `LoopRoadsJson`) and synthetic `tests/unit/roadgraph.test.ts` done and green; still `passes: false` because the two real-data cases (Space Needle <-> SeaTac route both ways, real build < 500 ms) need `data/loop-roads.json` from P1-2. Add them once the data exists.
+- **P1-6 partial** (2026-12-10): `buildCorridor` + synthetic tests green; still `passes: false`: real-data cases, `roadWorld().corridor` wiring and `world.acceptance` need `data/loop-roads.json`. `addColliders` throws until P1-7.
 - **Next task**: P1-2 .. P1-4 (road data; P1-2 needs Overpass), then P1-6 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-6): `buildCorridor(graph, { spawnY = 1 })`; `WorldConstraint` and `Corridor` live in `engine/world/corridor.ts`. Union = per 100 m tile (pieces grouped by first vertex, no clipping), then one exact union of the tile results (0.4 s vs 1.1 s for one big union; no tile-border walls). Ribbons run 0.5 m past nodes with degree > 1, because coincident end caps make polygon-clipping 0.15.7 throw ("Unable to complete output ring"); 12-gons are turned 0.1 rad. `contains` = even-odd ray cast over the wall band `floor(z / 20)`. `nearestValidPose` = centre-line point of `nearestEdge`, heading from the edge's point order.
 
 - 2026-12-10 (P1-3): `RoadEdge.id` = index in `graph.edges`; `from`/`to` are OSM node ids; `RoadEdge.length` added; `nearestEdge.t` is 0..1 by length; `route(a, a)` = `[a]`; unknown node id gives `[]`; empty graph makes the nearest queries throw. Nodes are way endpoints and nodes used 2+ times; `oneway` edges only go from to.
 
@@ -48,6 +51,8 @@
 - 2026-12-09: `reports/` is git-ignored; evidence worth keeping is promoted to `tests/fixtures/`.
 
 ## Known issues
+
+- 2026-12-10 (P1-6): polygon-clipping can still throw on unlucky real geometry; untested on real OSM. The 0.5 m overrun pokes up to ~4 cm out at sharp degree-2 corners.
 
 - 2026-12-10 (playtest 261210-0011, not scheduled): G1 with the camera pitched low next to the perimeter wall the car is hidden (camera has no collision); G2 `?fps=0x10` is accepted as 16; `replay` with an out-of-arena spawn lets the car fall out of the world.
 - 2026-12-10 (eval round 2, not scheduled): N9 fps cap overshoots up to 10% on displays that are not a multiple of it (32.8 fps at 165 Hz); the drawn pose is not interpolated with alpha; N4 W+S together ignores the brake; N3 see F9 replay above.

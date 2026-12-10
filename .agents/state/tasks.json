@@ -356,7 +356,7 @@
       "check": "npx vitest run tests/unit/corridor.test.ts tests/acceptance/P1/world.acceptance.test.ts",
       "passes": false,
       "status": "todo",
-      "notes": ""
+      "notes": "2026-12-10 engine part done: src/engine/world/corridor.ts buildCorridor(graph, { spawnY = 1 }) -> Corridor (polygons, walls, contains, nearestValidPose); WorldConstraint moved to engine/world, core re-exports it type-only; polygon-clipping added; tests/unit/corridor.test.ts (synthetic: straight, +, T, dual carriageway hole, hairpin, nearestValidPose, ~2000-edge/60 km network ~0.4 s, 8075 walls) green. addColliders throws 'addColliders: P1-7' (P1-7 owes it). Owed once data/loop-roads.json exists (P1-2): real-data cases (build < 1500 ms, every loop point contains, walls < 40000), roadWorld().corridor wiring in src/games/rainier-drive/roads.ts, tests/acceptance/P1/world.acceptance.test.ts. Risk: polygon-clipping 0.15.7 throws on coincident edge end caps; ribbons now run 0.5 m past shared nodes to avoid that, unproven on real OSM data."
     },
     {
       "id": "P1-7",
