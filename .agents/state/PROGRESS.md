@@ -18,15 +18,18 @@
 
 ## Now
 
-- **Phase**: P0 closed and merged to `main` on 2026-12-10 (18 tasks). The user played it on 2026-12-09 and said it looks good; the READY questions above are still open.
-- **Last task**: P0-18; final Playtester round PASS.
-- **Next task**: plan P1 (road corridor): re-split `docs/Tasks.md` sections 0, 3, 4 for design v2, write `tests/acceptance/P1/`, fold the Design Doc section 4 delta table into the subsections, ask the user the two open decisions (who fetches the road network; `polygon-clipping`).
-- **Branch**: `main` (create `phase/P1` when P1 starts).
-- **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
-  and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
+- **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
+- **Last task**: none in P1 (P0-18 was the last of P0).
+- **Next task**: P1-1 (engine/geo) once the user approves; then P1-2 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Branch**: `phase/P1`.
+- **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (user): the agent fetches the road network from Overpass itself; the new dependency `polygon-clipping` is approved.
+- 2026-12-10 (planner): the OSM fetch tool is TypeScript (`tools/fetch-osm.ts`, `npm run fetch:osm`), not Python.
+- 2026-12-10 (planner): additive P1 contracts: `Vehicle.spawn(pose, forwardSpeed = 0)`, `Scene.reset?()`, `RoadGraph.nearestNode`, `followRoute(...)` returns `Bot & { progress() }`, game exports `ORIGIN` and `roadWorld()`.
+- 2026-12-10 (planner): `WorldConstraint` moves to `engine/world`, `LatLon` to `engine/geo`; core re-exports them type-only.
 - 2026-12-09 (planner): `GameDefinition`, `Scene`, `EngineContext` types live in `engine/core`, because the engine may not import the game.
 - 2026-12-09 (planner): `EngineContext = { physics, view | null }`; `view: null` means headless. `SceneView` is defined in `engine/render`.
 - 2026-12-09 (planner): `runHeadless` takes an extra required `game: GameDefinition` (additive to design doc 4.9).

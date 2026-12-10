@@ -269,6 +269,201 @@
       "passes": true,
       "status": "done",
       "notes": "From reports/eval/P0.md round 2. Done by the orchestrator, test first: a physics step may run up to 10% early with the debt kept in the accumulator; Playwright workers: 1; fps.spec.ts asserts the uncapped rate instead of returning early."
+    },
+    {
+      "id": "P1-1",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "engine/geo: lat/lon <-> local metres",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p1-1",
+      "check": "npx vitest run tests/unit/geo.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-2",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "Fetch the OSM road network: tools/fetch-osm.ts -> data/loop-roads.json",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p1-2",
+      "check": "npx vitest run tests/unit/loopdata.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-3",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "engine/world road graph: build, nearest edge/node, route",
+      "tier": "normal",
+      "depends": [
+        "P1-1",
+        "P1-2"
+      ],
+      "spec": "docs/Tasks.md#p1-3",
+      "check": "npx vitest run tests/unit/roadgraph.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-4",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "Game layer roads: roadWorld(), routes.loop, teleports",
+      "tier": "normal",
+      "depends": [
+        "P1-3"
+      ],
+      "spec": "docs/Tasks.md#p1-4",
+      "check": "npx vitest run tests/unit/loop-route.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-5",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "Polyline offset and ribbon",
+      "tier": "hard",
+      "depends": [
+        "P1-1"
+      ],
+      "spec": "docs/Tasks.md#p1-5",
+      "check": "npx vitest run tests/unit/offset.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-6",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "Corridor: union, junctions, wall segments, contains, nearestValidPose",
+      "tier": "hard",
+      "depends": [
+        "P1-3",
+        "P1-5"
+      ],
+      "spec": "docs/Tasks.md#p1-6",
+      "check": "npx vitest run tests/unit/corridor.test.ts tests/acceptance/P1/world.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-7",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "Corridor colliders, spawn(pose, speed), wall slide, headless corridor scene, reset",
+      "tier": "hard",
+      "depends": [
+        "P1-4",
+        "P1-6"
+      ],
+      "spec": "docs/Tasks.md#p1-7",
+      "check": "npx vitest run tests/unit/walls.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-8",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "followRoute bot; the whole loop headless",
+      "tier": "hard",
+      "depends": [
+        "P1-7"
+      ],
+      "spec": "docs/Tasks.md#p1-8",
+      "check": "npx vitest run tests/unit/follow-route.test.ts tests/acceptance/P1/drive.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-9",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "npm run playtest covers the corridor",
+      "tier": "normal",
+      "depends": [
+        "P1-8"
+      ],
+      "spec": "docs/Tasks.md#p1-9",
+      "check": "npm run playtest",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-10",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "Browser corridor scene: road surface, edge lines, spawn",
+      "tier": "normal",
+      "depends": [
+        "P1-7"
+      ],
+      "spec": "docs/Tasks.md#p1-10",
+      "check": "npx playwright test tests/e2e/corridor.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-11",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "HUD: mph and road name",
+      "tier": "normal",
+      "depends": [
+        "P1-10"
+      ],
+      "spec": "docs/Tasks.md#p1-11",
+      "check": "npx playwright test tests/e2e/corridor.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-12",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "R reset, teleport by lat/lon, __rd.autopilot",
+      "tier": "normal",
+      "depends": [
+        "P1-11",
+        "P1-8"
+      ],
+      "spec": "docs/Tasks.md#p1-12",
+      "check": "npx playwright test tests/acceptance/P1/browser.acceptance.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-13",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "Default scene corridor; README and Design Doc in sync",
+      "tier": "normal",
+      "depends": [
+        "P1-12"
+      ],
+      "spec": "docs/Tasks.md#p1-13",
+      "check": "npm run verify:phase",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
