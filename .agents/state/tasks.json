@@ -292,9 +292,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p1-2",
       "check": "npx vitest run tests/unit/loopdata.test.ts",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "4367 ways, 19198 nodes, 1.59 MB. Beyond the 3 spec queries: I 5 tunnel=yes ways kept (downtown lid; only SR 99 tunnel ways are dropped, in post-processing); airport bbox widened to [47.43,-122.32,47.48,-122.26] with motorway..secondary and links; 4th query connect = drivable roads within 150 m of the highways. Without these Space Needle <-> SeaTac was not routable both ways (BFS checked)."
     },
     {
       "id": "P1-3",

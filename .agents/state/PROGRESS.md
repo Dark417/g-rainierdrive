@@ -19,12 +19,14 @@
 ## Now
 
 - **Phase**: P1 (road corridor). Planned 2026-12-10 (Dev Loop step 1 done); waiting for the user's OK on the task list. P0 is closed and merged to `main`; its READY questions above are still open.
-- **Last task**: P1-1 (engine/geo) done.
-- **Next task**: P1-2 (OSM fetch); then P1-3 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
+- **Last task**: P1-2 (OSM fetch) done: `data/loop-roads.json` committed (4367 ways, 1.59 MB).
+- **Next task**: P1-3 (road graph); then P1-4 .. P1-9 (group P1-a, headless), playtest, P1-10 .. P1-13 (group P1-b, browser).
 - **Branch**: `phase/P1`.
 - **Specs**: `docs/Tasks.md` section 3 (P1, design v2) and its "P1 通用约定". Acceptance tests: `tests/acceptance/P1/` (locked; not part of `npm run verify`).
 
 ## Decisions made by agents (newest first)
+
+- 2026-12-10 (P1-2): fetch-osm keeps I 5 tunnel ways (downtown lid) and drops only SR 99 tunnel ways; adds airport-area motorway..secondary + links and a 4th query (roads within 150 m of the highways). BFS over the data: Space Needle <-> SeaTac and <-> Pike Place routable both ways, all four highways and Alaskan Way in one strongly connected component. Reversible lanes are excluded.
 
 - 2026-12-10 (user): the agent fetches the road network from Overpass itself; the new dependency `polygon-clipping` is approved.
 - 2026-12-10 (planner): the OSM fetch tool is TypeScript (`tools/fetch-osm.ts`, `npm run fetch:osm`), not Python.
