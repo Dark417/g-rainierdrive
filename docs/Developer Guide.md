@@ -50,7 +50,7 @@ g-rainierdrive/
   - Claude Code reads `CLAUDE.md`, so it imports `AGENTS.md` and the two rule files with `@`.
 - `.claude/settings.json`, `.claude/agents/` and `.claude/hooks/` are committed.
   - `init-proj` makes a local, git-ignored `.claude/skills` link to `.agents/skills`.
-- Add code under `src/` (or your stack's convention) and list it here.
+- Add engine code under `src/engine/<module>/` and game code under `src/games/rainier-drive/`, and list new modules here.
 
 ## 2. How AI Tools Read This Project
 

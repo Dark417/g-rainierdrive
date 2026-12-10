@@ -7,9 +7,9 @@
 
 | Doc | Read when |
 |---|---|
-| [Requirements](Requirements.md) | Deciding what the player sees and does: functional requirements F1 to F10, non-functional requirements, out of scope, open assumptions |
-| [Roadmap](Roadmap.md) | Planning or starting a phase: high-level tasks per phase P0 to P10, up to all of WA + OR drivable; where it differs from the Design Doc |
-| [Design Doc](Design%20Doc.md) | Before any code work: directory rules, engine / game split, module contracts (section 4), frame rate, cars, Google tiles, feedback loop with the playtester agent, AI workflow |
+| [Requirements](Requirements.md) | Deciding what the player sees and does: functional requirements F1 to F12, non-functional requirements, out of scope, open assumptions |
+| [Roadmap](Roadmap.md) | Planning or starting a phase: high-level tasks per phase P0 to P12 (13 phases): all of WA + OR drivable by P9, then polish, on foot, paraglider; where it differs from the Design Doc |
+| [Design Doc](Design%20Doc.md) | Before any code work: directory rules, engine / game split, module contracts (section 4), frame rate, cars, scenery (open data; Google optional), feedback loop with the playtester agent, AI workflow |
 | [Tasks](Tasks.md) | Building P0 or P1: one task per commit, shared data shapes. Section 2 (P0, done) and section 3 (P1) follow Design Doc v2; sections 0, 1.2 and 1.3 are still v1 and lose to section 3 on conflict |
 | [Project Study](project-study.md) | Setting up the autonomous loop, tests, or writing the GDD / feel spec: research findings specific to this game |
 | [Developer Guide](Developer%20Guide.md) | Finding your way around: directory layout, how each AI tool loads the rules, run and test commands, URL parameters |

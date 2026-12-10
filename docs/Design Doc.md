@@ -1,6 +1,6 @@
 # Rainier Drive Design Doc
 
-> 怎么做：架构、模块和接口、数据、帧率、车辆、Google 3D Tiles、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
+> 怎么做：架构、模块和接口、数据、帧率、车辆、背景（Scenery）、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
 > 做什么见 [Requirements](Requirements.md)；分几步见 [Roadmap](Roadmap.md)；细到 commit 见 [Tasks](Tasks.md)；开发循环见 [Dev Loop](Dev%20Loop.md)。
 > 状态：v2（2026-12-09）；P0 已做完（2026-12-10），和代码的出入见第 4 节开头的差异表。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
 
@@ -13,7 +13,7 @@
 - [5. 帧率和步长](#5-帧率和步长)
 - [6. 车辆](#6-车辆)
 - [7. 可开区域：道路走廊](#7-可开区域道路走廊)
-- [8. Google 3D Tiles](#8-google-3d-tiles)
+- [8. 背景（Scenery）](#8-背景scenery)
 - [9. 反馈闭环](#9-反馈闭环)
 - [10. AI 开发流程](#10-ai-开发流程)
 - [11. 各阶段的技术方案](#11-各阶段的技术方案)
@@ -49,9 +49,9 @@ docs/                 设计和计划（提交）
 src/
   engine/             可复用的引擎，不含任何游戏规则
   games/rainier-drive/  这个游戏
-data/                 提交进仓库的输入数据：loop-roads.json、cars.json
+data/                 提交进仓库的输入数据：cars.json；loop-roads.json 由 P1-2 生成
 tools/                脚本：拉数据、playtest
-tests/                unit/、e2e/、acceptance/、fixtures/
+tests/                unit/、e2e/、acceptance/
 scripts/              autorun.ps1
 reports/              agent 生成：playtest/、eval/（git-ignore）
 debug/                你按 F9 生成的报告（git-ignore）
@@ -113,7 +113,7 @@ flowchart TD
     VEH["vehicle: Vehicle 接口 + CarVehicle"]
     GEO["geo: 经纬度 ↔ 本地米"]
     WORLD["world: 道路图、走廊、约束"]
-    SCN["scenery: Google 3D Tiles、地面高度"]
+    SCN["scenery: 背景（公开数据；Google 可选）、地面高度"]
     REN["render: three.js 渲染、镜头"]
     TRF["traffic: NPC 车和行人"]
     KIT["testkit: bot、不变量、回放、报告"]
@@ -171,7 +171,7 @@ flowchart TD
 
 每个模块：职责、公开接口、不做什么、怎么测。接口是契约，名字和形状照这里来；内部实现由实现者定。
 
-> ⚠️ **P0 落地后的接口差异（2026-12-10）**：下面各小节写的是开工前的契约。P0 做完后有这些出入，**以本表和代码为准**；来源是 `reports/eval/P0.md` 的 drift 清单。P1 开工重拆任务时把它们并进各小节。
+> ⚠️ **P0 落地后的接口差异（2026-12-10）**：下面各小节写的是开工前的契约。P0 做完后有这些出入，**以本表和代码为准**；来源是 `reports/eval/P0.md` 的 drift 清单。P1-13 把它们并进各小节。
 
 | 小节 | 现在的样子 | 原因 |
 |---|---|---|
@@ -355,13 +355,13 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
 export function buildCorridor(graph: RoadGraph): Corridor;   // Corridor implements WorldConstraint
 ```
 
-- `LoopRoadsJson`、`Corridor` 的具体形状在 [Tasks](Tasks.md) 第 1 节。
+- `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1；`Corridor` 的形状在 Tasks 第 3 节「P1 通用约定」。
 - **不做**：不渲染。路面的显示由游戏层拿 `Corridor` 的多边形去画。
 - **测**：见第 7 节。
 
 ### 4.6 `engine/scenery`
 
-- **职责**：背景。Google 3D Tiles 的加载、对齐、精细度分区；地面高度查询。
+- **职责**：背景和地面高度查询。默认实现用公开数据（8.1）；Google 3D Tiles 是可选实现。
 - **接口**
 
 ```ts
@@ -373,10 +373,11 @@ export interface Scenery {
   ready(): boolean;
 }
 export function createFlatScenery(): Scenery;                       // tiles=off：一块平地
-export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // P2
+export function createOpenDataScenery(enu): Scenery;                     // P2，默认
+export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可选模式，不在 P2 必做范围
 ```
 
-- **规则**：没有 API key、或 URL 带 `?tiles=off` 时，用 `createFlatScenery`。游戏照常能开。
+- **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
 - **不做**：不参与碰撞。高度只用来摆放走廊。
 
 ### 4.7 `engine/render`
@@ -386,14 +387,14 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // P2
 
 ```ts
 export interface ChaseCameraConfig {
-  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高
+  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高（P3）
   positionLag: number;                    // 秒
   recenterDelay: number; recenterTime: number;
 }
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
   orbit(deltaYaw: number): void;          // 鼠标拖动
-  zoom(delta: number): void;              // 滚轮
+  zoom(delta: number): void;              // 滚轮；现在是空实现，P3 才做
   readonly camera: unknown;               // three.PerspectiveCamera
 };
 ```
@@ -414,10 +415,10 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
 ```ts
 /** bot：看状态，出控制量。纯函数 + seed，所以可重放。 */
 export type Bot = (s: VehicleState, tick: number) => ControlInput;
-export function routeFollower(route: Vec3[], cruise: number): Bot;   // pure pursuit
+export function followRoute(route: Vec3[], opts?: { cruise?: number }): Bot & { progress(): number };  // pure pursuit，P1-8
 export function monkey(seed: number): Bot;                           // 随机油门和转向
-export function wallHugger(side: 'left' | 'right'): Bot;             // 一直往一边蹭
-export function stopAndGo(seed: number): Bot;
+export function wallHugger(side: 'left' | 'right'): Bot;             // 一直往一边蹭（未实现，没排进任务）
+export function stopAndGo(seed: number): Bot;                        // 未实现，没排进任务
 export function replayBot(rec: Recording): Bot;
 
 export interface Recording { seed: number; scene: string; spawn: Pose; inputs: ControlInput[] }
@@ -479,7 +480,7 @@ export interface Scene {
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。
   - `corridor`：平面上的真实路网，灰色路面。P1。
-  - `city`：`corridor` + Google 3D Tiles + 高度。P2。
+  - `city`：`corridor` + 公开数据背景 + 高度。P2。
 
 ## 5. 帧率和步长
 
@@ -487,7 +488,7 @@ export interface Scene {
 
 | | 是什么 | 值 | 能不能调 |
 |---|---|---|---|
-| 渲染帧率 | 每秒画多少张画面 | 默认上限 30 fps | 能：设置菜单里 30 / 60 / 不限；或 URL `?fps=60` |
+| 渲染帧率 | 每秒画多少张画面 | 默认上限 30 fps | 能：现在只有 URL `?fps=`（0 = 不限，5 到 240），记在 `localStorage`；设置菜单以后做 |
 | 物理步长 | 每秒算多少次物理 | 固定 60 次 | 不调 |
 
 - **为什么物理不跟着降到 30**
@@ -552,7 +553,7 @@ export interface Scene {
   - 每条边的中心线上的点都 `contains`；带子外 1 m 的点不 `contains`。
   - 路口中心 `contains`，且附近没有墙。
 
-## 8. Google 3D Tiles
+## 8. 背景（Scenery）
 
 > 2026-12-09 22:12 起，Google 3D Tiles 不再是默认背景，只是可选模式。默认背景见 8.1。本节其余内容只在打开 Google 模式时适用。
 
@@ -577,11 +578,11 @@ export interface Scene {
 
 - **它干什么**：只负责好看。楼、山、水都是它。车撞不到它，路也不靠它。
 - **什么时候用**
-  - 从 P2 开始，你打开游戏玩 `city` 场景的时候。
+  - 只在你显式打开 Google 模式的时候（P2 之后才有这个模式）。
   - P0、P1 完全不用。自动测试默认也不用（`?tiles=off`）。
 - **要不要登录 Google、要不要 API key**
   - 游戏里不需要登录。
-  - 需要你做一次准备（P2 之前，约 15 分钟）：
+  - 只有想打开 Google 模式时，才需要你做一次准备（约 15 分钟）：
     1. 用 Google 账号进 Google Cloud Console，建一个项目，开通 billing（要绑卡）。
     2. 启用 Map Tiles API。
     3. 建一个 API key，限制为只能调 Map Tiles API、只允许 `localhost`。
@@ -605,7 +606,7 @@ export interface Scene {
 | 来源 | 谁 | 多快 | 抓什么 |
 |---|---|---|---|
 | `npm run verify` | 程序 | 每个任务 | 类型错误、单元测试、端到端测试 |
-| Playtest bot | 程序（testkit） | 每个任务后几分钟 | 出界、穿墙、卡住、翻车、NaN、掉帧 |
+| Playtest bot | 程序（testkit） | 每组任务后几分钟 | 出界、穿墙、卡住、翻车、NaN、掉帧 |
 | Playtester agent | AI | 每组任务后 | bot 抓不到的：画面不对、镜头被挡、"这里很怪" |
 | 你（F9） | 人 | 每阶段 10 分钟 | 手感、像不像西雅图 |
 
@@ -641,9 +642,9 @@ flowchart TD
 | `no-tunnel` | 没有穿过墙（P0 的围墙；P1 起是走廊） | P0 |
 | `upright` | 没翻车（`upright > 0.3`） | P0 |
 | `speed-cap` | 速度不超过极速的 1.2 倍 | P0 |
-| `in-corridor` | 在走廊内（容差 0.5 m） | P1 |
-| `not-stuck` | 油门大于 0.5 却连续 5 秒速度小于 0.5 m/s | P1 |
-| `progress` | 跟路线的 bot 每 60 秒至少前进 200 m | P1 |
+| `in-corridor` | 在走廊内（容差 0.5 m） | P2（P1 由 `no-tunnel` 查走廊） |
+| `not-stuck` | 油门大于 0.5 却连续 5 秒速度小于 0.5 m/s | P2 |
+| `progress` | 跟路线的 bot 每 60 秒至少前进 200 m | P2（P1 用 `followRoute().progress()`） |
 | `on-surface` | 离路面高度差小于 0.5 m | P2 |
 | `frame-budget` | p95 帧时间 ≤ 33 ms（只在真显卡上算数） | P2 |
 | `npc-on-road` | 没有 NPC 离开路面 | P4 |
@@ -695,7 +696,7 @@ shots/*.png      检查点和出问题时的截图
 
 - **严重程度**
   - S1：崩溃、出界、穿墙、卡死。必须修，修完才能进下一组任务。
-  - S2：明显不对但能继续玩（镜头被挡、路牌位置错）。本阶段内修。
+  - S2：明显不对但能继续玩（镜头被挡、路牌位置错）。和 S1 一样先写回归测试、排到队列最前（以 [Dev Loop](Dev%20Loop.md) 为准）。
   - S3：手感和小瑕疵。记进任务清单，排在后面。
 
 ### 9.6 它和游戏一起长大
@@ -704,9 +705,9 @@ shots/*.png      检查点和出问题时的截图
 
 | 阶段 | 游戏加什么 | playtester 加什么 |
 |---|---|---|
-| P0 | 车、镜头 | 无头快进、`finite` / `no-tunnel` / `upright`、随机猴子、报告生成 |
-| P1 | 走廊 | 跟路线 bot、蹭墙 bot、`in-corridor` / `not-stuck` / `progress`、浏览器跑法和截图 |
-| P2 | 3D 城市 | `on-surface`、`frame-budget`、`gpu-probe`、带瓦片的截图评分表 |
+| P0 | 车、镜头 | 无头快进、`finite` / `no-tunnel` / `upright` / `speed-cap`、随机猴子、报告生成 |
+| P1 | 走廊 | 跟路线 bot（`followRoute`）、100 次撞墙场景、`no-tunnel` 改查走廊 |
+| P2 | 3D 城市 | 浏览器跑法和截图、`in-corridor` / `not-stuck` / `progress`、`on-surface`、`frame-budget`、`gpu-probe`、带瓦片的截图评分表 |
 | P3 | 路牌、地标 | 截图里读街名并核对 |
 | P4 | NPC | `npc-on-road`、数量稳定、5 分钟 soak |
 | P6 | 长途 | SeaTac → Paradise 整程、内存不增长 |
@@ -728,18 +729,18 @@ shots/*.png      检查点和出问题时的截图
 循环本身（谁、按什么顺序、怎么算完、怎么发起）定义在 [Dev Loop](Dev%20Loop.md)，那里是唯一出处。这里只写本项目特有的部分。
 
 - **发起**：在 Claude Code 里说 `开工 P0`；或无人值守运行 `pwsh scripts/autorun.ps1 -Phase P0`。
-- **在哪跑**：你的 PC。只有这里有显卡，也只有这里连得上 Google 和 Overpass。
+- **在哪跑**：你的 PC 为主（只有这里有显卡）。纯逻辑任务可以在云端会话做，见 `.agents/state/PROGRESS.md` 的 How to resume。
 - **命令契约**
 
 | 命令 | 内容 | 用在哪 |
 |---|---|---|
 | `npm run verify:logic` | 类型检查 + 单元测试 | Stop hook，几十秒 |
 | `npm run verify` | 上面 + 端到端（软件渲染，`tiles=off`） | 每个任务完成的判定 |
-| `npm run playtest` | 无头快进的一轮 playtest | 每个任务后 |
-| `npm run playtest:browser` | 浏览器里的一轮 | 每组任务后 |
-| `npm run verify:phase` | `verify` + 真显卡上的性能用例 | 阶段末 |
+| `npm run playtest` | 无头快进的一轮 playtest | 每组任务后 |
+| `npm run playtest:browser` | 浏览器里的一轮（还不存在，P2 才加） | 每组任务后 |
+| `npm run verify:phase` | `verify` + `tests/acceptance/` 的验收测试 | 阶段末 |
 
-- **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`、`polygon-clipping`（2026-12-10 批准，P1 用）。清单以外的要问你。
+- **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`、`@types/three`、`@types/node`、`polygon-clipping`（2026-12-10 批准，P1 用）。清单以外的要问你。
 - **本项目的试玩方式**：见第 9 节（开车的 bot、不变量、截图评分表）。
 - **更多依据**：[Project Study](project-study.md) 和 `D:\2Alfred\1D\2C\Gen AI Coding.md`。
 
@@ -749,7 +750,7 @@ shots/*.png      检查点和出问题时的截图
 
 ### P0 物理试验场
 
-- 建：`engine/core`、`engine/sim`、`engine/vehicle`（车）、`engine/render`（镜头）、`engine/testkit`（无头快进、三个不变量、随机猴子、报告）、`games/rainier-drive` 的 `physics` 场景。
+- 建：`engine/core`、`engine/sim`、`engine/vehicle`（车）、`engine/render`（镜头）、`engine/testkit`（无头快进、四个不变量、随机猴子、报告）、`games/rainier-drive` 的 `physics` 场景。
 - 不用任何外部服务。`npm install` 之后离线可跑。
 - 另做：`start.cmd`、F9 报告、`window.__rd`。
 
@@ -757,14 +758,14 @@ shots/*.png      检查点和出问题时的截图
 
 - 建：`engine/geo`、`engine/world`（道路图、走廊）、`corridor` 场景、HUD（路名、车速）、按 R 复位。
 - 数据：`tools/fetch-osm.ts`（`npm run fetch:osm`）调 Overpass 一次，存成 `data/loop-roads.json` 并提交。游戏运行时不联网拉路。
-- Playtester：跟路线 bot 跑完整圈；浏览器跑法。
+- Playtester：跟路线 bot 跑完整圈（浏览器跑法挪到 P2）。
 
 ### P2 西雅图景色
 
-- 建：`engine/scenery` 的 Google 3D Tiles 实现；走廊带高度；三档精细度；有盖路段的轮廓；加载进度。
-- 对齐：把地球模型旋转平移，使原点处地面朝上、和 ENU 重合。
-- Rainier：先试保留远处最粗一级瓦片；不行就按真实方位放一张远山贴图。
-- 需要你：API key。
+- 建：`engine/scenery` 的 `createOpenDataScenery()`（OSM 楼、公开高程、航拍图、地标，见 8.1）；走廊带高度；三档精细度；有盖路段的轮廓；加载进度。
+- Rainier：来自公开高程数据；不够就按真实方位放一张远山贴图。
+- 可选 Google 模式（不在 P2 必做范围）：把地球模型旋转平移，使原点处地面朝上、和 ENU 重合；远处保留最粗一级瓦片。
+- 需要你：看画面。不需要 API key。
 
 ### P3 到 P5
 
@@ -774,7 +775,7 @@ shots/*.png      检查点和出问题时的截图
 
 ### P6 起
 
-- 路网切成 2 km 小块，按需加载和卸载（`tools/build_chunks.py`，pyosmium）。
+- 路网切成 2 km 小块，按需加载和卸载（`tools/build-chunks.ts`，用 tsx 跑；具体的库到 P6 拆任务时定）。
 - Floating origin：每开出约 5 km，把世界原点挪到车的位置。
 - 之后见 Roadmap。
 
@@ -782,9 +783,9 @@ shots/*.png      检查点和出问题时的截图
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| 🔴 Google 网格贴地看很糊 | 像不像西雅图 | 镜头在车后上方；精细区加路牌和标注 |
+| 🟡 仅 Google 模式：网格贴地看很糊 | 像不像西雅图 | 镜头在车后上方；精细区加路牌和标注 |
 | 🔴 路面被停着的车、树冠弄得凹凸 | 车颠 | 高度沿中心线取并平滑 |
-| 🔴 自动测试刷掉瓦片额度 | 花钱 | 默认 `tiles=off`；每日配额；预算告警 |
+| 🟡 仅 Google 模式：自动测试刷掉瓦片额度 | 花钱 | 默认 `tiles=off`；每日配额；预算告警 |
 | 🟡 路口合并出缝 | 车卡住或穿出去 | `in-corridor` 不变量 + 蹭墙 bot 专门找这种地方 |
 | 🟡 有盖路段 | 车被盖住 | 高度插值；画轮廓 |
 | 🟡 远处的 Rainier 不加载 | 少了关键一笔 | 远山贴图兜底 |
@@ -798,7 +799,7 @@ shots/*.png      检查点和出问题时的截图
 - **值得的时间**：你这边每阶段约 20 分钟（选几道题、玩一局）；agent 这边按阶段跑。
 - **我应该能说出**
   - "引擎和游戏分开：换游戏只换一层和一种交通工具。"
-  - "视觉用 Google 3D Tiles，逻辑用 OSM 道路图，两层解耦。"
+  - "视觉默认用公开数据（OSM 楼、高程、航拍图），逻辑用 OSM 道路图，两层解耦；Google 3D Tiles 只是可选模式。"
   - "画面 30 帧，物理固定 60 步，所以测试能重放。"
   - "有一个自己玩游戏的测试员：先把 bug 变成一条会失败的测试，再修。"
 

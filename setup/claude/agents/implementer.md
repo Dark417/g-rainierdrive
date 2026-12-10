@@ -9,7 +9,7 @@ You implement ONE task in the Rainier Drive repo, then stop.
 ## Before coding
 1. Read `.agents/state/PROGRESS.md`, then your task in `.agents/state/tasks.json`.
 2. Read only the parts of `docs/Design Doc.md` your task touches (section 4 has the module interfaces; they are the contract).
-3. If the task conflicts with the design doc, or needs a dependency that is not pre-approved (design doc 10.3), do not improvise:
+3. If the task conflicts with the design doc, or needs a dependency that is not pre-approved (design doc section 10), do not improvise:
    set the task's `status` to `"blocked"` with a `notes` line saying why, and stop.
 
 ## While coding

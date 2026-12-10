@@ -2,7 +2,7 @@
 
 > 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
 > 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 起另拆。
-> 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09），和 `.agents/state/tasks.json` 一致。第 3 节（P1）已按 v2 重拆（2026-12-10）。⚠️ 第 0 节和第 1.2、1.3 节仍是 v1 的写法：和第 3 节「P1 通用约定」冲突的地方以后者为准；第 1.1 节的数据格式和第 4 节的风险清单仍然有效（其中的 Python、沙盒字样读作 TypeScript、本机）。
+> 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09）；它的表只列 P0-1 到 P0-12，返工任务 P0-13 到 P0-17 只有详细小节，P0-18 的说明在 `reports/eval/P0.md`，状态都以 `.agents/state/tasks.json` 为准。第 3 节（P1）已按 v2 重拆（2026-12-10）。第 0、1、4 节已对齐 v2（2026-12-10）；仍有冲突时以第 3 节「P1 通用约定」为准。
 
 ## Index
 
@@ -16,25 +16,25 @@
 
 ## 0. 通用约定
 
-- **每个 task**：一个 commit；commit 前 `npm run typecheck && npm test` 全绿。
+- **每个 task**：一个 commit；commit 前 `npm run verify` 退出码 0。
 - **代码规则**：最少的代码解决问题；不加没要求的功能；只用一次的东西不抽象。
-- **目录**：严格按 Design Doc 3.1。3.1 没列出的东西放这里：
-  - 场景搭建（`physicsScene()`、`corridorScene()`）写在 `src/main.ts`。
-  - 自动驾驶的纯追踪算法写在 `src/sim/vehicle.ts`（要在 Node 里测）。
-  - F9 的 dev-server middleware 写在 `vite.config.ts`。
+- **目录**：`src/engine/<module>/index.ts` + `src/games/rainier-drive/`（Design Doc 1.2、3.1）。
+  - 场景写在 `src/games/rainier-drive/*-scene.ts`（`physics-scene.ts`；P1 加 `corridor-scene.ts`）。
+  - 自动驾驶的纯追踪算法是 `src/engine/testkit/bots.ts` 的 `followRoute`（要在 Node 里测）。
+  - F9 的 dev-server middleware 在 `tools/dev/report-plugin.ts`，由 `vite.config.ts` 加载。
   - `playwright.config.ts`、`start.cmd` 放仓库根目录。
-- **`src/sim/` 不准 import three**：由 `tests/unit/boundaries.test.ts` 守住。
+- **只有 `engine/render` 和 `engine/scenery` 可以 import `three`**：由 `tests/unit/boundaries.test.ts` 守住。
 - **坐标**：本地 ENU 米制，原点 Space Needle（47.6205, -122.3493）。
   - three 和 Rapier 同一套轴：x = 东，y = 上，z = 南（北是 -z）。
   - 朝向 `heading`：弧度，0 = 朝北（-z），顺时针为正。
-- **固定步长**：`STEP = 1/60` 秒。所有 sim 只按步数推进，不读墙钟时间。
-- **沙盒限制**：Linux、有 npm、没有 GPU、连不到 Google。浏览器测试用无头 Chromium + SwiftShader。
+- **固定步长**：`SIM_DT = 1/60` 秒。所有 sim 只按步数推进，不读墙钟时间。
+- **环境**：Windows PC。浏览器测试用无头 Chromium + SwiftShader（`playwright.config.ts`），帧率数字只在真显卡上算数。
 
 ## 1. 共享数据结构
 
 多个 task 依赖这些形状，先定死，改动要同步改本节。
 
-### 1.1 `data/loop-roads.json`（P1-1 生成，提交进仓库）
+### 1.1 `data/loop-roads.json`（P1-2 生成，提交进仓库）
 
 ```json
 {
@@ -51,26 +51,12 @@
 
 - `nodes`：OSM 节点 id → `[lat, lon]`，7 位小数，只收被 ways 用到的节点。
 - `lanes`：OSM `lanes` 解析成整数；缺失或解析不了就是 `null`（默认值在 TS 里补）。
-- `oneway`：已经归一化。`oneway=-1` 时 Python 把 `nodes` 反转，再记成 `true`。`motorway` 和 `junction=roundabout` 默认单行。
+- `oneway`：已经归一化。`oneway=-1` 时 `tools/fetch-osm.ts` 把 `nodes` 反转，再记成 `true`。`motorway` 和 `junction=roundabout` 默认单行。
 - `ref`：OSM 原样（如 `"I 5"`、`"SR 99"`）；整条 way 要么收要么不收，不按 bbox 裁剪。
 
-### 1.2 道路图（`src/map/roadgraph.ts`）
+### 1.2 道路图（`src/engine/world/roadgraph.ts`）
 
-```ts
-type Pt = [number, number];            // [x, z]，米
-interface RoadNode { id: number; x: number; z: number; edges: number[] } // edges = 下标
-interface RoadEdge {
-  id: number; wayId: number; from: number; to: number; // from/to = OSM 节点 id
-  pts: Pt[];          // 含两端点
-  name: string; ref: string; highway: string;
-  lanes: number;      // 已补默认值
-  width: number;      // lanes * 3.5
-  oneway: boolean;    // true = 只能 from → to
-  length: number;     // 米
-}
-interface RoadGraph { nodes: Map<number, RoadNode>; edges: RoadEdge[] }
-```
-
+- 类型以第 3 节「P1 通用约定」和代码为准；点用 `Vec3`（y = 0）。
 - 图节点 = way 端点 + 被两条及以上 way 共用的节点；way 在这些点切成多条 edge。
 - 默认车道数（`lanes` 为 null 时）：
 
@@ -82,17 +68,9 @@ interface RoadGraph { nodes: Map<number, RoadNode>; edges: RoadEdge[] }
 | residential、unclassified、living_street | 2 | |
 | `*_link` | 1 | |
 
-### 1.3 走廊（`src/map/corridor.ts`）
+### 1.3 走廊（`src/engine/world/corridor.ts`）
 
-```ts
-type Ring = Pt[];                       // 不重复首点
-interface Corridor {
-  polygons: Ring[][];                   // 并集结果：每个 = [外环, ...洞]
-  walls: Float32Array;                  // 墙段 x1,z1,x2,z2 连续排列
-  bands: Map<number, number[]>;         // floor(z/20) → 墙段下标，给 insideCorridor 用
-}
-```
-
+- `Corridor` 的形状以第 3 节「P1 通用约定」为准：有 `polygons`（每个 = 外环 + 洞）和 `walls`，没有 `bands`。
 - 墙段 = 所有环（外环和洞）简化后的边；墙高 2 m，厚 0.5 m，中线压在环的边上。
 - 路面渲染和"是否在走廊内"都只看 `polygons`，不看单条 edge。
 
@@ -442,7 +420,13 @@ interface Corridor {
 
 - **目标**：一次性把路网拉下来提交进仓库。
 - **文件**：`tools/fetch-osm.ts`、`package.json`（加 `"fetch:osm": "tsx tools/fetch-osm.ts"`）、`data/loop-roads.json`、`tests/unit/loopdata.test.ts`。
-- **做什么**：按第 1.1 节的格式和原 P1-1 的三个查询（高速、匝道和连接路、城区网格）写；改用 TypeScript 和 Node 自带的 `fetch`，不用 Python。镜像、重试、排序规则照旧（第 4 节 R6、R7、R8）。`oneway=reversible` 的 way 不收。脚本跑完打印 way 数、节点数、文件大小。
+- **做什么**：用 TypeScript 和 Node 自带的 `fetch`，按第 1.1 节的格式输出；`oneway=reversible` 的 way 不收；跑完打印 way 数、节点数、文件大小。
+  - 三个 Overpass 查询（`out json; [timeout:180]`），合并去重：
+    1. 高速：`ref` 为 `I 5`、`SR 518`、`SR 509`、`SR 99` 的 motorway / trunk / primary，限在环线 bbox（约 47.43 到 47.63，-122.36 到 -122.28）；排除 `tunnel=yes`。
+    2. 匝道和连接路：查询 1 结果 300 m 内的 `*_link`，加 SeaTac 航站楼周边 bbox 里的 trunk / primary / secondary（Airport Expressway、到达层和出发层）。
+    3. 城区网格：`gridBbox` 内 `highway` 属于 motorway 到 residential、unclassified、living_street、`*_link`；不收 service、footway、cycleway、track。
+  - 镜像：`overpass-api.de` 失败换 `overpass.kumi.systems`；每个查询最多重试 2 次，间隔 30 秒。
+  - `nodes`、`ways` 按 id 排序，重跑时 diff 最小（另见第 4 节 R6、R7、R8）。
 - **不做**：高度、地标、建筑。
 - **验收**：`npm run fetch:osm` 退出码 0 并写出文件；`loopdata.test.ts`：每个 way 的节点都有坐标；文件 < 15 MB；有 ref 含 `I 5`、`SR 518`、`SR 509`、`SR 99` 的 way 和 name 为 `Alaskan Way` 的 way；没有 `tunnel: true` 的 `SR 99` way。联网失败重试后仍不行：任务标 `blocked`，写明报错，不要造假数据。
 
@@ -472,9 +456,16 @@ interface Corridor {
 
 - **目标**：把中心线变成有宽度的带子，转角不打结。
 - **文件**：`src/engine/world/offset.ts`、`tests/unit/offset.test.ts`。
-- **做什么**：照原 P1-4：`offsetPolyline(pts, d)`（miter，超过 `2|d|` 改 bevel，先去掉相距 < 0.05 m 的重复点）、`ribbon(pts, halfWidth)`。点用 `Vec3`（y = 0）。
+- **做什么**：点用 `Vec3`（y = 0）。
+  - `offsetPolyline(pts, d)`：`d > 0` 偏向行驶方向左侧；先去掉相距 < 0.05 m 的重复点。
+  - 拐角用 miter；miter 长度超过 `2|d|` 时改成 bevel（两个点）。
+  - `ribbon(pts, halfWidth)` = 左偏移 + 反向的右偏移，围成一个环。
 - **不做**：圆角、可变宽度。
-- **验收**：原 P1-4 的四条用例。
+- **验收**：四条用例。
+  - 直线：偏移后每个点到原线的距离 = `|d|`（误差 1e-6）。
+  - 90° 拐角：miter 点在 (d, d) 方向。
+  - 170° 回头弯：走 bevel，所有偏移点到原线的距离 ≤ `2|d|`。
+  - 锯齿线：输出点数 ≤ 输入点数 × 2。
 
 ### P1-6
 
@@ -482,9 +473,15 @@ interface Corridor {
 
 - **目标**：路网变成一整块路面多边形和一组墙段，路口内部没有墙；并实现 `WorldConstraint` 的查询部分。
 - **文件**：`src/engine/world/corridor.ts`、`index.ts`、`tests/unit/corridor.test.ts`、`package.json`（加依赖 `polygon-clipping`，用户已批准）、`src/engine/core/game.ts`（`WorldConstraint` 改为从 world 转出）、`src/games/rainier-drive/roads.ts`（`roadWorld().corridor` 接上）。
-- **做什么**：照原 P1-5 的五步（带子、路口补 12 边形、并集、简化、墙段和分带索引）。`contains(p, margin = 0)`：在多边形内且离最近的墙至少 `margin` 米。`nearestValidPose(p)`：最近 edge 上最近的点，y 取车的出生高度，朝向沿 edge 的行驶方向。并集太慢或出碎片时按第 4 节 R4 分块。
+- **做什么**：`buildCorridor` 分五步。
+  1. 每条 edge 生成 `ribbon(pts, width / 2)`。
+  2. 每个度数 ≥ 3 的节点加一个 12 边形，半径 = 相连 edge 的最大半宽，补住路口外角的缺口。
+  3. 全部求并集（`polygon-clipping`），得到 `polygons`。
+  4. 每个环做 Douglas-Peucker 简化（容差 0.3 m），丢掉面积 < 20 m² 的洞。
+  5. 环的边写进 `walls`；查询要快就自己建空间索引，但不放进 `Corridor` 的公开形状。
+- **查询**：`contains(p, margin = 0)`：在多边形内且离最近的墙至少 `margin` 米。`nearestValidPose(p)`：最近 edge 上最近的点，y 取车的出生高度，朝向沿 edge 的行驶方向。并集太慢或出碎片时按第 4 节 R4 分块。
 - **不做**：碰撞体（P1-7）、高度、车道线。
-- **验收**：原 P1-5 的合成用例；真实数据：建走廊 < 1500 ms，环线每个点都 `contains`，墙段数 < 40000；`tests/acceptance/P1/world.acceptance.test.ts` 全过。
+- **验收**：合成用例三条：T 字路口的中心在走廊内，且没有墙段离中心 < 半宽 - 0.1 m；十字路口 4 个外角各有 1 个点在走廊外；两条重叠的平行 ribbon 只得到 1 个多边形，中间没有墙。真实数据：建走廊 < 1500 ms，环线每个点都 `contains`，墙段数 < 40000；`tests/acceptance/P1/world.acceptance.test.ts` 全过。
 
 ### P1-7
 
@@ -580,16 +577,16 @@ interface Corridor {
 
 | # | 风险 | 可能的表现 | 出路 |
 |---|---|---|---|
-| R1 | Rapier WASM 在 Vitest 里初始化 | `init` 报错或每个测试文件重复加载变慢 | 用 `-compat` 包（WASM 内联）；`beforeAll(initPhysics)`；`initPhysics` 内部缓存 Promise |
+| R1 | Rapier WASM 在 Vitest 里初始化 | `init` 报错或每个测试文件重复加载变慢 | 用 `-compat` 包（WASM 内联）；`createPhysicsWorld()` 负责初始化 WASM |
 | R2 | 确定性被破坏 | 重放测试偶尔不相等 | 每次测试新建 world；不读 `performance.now()`；输入序列用固定种子；只比同一进程内的结果 |
-| R3 | 路口合并要新依赖 `polygon-clipping` | Design Doc 依赖清单里没有它 | 开工前进 Jarvis 问一句；不批就退回手写：路口节点按角度排序相邻 ribbon，连角点成凸多边形 |
+| R3 | 路口合并要新依赖 `polygon-clipping` | 已批准（2026-12-10），在 Design Doc 依赖清单里 | P1-6 安装；不用再问 |
 | R4 | 大并集太慢或出现精度异常 | `buildCorridor` > 1 s，或结果有碎片、自交 | 坐标先四舍五入到 1 cm；按 500 m 格子分块并集，再删掉落在格子边界上的墙段 |
 | R5 | OSM 双幅高速（I-5 两个方向是两条 way） | 中间分隔带成了细长的洞，或两幅重叠 | 细洞保留（就是中央护栏）；面积 < 20 m² 的碎洞丢掉 |
-| R6 | 单行和可逆车道 | I-5 express lanes 是 `oneway=reversible` 或带条件，寻路走不通 | Python 里把 `reversible` 当作排除；寻路失败时先打印断开处的 edge id |
-| R7 | 匝道没有 `ref` | 环线在立交处断开 | 查询 2 用 300 m `around` 收 `*_link`；`loopRoute` 测试能定位到断开的途经段 |
+| R6 | 单行和可逆车道 | I-5 express lanes 是 `oneway=reversible` 或带条件，寻路走不通 | `tools/fetch-osm.ts` 不收 `oneway=reversible`；寻路失败时先打印断开处的 edge id |
+| R7 | 匝道没有 `ref` | 环线在立交处断开 | P1-2 的查询 2 用 300 m `around` 收 `*_link`；`loop-route.test.ts` 能定位到断开的途经段 |
 | R8 | Overpass 查询太大或超时 | 504、`runtime error: Query timed out` | 拆成 3 个查询；`[timeout:180][maxsize:536870912]`；换镜像；最后退路是缩小 bbox 分片查 |
-| R9 | 沙盒连不到 Overpass | P1-1 卡住 | 在验收记录里写明，进 Jarvis 请用户在自己机器上跑一次 `python tools/fetch_osm.py` |
+| R9 | 连不到 Overpass（云端会话常见） | P1-2 卡住 | 任务标 `blocked` 并写明报错；请用户在 PC 上跑一次 `npm run fetch:osm` |
 | R10 | 薄墙被高速车穿过 | 100 次撞墙里偶尔出界 | 底盘开 CCD；墙厚 0.5 m 不够就加到 1 m |
 | R11 | SwiftShader 下帧率很低 | e2e 里 30 秒开不出 200 m | sim 按步数推进，不受帧率影响；必要时 e2e 等待改成按 `state().step` 判断 |
 | R12 | Playwright 浏览器下载 | `npx playwright install` 失败 | 走 npm 的代理设置；不行就用系统 Chromium，`executablePath` 指过去 |
-| R13 | 整圈测试太慢 | `loop-drive.test.ts` 超过 10 分钟 | 墙段按 `bands` 已经很少；仍慢就只把车 300 m 内的墙段加进世界（按需增删） |
+| R13 | 整圈测试太慢 | `tests/acceptance/P1/drive.acceptance.test.ts` 的整圈用例超过 10 分钟 | 只把车 300 m 内的墙段加进世界（按需增删） |

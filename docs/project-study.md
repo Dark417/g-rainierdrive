@@ -217,6 +217,8 @@ AC-P1-14: On RTX 3080, tiles-on, p95 frame time < 16.7 ms over a 60 s scripted d
 
 ## 5. 推荐配置
 
+> ⚠️ 这一节是开工前的提案，已被取代：现在的流程看 [Dev Loop](Dev%20Loop.md)，命令和目录看 [Developer Guide](Developer%20Guide.md)。背景也不再用 Google 瓦片（Design Doc 8.1）。
+
 研究给出的方案。其中"在本地跑"和第 1 轮 Q6 的选择相反，等 Jarvis 第 3 轮确认。
 
 ### 5.1 从想法到可玩
