@@ -9,8 +9,9 @@ describe('P0 headless playtest', () => {
     for (const id of ['finite', 'no-tunnel', 'upright', 'speed-cap']) expect(ids).toContain(id);
   });
 
-  it('has a physics scene as the default scene', () => {
-    expect(game.defaultScene).toBe('physics');
+  // Planner, 2026-12-10 (P1-13): the default scene moves on with the phases (P1: corridor); P0 only needs the physics scene to exist.
+  it('has a physics scene, and the default scene exists', () => {
+    expect(typeof game.scenes[game.defaultScene]).toBe('function');
     expect(typeof game.scenes.physics).toBe('function');
   });
 
