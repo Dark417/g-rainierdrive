@@ -206,9 +206,9 @@
       ],
       "spec": "docs/Tasks.md#p0-12",
       "check": "npx vitest run tests/unit/startcmd.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "start.cmd not executed in tests (would launch the dev server); user double-clicks it once at phase end"
     }
   ]
 }

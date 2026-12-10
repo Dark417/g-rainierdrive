@@ -4,9 +4,9 @@
 
 ## Now
 
-- **Phase**: P0 (physics sandbox). Dev Loop step 2 (task loop); group P0-b in progress.
-- **Last task**: P0-11 done (F9 report; browser acceptance 7/7).
-- **Next task**: P0-12 (start.cmd), then playtest of group P0-b, evaluator.
+- **Phase**: P0 (physics sandbox). All 14 tasks done; npm run verify:phase green (78 unit, 11 e2e, 33 + 7 acceptance). Dev Loop step 3 (phase-end playtest).
+- **Last task**: P0-12 done (start.cmd).
+- **Next task**: playtester on group P0-b / whole phase, then evaluator (step 4), then READY block for the user (step 5).
 - **Branch**: `phase/P0`.
 - **Specs**: `docs/Tasks.md` section 2 (rewritten for design v2). Acceptance tests: `tests/acceptance/P0/` (locked; they fail until the phase is done
   and are NOT part of `npm run verify`; they run in `npm run test:acceptance` / `verify:phase`).
