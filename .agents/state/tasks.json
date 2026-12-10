@@ -400,9 +400,9 @@
       ],
       "spec": "docs/Tasks.md#p1-9",
       "check": "npm run playtest",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "tools/playtest/scenarios.ts CORRIDOR_SCENARIOS: loop-spaceNeedle/i5/seatac (followRoute 20000 ticks, stuck check under 2000 m), corridor-monkey seeds 1-3, wall-hits (100), reset; no-tunnel is the scene constraint (the corridor). summary phase P1. Healthy runs: 6.6-7.2 km per loop start. Whole playtest about 13 s. Unit test: steering-ignored caught by loop scenarios, no-walls by wall-hits."
     },
     {
       "id": "P1-10",

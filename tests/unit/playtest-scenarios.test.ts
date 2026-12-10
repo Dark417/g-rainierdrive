@@ -3,9 +3,9 @@ import type { ControlInput, GameDefinition, Scene } from '../../src/engine/core'
 import { INVARIANTS, runHeadless } from '../../src/engine/testkit';
 import { createCar } from '../../src/engine/vehicle';
 import { createFlatScenery } from '../../src/engine/scenery';
-import { carPhysics, game } from '../../src/games/rainier-drive';
+import { carPhysics, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
 import { createArenaConstraint, SPAWN_POSE } from '../../src/games/rainier-drive/physics-scene';
-import { SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
+import { CORRIDOR, CORRIDOR_SCENARIOS, SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
 
 const TICKS = 2_100; // longer than every scenario's first pass through its script, so every assertion runs
 
@@ -112,4 +112,44 @@ describe('speed-cap uses the car under test', () => {
     const r = await runHeadless({ game: fastGame, scene: SCENE, bot: circle, ticks: 3_000, seed: 1, invariants: INVARIANTS, topSpeed: 30 });
     expect(r.violations.map((v) => v.id)).toContain('speed-cap');
   }, 60_000);
+});
+
+describe('corridor scenarios (P1-9)', () => {
+  const steeringIgnored: GameDefinition = {
+    ...game,
+    scenes: {
+      ...game.scenes,
+      [CORRIDOR]: async (ctx): Promise<Scene> => {
+        const scene = await game.scenes[CORRIDOR](ctx);
+        const step = scene.step.bind(scene);
+        return Object.assign(scene, { step: (i: ControlInput) => step({ ...i, steer: 0 }) });
+      },
+    },
+  };
+  // The real corridor geometry, but its walls are never added to the physics world.
+  const noWalls: GameDefinition = {
+    ...game,
+    scenes: {
+      ...game.scenes,
+      [CORRIDOR]: (ctx) => createCorridorScene({ ...roadWorld(), corridor: { ...roadWorld().corridor, addColliders: () => {} } }, game.teleports, game.routes.loop)(ctx),
+    },
+  };
+  const caughtBy = async (g: GameDefinition): Promise<string[]> => {
+    const names: string[] = [];
+    for (const s of CORRIDOR_SCENARIOS.filter((c) => !c.name.endsWith('monkey'))) if (!(await s.run(g)).ok) names.push(s.name);
+    return names;
+  };
+
+  it('the healthy game passes every corridor scenario', async () => {
+    for (const s of CORRIDOR_SCENARIOS) expect((await s.run(game)).violations, `${s.name} seed ${s.seed}`).toEqual([]);
+  }, 300_000);
+
+  it('a car that ignores steering is caught by a loop scenario', async () => {
+    const caught = await caughtBy(steeringIgnored);
+    expect(caught.some((n) => n.startsWith('loop-'))).toBe(true);
+  }, 300_000);
+
+  it('a world with no walls is caught by wall-hits', async () => {
+    expect(await caughtBy(noWalls)).toContain('wall-hits');
+  }, 300_000);
 });
