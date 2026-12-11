@@ -10,7 +10,8 @@
 - [4. Goal-Driven Execution](#4-goal-driven-execution)
 - [5. Loop Habits](#5-loop-habits)
 - [6. Round Summary](#6-round-summary)
-- [7. Source](#7-source)
+- [7. Progress Updates](#7-progress-updates)
+- [8. Source](#8-source)
 
 ---
 
@@ -68,6 +69,10 @@ Plain idea: give the loop a finish line it can check.
 Plain idea: every coding round ends with the same five short sections, so I can read the result in ten seconds.
 
 - When: at the end of every round that changed code, tests or config. Not for plain questions.
+- **Finish line first**: the round's last message opens with one line I cannot miss, before the sections.
+  - `=== DONE: <task> ===` when the work is finished and its check passed.
+  - `=== NOT DONE: <task>, <reason> ===` when it stopped short, is blocked, or the check failed.
+  - `=== RUNNING: <task> ===` when work continues in the background; never write DONE for it.
 - Use exactly these section names, in this order. Keep each to a few short bullets.
 
 ```markdown
@@ -90,7 +95,18 @@ The follow-up or next step. One to three items.
 - `Missed` is not optional: an untested path, a guess, or a known gap goes here, not in a footnote.
 - Report facts, not praise. A failed test is reported as failed.
 
-## 7. Source
+## 7. Progress Updates
+
+Plain idea: during long work I should never have to ask "still running?".
+
+- When: work that spans several tasks or runs longer than about 10 minutes.
+- How often: after every finished task, and at least every 20 to 30 minutes while something runs.
+- Each update is short: the status line from section 6, then one table of all tasks in the current plan.
+  - Columns: task, state (`done`, `running`, `left`, `blocked`), one-line note.
+  - Collapse long runs: "P2-6 to P2-15: left" is one row.
+- End the update with the count: `done X / total Y`, and what runs next.
+
+## 8. Source
 
 - Karpathy's post on LLM coding pitfalls: https://x.com/karpathy/status/2015883857489522876
 - Compiled as a CLAUDE.md by `forrestchang/andrej-karpathy-skills` on GitHub; this file is a rewrite, not a copy.
