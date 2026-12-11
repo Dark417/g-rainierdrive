@@ -36,6 +36,31 @@ export interface DebugApi {
   scene(): string;
 }
 
+const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
+
+/**
+ * Where the autopilot starts the car: null when it is within 15 m of `route` and its nose is within 90 degrees of the route's
+ * direction there; otherwise the nearest route point, nose along the route.
+ */
+export function placeOnRoute(route: Vec3[], position: Vec3, heading: number): Pose | null {
+  let best = Infinity;
+  let at = { x: 0, z: 0 };
+  let dir = 0;
+  for (let i = 0; i + 1 < route.length; i++) {
+    const a = route[i], b = route[i + 1];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz;
+    if (l2 === 0) continue;
+    const t = Math.max(0, Math.min(1, ((position.x - a.x) * dx + (position.z - a.z) * dz) / l2));
+    const d = Math.hypot(position.x - a.x - t * dx, position.z - a.z - t * dz);
+    if (d < best) { best = d; at = { x: a.x + t * dx, z: a.z + t * dz }; dir = Math.atan2(dx, -dz); }
+  }
+  if (best === Infinity) return null;
+  const off = Math.abs(Math.atan2(Math.sin(heading - dir), Math.cos(heading - dir)));
+  if (best <= AUTOPILOT_MAX_OFF && off <= Math.PI / 2) return null;
+  return { position: { x: at.x, y: 0, z: at.z }, rotation: { x: 0, y: Math.sin(-dir / 2), z: 0, w: Math.cos(-dir / 2) } };
+}
+
 const WINDOW_MS = 2000;
 export const REPORT_STEPS = 600; // last 10 s at 60 Hz
 const REPORT_URL = '/__rd/report';
@@ -101,6 +126,8 @@ export interface DebugDeps {
   recorder: { recording(sceneName: string, seed: number): DebugRecording };
   /** The canvas the report screenshots (needs preserveDrawingBuffer). */
   canvas: HTMLCanvasElement;
+  /** Puts the camera behind the car at once; called after the car was moved by teleport or autopilot placement. */
+  snapCamera?: () => void;
   /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
   drawFrame?: () => void;
   /** Routes `autopilot(name)` may drive, lat/lon (the game's `routes`). */
@@ -136,6 +163,12 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     release();
     stopAutopilot(); // the player takes over
   });
+  /** After the car was moved without a step: refresh what depends on its place, snap the camera, draw (the loop may be held). */
+  const jumped = () => {
+    scene.refresh?.();
+    deps.snapCamera?.();
+    deps.drawFrame?.();
+  };
   const notYet = (what: string) => new Error(`__rd.${what} is not available yet (arrives with a later task)`);
 
   return {
@@ -159,12 +192,13 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
         if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
         scene.active.spawn(constraint.nearestValidPose(toLocal(p)));
-        return;
+        return jumped();
       }
       const poses = scene.safePoses ?? {};
       const pose = Object.prototype.hasOwnProperty.call(poses, p) ? poses[p] : undefined;
       if (!pose) throw new Error(`__rd.teleport: unknown pose "${p}"; available: ${Object.keys(poses).join(', ') || '(none)'}`);
       scene.active.spawn(pose);
+      jumped();
     },
     autopilot(name) {
       if (name === null) return stopAutopilot();
@@ -173,7 +207,14 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       if (!route) throw new Error(`__rd.autopilot: unknown route "${name}"; available: ${Object.keys(routes).join(', ') || '(none)'}`);
       const { toLocal } = scene;
       if (!toLocal || !deps.followRoute) throw new Error('__rd.autopilot needs a scene on the map (P1 corridor)');
-      const bot = deps.followRoute(route.map((p) => toLocal(p)), { start: scene.active.state().pose.position });
+      const local = route.map((p) => toLocal(p));
+      const car = scene.active.state();
+      const spot = placeOnRoute(local, car.pose.position, car.heading);
+      if (spot) {
+        scene.active.spawn({ position: { ...spot.position, y: car.pose.position.y }, rotation: spot.rotation }, 0);
+        jumped();
+      }
+      const bot = deps.followRoute(local, { start: scene.active.state().pose.position });
       let tick = 0;
       release();
       autopilotOn = true;

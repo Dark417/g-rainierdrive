@@ -295,7 +295,7 @@ export interface Vehicle {
 /** 所有车共用的一份物理参数（见第 6 节）。 */
 export interface CarPhysicsSpec {
   massKg: number;
-  halfExtents: Vec3;          // 碰撞盒
+  halfExtents: Vec3;          // 画出来的车身盒；碰撞体是它的下半，边圆角 0.35 m，质心在碰撞体中心（P1-14）
   wheelRadius: number;
   suspensionRest: number; suspensionStiffness: number; suspensionDamping: number;
   engineForce: number; brakeForce: number; handbrakeForce: number;

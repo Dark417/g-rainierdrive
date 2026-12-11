@@ -158,3 +158,14 @@ describe('followRoute drives the whole fixture loop through the corridor scene (
     expect(r.distanceM).toBeLessThan(length * 1.2);
   }, 300_000);
 });
+
+describe('P1-15 F5: refresh', () => {
+  it('refresh() updates the road name for the car at its new place without a step', async () => {
+    const s = await corridorScene();
+    const before = s.roadName!();
+    s.active.spawn(corridor.nearestValidPose({ x: 390, y: 0, z: 1500 }));
+    expect(s.roadName!()).toBe(before); // still the old label: the scene only looks every 6 steps
+    s.refresh!();
+    expect(s.roadName!()).not.toBe(before);
+  });
+});

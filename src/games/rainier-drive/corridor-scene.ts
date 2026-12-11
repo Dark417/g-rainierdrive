@@ -10,6 +10,7 @@ import { roadLabel } from './hud';
 const GROUND_MARGIN = 500; // m of drawn ground beyond the outermost road
 const FOG_NEAR = 300; // m; the camera's far plane is 2000 m
 const FOG_FAR = 1500;
+const ROAD_Y = 0.1; // m; the road surface above the ground top at y = 0 (the view adds polygon offset)
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const ROUTE_AHEAD = 25; // m past the nearest route point
 const ROUTE_SNAP = 150; // m; a named place this close to the route starts on it, facing along it
@@ -78,8 +79,8 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
         halfExtents: { x: (maxX - minX) / 2 + GROUND_MARGIN, y: 0.5, z: (maxZ - minZ) / 2 + GROUND_MARGIN },
         color: 0x6b8f5e,
       });
-      view.addPolygons(corridor.polygons, { color: 0x6e6e6e, y: 0.03 });
-      view.addLines(corridor.walls, { color: 0xffffff, y: 0.06 });
+      view.addPolygons(corridor.polygons, { color: 0x6e6e6e, y: ROAD_Y });
+      view.addLines(corridor.walls, { color: 0xffffff, y: ROAD_Y + 0.03 });
       view.setFog(FOG_NEAR, FOG_FAR);
       carBox = view.addBox({ center: start.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
     }
@@ -105,9 +106,15 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
         carBox?.setPose(v.state().pose);
         if (++steps % ROAD_NAME_EVERY === 0) road = roadLabel(graph.nearestEdge(v.state().pose.position).edge);
       },
+      refresh() {
+        const { pose } = scene.active.state();
+        carBox?.setPose(pose);
+        road = roadLabel(graph.nearestEdge(pose.position).edge);
+      },
       reset() {
         const v = scene.active;
         v.spawn(corridor.nearestValidPose(v.state().pose.position), 0);
+        scene.refresh!();
       },
       dispose() {
         // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.

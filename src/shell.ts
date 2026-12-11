@@ -127,11 +127,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     },
   });
   window.addEventListener('keydown', (e) => {
-    if (e.code === extras.resetKey && !e.repeat) scene.reset?.();
+    if (e.code === extras.resetKey && !e.repeat) {
+      scene.reset?.();
+      view.snapCamera();
+    }
   });
   if (import.meta.env.DEV) {
     const rd = createDebugApi({
-      sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0),
+      sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
       routes: game.routes, followRoute,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers

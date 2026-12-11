@@ -491,9 +491,9 @@
       ],
       "spec": "docs/Tasks.md#p1-15",
       "check": "npx playwright test tests/e2e/corridor.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F3: placeOnRoute in core/debug.ts (pure; autopilot spawns the car on the nearest route point, nose along the route, speed 0, when it is >15 m off or >90 deg against); tests/unit/debug-jump.test.ts. F4: View.snapCamera / chase camera snap(), called after teleport, autopilot placement and the R key; tests/unit/camera-snap.test.ts. F5: additive Scene.refresh() (road name and car box), teleport calls refresh, snap and drawFrame so a held loop redraws at once; tests/unit/debug-jump.test.ts, corridor-scene.test.ts, e2e corridor.spec.ts. F6: road surface y 0.1, createRoadMaterial with polygonOffset -2/-2, edge lines y 0.13; tests/unit/road-surface.test.ts checks the values only: flicker cannot be proven under software rendering (no GPU). The e2e F3 case is weak (teleport already faces along the route); the unit test is the real check. Design Doc 4.3 halfExtents comment fixed."
     }
   ]
 }
