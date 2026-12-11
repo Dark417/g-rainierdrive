@@ -74,15 +74,19 @@ describe('corridor scene', () => {
       const dz = sign * tz * Math.cos(angle) - nz * Math.sin(angle);
       const heading = Math.atan2(dx, -dz);
       car.spawn({ position: { x: mx + nx * 7, y: 1, z: mz + nz * 7 }, rotation: yaw(heading) }, 25);
+      let speedAfterHit = 0;
       for (let i = 0; i < 180; i++) {
         scene.step({ ...NONE, throttle: 1 });
         const s = car.state();
+        if (i === 59) speedAfterHit = Math.abs(s.speed);
         expect(Number.isFinite(s.pose.position.x + s.pose.position.z + s.speed)).toBe(true);
         expect(corridor.contains(s.pose.position), `hit ${done} (wall ${k / 4}, angle ${(angle * 57.3).toFixed(0)} deg) left the corridor at step ${i}`).toBe(true);
       }
       if (angle < (40 * Math.PI) / 180) {
         shallow++;
-        if (Math.abs(car.state().speed) > 5) shallowSliding++;
+        // Planner, 2026-12-10 (P1-14): judged 1 s after the spawn (the wall is 7 m away), not after 3 s and 75 m,
+        // when many cars have reached the next junction corner head on; that measured the street layout, not the slide.
+        if (speedAfterHit > 5) shallowSliding++;
       }
       done++;
     }
