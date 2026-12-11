@@ -19,20 +19,18 @@
 - **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
-- **Next task**: playtester round 2, then the evaluator (P1 exit). P1-1 to P1-15 are done.
-- **Last task, P1-15 (2026-12-10, done)**: F3 autopilot placement (`placeOnRoute` in `core/debug.ts`), F4 `View.snapCamera`, F5 `Scene.refresh?()` + redraw on teleport, F6 road y 0.1 + polygon offset. F6 is value-checked only (no GPU).
-- **Previous task, P1-14 (2026-12-10, done)**: 1-lane edges 5.5 m; car collider = lower half of the body box, mass at its centre, edges rounded 0.35 m; `wall-hits` checks upright; `tests/unit/playtest-regression-p1.test.ts`; `tools/playtest/explore` excluded from tsconfig. Numbers in tasks.json notes.
+- **Next task**: playtester round 3, then the evaluator (P1 exit). P1-1 to P1-16 are done.
+- **Last task, P1-16 (2026-12-10, done)**: F7 tyre grip 5 (was Rapier default 10.5) + wheel-ray redo when a ray hits a wall face or starts inside a box; F11 same redo + `spawn` re-enables the body; F8 `placeOnRoute(..., inside)` line-of-sight check; playtest scenario `junction-full-lock`. Numbers in tasks.json notes.
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-16): `TYRE_GRIP = 5` in car.ts (Rapier friction slip; flips start between 8 and 9 when grinding a wall at full lock). A wheel ray hit whose normal y < 0.5 or that lies nearer the hub than the wheel radius undoes that tick's wheel impulses and redoes it with that collider hidden (a guard; predicates may only read `handle`, calling Rapier from them throws). `placeOnRoute` gets an optional `inside(p)`; the debug API passes `scene.constraint.contains`.
 - 2026-12-10 (P1-15): additive contracts `Scene.refresh?()`, `View.snapCamera()`, `DebugDeps.snapCamera`. Teleport and autopilot placement call refresh, snap and one drawFrame. Road surface y = 0.1, `createRoadMaterial` polygonOffset -2/-2, edge lines y 0.13.
-
 - 2026-12-10 (P1-14): car chassis collider = lower half of the `halfExtents` box (`roundCuboid`, edge radius 0.35 m), mass at its centre (0.5 m above ground). Wall contacts then sit level with the mass (no nose-up spin, no flips) and rounded corners slide past the seams of the compound wall collider. `halfExtents` stays the drawn body box. Radius 0.2-0.27 flips the car; keep >= 0.3.
 - 2026-12-10 (P1-10..12): `src/shell.ts` `startShell(game, { cameraConfig, createHud, resetKey })`; `main.ts` is one call. Scene gains optional `toLocal(LatLon)` and `roadName()` (refreshed every 6 steps by the scene). `SceneView.addPolygons / addLines / setFog`. Autopilot = testkit `followRoute(route, { start })` injected by the shell; a function override in `KeyboardInput`; any key but F9 takes over. `RESET_KEY` lives in `bindings.ts`. Replay records the start forward speed.
 - 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
-
 - 2026-12-10 (P1-8): `followRoute` resamples the route every 1 m; curvature = max over half-windows 4/8/16/32 m of |turning| / window; target speed = sqrt(4 / curvature), 4..cruise m/s, braking pass at 3 m/s^2, 2 m/s at the end, then brake to a stop (no brake below 1 m/s, so it never reverses). Look-ahead 4 m + 0.5 s * speed; steering maps the pursuit angle with the shared car's wheelbase 2.8 m and its speed-dependent max steer (constants in `bots.ts`, the bot only sees `VehicleState`). Closed route (ends within 1 m): curvature wraps; progress searches 40 samples forward only.
 - 2026-12-10 (P1-7): walls = 1 m thick boxes, inner face on the ring edge, friction 0, ONE compound collider (`PhysicsWorld.addStaticBoxes`, in the Design Doc 4 drift table): 40000 separate colliders cost 4.5 ms per step, the compound ~20 us. A box runs 0.5 m past a vertex where the next wall turns toward the road (ghost hits stopped cars at 7 degree kinks). `spawn` sets linvel along the nose.
 - 2026-12-10 (P1-6): `buildCorridor(graph, { spawnY = 1 })`; `WorldConstraint` and `Corridor` in `engine/world/corridor.ts`. Union per 100 m tile, then one union of the tiles. Ribbons run 0.5 m past nodes with degree > 1 (coincident end caps make polygon-clipping 0.15.7 throw); 12-gons turned 0.1 rad. `contains` = even-odd ray cast over wall band `floor(z / 20)`. `nearestValidPose` = centre-line point of `nearestEdge`, heading from the edge's point order.
@@ -44,10 +42,10 @@
 
 ## Known issues
 
+- 2026-12-10 (P1-16, not done by plan): F9 the 1-lane widening joined 8 pairs of separate roads (all 53 m+ from the loop), for P2-3; F10 `followRoute` jams at 106-116 degree entries into 1-lane streets (bot never reverses); F12 white speckle on the horizon.
 - 2026-12-10 (P1-14): `route()` has no turn restriction: A-to-B routes can contain U-turns and hairpins (up to 174 deg at one node) the car cannot drive forward; the 60-route test skips routes with a turn over 120 deg.
 - 2026-12-10 (P1-14): with the mass at 0.5 m (was 0.13 m) the car rolls over above ~70 m/s^2 lateral; the shipped spec peaks at ~54. A car tuned with more steering at speed (`steerAtTopSpeed` >= 0.5) can roll. Body roll max 1.4 deg (was 0.3).
 - 2026-12-10 (P1-7): the corridor scene's `dispose` leaves the corridor colliders in the physics world (`addColliders` returns no handles); fine while the world is disposed with the scene.
-
 - 2026-12-10 (P1-8): `followRoute` proven on synthetic corridors only; real OSM ramps tighter than R 25 or kinks between 1-lane ramps and junctions are untested. Its car constants (wheelbase, max steer) must change if `data/cars.json` physics changes.
 - 2026-12-10 (P1-7): wall slide proven on a synthetic network only (a car sliding into a dead-end cap stops).
 - 2026-12-10 (P1-6): polygon-clipping can still throw on unlucky real geometry; untested on real OSM. The 0.5 m overrun pokes up to ~4 cm out at sharp degree-2 corners.

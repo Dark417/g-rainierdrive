@@ -38,11 +38,14 @@ export interface DebugApi {
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
 
+const SIGHT_STEP = 0.5; // m between the points of the car-to-route line checked with `inside`
+
 /**
- * Where the autopilot starts the car: null when it is within 15 m of `route` and its nose is within 90 degrees of the route's
- * direction there; otherwise the nearest route point, nose along the route.
+ * Where the autopilot starts the car: null when it is within 15 m of `route`, its nose is within 90 degrees of the route's
+ * direction there, and every point of the straight line from the car to that nearest route point is `inside` the world
+ * (so no wall stands between them, playtest P1 round 2 F8); otherwise the nearest route point, nose along the route.
  */
-export function placeOnRoute(route: Vec3[], position: Vec3, heading: number): Pose | null {
+export function placeOnRoute(route: Vec3[], position: Vec3, heading: number, inside: (p: Vec3) => boolean = () => true): Pose | null {
   let best = Infinity;
   let at = { x: 0, z: 0 };
   let dir = 0;
@@ -57,7 +60,15 @@ export function placeOnRoute(route: Vec3[], position: Vec3, heading: number): Po
   }
   if (best === Infinity) return null;
   const off = Math.abs(Math.atan2(Math.sin(heading - dir), Math.cos(heading - dir)));
-  if (best <= AUTOPILOT_MAX_OFF && off <= Math.PI / 2) return null;
+  if (best <= AUTOPILOT_MAX_OFF && off <= Math.PI / 2) {
+    const n = Math.ceil(best / SIGHT_STEP);
+    let clear = true;
+    for (let i = 0; i <= n && clear; i++) {
+      const t = n === 0 ? 0 : i / n;
+      clear = inside({ x: position.x + (at.x - position.x) * t, y: 0, z: position.z + (at.z - position.z) * t });
+    }
+    if (clear) return null;
+  }
   return { position: { x: at.x, y: 0, z: at.z }, rotation: { x: 0, y: Math.sin(-dir / 2), z: 0, w: Math.cos(-dir / 2) } };
 }
 
@@ -209,7 +220,8 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       if (!toLocal || !deps.followRoute) throw new Error('__rd.autopilot needs a scene on the map (P1 corridor)');
       const local = route.map((p) => toLocal(p));
       const car = scene.active.state();
-      const spot = placeOnRoute(local, car.pose.position, car.heading);
+      const { constraint } = scene;
+      const spot = placeOnRoute(local, car.pose.position, car.heading, constraint ? (p) => constraint.contains(p) : undefined);
       if (spot) {
         scene.active.spawn({ position: { ...spot.position, y: car.pose.position.y }, rotation: spot.rotation }, 0);
         jumped();

@@ -261,6 +261,44 @@ const wallHits: CorridorScenario = {
   }),
 };
 
+const GRINDS = 100;
+const GRIND_TICKS = 400;
+
+/**
+ * 100 starts on junction nodes (3 or more roads), random heading, 25 or 30 m/s, full lock to a random side and full
+ * throttle for 400 ticks: the car grinds its side along the walls. It must stay upright and in the corridor (P1-16 F7).
+ */
+const junctionFullLock: CorridorScenario = {
+  name: 'junction-full-lock',
+  seed: 1216,
+  run: (game, { ticks = GRINDS * GRIND_TICKS } = {}) => driven(game, (scene, step) => {
+    const { graph } = roadWorld();
+    const deg = new Map<number, number>();
+    for (const e of graph.edges) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
+    const junctions = [...graph.nodes.values()].filter((n) => (deg.get(n.id) ?? 0) >= 3);
+    const car = scene.active;
+    const rng = createRng(1216);
+    const runs = Math.min(GRINDS, Math.floor(ticks / GRIND_TICKS));
+    for (let k = 0; k < runs; k++) {
+      const j = junctions[Math.floor(rng() * junctions.length)];
+      const heading = rng() * 2 * Math.PI;
+      const steer = rng() < 0.5 ? 1 : -1;
+      const speed = k % 2 === 0 ? 25 : 30;
+      car.spawn({ position: { x: j.pos.x, y: 1, z: j.pos.z }, rotation: yaw(heading) }, speed);
+      for (let i = 0; i < GRIND_TICKS; i++) {
+        step(ctl(1, 0, steer));
+        const s = car.state();
+        const where = `run ${k} (node ${j.id}, heading ${heading.toFixed(3)}, ${speed} m/s, steer ${steer})`;
+        if (!scene.constraint!.contains(s.pose.position)) {
+          return violation('no-tunnel', k * GRIND_TICKS + i, `${where} left the corridor at (${s.pose.position.x.toFixed(1)}, ${s.pose.position.z.toFixed(1)})`, s);
+        }
+        if (s.upright < 0.3) return violation('upright', k * GRIND_TICKS + i, `${where} flipped the car (upright ${s.upright.toFixed(2)})`, s);
+      }
+    }
+    return null;
+  }),
+};
+
 /** A flipped car off the road is put back by `reset()`: upright, still, inside the corridor. */
 const reset: CorridorScenario = {
   name: 'reset',
@@ -284,5 +322,6 @@ export const CORRIDOR_SCENARIOS: CorridorScenario[] = [
   ...LOOP_STARTS.map(loopScenario),
   ...CORRIDOR_MONKEY_SEEDS.map(monkeyScenario),
   wallHits,
+  junctionFullLock,
   reset,
 ];

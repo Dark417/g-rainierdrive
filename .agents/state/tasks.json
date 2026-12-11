@@ -506,9 +506,9 @@
       ],
       "spec": "docs/Tasks.md#p1-16",
       "check": "npx vitest run tests/unit/playtest-regression-p1.test.ts tests/unit/playtest-scenarios.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F7 mechanism: pinned side-on against a wall at full lock the car cannot yaw, so the steered tyres keep their slip and their side force rose to Rapier default friction slip 10.5 (mu 10.5): ~70 kN (5 g) on the outer front wheel pulling the car into the wall, rolling it over the outer wheels (wall-side wheels lift, it climbs). Free driving needs <= ~3 g total. Flip threshold measured between grip 8 (0 flips) and 9 (5+2 in 600). Fix: car.ts TYRE_GRIP = 5 (setWheelFrictionSlip); free-driving full-lock circles end within 3 m / 0.03 rad of the old ones. Second cause (left ~1 flip in 600 with grip 5 alone): a wheel ray starting at or inside the wall box hit its face or hit at distance 0 -> up to 133 kN suspension force on that wheel; that tick is now undone and redone with the collider hidden from the rays (hit normal y < 0.5 or hit nearer the hub than the wheel radius). This redo is a narrow guard, not physics. F11 mechanism: same ray-inside-wall case at spawn gave NaN velocities from updateVehicle, then Rapier disabled the body for good; fixed by the redo, plus spawn() calls setEnabled(true). F8: placeOnRoute(route, pos, heading, inside?) also needs every 0.5 m point of the car-to-route line inside; createDebugApi passes scene.constraint.contains (the scene the shell hands in; core does not import world). New playtest scenario junction-full-lock (100 poses, 25/30 m/s, upright + no-tunnel), seed 1216, fails at run 0 with grip 10.5. Numbers before -> after: F7 seed 16 300 poses 25 m/s 29 -> 0, 30 m/s 35 -> 0 (seeds 7, 31, 99 also 0/600); P1-14: 300 hits at 30 m/s 0 flips, shallow-slide 3/3, 60 routes 0 failed; P0 acceptance green. verify:phase exit 0, playtest PASS (reports/playtest/261210-2037)."
     }
   ]
 }

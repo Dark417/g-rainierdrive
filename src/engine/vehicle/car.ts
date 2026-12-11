@@ -71,6 +71,20 @@ export const DEFAULT_CAR_PHYSICS: CarPhysicsSpec = {
  */
 const CHASSIS_ROUND = 0.35;
 
+/**
+ * Tyre grip: the most a wheel's combined forward and side force can be, per newton of its suspension force (Rapier's
+ * friction slip; its default 10.5 was in use until P1-16). Pinned side-on against a wall at full lock the car cannot
+ * yaw, so the steered tyres' slip never drops and their side force rose to that limit: about 70 kN (5 g) on the outer
+ * front wheel pulling the car into the wall, which rolled it over the outer wheels (playtest P1 round 2 F7). Free
+ * driving needs about 3 g at most in total, since the car turns with its tyres. Measured, 300 full-lock grinds from
+ * junctions at 25 and 30 m/s: 10.5 flipped 29 and 35 times, 9 flipped 5 and 2, 8 and below none; 5 leaves free driving
+ * nearly unchanged (full-lock circles end within 3 m and 0.03 rad of where 10.5 put them).
+ */
+const TYRE_GRIP = 5;
+
+/** A wheel ray hit on a face whose normal has a smaller world-up part (steeper than 60 degrees) is not ground. */
+const MIN_GROUND_NORMAL_Y = 0.5;
+
 /** Reverse top speed (planner convention 4). */
 export const REVERSE_TOP_SPEED = 8;
 /** Below this forward speed, a held brake (with no throttle) drives backwards. */
@@ -125,6 +139,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     ctrl.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
     ctrl.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
     ctrl.setWheelMaxSuspensionForce(i, spec.massKg * 100);
+    ctrl.setWheelFrictionSlip(i, TYRE_GRIP);
   }
 
   let st: VehicleState = read();
@@ -155,6 +170,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     kind: 'car',
     topSpeed: spec.topSpeed,
     spawn(pose, forwardSpeed = 0) {
+      body.setEnabled(true); // Rapier disables a body whose velocity went NaN (F11); a spawn starts it afresh
       body.setTranslation(pose.position, true);
       body.setRotation(pose.rotation, true);
       const q = pose.rotation;
@@ -204,7 +220,29 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       body.resetForces(true);
       body.addForce({ x: -k * vel.x, y: 0, z: -k * vel.z }, true);
 
+      // A wheel only stands on a face that points up and lies below its hub. With the chassis side pressed ~0.1 m into
+      // a wall (full lock along it), a wheel's suspension ray started at or inside the wall box: it hit the vertical
+      // face, or the box at distance 0, and the controller gave that wheel up to 133 kN of suspension force and tyre
+      // grip on the wall in one tick (playtest P1 round 2 F7). A spawn with a wheel inside a wall gave NaN velocities,
+      // after which Rapier disabled the body for good (F11). Such a tick is undone and redone with that collider hidden
+      // from the rays. The predicate may only read `handle`: calling into Rapier from it throws (the set is borrowed).
+      const lin = body.linvel();
+      const ang = body.angvel();
       ctrl.updateVehicle(SIM_DT);
+      const hidden: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        const ground = ctrl.wheelIsInContact(i) ? ctrl.wheelGroundObject(i) : null;
+        if (!ground) continue;
+        const hub = ctrl.wheelHardPoint(i)!;
+        const hit = ctrl.wheelContactPoint(i)!;
+        const reach = Math.hypot(hub.x - hit.x, hub.y - hit.y, hub.z - hit.z);
+        if (!(ctrl.wheelContactNormal(i)!.y >= MIN_GROUND_NORMAL_Y && reach >= spec.wheelRadius)) hidden.push(ground.handle);
+      }
+      if (hidden.length > 0) {
+        body.setLinvel(lin, true);
+        body.setAngvel(ang, true);
+        ctrl.updateVehicle(SIM_DT, undefined, undefined, (c) => !hidden.includes(c.handle));
+      }
     },
     postStep() {
       st = read();

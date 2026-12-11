@@ -8,6 +8,7 @@ import { createCar } from '../../src/engine/vehicle';
 import type { RoadGraph } from '../../src/engine/world';
 import { carPhysics, game, roadWorld } from '../../src/games/rainier-drive';
 import type { Scene } from '../../src/engine/core';
+import { placeOnRoute } from '../../src/engine/core/debug';
 
 const GAS: ControlInput = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };
 const yaw = (h: number): Pose['rotation'] => ({ x: 0, y: Math.sin(-h / 2), z: 0, w: Math.cos(-h / 2) });
@@ -189,4 +190,96 @@ describe('P1 play-test regressions', () => {
       }
     });
   }
+});
+
+// Round 2 (reports/playtest/261210-1919), task P1-16.
+describe('P1 play-test round 2 regressions', () => {
+  /**
+   * `n` runs from junction nodes (degree 3 or more): random heading, `speed` m/s, full lock (random side), full throttle
+   * for 400 ticks; the car grinds its side along the wall. Flips (upright < 0.3) listed.
+   */
+  function fullLockGrinds(seed: number, n: number, speed: number): string[] {
+    const { graph } = roadWorld();
+    const deg = new Map<number, number>();
+    for (const e of graph.edges) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
+    const junctions = [...graph.nodes.values()].filter((j) => (deg.get(j.id) ?? 0) >= 3);
+    const car = scene.active;
+    const rng = createRng(seed);
+    const flips: string[] = [];
+    for (let k = 0; k < n; k++) {
+      const j = junctions[Math.floor(rng() * junctions.length)];
+      const heading = rng() * 2 * Math.PI;
+      const steer = rng() < 0.5 ? 1 : -1;
+      car.spawn({ position: { x: j.pos.x, y: 1, z: j.pos.z }, rotation: yaw(heading) }, speed);
+      for (let i = 0; i < 400; i++) {
+        scene.step({ throttle: 1, brake: 0, steer, handbrake: 0 });
+        if (car.state().upright < 0.3) { flips.push(`node ${j.id} heading ${heading.toFixed(3)} steer ${steer} tick ${i}`); break; }
+      }
+    }
+    return flips;
+  }
+
+  // F7 (S2): the side pressed into the wall pushed the front wheel's suspension ray origin into the wall box; the ray hit
+  // the wall face and the controller gave that wheel full suspension force and tyre grip on the wall: the car climbed it.
+  for (const speed of [25, 30]) {
+    it(`F7: 300 full-lock wall grinds from junctions at ${speed} m/s (seed 16) flip the car 0 times`, () => {
+      const flips = fullLockGrinds(16, 300, speed);
+      console.log(`F7: ${flips.length} of 300 full-lock grinds at ${speed} m/s flipped`);
+      expect(flips, flips.join('; ')).toEqual([]);
+    }, 600_000);
+  }
+
+  // F8 (S2): autopilot started 36 m and 52 m (straight line) from the loop but on another carriageway, behind a wall: not
+  // placed on the route (it was within 15 m and facing along it), so followRoute crawled into the wall for good.
+  for (const [name, x, z, heading] of [
+    ['r2-autopilot-21', 1653.9032381836996, 14888.42992971712, 0.175106827799383],
+    ['r2-autopilot-23', 3632.334205966134, 18743.782532092573, 3.0982407835361094],
+  ] as const) {
+    it(`F8: ${name}: the autopilot puts the car on the route and makes progress`, () => {
+      const { enu, corridor } = roadWorld();
+      const route = game.routes.loop.map((p) => enu.toLocal(p));
+      const car = scene.active;
+      car.spawn({ position: { x, y: 1, z }, rotation: yaw(heading) }, 0);
+      for (let t = 0; t < 30; t++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+      const c0 = car.state();
+      const spot = placeOnRoute(route, c0.pose.position, c0.heading, (p) => corridor.contains(p));
+      expect(spot, 'a car behind a wall must be put on the route').not.toBeNull();
+      car.spawn({ position: { ...spot!.position, y: c0.pose.position.y }, rotation: spot!.rotation }, 0);
+      const start = car.state().pose.position;
+      const bot = followRoute(route, { cruise: 22, start });
+      let s = car.state();
+      let dist = 0;
+      for (let t = 0; t < 3000; t++) {
+        scene.step(bot(s, t));
+        const n = car.state();
+        dist += Math.hypot(n.pose.position.x - s.pose.position.x, n.pose.position.z - s.pose.position.z);
+        s = n;
+      }
+      expect(dist).toBeGreaterThan(400);
+    }, 120_000);
+  }
+
+  // F11 (S3): a spawn whose wheel sits inside a wall box (8 m from the centre of a 17.5 m motorway edge, so 0.75 m from
+  // the wall) left the car dead: y stuck at 1.000 after R and after a spawn on open road.
+  // A fresh world and scene: whether the car died depended on the wheels' state left by earlier runs.
+  it('F11: after a spawn overlapping a wall, R and a spawn on open road give a working car', async () => {
+    const world = await createPhysicsWorld();
+    const own = await game.scenes.corridor({ physics: world, view: null });
+    try {
+      const car = own.active;
+      car.spawn({ position: { x: 4399.745816205548, y: 1, z: 11026.531616173328 }, rotation: yaw(0.83) }, 0);
+      for (let t = 0; t < 120; t++) own.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+      own.reset!();
+      for (let t = 0; t < 60; t++) own.step(GAS);
+      expect(car.state().speed, 'after R').toBeGreaterThan(2);
+      expect(car.state().onGround).toBe(true);
+      car.spawn(roadWorld().corridor.nearestValidPose({ x: 0, y: 0, z: 0 }), 0);
+      for (let t = 0; t < 60; t++) own.step(GAS);
+      expect(car.state().speed, 'after a spawn on open road').toBeGreaterThan(2);
+      expect(car.state().onGround).toBe(true);
+    } finally {
+      own.dispose();
+      world.dispose();
+    }
+  }, 60_000);
 });

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDebugApi, type ControlInput, type Scene } from '../../src/engine/core';
 import type { Pose, Vec3 } from '../../src/engine/sim';
+import { placeOnRoute } from '../../src/engine/core/debug';
 
 const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 const yawQ = (h: number) => ({ x: 0, y: Math.sin(-h / 2), z: 0, w: Math.cos(-h / 2) });
@@ -65,6 +66,13 @@ describe('F3 autopilot placement', () => {
     const { api, spawned } = make({ x: 5, z: -100, heading: 1.2 });
     api.autopilot('loop');
     expect(spawned).toHaveLength(0);
+  });
+
+  // P1-16 F8: a car on the other carriageway, behind a wall, is close to the route but cannot reach it.
+  it('car near the route and facing along it, but a wall between: placed on the route', () => {
+    const wall = (p: Vec3) => !(p.x > 3 && p.x < 4); // a wall along x = 3..4
+    expect(placeOnRoute(ROUTE, { x: 10, y: 0, z: -100 }, 0, wall)).toMatchObject({ position: { x: 0, z: -100 } });
+    expect(placeOnRoute(ROUTE, { x: 2, y: 0, z: -100 }, 0, wall)).toBeNull();
   });
 });
 
