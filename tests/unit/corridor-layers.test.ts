@@ -256,5 +256,27 @@ describe('buildCorridor layered', () => {
     // the flat corridor ignores p.y and joins the two roads under the bridge
     expect(c.contains({ x: 4.5, y: 0.8, z: 0 })).toBe(true);
     expect(c.nearestValidPose({ x: 0, y: 30, z: 2 }).position.y).toBe(1);
+    // negative margin expands outward by |margin|
+    expect(c.contains({ x: 3.8, y: 0, z: 50 })).toBe(false);
+    expect(c.contains({ x: 3.8, y: 0, z: 50 }, -0.5)).toBe(true);
+    expect(c.contains({ x: 4.2, y: 0, z: 50 }, -0.5)).toBe(false);
+  });
+
+  it('negative margin expands layered contains outward, and surfaceHeight prefers the surface underneath p.y', () => {
+    const g = overpass();
+    const c = buildCorridor(g, { layered: true });
+    // 0.3 m outside the lower road edge (half-width 3.5 m) -> inside with -0.5 margin, outside with 0 or beyond 0.5
+    expect(c.contains({ x: 3.8, y: 0.8, z: 50 })).toBe(false);
+    expect(c.contains({ x: 3.8, y: 0.8, z: 50 }, -0.5)).toBe(true);
+    expect(c.contains({ x: 4.2, y: 0.8, z: 50 }, -0.5)).toBe(false);
+    // Two overlapping roads 1.3 m apart vertically: a car at y = 0.87 (on the lower deck at 0) is closer to 1.3
+    // than to 0, yet surfaceHeight must pick 0 (the surface underneath the car).
+    const stacked = buildCorridor(graphOf(
+      { 1: [-100, 0], 2: [100, 0], 3: [-100, 2], 4: [100, 2] },
+      [{ id: 1, nodes: [1, 2], layer: 0 }, { id: 2, nodes: [3, 4], layer: 0 }],
+      { 1: [0, 0], 2: [1.3, 1.3] },
+    ), { layered: true });
+    expect(stacked.surfaceHeight({ x: 0, y: 0.87, z: 1 })).toBeCloseTo(0, 2);
+    expect(stacked.surfaceHeight({ x: 0, y: 2.15, z: 1 })).toBeCloseTo(1.3, 2);
   });
 });

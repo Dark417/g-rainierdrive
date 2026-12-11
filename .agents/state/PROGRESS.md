@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 16:17 · P2-5 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `INVARIANTS_P2` and full 52 km loop headless in `city` (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-5) · `npx vitest run tests/unit/invariants.test.ts tests/acceptance/P2/drive.acceptance.test.ts tests/acceptance/P2/world.acceptance.test.ts` → green (18/18); `npm run verify:logic` → green (35 files, 232 tests); `npm run test:e2e` → 37/37 passed; P0/P1 acceptance → 51 headless + 12 browser passed.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: P2-6: `npm run playtest` covers the `city` scene (`docs/Tasks.md` section 4).
+- Blocked: none. Risks K1 to K4 remain tracked below; `world.acceptance` (7/7) and `drive.acceptance` (6/6, full loop 2542.6 s, height 4.56..136.49 m, max dev 3.00 m) now both pass.
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 browser acceptance tests are red by design until P2-8..P2-15 are done; in Git Bash use `cd /D/...` (uppercase) or vitest fails; `setup/claude/settings.json` hooks are not yet installed into `.claude/` (`setup/install-claude-config.cmd`).
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 14:45 · session start (handoff format changed) · Claude chat on PC
 
 - Goal: P2, Seattle scenery and real heights: the loop's roads with real heights in the `city` scene (`docs/Roadmap.md` P2).

@@ -1,6 +1,8 @@
 // Invariants checked after every step (Design Doc 9.3). check returns a violation description, or null when fine.
-import type { WorldConstraint } from '../core';
+import type { ControlInput, WorldConstraint } from '../core';
+import type { Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
+import type { Bot } from './bots';
 
 export interface RunContext {
   tick: number;
@@ -8,6 +10,12 @@ export interface RunContext {
   constraint: WorldConstraint | null;
   /** Top speed in m/s of the car under test. */
   topSpeed: number;
+  /** Controls applied on this tick (used by `not-stuck`). */
+  input?: ControlInput;
+  /** Active bot (used by `progress` when it exposes `progress()` and `routeLength`). */
+  bot?: Bot & { progress?(): number; routeLength?: number };
+  /** Per-run token isolating stateful invariants across concurrent or repeated runs. */
+  run?: object;
 }
 
 export interface Invariant {
@@ -15,8 +23,38 @@ export interface Invariant {
   check(ctx: RunContext): string | null;
 }
 
+interface SurfaceConstraint extends WorldConstraint {
+  surfaceHeight?(p: Vec3): number | null;
+}
+
 const UPRIGHT_MIN = 0.3;
 const SPEED_CAP_FACTOR = 1.2;
+const CORRIDOR_TOL = 0.5; // m allowed outside the corridor boundary
+const ON_SURFACE_MIN = 0; // m, car centre above road surface
+const ON_SURFACE_MAX = 2.5;
+const ON_SURFACE_TICKS = 30; // consecutive ticks off-surface before violating
+const STUCK_THROTTLE = 0.5;
+const STUCK_SPEED = 0.5; // m/s
+const STUCK_TICKS = 300; // 5 s at 60 Hz
+const PROGRESS_WINDOW = 3600; // 60 s at 60 Hz
+const PROGRESS_MIN_M = 200; // m per 60 s
+const PROGRESS_DONE = 0.9995; // route finished; followRoute stops here
+
+/** Per-run state store for a stateful invariant; resets automatically on a new run or non-consecutive tick. */
+function perRun<T extends { lastTick: number }>(init: () => T): (ctx: RunContext) => T {
+  const byRun = new WeakMap<object, T>();
+  const fallback = {};
+  return (ctx) => {
+    const key = ctx.run ?? fallback;
+    let st = byRun.get(key);
+    if (!st || ctx.tick === 0 || ctx.tick !== st.lastTick + 1) {
+      st = init();
+      byRun.set(key, st);
+    }
+    st.lastTick = ctx.tick;
+    return st;
+  };
+}
 
 const finite: Invariant = {
   id: 'finite',
@@ -53,4 +91,78 @@ const speedCap: Invariant = {
   },
 };
 
+const inCorridor: Invariant = {
+  id: 'in-corridor',
+  check({ state: s, constraint }) {
+    if (!constraint) return null;
+    const p = s.pose.position;
+    // Negative margin expands the boundary outward by CORRIDOR_TOL (positive margin shrinks it).
+    return constraint.contains(p, -CORRIDOR_TOL)
+      ? null
+      : `position (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) is more than ${CORRIDOR_TOL} m outside the corridor`;
+  },
+};
+
+const onSurfaceState = perRun(() => ({ lastTick: -1, bad: 0 }));
+const onSurface: Invariant = {
+  id: 'on-surface',
+  check(ctx) {
+    const c = ctx.constraint as SurfaceConstraint | null;
+    if (!c || typeof c.surfaceHeight !== 'function') return null;
+    const st = onSurfaceState(ctx);
+    const p = ctx.state.pose.position;
+    const h = c.surfaceHeight(p);
+    const dy = h === null ? NaN : p.y - h;
+    if (h !== null && dy >= ON_SURFACE_MIN && dy <= ON_SURFACE_MAX) {
+      st.bad = 0;
+      return null;
+    }
+    st.bad++;
+    if (st.bad < ON_SURFACE_TICKS) return null;
+    return h === null
+      ? `no road surface under (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) for ${st.bad} ticks`
+      : `ride height ${dy.toFixed(2)} m is outside ${ON_SURFACE_MIN}..${ON_SURFACE_MAX} m for ${st.bad} ticks`;
+  },
+};
+
+const notStuckState = perRun(() => ({ lastTick: -1, bad: 0 }));
+const notStuck: Invariant = {
+  id: 'not-stuck',
+  check(ctx) {
+    if (!ctx.input) return null;
+    const st = notStuckState(ctx);
+    if (ctx.input.throttle > STUCK_THROTTLE && Math.abs(ctx.state.speed) < STUCK_SPEED) {
+      st.bad++;
+    } else {
+      st.bad = 0;
+    }
+    if (st.bad < STUCK_TICKS) return null;
+    return `stuck at ${ctx.state.speed.toFixed(2)} m/s under throttle ${ctx.input.throttle.toFixed(2)} for ${(st.bad / 60).toFixed(1)} s`;
+  },
+};
+
+const progressState = perRun(() => ({ lastTick: -1, count: 0, ring: new Float64Array(PROGRESS_WINDOW) }));
+const progress: Invariant = {
+  id: 'progress',
+  check(ctx) {
+    const bot = ctx.bot;
+    if (!bot || typeof bot.progress !== 'function') return null;
+    const totalM = bot.routeLength;
+    if (typeof totalM !== 'number' || !Number.isFinite(totalM) || totalM <= 0) return null;
+    const st = progressState(ctx);
+    const frac = bot.progress();
+    const curM = frac * totalM;
+    const slot = st.count % PROGRESS_WINDOW;
+    const prevM = st.ring[slot];
+    st.ring[slot] = curM;
+    st.count++;
+    if (st.count <= PROGRESS_WINDOW) return null;
+    if (frac >= PROGRESS_DONE) return null;
+    const need = Math.min(PROGRESS_MIN_M, totalM);
+    const gained = curM - prevM;
+    return gained >= need ? null : `advanced only ${gained.toFixed(1)} m in 60 s (min ${need.toFixed(0)} m)`;
+  },
+};
+
 export const INVARIANTS: Invariant[] = [finite, noTunnel, upright, speedCap];
+export const INVARIANTS_P2: Invariant[] = [...INVARIANTS, inCorridor, onSurface, notStuck, progress];

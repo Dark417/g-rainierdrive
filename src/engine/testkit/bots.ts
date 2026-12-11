@@ -65,7 +65,7 @@ const TOP_SPEED = 30;
  * `start`: begin at the route segment nearest this point (a closed route is rotated to begin there, an open one is cut
  * there); `progress()` then counts from it. Without it the bot begins at the first point.
  */
-export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number } {
+export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number; routeLength: number } {
   const cruise = opts.cruise ?? 22;
   let pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
   const closed = pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 1;
@@ -154,7 +154,7 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
     if (err < -0.3 && v > 1) return { throttle: 0, brake: Math.min(1, -0.4 * err), steer, handbrake: 0 };
     return { throttle: 0, brake: 0, steer, handbrake: 0 };
   };
-  return Object.assign(bot, { progress: () => (length > 0 ? Math.min(1, sAt[idx] / length) : 1) });
+  return Object.assign(bot, { progress: () => (length > 0 ? Math.min(1, sAt[idx] / length) : 1), routeLength: length });
 }
 
 /** Distance in x/z from p to segment a-b. */

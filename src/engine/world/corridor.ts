@@ -288,7 +288,8 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
       }
     }
   });
-  // conflicting pairs: [lower, higher]
+  // conflicting pairs: [lower, higher]. Shared-node edges also split when they diverge past SPLIT_DY at a steep
+  // cross-slope (> 25%, ruling out normal 12% hills along a road) while still within SPLIT_GAP (loop ramps, split-grade forks).
   const pairs: [number, number][] = [];
   const seen = new Set<number>();
   for (const cell of grid.values()) {
@@ -297,17 +298,45 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
         if (j <= i || seen.has(i * edges.length + j)) continue;
         seen.add(i * edges.length + j);
         const e = edges[i], f = edges[j];
-        if (e.layer !== f.layer || e.from === f.from || e.from === f.to || e.to === f.from || e.to === f.to) continue;
+        if (e.layer !== f.layer) continue;
         const bi = boxes[i], bj = boxes[j];
         if (bi[0] > bj[1] || bj[0] > bi[1] || bi[2] > bj[3] || bj[2] > bi[3]) continue;
-        let best = { d: Infinity, y1: 0, y2: 0 };
-        for (let k = 1; k < e.points.length; k++) {
-          for (let m = 1; m < f.points.length; m++) {
-            const c = segSeg(e.points[k - 1], e.points[k], f.points[m - 1], f.points[m]);
-            if (c.d < best.d) best = c;
+        const shared = e.from === f.from || e.from === f.to || e.to === f.from || e.to === f.to;
+        const gapLim = SPLIT_GAP + half[i] + half[j];
+        if (!shared) {
+          let best = { d: Infinity, y1: 0, y2: 0 };
+          for (let k = 1; k < e.points.length; k++) {
+            const a = e.points[k - 1], b = e.points[k];
+            const ax0 = Math.min(a.x, b.x) - gapLim, ax1 = Math.max(a.x, b.x) + gapLim;
+            const az0 = Math.min(a.z, b.z) - gapLim, az1 = Math.max(a.z, b.z) + gapLim;
+            for (let m = 1; m < f.points.length; m++) {
+              const p = f.points[m - 1], q = f.points[m];
+              if (Math.max(p.x, q.x) < ax0 || Math.min(p.x, q.x) > ax1 || Math.max(p.z, q.z) < az0 || Math.min(p.z, q.z) > az1) continue;
+              const c = segSeg(a, b, p, q);
+              if (c.d < best.d) best = c;
+            }
           }
+          if (best.d < gapLim && Math.abs(best.y1 - best.y2) > SPLIT_DY) pairs.push(best.y1 > best.y2 ? [j, i] : [i, j]);
+        } else {
+          let maxDy = 2;
+          let conflict: [number, number] | null = null;
+          for (let k = 1; k < e.points.length; k++) {
+            const a = e.points[k - 1], b = e.points[k];
+            const ax0 = Math.min(a.x, b.x) - gapLim, ax1 = Math.max(a.x, b.x) + gapLim;
+            const az0 = Math.min(a.z, b.z) - gapLim, az1 = Math.max(a.z, b.z) + gapLim;
+            for (let m = 1; m < f.points.length; m++) {
+              const p = f.points[m - 1], q = f.points[m];
+              if (Math.max(p.x, q.x) < ax0 || Math.min(p.x, q.x) > ax1 || Math.max(p.z, q.z) < az0 || Math.min(p.z, q.z) > az1) continue;
+              const c = segSeg(a, b, p, q);
+              const dy = Math.abs(c.y1 - c.y2);
+              if (c.d < gapLim && dy > maxDy && dy > 0.7 * c.d) {
+                maxDy = dy;
+                conflict = c.y1 > c.y2 ? [j, i] : [i, j];
+              }
+            }
+          }
+          if (conflict) pairs.push(conflict);
         }
-        if (best.d - half[i] - half[j] < SPLIT_GAP && Math.abs(best.y1 - best.y2) > SPLIT_DY) pairs.push(best.y1 > best.y2 ? [j, i] : [i, j]);
       }
     }
   }
@@ -407,15 +436,20 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    * groups count too where their own height is close to this group's (openings: both surfaces get the same blend).
    */
   function makeHeights(): (g: number, x: number, z: number) => number {
-    const segs: number[] = []; // ax, az, ay, bx, bz, by, half, group, a inner, b inner (1 / 0)
+    // Precomputed per-segment fields: ax, az, ay, dx, dz, dy, invL2, half2, reach, reach2
+    const segsArr: number[] = [];
+    const segGroupArr: number[] = [];
     const grid = new Map<number, number[]>();
     graph.edges.forEach((e, i) => {
-      const half = halfOf(i), r = half + BLEND_MARGIN, pts = dpts[i];
+      const half = halfOf(i), reach = half + BLEND_MARGIN, pts = dpts[i];
+      const half2 = half * half, reach2 = reach * reach;
       for (let k = 1; k < pts.length; k++) {
-        const a = pts[k - 1], b = pts[k], o = segs.length / SEG_FIELDS;
-        segs.push(a.x, a.z, a.y, b.x, b.z, b.y, half, groupOf[i], k > 1 ? 1 : 0, k < pts.length - 1 ? 1 : 0);
-        for (let ci = Math.floor((Math.min(a.x, b.x) - r) / CELL); ci <= Math.floor((Math.max(a.x, b.x) + r) / CELL); ci++) {
-          for (let cj = Math.floor((Math.min(a.z, b.z) - r) / CELL); cj <= Math.floor((Math.max(a.z, b.z) + r) / CELL); cj++) {
+        const a = pts[k - 1], b = pts[k], o = segGroupArr.length;
+        const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+        segsArr.push(a.x, a.z, a.y, dx, dz, b.y - a.y, l2 === 0 ? 0 : 1 / l2, half2, reach, reach2);
+        segGroupArr.push(groupOf[i]);
+        for (let ci = Math.floor((Math.min(a.x, b.x) - reach) / CELL); ci <= Math.floor((Math.max(a.x, b.x) + reach) / CELL); ci++) {
+          for (let cj = Math.floor((Math.min(a.z, b.z) - reach) / CELL); cj <= Math.floor((Math.max(a.z, b.z) + reach) / CELL); cj++) {
             const key = cellKey(ci, cj);
             const cl = grid.get(key);
             if (cl) cl.push(o); else grid.set(key, [o]);
@@ -423,29 +457,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         }
       }
     });
-    let segW = 0, segV = 0;
-    /** Weight and height of segment k at (x, z) into segW, segV. */
-    const seg = (k: number, x: number, z: number): void => {
-      const o = k * SEG_FIELDS;
-      const ax = segs[o], az = segs[o + 1], dx = segs[o + 3] - ax, dz = segs[o + 4] - az, half = segs[o + 6];
-      const l2 = dx * dx + dz * dz;
-      const raw = l2 === 0 ? 0 : ((x - ax) * dx + (z - az) * dz) / l2;
-      const u = Math.max(0, Math.min(1, raw));
-      const ex = x - ax - u * dx, ez = z - az - u * dz;
-      let d2 = ex * ex + ez * ez;
-      const reach = half + BLEND_MARGIN;
-      segW = 0;
-      if (d2 >= reach * reach) return;
-      segW = 1;
-      if (d2 > half * half) { const t = (reach - Math.sqrt(d2)) / BLEND_MARGIN; segW = t * t * (3 - 2 * t); }
-      // past its ends the height runs on along the segment's grade (no kink where segments or edges meet)
-      segV = segs[o + 2] + raw * (segs[o + 5] - segs[o + 2]);
-    };
+    const segs = new Float64Array(segsArr);
     // per group: index, and the weight and weighted height summed at the current point
     const groupIds = [...new Set(groupOf)].sort((p, q) => p - q);
     const slot = new Map(groupIds.map((q, k) => [q, k]));
-    const segSlot = new Int32Array(segs.length / SEG_FIELDS);
-    for (let k = 0; k < segSlot.length; k++) segSlot[k] = slot.get(segs[k * SEG_FIELDS + 7])!;
+    const segSlot = new Int32Array(segGroupArr.length);
+    for (let k = 0; k < segSlot.length; k++) segSlot[k] = slot.get(segGroupArr[k])!;
     const gw = new Float64Array(groupIds.length), gh = new Float64Array(groupIds.length);
     // nodes where groups meet: x, z, disc radius, then the slots of its groups (in a 10 m grid by reach)
     const joins: number[][] = [];
@@ -471,24 +488,39 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
      * segment of g reaches.
      */
     return (g: number, x: number, z: number): number => {
-      const cell = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
+      const ck = cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
+      const cell = grid.get(ck);
       const me = slot.get(g);
       if (!cell || me === undefined) return NaN;
-      gw.fill(0); gh.fill(0);
-      for (const k of cell) {
-        seg(k, x, z);
-        if (segW > 0) { gw[segSlot[k]] += segW; gh[segSlot[k]] += segW * segV; }
+      let np = 1;
+      present[0] = me;
+      gw[me] = 0; gh[me] = 0;
+      for (let ci = 0; ci < cell.length; ci++) {
+        const k = cell[ci];
+        const o = k * SEG_FIELDS;
+        const ax = segs[o], az = segs[o + 1], dx = segs[o + 3], dz = segs[o + 4], invL2 = segs[o + 6];
+        const raw = invL2 === 0 ? 0 : ((x - ax) * dx + (z - az) * dz) * invL2;
+        const u = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+        const ex = x - ax - u * dx, ez = z - az - u * dz;
+        const d2 = ex * ex + ez * ez;
+        if (d2 >= segs[o + 9]) continue;
+        let w = 1;
+        if (d2 > segs[o + 7]) { const t = (segs[o + 8] - Math.sqrt(d2)) / BLEND_MARGIN; w = t * t * (3 - 2 * t); }
+        const v = segs[o + 2] + raw * segs[o + 5];
+        const sl = segSlot[k];
+        if (sl !== me) {
+          let found = false;
+          for (let q = 1; q < np; q++) if (present[q] === sl) { found = true; break; }
+          if (!found) { present[np++] = sl; gw[sl] = 0; gh[sl] = 0; }
+        }
+        gw[sl] += w;
+        gh[sl] += w * v;
       }
+      if (np === 1) return gw[me] > 0 ? gh[me] / gw[me] : NaN;
       // how fully each pair of groups present here blends: 1 within CROSS_DY0 of each other's own blends (fading out
       // by CROSS_DY1), and 1 on the disc of a node where they meet (fading out over BLEND_MARGIN); then closed (a pair
       // blends at least as much as any chain of pairs through a third group), so groups that blend fully get the same
       // height
-      // (g itself takes part even where none of its own segments reach: on a node's disc it then takes the height of
-      // the groups it meets there; a blend by height fades with the weight of both groups, so nothing jumps where a
-      // group's reach begins)
-      let np = 0;
-      present[np++] = me;
-      for (let q = 0; q < gw.length; q++) if (q !== me && gw[q] > 0) present[np++] = q;
       for (let i = 0; i < np; i++) for (let j = 0; j < np; j++) {
         const wi = gw[present[i]], wj = gw[present[j]];
         let f = i === j ? 1 : 0;
@@ -500,15 +532,18 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         }
         pair[i * np + j] = f;
       }
-      for (const k of joinGrid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
-        const j = joins[k];
-        const d = Math.hypot(x - j[0], z - j[1]);
-        if (d >= j[2] + BLEND_MARGIN) continue;
-        let f = 1;
-        if (d > j[2]) { const t = (j[2] + BLEND_MARGIN - d) / BLEND_MARGIN; f = t * t * (3 - 2 * t); }
-        for (let a = 0; a < np; a++) {
-          if (!j.includes(present[a], 3)) continue;
-          for (let b = 0; b < np; b++) if (j.includes(present[b], 3)) pair[a * np + b] = Math.max(pair[a * np + b], f);
+      const jlist = joinGrid.get(ck);
+      if (jlist) {
+        for (let ji = 0; ji < jlist.length; ji++) {
+          const j = joins[jlist[ji]];
+          const d = Math.hypot(x - j[0], z - j[1]);
+          if (d >= j[2] + BLEND_MARGIN) continue;
+          let f = 1;
+          if (d > j[2]) { const t = (j[2] + BLEND_MARGIN - d) / BLEND_MARGIN; f = t * t * (3 - 2 * t); }
+          for (let a = 0; a < np; a++) {
+            if (!j.includes(present[a], 3)) continue;
+            for (let b = 0; b < np; b++) if (j.includes(present[b], 3)) pair[a * np + b] = Math.max(pair[a * np + b], f);
+          }
         }
       }
       // (a chain through a group is no stronger than that group's presence here, which grows from 0 at its reach)
@@ -791,11 +826,27 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   function contains(p: Vec3, margin = 0): boolean {
     if (!layered) {
-      if (!inside(p.x, p.z)) return false;
-      return margin <= 0 || !wallIndex.near(p.x, p.z, margin);
+      if (inside(p.x, p.z)) return margin <= 0 || !wallIndex.near(p.x, p.z, margin);
+      return margin < 0 && wallIndex.near(p.x, p.z, -margin);
     }
-    if (!inLevel(p)) return false;
-    if (margin <= 0) return true;
+    const inLvl = inLevel(p);
+    if (margin === 0) return inLvl;
+    if (margin < 0) {
+      if (inLvl) return true;
+      const tol = -margin;
+      const tol2 = tol * tol;
+      for (const k of wallIndex.around(p.z, tol)) {
+        const x1 = walls[k * 4], z1 = walls[k * 4 + 1], dx = walls[k * 4 + 2] - x1, dz = walls[k * 4 + 3] - z1;
+        const l2 = dx * dx + dz * dz;
+        const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2));
+        const ex = p.x - (x1 + s * dx), ez = p.z - (z1 + s * dz);
+        if (ex * ex + ez * ez > tol2) continue;
+        const h = wallY![k * 2] + s * (wallY![k * 2 + 1] - wallY![k * 2]);
+        if (p.y >= h - BELOW && p.y <= h + ABOVE) return true;
+      }
+      return false;
+    }
+    if (!inLvl) return false;
     // walls of any level whose surface (at the closest point) puts p.y in its window
     const m2 = margin * margin;
     for (const k of wallIndex.around(p.z, margin)) {
@@ -816,13 +867,19 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const h = heightAt(group, p.x, p.z);
       return Number.isNaN(h) ? null : h;
     }
+    // Prefer a surface directly underneath p (ride-height band -0.01..2.5 m below p.y), so a car on a lower deck
+    // is not attributed to an overlapping upper deck just above its roof.
+    let under: number | null = null;
     let best: number | null = null;
     for (const l of layers) {
       if (!ringIndex.get(l)!.inside(p.x, p.z)) continue;
       const h = heightAt(l, p.x, p.z);
-      if (!Number.isNaN(h) && (best === null || Math.abs(p.y - h) < Math.abs(p.y - best))) best = h;
+      if (Number.isNaN(h)) continue;
+      const dy = p.y - h;
+      if (dy >= -0.01 && dy <= 2.5 && (under === null || Math.abs(dy) < Math.abs(p.y - under))) under = h;
+      if (best === null || Math.abs(dy) < Math.abs(p.y - best)) best = h;
     }
-    return best;
+    return under ?? best;
   }
 
   /** Ribbons and junction fans; triangles face +y. */
@@ -878,6 +935,22 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
       endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
     }
+    // Coarse 50 m cell index of which groups' polygons exist nearby, so per-wall checks skip distant groups.
+    const GCELL = 50;
+    const grpCells = new Map<number, number[]>();
+    polygons.forEach((poly, pi) => {
+      const g = polygonGroup[pi];
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const p of poly[0]) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      for (let ci = Math.floor((x0 - 2) / GCELL); ci <= Math.floor((x1 + 2) / GCELL); ci++) {
+        for (let cj = Math.floor((z0 - 2) / GCELL); cj <= Math.floor((z1 + 2) / GCELL); cj++) {
+          const ck = cellKey(ci, cj);
+          const list = grpCells.get(ck);
+          if (!list) grpCells.set(ck, [g]);
+          else if (!list.includes(g)) list.push(g);
+        }
+      }
+    });
     const boxes: StaticBox[] = [];
     for (let k = 0; k < n; k++) {
       const l = wallLayer[k];
@@ -894,10 +967,38 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const back = prev !== undefined && (ax - walls[prev * 4]) * nx + (az - walls[prev * 4 + 1]) * nz > 0 ? WALL_HALF : 0;
       const ahead = next !== undefined && (walls[next * 4 + 2] - bx) * nx + (walls[next * 4 + 3] - bz) * nz < 0 ? WALL_HALF : 0;
       // other groups whose road may lie within a box's reach of this wall
-      const cx = [ax - nx, ax + 2 * nx, bx - nx, bx + 2 * nx], cz = [az - nz, az + 2 * nz, bz - nz, bz + 2 * nz];
-      const x0 = Math.min(...cx), x1 = Math.max(...cx), z0 = Math.min(...cz), z1 = Math.max(...cz);
-      const others = layers.filter((m) => m !== l && ringIndex.get(m)!.touches(x0, z0, x1, z1));
+      const x0 = Math.min(ax, bx) - 2, x1 = Math.max(ax, bx) + 2, z0 = Math.min(az, bz) - 2, z1 = Math.max(az, bz) + 2;
+      const others: number[] = [];
+      for (let ci = Math.floor(x0 / GCELL); ci <= Math.floor(x1 / GCELL); ci++) {
+        for (let cj = Math.floor(z0 / GCELL); cj <= Math.floor(z1 / GCELL); cj++) {
+          for (const m of grpCells.get(cellKey(ci, cj)) ?? []) {
+            if (m !== l && !others.includes(m)) others.push(m);
+          }
+        }
+      }
       const samples = Math.max(3, Math.ceil(len / THIN_STEP) + 1);
+      // Trim vertical reach when this wall's interior runs underneath an upper road (so a lower ramp's wall never
+      // pokes up through an upper motorway deck) or hangs over a lower road. If less than 0.7 m remains under the
+      // upper deck, omit the box: a shorter wall acts as a climbable ramp, and this wall sits inside the upper group.
+      let maxAbove = LAYERED_WALL_HEIGHT - LAYERED_WALL_BELOW;
+      let maxBelow = LAYERED_WALL_BELOW;
+      if (others.length) {
+        const inset = Math.min(0.3, len / 4);
+        for (let i = 0; i < samples; i++) {
+          const u = inset + ((len - 2 * inset) * i) / (samples - 1);
+          const wx = ax + tx * u, wz = az + tz * u;
+          const yl = y1 + (y2 - y1) * (u / len);
+          for (const m of others) {
+            const other = ringIndex.get(m)!;
+            if (!other.inside(wx, wz) || other.near(wx, wz, OPEN_EDGE)) continue;
+            const ym = heightAt(m, wx, wz);
+            if (Number.isNaN(ym)) continue;
+            if (ym - yl > OPEN_DY) maxAbove = Math.min(maxAbove, ym - yl - 0.05);
+            else if (yl - ym > OPEN_DY) maxBelow = Math.min(maxBelow, Math.max(0.05, yl - (ym + 1.5)));
+          }
+        }
+      }
+      if (maxAbove < 0.7) continue;
       const pokes = (half: number): boolean => {
         const d = 2 * half + 0.02;
         const inset = Math.min(0.3, len / 4);
@@ -907,9 +1008,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
           if (own.inside(x, z)) return true;
           for (const m of others) {
             if (!ringIndex.get(m)!.inside(x, z)) continue;
-            // a car (about 1.6 m tall) on that road would touch a box from 1 m under to 2 m over this road
             const dy = heightAt(m, x, z) - (y1 + (y2 - y1) * (u / len));
-            if (dy > -(LAYERED_WALL_BELOW + 1.6) && dy < LAYERED_WALL_HEIGHT - LAYERED_WALL_BELOW) return true;
+            if (dy > -(maxBelow + 1.6) && dy < maxAbove) return true;
           }
         }
         return false;
@@ -919,15 +1019,16 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const dy = y2 - y1;
       const pitch = Math.atan2(dy, len);
       const yaw = Math.atan2(-tz, tx);
+      const wallH = maxAbove + maxBelow;
       // yaw about +y, then pitch about the box's own z (its x axis then climbs along the wall)
       const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sp = Math.sin(pitch / 2), cp = Math.cos(pitch / 2);
       boxes.push({
         center: {
           x: mx + tx * shift + nx * half,
-          y: (y1 + y2) / 2 + (shift * dy) / len + LAYERED_WALL_HEIGHT / 2 - LAYERED_WALL_BELOW,
+          y: (y1 + y2) / 2 + (shift * dy) / len + (maxAbove - maxBelow) / 2,
           z: mz + tz * shift + nz * half,
         },
-        halfExtents: { x: Math.hypot(len, dy) / 2 + (ahead + back) / 2, y: LAYERED_WALL_HEIGHT / 2, z: half },
+        halfExtents: { x: Math.hypot(len, dy) / 2 + (ahead + back) / 2, y: wallH / 2, z: half },
         rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
       });
     }

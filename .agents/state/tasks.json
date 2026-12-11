@@ -609,9 +609,9 @@
       ],
       "spec": "docs/Tasks.md#p2-5",
       "check": "npx vitest run tests/unit/invariants.test.ts tests/acceptance/P2/drive.acceptance.test.ts tests/acceptance/P2/world.acceptance.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added INVARIANTS_P2 (in-corridor via contains(p, -0.5), on-surface 0..2.5 m / 30 ticks, not-stuck throttle>0.5 & |speed|<0.5 / 5 s, progress >=200 m per 60 s via followRoute().routeLength, idle past 0.9995) with per-run state isolation; RunContext gained input/bot/run; Corridor.contains supports negative margin (outward tolerance). Fixed world.acceptance (2 failures) & city loop blockers in corridor.ts: surfaceGroups splits shared-node same-layer cliffs (dy>2 & dy/d>0.7 -> fixes 1183/4225 and 13/2031 without breaking corridor-real node connectivity); surfaceHeight prefers a surface within -0.01..2.5 m below p.y; layeredColliders trims lower-group walls under upper decks and omits <0.7 m boxes so lower off-ramp walls do not poke through I-5 or act as climbable steps; makeHeights single-group fast path + grpCells index (~4.5 s city start). Full 52,154 m city loop (dist 52,046 m): 2542.6 s simulated (avg 20.47 m/s), surface height 4.56..136.49 m, max deviation 3.00 m, min upright 0.53, ride height 0.76..1.96 m, 0 invariant violations. P2-5 check 18/18 green; verify:logic 35 files / 232 unit green; e2e 37/37 green; P0+P1 acceptance 51 headless + 12 browser green."
     },
     {
       "id": "P2-6",
