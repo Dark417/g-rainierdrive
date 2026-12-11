@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { buildRoadGraph } from '../../src/engine/world';
-import type { LoopRoadsJson } from '../../src/engine/world';
+import type { LoopHeightsJson, LoopRoadsJson } from '../../src/engine/world';
+import realHeights from '../../data/loop-heights.json';
+import realRoads from '../../data/loop-roads.json';
 
 const ORIGIN = { lat: 47.6205, lon: -122.3493 };
 const enu = createEnu(ORIGIN);
@@ -128,6 +130,17 @@ describe('nearest queries', () => {
     expect(g.nearestNode({ x: 4, y: 0, z: -3 })).toBe(3);
     expect(g.nearestNode({ x: 90, y: 0, z: 10 })).toBe(2);
     expect(g.nearestNode({ x: 0, y: 0, z: 5000 })).toBe(5);
+  });
+});
+
+describe('real data with heights', () => {
+  it('builds from data/loop-roads.json + data/loop-heights.json; every y is finite', () => {
+    const roads = realRoads as unknown as LoopRoadsJson;
+    const g = buildRoadGraph(roads, createEnu({ lat: roads.meta.origin[0], lon: roads.meta.origin[1] }), {
+      heights: realHeights as unknown as LoopHeightsJson,
+    });
+    expect(g.edges.length).toBeGreaterThan(0);
+    for (const e of g.edges) for (const p of e.points) expect(Number.isFinite(p.y)).toBe(true);
   });
 });
 

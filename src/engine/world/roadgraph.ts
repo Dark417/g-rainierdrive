@@ -1,6 +1,10 @@
-// Tasks P1-3. Road graph from the OSM JSON: way splitting, nearest queries, Dijkstra route.
+// Tasks P1-3, P2-2. Road graph from the OSM JSON: way splitting, nearest queries, Dijkstra route; heights optional.
 import type { createEnu } from '../geo';
 import type { Vec3 } from '../sim';
+import { applyProfile, interp, MinHeap, sampleDistances } from './profile';
+
+/** Height samples per way id: every `step` m along the way plus its end, in decimetres (data/loop-heights.json). */
+export interface LoopHeightsJson { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }
 
 export interface LoopRoadsJson {
   meta: { source: string; fetchedAt: string; origin: [number, number]; gridBbox: [number, number, number, number] };
@@ -19,12 +23,13 @@ export interface RoadEdge {
   name: string; ref: string; highway: string;
   lanes: number; oneway: boolean; width: number;
   bridge: boolean; tunnel: boolean; covered: boolean;
+  layer: number;
 }
 
 export interface RoadGraph {
   nodes: Map<number, { id: number; pos: Vec3 }>;
   edges: RoadEdge[];
-  /** `t` is 0..1 along the edge by length. */
+  /** `t` is 0..1 along the edge by length. With heights, `dist` = plan distance + |p.y - road surface y|. */
   nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
   /** Id of the graph node closest to p. */
   nearestNode(p: Vec3): number;
@@ -97,42 +102,6 @@ class Grid {
   }
 }
 
-class MinHeap {
-  private a: [number, number][] = [];
-  get size(): number { return this.a.length; }
-  push(k: number, v: number): void {
-    const a = this.a;
-    a.push([k, v]);
-    let i = a.length - 1;
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (a[p][0] <= a[i][0]) break;
-      [a[p], a[i]] = [a[i], a[p]];
-      i = p;
-    }
-  }
-  pop(): [number, number] {
-    const a = this.a;
-    const top = a[0];
-    const last = a.pop() as [number, number];
-    if (a.length) {
-      a[0] = last;
-      let i = 0;
-      for (;;) {
-        const l = 2 * i + 1;
-        const r = l + 1;
-        let m = i;
-        if (l < a.length && a[l][0] < a[m][0]) m = l;
-        if (r < a.length && a[r][0] < a[m][0]) m = r;
-        if (m === i) break;
-        [a[m], a[i]] = [a[i], a[m]];
-        i = m;
-      }
-    }
-    return top;
-  }
-}
-
 const CLASS_ORDER = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'];
 const classRank = (highway: string): number => {
   const i = CLASS_ORDER.indexOf(highway.replace(/_link$/, ''));
@@ -171,7 +140,16 @@ function labelUnnamedLinks(edges: RoadEdge[]): void {
   }
 }
 
-export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph {
+/** Max spacing of edge points when heights are given (m). */
+const HEIGHT_STEP = 20;
+
+/**
+ * Without `heights` the graph is flat (y = 0, the OSM points only). With `heights` every edge gets a point at least
+ * every 20 m and each point's y is the road surface height (docs/Tasks.md P2-2).
+ */
+export function buildRoadGraph(
+  data: LoopRoadsJson, enu: ReturnType<typeof createEnu>, opts: { heights?: LoopHeightsJson } = {},
+): RoadGraph {
   const local = new Map<number, Vec3>();
   const pos = (id: number): Vec3 => {
     let p = local.get(id);
@@ -190,6 +168,8 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
   const nodes: RoadGraph['nodes'] = new Map();
   const addNode = (id: number): void => { if (!nodes.has(id)) nodes.set(id, { id, pos: pos(id) }); };
   const edges: RoadEdge[] = [];
+  /** Per edge: its way and the first and last index into the way's nodes. */
+  const spans: { w: LoopRoadsJson['ways'][number]; start: number; end: number }[] = [];
 
   for (const w of data.ways) {
     if (w.nodes.length < 2) continue;
@@ -208,13 +188,71 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
         id: edges.length, from, to, points, length,
         name: w.name, ref: w.ref, highway: w.highway,
         lanes, oneway: w.oneway, width: lanes === 1 ? ONE_LANE_WIDTH : lanes * LANE_WIDTH,
-        bridge: w.bridge, tunnel: w.tunnel, covered: w.covered,
+        bridge: w.bridge, tunnel: w.tunnel, covered: w.covered, layer: w.layer ?? 0,
       });
+      spans.push({ w, start, end: i });
       start = i;
     }
   }
 
   labelUnnamedLinks(edges);
+
+  const heights = opts.heights;
+  if (heights) {
+    // 1. points every <= 20 m, raw height from the way's samples; 2. node height = mean over the ways through it
+    const step = heights.meta.step;
+    const nodeSum = new Map<number, [number, number]>();
+    const profiles = new Map<LoopRoadsJson['ways'][number], { cum: number[]; h: (d: number) => number }>();
+    for (const { w } of spans) {
+      if (profiles.has(w)) continue;
+      const samples = heights.ways[String(w.id)];
+      if (!samples || !samples.length) throw new Error(`buildRoadGraph: no heights for way ${w.id}`);
+      const pts = w.nodes.map(pos);
+      const cum = [0];
+      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z));
+      const len = cum[cum.length - 1];
+      let sd = sampleDistances(len, step);
+      if (sd.length !== samples.length) sd = samples.map((_, m) => (samples.length > 1 ? (len * m) / (samples.length - 1) : 0));
+      const metres = samples.map((v) => v / 10);
+      const h = (d: number): number => interp(sd, metres, d);
+      profiles.set(w, { cum, h });
+      w.nodes.forEach((n, k) => {
+        if (!nodes.has(n)) return;
+        const s = nodeSum.get(n);
+        if (s) { s[0] += h(cum[k]); s[1]++; } else nodeSum.set(n, [h(cum[k]), 1]);
+      });
+    }
+    const nodeY = new Map<number, number>();
+    for (const [n, [sum, count]] of nodeSum) nodeY.set(n, sum / count);
+    const nodeVec = new Map<number, Vec3>();
+    for (const [id, nd] of nodes) {
+      const v = { x: nd.pos.x, y: nodeY.get(id)!, z: nd.pos.z };
+      nodeVec.set(id, v);
+      nodes.set(id, { id, pos: v });
+    }
+    const raw: number[][] = [];
+    edges.forEach((e, i) => {
+      const { w, start, end } = spans[i];
+      const { cum, h } = profiles.get(w)!;
+      const pts = w.nodes.map(pos);
+      const points: Vec3[] = [nodeVec.get(e.from)!];
+      const r: number[] = [h(cum[start])];
+      for (let k = start; k < end; k++) {
+        const a = pts[k];
+        const b = pts[k + 1];
+        const L = cum[k + 1] - cum[k];
+        const n = Math.max(1, Math.ceil(L / HEIGHT_STEP));
+        for (let j = 1; j <= n; j++) {
+          if (j === n) points.push(k + 1 === end ? nodeVec.get(e.to)! : { x: b.x, y: 0, z: b.z });
+          else points.push({ x: a.x + ((b.x - a.x) * j) / n, y: 0, z: a.z + ((b.z - a.z) * j) / n });
+          r.push(h(cum[k] + (L * j) / n));
+        }
+      }
+      e.points = points;
+      raw.push(r);
+    });
+    applyProfile(edges, raw, nodeY);
+  }
 
   const edgeGrid = new Grid();
   for (const e of edges) {
@@ -253,13 +291,31 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
     return { t: e.length === 0 ? 0 : bestAlong / e.length, dist: best };
   }
 
+  /** As `project`, but the distance adds |p.y - surface y| so stacked roads are told apart. */
+  function project3(p: Vec3, e: RoadEdge): { t: number; dist: number } {
+    let best = Infinity;
+    let bestAlong = 0;
+    let along = 0;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1];
+      const b = e.points[k];
+      const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+      const { s, d } = nearOnSeg(p, a, b);
+      const score = d + Math.abs(p.y - (a.y + s * (b.y - a.y)));
+      if (score < best) { best = score; bestAlong = along + s * segLen; }
+      along += segLen;
+    }
+    return { t: e.length === 0 ? 0 : bestAlong / e.length, dist: best };
+  }
+  const proj = heights ? project3 : project;
+
   return {
     nodes,
     edges,
     nearestEdge(p) {
-      const id = edgeGrid.nearest(p, (i) => project(p, edges[i]).dist);
+      const id = edgeGrid.nearest(p, (i) => proj(p, edges[i]).dist);
       if (id < 0) throw new Error('nearestEdge: the road graph has no edges');
-      return { edge: edges[id], ...project(p, edges[id]) };
+      return { edge: edges[id], ...proj(p, edges[id]) };
     },
     nearestNode(p) {
       const i = nodeGrid.nearest(p, (k) => {

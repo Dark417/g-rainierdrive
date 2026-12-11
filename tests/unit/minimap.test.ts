@@ -41,7 +41,7 @@ describe('world <-> map pixels (P2-M)', () => {
 function edge(id: number, highway: string, pts: [number, number][]): RoadEdge {
   return {
     id, from: id, to: id + 1000, points: pts.map(([x, z]) => ({ x, y: 0, z })), length: 1, name: '', ref: '', highway,
-    lanes: 2, oneway: false, width: 7, bridge: false, tunnel: false, covered: false,
+    lanes: 2, oneway: false, width: 7, bridge: false, tunnel: false, covered: false, layer: 0,
   };
 }
 

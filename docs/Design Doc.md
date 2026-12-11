@@ -363,7 +363,11 @@ export interface RoadEdge {
   name: string; ref: string; highway: string;
   lanes: number; oneway: boolean; width: number;            // 米
   bridge: boolean; tunnel: boolean; covered: boolean;
+  layer: number;                  // OSM layer（P2）
 }
+
+/** 每条 way 沿长度每 step 米一个采样，加上终点，单位分米（data/loop-heights.json，P2）。 */
+export interface LoopHeightsJson { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }
 
 /** 世界对交通工具的约束。车用走廊；飞行器可以换别的。 */
 export interface WorldConstraint {
@@ -372,7 +376,7 @@ export interface WorldConstraint {
   addColliders(world: PhysicsWorld): void;
 }
 
-export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph;
+export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>, opts?: { heights?: LoopHeightsJson }): RoadGraph;
 export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number }): Corridor;   // spawnY 默认 1
 
 export interface Corridor extends WorldConstraint {
@@ -383,6 +387,7 @@ export interface Corridor extends WorldConstraint {
 
 - `WorldConstraint` 定义在这里，`engine/core` 只转出它的类型。
 - `nearestEdge().t` 是沿边按长度的 0..1。空图上的最近查询会抛错。
+- 带 `heights`（P2-2，`profile.ts`）：每条边每 20 m 至少一个点，`y` = 路面高度；节点高度 = 经过它的 way 的采样平均；桥（隧道、有盖）串在锚节点之间按沿路距离的反比加权（一条串上就是线性插值）；其他边端点固定，内部 ±30 m 滑动平均，再限坡 12%（两端本身更陡时按两端的坡度）；不同 `layer`、平面相交、无共用节点的边对，交点处上层至少高 5.5 m（下层是隧道时压低下层），按 6% 沿点图散开。`nearestEdge` 的 `dist` 加上 `|p.y - 路面高度|`。不带 `heights` 时和 P1 完全一样。
 - 节点 = 路的端点和被 2 条以上路用到的点；`oneway` 的边只能从 `from` 走到 `to`。
 - 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
 - `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
