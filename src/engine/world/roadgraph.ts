@@ -7,7 +7,7 @@ export interface LoopRoadsJson {
   nodes: Record<string, [number, number]>;
   ways: {
     id: number; name: string; ref: string; highway: string;
-    lanes: number | null; oneway: boolean; bridge: boolean; tunnel: boolean; covered: boolean;
+    lanes: number | null; oneway: boolean; bridge: boolean; tunnel: boolean; covered: boolean; layer?: number;
     nodes: number[];
   }[];
 }
