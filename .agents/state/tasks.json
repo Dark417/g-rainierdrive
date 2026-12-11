@@ -534,9 +534,9 @@
       ],
       "spec": "docs/Tasks.md#p2-m",
       "check": "npx playwright test tests/e2e/minimap.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Minimap 220 px bottom left (nose up, N marker, zoom 300 m..5 km by = and -, kept in localStorage rd.mapzoom), big map on M (north up, fitted to the network, wheel zoom, drag pan, Esc closes). Pure maths in minimap.ts; additive contracts Scene.roads, ShellExtras.createMap, DebugDeps.map and passiveKey, __rd.map(). Screenshots reports/playtest/minimap/."
     },
     {
       "id": "P2-1",

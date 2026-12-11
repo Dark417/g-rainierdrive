@@ -34,6 +34,8 @@ export interface DebugApi {
   replay(rec: DebugRecording): void;
   report(note?: string): Promise<string>;
   scene(): string;
+  /** The minimap widget's state: the big map is open, zoom level of the minimap (0 without a map). */
+  map(): { open: boolean; zoom: number };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -141,6 +143,10 @@ export interface DebugDeps {
   snapCamera?: () => void;
   /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
   drawFrame?: () => void;
+  /** The map widget's state for `map()`; absent = no map. */
+  map?: () => { open: boolean; zoom: number };
+  /** Keys that do not hand control back from the autopilot (the map keys). They still end the initial hold. */
+  passiveKey?: (code: string) => boolean;
   /** Routes `autopilot(name)` may drive, lat/lon (the game's `routes`). */
   routes?: Record<string, LatLon[]>;
   /** The autopilot's bot (core may not import testkit: the shell passes testkit's followRoute). */
@@ -172,7 +178,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
   deps.keyTarget.addEventListener('keydown', (e) => {
     if (e.code === 'F9') return; // F9 files a report; it must not start the held scene or take over from the autopilot
     release();
-    stopAutopilot(); // the player takes over
+    if (!deps.passiveKey?.(e.code)) stopAutopilot(); // the player takes over
   });
   /** After the car was moved without a step: refresh what depends on its place, snap the camera, draw (the loop may be held). */
   const jumped = () => {
@@ -232,6 +238,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       autopilotOn = true;
       keyboard.setOverride(() => bot(scene.active.state(), tick++));
     },
+    map: () => deps.map?.() ?? { open: false, zoom: 0 },
     setSeed() {
       throw notYet('setSeed');
     },

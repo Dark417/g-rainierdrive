@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around a game's scene.
 // src/main.ts starts it with the real game; tests/fixtures/corridor-page.ts with a game built from a fixture.
-import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import type { VehicleState } from './engine/vehicle';
 import { createView, type ChaseCameraConfig } from './engine/render';
 import { createPhysicsWorld } from './engine/sim';
 import { followRoute } from './engine/testkit';
@@ -13,6 +14,8 @@ export interface ShellExtras {
   createHud(): { update(speed: number, roadName?: string): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
+  /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
+  createMap?(scene: Scene, game: GameDefinition): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
 }
 
 const params = new URLSearchParams(location.search);
@@ -53,7 +56,7 @@ function resolveFpsCap(): number {
 function toast(text: string): void {
   const el = document.createElement('div');
   el.textContent = text;
-  el.style.cssText = 'position:fixed;left:12px;bottom:12px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
+  el.style.cssText = 'position:fixed;right:12px;bottom:12px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 6000);
 }
@@ -105,12 +108,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   let lastRender = performance.now();
 
   const hud = extras.createHud();
+  const map = extras.createMap?.(scene, game) ?? null;
   const drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
     view.render();
     hud.update(s.speed, scene.roadName?.());
+    map?.update(s);
   };
 
   const recorder = createStepRecorder(scene);
@@ -135,7 +140,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   if (import.meta.env.DEV) {
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
-      routes: game.routes, followRoute,
+      routes: game.routes, followRoute, map: map ? () => map.state() : undefined, passiveKey: map ? (c) => map.ownsKey(c) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

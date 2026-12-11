@@ -97,6 +97,7 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       scenery: createFlatScenery(),
       safePoses,
       toLocal: (p) => enu.toLocal(p),
+      roads: graph,
       roadName: () => road,
       step(input) {
         const v = scene.active;

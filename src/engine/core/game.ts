@@ -5,7 +5,7 @@ import type { Scenery } from '../scenery';
 import type { Vehicle } from '../vehicle';
 import type { SceneView } from '../render';
 import type { LatLon } from '../geo';
-import type { WorldConstraint } from '../world';
+import type { RoadGraph, WorldConstraint } from '../world';
 
 export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon, WorldConstraint };
 
@@ -35,6 +35,8 @@ export interface Scene {
   safePoses?: Record<string, Pose>;
   /** Local metres of a lat/lon; scenes on the map have it, `__rd.teleport({ lat, lon })` needs it. */
   toLocal?(p: LatLon): Vec3;
+  /** The road network the scene is built on (the map widgets draw it); absent in scenes without roads. */
+  roads?: RoadGraph;
   /** Label of the road under the active vehicle, refreshed by the scene every few steps; HUD and `__rd.state()` show it. */
   roadName?(): string;
   step(input: ControlInput): void;

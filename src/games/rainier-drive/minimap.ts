@@ -1,0 +1,373 @@
+// Task P2-M: the minimap (bottom left, follows the car, nose up) and the big map (M, north up, pan and zoom).
+// Maths and road selection are pure (tested without a DOM); the canvas drawing is a thin layer on top.
+// World axes: x = east, z = south; heading 0 = north (-z), clockwise positive.
+import type { LatLon, Scene } from '../../engine/core';
+import type { Vec3 } from '../../engine/sim';
+import type { VehicleState } from '../../engine/vehicle';
+import type { RoadEdge, RoadGraph } from '../../engine/world';
+
+/** A map window: the world point `(cx, cz)` sits in the middle of a `w` x `h` px area, `scale` px per metre, `heading` points up. */
+export interface MapView { cx: number; cz: number; scale: number; heading: number; w: number; h: number }
+
+/** World (x, z) to pixels of the map area. A point ahead of `heading` lands straight above the centre. */
+export function worldToMap(v: MapView, x: number, z: number): { x: number; y: number } {
+  const dx = x - v.cx, dz = z - v.cz;
+  const s = Math.sin(v.heading), c = Math.cos(v.heading);
+  return { x: v.w / 2 + (dx * c + dz * s) * v.scale, y: v.h / 2 - (dx * s - dz * c) * v.scale };
+}
+
+/** Pixels of the map area back to world (x, z); the inverse of `worldToMap`. */
+export function mapToWorld(v: MapView, px: number, py: number): { x: number; z: number } {
+  const a = (px - v.w / 2) / v.scale, b = -(py - v.h / 2) / v.scale;
+  const s = Math.sin(v.heading), c = Math.cos(v.heading);
+  return { x: v.cx + a * c + b * s, z: v.cz + a * s - b * c };
+}
+
+/** Width in metres of the minimap at each zoom level (0 = farthest, 4 = closest). */
+export const ZOOM_WIDTHS = [5000, 2500, 1200, 600, 300];
+export const MAX_ZOOM = ZOOM_WIDTHS.length - 1;
+
+/** Road tiers: 0 motorway, 1 trunk and primary, 2 secondary and tertiary, 3 everything else. Links share their road's tier. */
+export function roadTier(highway: string): number {
+  switch (highway.replace(/_link$/, '')) {
+    case 'motorway': return 0;
+    case 'trunk': case 'primary': return 1;
+    case 'secondary': case 'tertiary': return 2;
+    default: return 3;
+  }
+}
+
+/** The highest tier number (the dimmest road class) drawn when `widthM` metres fit across the view: wide views show main roads only. */
+export function maxTier(widthM: number): number {
+  return widthM > 2000 ? 1 : widthM > 800 ? 2 : 3;
+}
+
+/** Edges bucketed by tier with their bounding boxes. */
+export interface MapIndex {
+  tiers: { edge: RoadEdge; minX: number; maxX: number; minZ: number; maxZ: number }[][];
+  /** Bounding box of every edge. */
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+}
+
+export function buildMapIndex(graph: RoadGraph): MapIndex {
+  const tiers: MapIndex['tiers'] = [[], [], [], []];
+  const bounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  for (const edge of graph.edges) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of edge.points) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+    }
+    if (minX === Infinity) continue;
+    tiers[roadTier(edge.highway)].push({ edge, minX, maxX, minZ, maxZ });
+    bounds.minX = Math.min(bounds.minX, minX); bounds.maxX = Math.max(bounds.maxX, maxX);
+    bounds.minZ = Math.min(bounds.minZ, minZ); bounds.maxZ = Math.max(bounds.maxZ, maxZ);
+  }
+  return { tiers, bounds };
+}
+
+/**
+ * Edges of tier <= `tierLimit` whose bounding box meets the box `[minX, maxX] x [minZ, maxZ]`, dimmest tier first
+ * (draw order). Judged by the box, so an edge that crosses the view with both ends outside is kept.
+ */
+export function edgesInView(index: MapIndex, box: { minX: number; maxX: number; minZ: number; maxZ: number }, tierLimit: number): RoadEdge[] {
+  const out: RoadEdge[] = [];
+  for (let t = Math.min(tierLimit, index.tiers.length - 1); t >= 0; t--) {
+    for (const e of index.tiers[t]) if (e.maxX >= box.minX && e.minX <= box.maxX && e.maxZ >= box.minZ && e.minZ <= box.maxZ) out.push(e.edge);
+  }
+  return out;
+}
+
+/** The world box that surely covers a view (its circumscribed circle), for `edgesInView`. */
+export function viewBox(v: MapView): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  const r = Math.hypot(v.w, v.h) / 2 / v.scale;
+  return { minX: v.cx - r, maxX: v.cx + r, minZ: v.cz - r, maxZ: v.cz + r };
+}
+
+// ---- drawing ----
+
+const MINI_SIZE = 220;
+const PANEL = 'rgba(11, 15, 21, 0.78)';
+const BORDER = 'rgba(255, 255, 255, 0.38)';
+const LOOP_COLOR = '#2fd3ff';
+const POI_COLOR = '#ff5c7a';
+const STYLE: { color: string; width: number }[] = [
+  { color: '#ffb02e', width: 4.5 },
+  { color: '#d9dde3', width: 3.2 },
+  { color: '#8a929d', width: 2 },
+  { color: '#4d5560', width: 1.2 },
+];
+const TELEPORT_NAMES: Record<string, string> = { spaceNeedle: 'Space Needle', i5: 'I-5', seatac: 'SeaTac' };
+const ZOOM_KEY = 'rd.mapzoom';
+const DEFAULT_ZOOM = 3;
+
+interface Poi { name: string; x: number; z: number }
+
+function strokePolyline(ctx: CanvasRenderingContext2D, pts: Vec3[], v: MapView): void {
+  ctx.beginPath();
+  let lx = NaN, ly = NaN;
+  for (let i = 0; i < pts.length; i++) {
+    const p = worldToMap(v, pts[i].x, pts[i].z);
+    if (i > 0 && i < pts.length - 1 && Math.abs(p.x - lx) + Math.abs(p.y - ly) < 1.5) continue; // sub-pixel steps add nothing
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    lx = p.x; ly = p.y;
+  }
+  ctx.stroke();
+}
+
+function drawRoads(ctx: CanvasRenderingContext2D, index: MapIndex, loop: Vec3[], v: MapView, widthM: number): void {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // Lines thin out when the view is wide, so a whole-network map is not a smear.
+  const k = Math.min(1.2, Math.max(0.6, Math.pow(600 / widthM, 0.35)));
+  const edges = edgesInView(index, viewBox(v), maxTier(widthM));
+  // Same colour and width in one run would save state changes; edges arrive grouped by tier, which is enough.
+  for (const e of edges) {
+    const st = STYLE[roadTier(e.highway)];
+    ctx.strokeStyle = e.highway.startsWith('motorway') ? STYLE[0].color : st.color;
+    ctx.lineWidth = st.width * k;
+    strokePolyline(ctx, e.points, v);
+  }
+  if (loop.length > 1) {
+    ctx.strokeStyle = LOOP_COLOR;
+    ctx.lineWidth = 2.2 * k;
+    strokePolyline(ctx, loop, v);
+  }
+}
+
+function drawPoi(ctx: CanvasRenderingContext2D, p: { x: number; y: number }, name: string | null): void {
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = POI_COLOR;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#fff';
+  ctx.stroke();
+  if (name) {
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(11, 15, 21, 0.9)';
+    ctx.strokeText(name, p.x + 15, p.y);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(name, p.x + 15, p.y);
+  }
+}
+
+/** The car as an arrow at `at`, turned by `angle` radians clockwise from up. */
+function drawArrow(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, angle: number, r: number): void {
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.72, r * 0.85);
+  ctx.lineTo(0, r * 0.42);
+  ctx.lineTo(-r * 0.72, r * 0.85);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#0b0f14';
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.restore();
+}
+
+function roundedPath(ctx: CanvasRenderingContext2D, w: number, h: number, r: number): void {
+  ctx.beginPath();
+  ctx.roundRect(0.5, 0.5, w - 1, h - 1, r);
+}
+
+/** Sizes a canvas for `w` x `h` CSS px at the device pixel ratio and returns its context in CSS px units. */
+function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+  }
+  const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(pw / w, 0, 0, ph / h, 0, 0);
+  return ctx;
+}
+
+export interface MapWidget {
+  /** Once per rendered frame. */
+  update(state: VehicleState): void;
+  state(): { open: boolean; zoom: number };
+  /** Keys the widget handles; they must not take the autopilot's wheel. */
+  ownsKey(code: string): boolean;
+}
+
+const KEYS_IN = new Set(['Equal', 'NumpadAdd']);
+const KEYS_OUT = new Set(['Minus', 'NumpadSubtract']);
+const OWNED = new Set([...KEYS_IN, ...KEYS_OUT, 'KeyM', 'Escape']);
+
+/** The map widgets of a scene, or null when the scene has no road network (the physics scene). */
+export function createMap(scene: Pick<Scene, 'roads' | 'toLocal'>, game: { routes: Record<string, LatLon[]>; teleports: Record<string, LatLon> }): MapWidget | null {
+  const { roads, toLocal } = scene;
+  if (!roads || !toLocal) return null;
+  const index = buildMapIndex(roads);
+  const loop = (game.routes.loop ?? []).map((p) => toLocal(p));
+  const pois: Poi[] = Object.entries(game.teleports).map(([k, ll]) => {
+    const p = toLocal(ll);
+    return { name: TELEPORT_NAMES[k] ?? k, x: p.x, z: p.z };
+  });
+
+  let zoom = DEFAULT_ZOOM;
+  try {
+    const z = Number(localStorage.getItem(ZOOM_KEY));
+    if (localStorage.getItem(ZOOM_KEY) !== null && Number.isInteger(z) && z >= 0 && z <= MAX_ZOOM) zoom = z;
+  } catch { /* storage may be blocked */ }
+
+  // Each map is a host <div id=...> with its canvas in a closed shadow root: the page keeps exactly one <canvas> (the 3D view) for scripts and tests that look for it.
+  const layer = (id: string, css: string): { host: HTMLElement; canvas: HTMLCanvasElement } => {
+    const host = document.createElement('div');
+    host.id = id;
+    host.style.cssText = css;
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'display:block;width:100%;height:100%';
+    host.attachShadow({ mode: 'closed' }).appendChild(canvas);
+    document.body.appendChild(host);
+    return { host, canvas };
+  };
+  const { host: miniHost, canvas: mini } = layer('minimap', `position:fixed;left:12px;bottom:12px;width:${MINI_SIZE}px;height:${MINI_SIZE}px;z-index:5;pointer-events:none`);
+  const { host: bigHost, canvas: big } = layer('bigmap', 'position:fixed;left:4vw;top:56px;width:92vw;height:calc(100vh - 76px);z-index:8;display:none;cursor:grab;touch-action:none');
+
+  let open = false;
+  // Big map view; north up. Opened fitted to the whole network.
+  const bigView: MapView = { cx: 0, cz: 0, scale: 1, heading: 0, w: 1, h: 1 };
+  let fitScale = 1;
+  const bigSize = () => ({ w: Math.max(200, Math.round(window.innerWidth * 0.92)), h: Math.max(200, window.innerHeight - 76) });
+  const fitBig = () => {
+    const { w, h } = bigSize();
+    const b = index.bounds;
+    const bw = Math.max(1, b.maxX - b.minX), bh = Math.max(1, b.maxZ - b.minZ);
+    fitScale = Math.min(w / bw, h / bh) * 0.9;
+    Object.assign(bigView, { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, scale: fitScale, w, h });
+  };
+  const zoomBig = (factor: number, px = bigView.w / 2, py = bigView.h / 2) => {
+    const before = mapToWorld(bigView, px, py);
+    bigView.scale = Math.min(3, Math.max(fitScale * 0.5, bigView.scale * factor));
+    const after = mapToWorld(bigView, px, py);
+    bigView.cx += before.x - after.x;
+    bigView.cz += before.z - after.z;
+  };
+  const setOpen = (on: boolean) => {
+    if (on === open) return;
+    open = on;
+    if (on) fitBig();
+    bigHost.style.display = on ? 'block' : 'none';
+    miniHost.style.display = on ? 'none' : 'block';
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || !OWNED.has(e.code)) return;
+    if (e.code === 'KeyM') { if (!e.repeat) setOpen(!open); return; }
+    if (e.code === 'Escape') { setOpen(false); return; }
+    const dir = KEYS_IN.has(e.code) ? 1 : -1;
+    if (open) { zoomBig(dir > 0 ? 1.5 : 1 / 1.5); return; }
+    const next = Math.min(MAX_ZOOM, Math.max(0, zoom + dir));
+    if (next === zoom) return;
+    zoom = next;
+    try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch { /* storage may be blocked */ }
+  });
+  big.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = big.getBoundingClientRect();
+    zoomBig(Math.exp(-Math.sign(e.deltaY) * 0.2), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  let panning = false;
+  big.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    panning = true;
+    bigHost.style.cursor = 'grabbing';
+    e.stopPropagation();
+  });
+  const endPan = () => { panning = false; bigHost.style.cursor = 'grab'; };
+  window.addEventListener('mouseup', endPan);
+  window.addEventListener('blur', endPan);
+  window.addEventListener('mousemove', (e) => {
+    if (!panning) return;
+    bigView.cx -= e.movementX / bigView.scale;
+    bigView.cz -= e.movementY / bigView.scale;
+  });
+
+  const drawMini = (s: VehicleState) => {
+    const ctx = fitCanvas(mini, MINI_SIZE, MINI_SIZE);
+    const width = ZOOM_WIDTHS[zoom];
+    const v: MapView = { cx: s.pose.position.x, cz: s.pose.position.z, scale: MINI_SIZE / width, heading: s.heading, w: MINI_SIZE, h: MINI_SIZE };
+    ctx.clearRect(0, 0, MINI_SIZE, MINI_SIZE);
+    ctx.save();
+    roundedPath(ctx, MINI_SIZE, MINI_SIZE, 16);
+    ctx.fillStyle = PANEL;
+    ctx.fill();
+    ctx.clip();
+    drawRoads(ctx, index, loop, v, width);
+    for (const p of pois) drawPoi(ctx, worldToMap(v, p.x, p.z), null);
+    ctx.restore();
+    drawArrow(ctx, { x: MINI_SIZE / 2, y: MINI_SIZE / 2 }, 0, 9);
+    // North marker on a circle inside the panel, turning with the map.
+    const nr = MINI_SIZE / 2 - 15;
+    const nx = MINI_SIZE / 2 - Math.sin(s.heading) * nr, ny = MINI_SIZE / 2 - Math.cos(s.heading) * nr;
+    ctx.beginPath();
+    ctx.arc(nx, ny, 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(11, 15, 21, 0.9)';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = BORDER;
+    ctx.stroke();
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillText('N', nx, ny + 0.5);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.fillText(width >= 1000 ? `${width / 1000} km` : `${width} m`, MINI_SIZE - 11, MINI_SIZE - 9);
+    roundedPath(ctx, MINI_SIZE, MINI_SIZE, 16);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = BORDER;
+    ctx.stroke();
+  };
+
+  const drawBig = (s: VehicleState) => {
+    const { w, h } = bigSize();
+    bigView.w = w;
+    bigView.h = h;
+    const ctx = fitCanvas(big, w, h);
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    roundedPath(ctx, w, h, 18);
+    ctx.fillStyle = 'rgba(11, 15, 21, 0.94)';
+    ctx.fill();
+    ctx.clip();
+    drawRoads(ctx, index, loop, bigView, w / bigView.scale);
+    for (const p of pois) drawPoi(ctx, worldToMap(bigView, p.x, p.z), p.name);
+    drawArrow(ctx, worldToMap(bigView, s.pose.position.x, s.pose.position.z), s.heading, 10);
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillText('Wheel zoom  ·  drag to pan  ·  M or Esc to close', 18, h - 16);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillText('N ↑', w - 18, 28);
+    ctx.restore();
+    roundedPath(ctx, w, h, 18);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = BORDER;
+    ctx.stroke();
+  };
+
+  return {
+    update(s) {
+      if (open) drawBig(s); else drawMini(s);
+    },
+    state: () => ({ open, zoom }),
+    ownsKey: (code) => OWNED.has(code),
+  };
+}

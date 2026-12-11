@@ -11,6 +11,7 @@ export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, createRoadWorld, roadWorld
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { createHud } from './hud';
+export { createMap } from './minimap';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
