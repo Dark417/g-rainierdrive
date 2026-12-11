@@ -29,10 +29,11 @@
 ## Now
 
 - **Phase**: P2 (Seattle scenery and real heights). P1 passed its review on 2026-12-10 (`reports/eval/P1.md`); its READY questions and P0's are still open. Specs: `docs/Tasks.md` section 4; acceptance tests `tests/acceptance/P2/` (locked, red until P2 is done, so mid-phase the check is `npm run verify`).
-- **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
+- **Branch**: `claude/p2-heights`, cut from `main` at 05b9a44 (P1 was merged by pull request #4). Earlier `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
-- **Next task**: P2-0 (carry-over from the P1 review), then P2-1.
+- **Next task**: P2-1.
+- **Last task, P2-0 (2026-12-10, done)**: wheel-ray guard pinned by a test (F7 itself was fixed by tyre grip 5); `nearestValidPose` faces away from a dead-end tip (< 8 m); e2e default-scene and real-flip R tests; corridor monkey needs 250 m per 20,000 ticks.
 - **Last task, P1-16 (2026-12-10, done)**: F7 tyre grip 5 (was Rapier default 10.5) + wheel-ray redo when a ray hits a wall face or starts inside a box; F11 same redo + `spawn` re-enables the body; F8 `placeOnRoute(..., inside)` line-of-sight check; playtest scenario `junction-full-lock`. Numbers in tasks.json notes.
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
@@ -55,6 +56,7 @@
 
 ## Known issues
 
+- 2026-12-10 (P2-0): if the user's `vite --open` (start.cmd) runs, `npm run verify` fails to start its own server (vite command lock); run `RD_TEST_PORT=5173 npm run verify` to reuse it.
 - 2026-12-10 (P1-16, not done by plan): F9 the 1-lane widening joined 8 pairs of separate roads (all 53 m+ from the loop), for P2-3; F10 `followRoute` jams at 106-116 degree entries into 1-lane streets (bot never reverses); F12 white speckle on the horizon.
 - 2026-12-10 (P1-14): `route()` has no turn restriction: A-to-B routes can contain U-turns and hairpins (up to 174 deg at one node) the car cannot drive forward; the 60-route test skips routes with a turn over 120 deg.
 - 2026-12-10 (P1-14): with the mass at 0.5 m (was 0.13 m) the car rolls over above ~70 m/s^2 lateral; the shipped spec peaks at ~54. A car tuned with more steering at speed (`steerAtTopSpeed` >= 0.5) can roll. Body roll max 1.4 deg (was 0.3).

@@ -519,9 +519,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p2-0",
       "check": "npm run verify",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "1 wheel-ray guard pinned by tests/unit/playtest-regression-p1.test.ts (own world, tick-305 grind): red with the guard off (upright -0.96), green on; comments in car.ts and the test now credit F7 to tyre grip 5. 2 e2e default page = corridor, car within 400 m of origin (corridor.spec.ts). 3 e2e R test now flips the car with __rd.replay first, then presses a real R. 4 nearestValidPose faces away from a dead-end tip within 8 m (DEAD_END_TIP_M in corridor.ts); 3 tip tests were red first (speed ~0), now over 2 m/s. 5 corridor monkey scenarios fail as 'stuck' under 250 m per 20,000 ticks (seen 322 to 492 m). Ran e2e on port 5173 (RD_TEST_PORT) because the user's own vite on 5173 holds the dev-server lock for this project."
     },
     {
       "id": "P2-1",

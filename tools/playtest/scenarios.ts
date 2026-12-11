@@ -139,6 +139,8 @@ export const LOOP_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
 export const CORRIDOR_MONKEY_SEEDS = [1, 2, 3];
 /** A healthy lap-follower covers well over this in 20,000 ticks; a car stuck on a wall or off the route does not. */
 const MIN_LOOP_M = 2_000;
+/** The least a corridor monkey must cover in `TICKS` ticks (P1 review: 322 to 492 m seen). */
+const MIN_MONKEY_M = 250;
 
 export interface CorridorScenario {
   name: string;
@@ -215,7 +217,18 @@ function loopScenario(place: (typeof LOOP_STARTS)[number]): CorridorScenario {
 const monkeyScenario = (seed: number): CorridorScenario => ({
   name: 'corridor-monkey',
   seed,
-  run: (game, { ticks = TICKS } = {}) => runHeadless({ game, scene: CORRIDOR, bot: monkey(seed), ticks, seed, invariants: INVARIANTS }),
+  async run(game, { ticks = TICKS } = {}) {
+    const inner = monkey(seed);
+    let last: VehicleState | null = null;
+    const bot: Bot = (s, t) => { last = s; return inner(s, t); };
+    const r = await runHeadless({ game, scene: CORRIDOR, bot, ticks, seed, invariants: INVARIANTS });
+    const min = MIN_MONKEY_M * (ticks / TICKS);
+    if (r.ticks === ticks && r.distanceM < min) {
+      const detail = `explored only ${r.distanceM.toFixed(0)} m in ${ticks} ticks, expected over ${min.toFixed(0)} m`;
+      return { ...r, ok: false, violations: [violation('stuck', ticks - 1, detail, last!)] };
+    }
+    return r;
+  },
 });
 
 const HITS = 100;

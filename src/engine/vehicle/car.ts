@@ -223,9 +223,10 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       // A wheel only stands on a face that points up and lies below its hub. With the chassis side pressed ~0.1 m into
       // a wall (full lock along it), a wheel's suspension ray started at or inside the wall box: it hit the vertical
       // face, or the box at distance 0, and the controller gave that wheel up to 133 kN of suspension force and tyre
-      // grip on the wall in one tick (playtest P1 round 2 F7). A spawn with a wheel inside a wall gave NaN velocities,
-      // after which Rapier disabled the body for good (F11). Such a tick is undone and redone with that collider hidden
-      // from the rays. The predicate may only read `handle`: calling into Rapier from it throws (the set is borrowed).
+      // grip on the wall in one tick. Tyre grip 5 is what fixed F7 (full-lock wall grinding flipped the car); this guard
+      // is a second line: without it 1 grind in 1,800 still flips, and a spawn with a wheel inside a wall gave NaN
+      // velocities, after which Rapier disabled the body for good (F11). Such a tick is undone and redone with that
+      // collider hidden from the rays. The predicate may only read `handle`: calling into Rapier from it throws (the set is borrowed).
       const lin = body.linvel();
       const ang = body.angvel();
       ctrl.updateVehicle(SIM_DT);

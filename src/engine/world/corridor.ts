@@ -20,6 +20,8 @@ export interface Corridor extends WorldConstraint {
   readonly walls: Float32Array;
 }
 
+/** A pose this close (m) to a dead-end tip faces away from it. */
+const DEAD_END_TIP_M = 8;
 const BAND = 20;
 const MIN_HOLE_AREA = 20;
 const JUNCTION_SIDES = 12;
@@ -192,7 +194,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
     const seg = Math.hypot(b.x - a.x, b.z - a.z);
     const s = seg === 0 ? 0 : Math.min(1, left / seg);
     // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
-    const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    let heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    // Within DEAD_END_TIP_M of an end that touches no other edge the car faces away from it, not at its wall.
+    const along = t * edge.length;
+    const atStart = (degree.get(edge.from) ?? 0) === 1 && along < DEAD_END_TIP_M;
+    const atEnd = (degree.get(edge.to) ?? 0) === 1 && edge.length - along < DEAD_END_TIP_M;
+    if (atEnd && !(atStart && along <= edge.length - along)) heading += Math.PI;
     return {
       position: { x: a.x + s * (b.x - a.x), y: spawnY, z: a.z + s * (b.z - a.z) },
       rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) },
