@@ -91,7 +91,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   window.addEventListener('mouseup', endDrag);
   window.addEventListener('blur', endDrag);
   window.addEventListener('mousemove', (e) => {
-    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX, -e.movementY * ORBIT_PER_PX); // drag up = camera higher
+    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX, e.movementY * ORBIT_PER_PX); // drag down = camera higher, so dragging up looks up (user, 2026-12-10)
   });
 
   const physics = await createPhysicsWorld();
