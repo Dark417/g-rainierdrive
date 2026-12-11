@@ -105,6 +105,7 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.
 - `git push` only a named work branch (`git push origin phase/<name>` or `claude/<name>`); never `main`, never forced. Never read or write `.env*`.
 - Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source of truth: `setup/claude/`; reinstall after changing it).
+- Routing (2026-12-11): only the first pass of a cross-module `tier: hard` task goes to `implementer-hard` (Opus). Rework rounds and single-module follow-ups go to `implementer` (Sonnet); escalate to `implementer-hard` after two failed Sonnet rounds.
 
 ## 9. Branches and Sessions
 

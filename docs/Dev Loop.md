@@ -47,6 +47,9 @@
 
 - Planner 就是主会话本身；其余是 subagent，定义在 `.claude/agents/`。
 - **模型怎么选**：你只选主会话的模型（建议 Fable，它做计划和调度）。每个 subagent 的模型写死在它自己的定义里，调度员按任务的 `tier` 选 `implementer` 还是 `implementer-hard`，不用你管。
+- **少用 Opus**（2026-12-11）：只有跨模块任务的第一轮交给 `implementer-hard`（Opus）。
+  - 返工轮、只动一个模块的补丁交给 `implementer`（Sonnet）。
+  - Sonnet 两轮没过，再升到 `implementer-hard`。
 - **不需要人设。** agent 定义里不写"你是有 10 年经验的游戏工程师"这类话。
   - 管用的是五样具体的东西：读哪些文件、能动哪些文件、不能做什么、怎么算做完、输出什么格式。
   - 现在四个定义文件就是这样写的，每个 30 多行，没有任何头衔。
