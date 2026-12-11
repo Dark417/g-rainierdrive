@@ -241,7 +241,7 @@ flowchart TD
 3. Playtester 怎么"玩"：这里是开车的 bot；别的项目换成那个项目的操作方式。没有可玩的东西的项目，去掉步骤 3 或换成别的探索式测试。
 4. 预先批准的依赖清单。
 
-- 等它在 Rainier Drive 上完整跑过 P0 和 P1、改过几轮之后，再提升成 user-level skill 或放进 `0base`。现在提升太早。
+- 等它在 Rainier Drive 上完整跑过 P0 和 P1、改过几轮之后，再提升成 user-level skill 或放进 `2c-0base`。现在提升太早。
 
 ## 10. Where This Fits
 
