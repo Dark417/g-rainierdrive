@@ -4,6 +4,7 @@ import { buildRoadGraph } from '../../src/engine/world';
 import type { LoopHeightsJson, LoopRoadsJson } from '../../src/engine/world';
 import realHeights from '../../data/loop-heights.json';
 import realRoads from '../../data/loop-roads.json';
+import { findCrossings } from '../../src/engine/world/profile';
 
 const ORIGIN = { lat: 47.6205, lon: -122.3493 };
 const enu = createEnu(ORIGIN);
@@ -134,13 +135,50 @@ describe('nearest queries', () => {
 });
 
 describe('real data with heights', () => {
+  const roads = realRoads as unknown as LoopRoadsJson;
+  const build = () => buildRoadGraph(roads, createEnu({ lat: roads.meta.origin[0], lon: roads.meta.origin[1] }), {
+    heights: realHeights as unknown as LoopHeightsJson,
+  });
+  const g = build();
+
   it('builds from data/loop-roads.json + data/loop-heights.json; every y is finite', () => {
-    const roads = realRoads as unknown as LoopRoadsJson;
-    const g = buildRoadGraph(roads, createEnu({ lat: roads.meta.origin[0], lon: roads.meta.origin[1] }), {
-      heights: realHeights as unknown as LoopHeightsJson,
-    });
     expect(g.edges.length).toBeGreaterThan(0);
     for (const e of g.edges) for (const p of e.points) expect(Number.isFinite(p.y)).toBe(true);
+  });
+
+  it('keeps every segment at or under 12.5% grade', () => {
+    let worst = 0;
+    for (const e of g.edges) {
+      for (let k = 1; k < e.points.length; k++) {
+        const a = e.points[k - 1], b = e.points[k];
+        const h = Math.hypot(b.x - a.x, b.z - a.z);
+        if (h > 0) worst = Math.max(worst, Math.abs(b.y - a.y) / h);
+      }
+    }
+    expect(worst).toBeLessThanOrEqual(0.125);
+  });
+
+  it('keeps >= 5.5 m between roads on different layers that cross without a shared node', () => {
+    const crossings = findCrossings(g.edges);
+    expect(crossings.length).toBeGreaterThan(400);
+    const at = (e: number, k: number, s: number): number => {
+      const P = g.edges[e].points;
+      return P[k].y + s * (P[k + 1].y - P[k].y);
+    };
+    const min = Math.min(...crossings.map((c) => at(c.upper, c.uk, c.us) - at(c.lower, c.lk, c.ls)));
+    expect(min).toBeGreaterThanOrEqual(5.5);
+  });
+
+  it('gives every edge at a node the node height', () => {
+    for (const e of g.edges) {
+      expect(e.points[0].y).toBe(g.nodes.get(e.from)!.pos.y);
+      expect(e.points[e.points.length - 1].y).toBe(g.nodes.get(e.to)!.pos.y);
+    }
+  });
+
+  it('is bit-identical on a second build', () => {
+    const ys = (x: typeof g) => new Float64Array(x.edges.flatMap((e) => e.points.map((p) => p.y))).buffer;
+    expect(ys(build())).toEqual(ys(g));
   });
 });
 

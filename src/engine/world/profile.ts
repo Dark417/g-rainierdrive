@@ -10,6 +10,7 @@ const LIFT_GRADE = 0.06;
 const SMOOTH_HALF = 30;
 const MARGIN = 0.01;
 const CROSS_CELL = 50;
+const MAX_ROUNDS = 50;
 
 export class MinHeap {
   private a: [number, number][] = [];
@@ -256,55 +257,72 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
     for (let k = 1; k < n; k++) y[v[k]] = s[k];
   });
 
-  // 5. clearance: lift the upper road (or lower a tunnel) at each crossing, spread at 6% through the point graph
-  const crossings = findCrossings(edges);
-  if (crossings.length) {
-    const adj: number[][] = Array.from({ length: V }, () => []);
-    edges.forEach((_, i) => {
-      const v = vids[i];
-      for (let k = 1; k < v.length; k++) {
-        const len = along[i][k] - along[i][k - 1];
-        adj[v[k - 1]].push(v[k], len);
-        adj[v[k]].push(v[k - 1], len);
-      }
-    });
-    const at = (e: number, k: number, s: number): number => y[vids[e][k]] + s * (y[vids[e][k + 1]] - y[vids[e][k]]);
-    const spread = (amt: Float64Array): void => {
-      const heap = new MinHeap();
-      for (let v = 0; v < V; v++) if (amt[v] > 0) heap.push(-amt[v], v);
-      while (heap.size) {
-        const [negVal, v] = heap.pop();
-        if (-negVal < amt[v]) continue;
-        const l = adj[v];
-        for (let j = 0; j < l.length; j += 2) {
-          const nv = -negVal - LIFT_GRADE * l[j + 1];
-          if (nv > amt[l[j]]) { amt[l[j]] = nv; heap.push(-nv, l[j]); }
-        }
-      }
-    };
-    /** Tent of peak `d` at the crossing point s on segment k of edge e, put on the segment's two vertices. */
-    const source = (amt: Float64Array, e: number, k: number, s: number, d: number): void => {
-      const len = along[e][k + 1] - along[e][k];
-      const peak = d + LIFT_GRADE * 2 * s * (1 - s) * len;
-      amt[vids[e][k]] = Math.max(amt[vids[e][k]], peak - LIFT_GRADE * s * len);
-      amt[vids[e][k + 1]] = Math.max(amt[vids[e][k + 1]], peak - LIFT_GRADE * (1 - s) * len);
-    };
-    for (let iter = 0; iter < 10; iter++) {
-      const up = new Float64Array(V);
-      const down = new Float64Array(V);
-      let any = false;
-      for (const c of crossings) {
-        const deficit = CLEARANCE - (at(c.upper, c.uk, c.us) - at(c.lower, c.lk, c.ls));
-        if (deficit <= 1e-9) continue;
-        any = true;
-        if (edges[c.lower].tunnel) source(down, c.lower, c.lk, c.ls, deficit + MARGIN);
-        else source(up, c.upper, c.uk, c.us, deficit + MARGIN);
-      }
-      if (!any) break;
-      spread(up);
-      spread(down);
-      for (let v = 0; v < V; v++) y[v] += up[v] - down[v];
+  // 5. graph-wide slope limit and clearance on the point graph (points along edges, edges joined at nodes).
+  // mid = (upper + lower 12% envelope of the base) / 2: the closest 12% profile that cuts as much as it fills.
+  // Clearance: each crossing short of 5.5 m asks for a lift of the upper road (or a sink of a tunnel below), added as
+  // a tent that fades at 6% (amounts, not absolute heights, so a lift does not ride down a steep street); then a
+  // raise-only 12% limiter after the lifts and a lower-only one after the sinks put every segment back <= 12%
+  // without undoing either. Requests only grow, from the same base, round by round until no crossing is short.
+  const adj: number[][] = Array.from({ length: V }, () => []);
+  edges.forEach((_, i) => {
+    const v = vids[i];
+    for (let k = 1; k < v.length; k++) {
+      const len = along[i][k] - along[i][k - 1];
+      adj[v[k - 1]].push(v[k], len);
+      adj[v[k]].push(v[k - 1], len);
     }
+  });
+  /** Smallest profile >= `vals` with grade <= g on every segment: out_i = max_j(vals_j - g * dist_ij). */
+  const upper = (vals: Float64Array, g: number): Float64Array => {
+    const out = vals.slice();
+    const heap = new MinHeap();
+    for (let v = 0; v < V; v++) heap.push(-out[v], v);
+    while (heap.size) {
+      const [neg, v] = heap.pop();
+      if (-neg < out[v]) continue;
+      const l = adj[v];
+      for (let j = 0; j < l.length; j += 2) {
+        const nv = -neg - g * l[j + 1];
+        if (nv > out[l[j]]) { out[l[j]] = nv; heap.push(-nv, l[j]); }
+      }
+    }
+    return out;
+  };
+  const lower = (vals: Float64Array, g: number): Float64Array => upper(vals.map((x) => -x), g).map((x) => -x);
+  const up = upper(y, MAX_GRADE);
+  const lo = lower(y, MAX_GRADE);
+  const mid = y.map((_, v) => (up[v] + lo[v]) / 2);
+  const crossings = findCrossings(edges);
+  const asked = new Float64Array(crossings.length);
+  const at = (e: number, k: number, s: number): number => y[vids[e][k]] + s * (y[vids[e][k + 1]] - y[vids[e][k]]);
+  /** A tent of height d at s on segment k of edge e, put on the segment's two vertices (fades at 6% from there). */
+  const tent = (arr: Float64Array, e: number, k: number, s: number, d: number): void => {
+    const len = along[e][k + 1] - along[e][k];
+    const peak = d + LIFT_GRADE * 2 * s * (1 - s) * len;
+    arr[vids[e][k]] = Math.max(arr[vids[e][k]], peak - LIFT_GRADE * s * len);
+    arr[vids[e][k + 1]] = Math.max(arr[vids[e][k + 1]], peak - LIFT_GRADE * (1 - s) * len);
+  };
+  y.set(mid);
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    let short = false;
+    crossings.forEach((c, i) => {
+      const gap = at(c.upper, c.uk, c.us) - at(c.lower, c.lk, c.ls);
+      if (gap >= CLEARANCE - 1e-9) return;
+      short = true;
+      asked[i] += CLEARANCE + MARGIN - gap;
+    });
+    if (!short) break;
+    const lift = new Float64Array(V);
+    const sink = new Float64Array(V);
+    crossings.forEach((c, i) => {
+      if (asked[i] === 0) return;
+      if (edges[c.lower].tunnel) tent(sink, c.lower, c.lk, c.ls, asked[i]);
+      else tent(lift, c.upper, c.uk, c.us, asked[i]);
+    });
+    const liftEnv = upper(lift, LIFT_GRADE);
+    const sinkEnv = upper(sink, LIFT_GRADE);
+    const raised = upper(mid.map((m, v) => m + liftEnv[v]), MAX_GRADE);
+    y.set(lower(raised.map((r, v) => r - sinkEnv[v]), MAX_GRADE));
   }
 
   edges.forEach((e, i) => { for (let k = 0; k < e.points.length; k++) e.points[k].y = y[vids[i][k]]; });
