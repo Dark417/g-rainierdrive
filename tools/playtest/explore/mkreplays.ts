@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { open, game, roadWorld, yaw } from './common';
 import { followRoute, replayBot } from '../../../src/engine/testkit';
-const R = 'reports/playtest/261210-1801/replays/';
+const R = 'reports/playtest/261210-1919/replays/';
 const { graph, enu } = roadWorld();
 function openRoute(a: number, b: number) {
   const path = graph.route(a, b); const pts: any[] = [];

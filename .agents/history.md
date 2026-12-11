@@ -2,6 +2,18 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P1 wrap-up on the PC: design review, P1-9, P1-13 to P1-15, two playtest rounds)
+
+- Design review before P2: seven findings D1 to D7 in Design Doc 2.4 (the biggest: 474 grade-separated crossings are flat junctions today; P2 builds a layered corridor with real heights). P2 broken into 15 tasks (`docs/Tasks.md` section 4).
+- P1-9 playtest on the corridor; P1-13 default scene `corridor`, docs in sync; tests moved to port 5183 (another project on this PC uses 5173).
+- Playtest round 1 (`reports/playtest/261210-1801/Report.md`): 3 S2. P1-14: 1-lane roads 5.5 m wide; chassis collider = rounded lower half of the body with the mass at its centre (wall hits flipped the car; box corners caught on wall seams and stopped the slide). P1-15: autopilot placement, camera snap, redraw after teleport, road surface offset.
+- Planner changed three locked asserts, each with a comment in the test: P0 default scene and playtest phase, P0 playtest tick floor, P1 shallow-slide measure (1 s after the spawn, only where the wall runs on).
+- Playtest round 2 (`reports/playtest/261210-1919/`, the playtester could not write its own Report.md; its verdict is here): FAIL, 0 S1, 2 S2, 4 S3. Round 1 findings F1, F3 to F6 fixed, F2 fixed for single hits.
+  - F7 (S2): full lock while grinding a wall from 25 m/s or more rolls the car over (1 to 43 flips per 150 poses). F8 (S2): autopilot started within 15 m of the route but behind a wall crawls for good.
+  - F9 (S3): the 1-lane widening opened 8 crossings between separate roads, none within 53 m of the loop. F10 (S3): `followRoute` jams at 106 to 116 degree entries into 1-lane streets. F11 (S3): a spawn overlapping a wall leaves the car dead for the session. F12 (S3): white speckle along the horizon.
+  - Not tested: frame rate and depth precision on a real GPU, keyboard takeover of the autopilot, F9 key, long play.
+- Next: P1-16 (F7, F8, F11), playtest round 3, evaluator, merge, P2.
+
 ## 2026-12-10 (P1 browser half on the fixture, cloud session)
 
 - P1-10 shell split (`src/shell.ts`), road polygons + edge lines + fog; P1-11 HUD (`hud.ts`, `Scene.roadName`); P1-12 R reset, teleport by lat/lon, `__rd.autopilot` with `followRoute { start }`, replay start speed. One commit each; all stay `passes: false`.

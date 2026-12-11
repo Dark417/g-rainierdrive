@@ -21,6 +21,6 @@ const { corridor } = roadWorld();
   const flips = rows.filter(r => r.flipT >= 0);
   console.log('hits', rows.length, 'speed', SP, 'flipped (upright<0.3)', flips.length, 'final upside-down/over 45deg', rows.filter(r => r.final < 0.7).length);
   console.log('flip angles', flips.map(r => r.deg).sort((a,b)=>a-b).join(','));
-  fs.writeFileSync(`reports/playtest/261210-1801/replays/explore-wallflip-sp${SP}.json`, JSON.stringify(flips));
+  fs.writeFileSync(`reports/playtest/261210-1919/replays/explore-wallflip-sp${SP}.json`, JSON.stringify(flips));
   o.close();
 })();

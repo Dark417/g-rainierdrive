@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { open, ctl } from './common';
-const R = 'reports/playtest/261210-1801/replays/';
+const R = 'reports/playtest/261210-1919/replays/';
 (async () => {
   const flips = JSON.parse(fs.readFileSync(R + 'explore-wallflip-sp30.json', 'utf8'));
   const out: any[] = [];

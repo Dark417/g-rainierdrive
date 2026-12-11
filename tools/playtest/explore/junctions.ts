@@ -48,5 +48,5 @@ function openRoute(a: number, b: number) {
     o.close();
   }
   console.log('ok', ok, 'noroute', nr, 'bad', bad.length); console.log(JSON.stringify(bad));
-  fs.writeFileSync(`reports/playtest/261210-1801/replays/explore-junctions-${process.env.SEED ?? 5}-${CR}.json`, JSON.stringify(bad));
+  fs.writeFileSync(`reports/playtest/261210-1919/replays/explore-junctions-${process.env.SEED ?? 5}-${CR}.json`, JSON.stringify(bad));
 })();

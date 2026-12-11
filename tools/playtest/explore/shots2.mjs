@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-const OUT = 'D:/1X/g-rainierdrive/reports/playtest/261210-1801/shots/';
+const OUT = 'D:/1X/g-rainierdrive/reports/playtest/261210-1919/shots/';
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto('http://localhost:5183/?scene=corridor&tiles=off');

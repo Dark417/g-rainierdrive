@@ -33,6 +33,6 @@ async function main() {
   } else if (mode === 'starts') {
     for (let i = 0; i < route.length - 2; i += Math.floor(route.length / 25)) await lap('start', 22, i, false, 3000);
   }
-  fs.writeFileSync(`reports/playtest/261210-1801/replays/explore-autopilot-${mode}.json`, JSON.stringify(out));
+  fs.writeFileSync(`reports/playtest/261210-1919/replays/explore-autopilot-${mode}.json`, JSON.stringify(out));
 }
 main();

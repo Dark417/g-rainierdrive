@@ -585,6 +585,20 @@
   - F6：路面多边形不和地面抢深度：抬到 y = 0.1 并给路面材质加 polygon offset；边线相应抬高。
 - **验收**：`corridor.spec.ts` 新增的用例通过；`npm run verify:phase` 全过。
 
+### P1-16
+
+**修：打满方向蹭墙翻车（F7）；自动驾驶隔着墙起步（F8）；出生在墙里后车失灵（F11）**
+
+- **来源**：第二轮试玩（`reports/playtest/261210-1919/summary.json`，结论在 `.agents/history.md`）的 F7、F8（S2）和 F11（S3）。回放：同目录 `replays/f-fulllock-wall-flip.json`、`r2-moves-bad.json`、`r2-autopilot-21.json`、`r2-autopilot-23.json`、`f-spawn-in-wall-dead-car.json`；复现脚本：`tools/playtest/explore/r2-circles.ts`、`r2-autopilot.ts`、`r2-far4.ts`。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`（先加会失败的用例）、`src/engine/vehicle/car.ts`、`src/engine/world/corridor.ts`（必要时）、`src/engine/core/debug.ts`、`tools/playtest/scenarios.ts`。
+- **做什么**
+  1. F7：在路口节点处以 25 和 30 m/s 出生、方向打满、油门到底（`r2-circles.ts` 的做法），车侧面压着墙蹭，速度掉到 9 到 14 m/s 后爬上墙翻倒：25 m/s 时每 150 个姿态翻 1 到 22 次，30 m/s 时 11 到 43 次。查清车为什么能沿没有摩擦的墙面往上爬，修原因。回归测试：固定 seed 的 300 个姿态，25 和 30 m/s 各一遍，翻车 0 次。P1-14 的三项数字（撞墙翻车 0、滑行比例、60 条路线）不能变差；P0 验收量的手感不能变。
+  2. F8：`placeOnRoute` 的判断改成"车和路线最近点之间的连线全程在走廊内，且距离不超过 15 m、车头偏差不超过 90°"才算不用挪；否则挪到路线上。走廊的判断由外壳传进来（core 不 import world）。
+  3. F11：`spawn` 到和墙重叠的姿态之后，再 `spawn` 到空旷的路上或按 `R`，车要能恢复正常（现在停在 y = 1.000 不动）。查清原因再修。
+  4. `npm run playtest` 加一个场景：路口打满方向蹭墙 100 个姿态，检查 `upright`。
+- **不做**：F9（单车道加宽后 8 处本该分开的路连通了，都离环线 53 m 以上）留给 P2-3 的分层走廊一起处理；F10（106° 到 116° 的急弯进单车道，bot 不倒车）和 F12（地平线上的白色碎点）记为已知问题。
+- **验收**：新回归用例通过；`npm run verify:phase` 全过；`npm run playtest` PASS。
+
 ### P1 退出清单
 
 | Roadmap "做完的标志" / Requirements | 验收测试 |

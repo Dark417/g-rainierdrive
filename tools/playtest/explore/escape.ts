@@ -44,5 +44,5 @@ const CR = Number(process.argv[3] ?? 14);
     const r = { a: b.a, b: b.b, stuckAt: base.pos.map((v: number) => +v.toFixed(1)), heading: +base.hd.toFixed(2), attempts };
     console.log(JSON.stringify(r)); results.push(r);
   }
-  fs.writeFileSync('reports/playtest/261210-1801/replays/explore-escape.json', JSON.stringify(results, null, 1));
+  fs.writeFileSync('reports/playtest/261210-1919/replays/explore-escape.json', JSON.stringify(results, null, 1));
 })();

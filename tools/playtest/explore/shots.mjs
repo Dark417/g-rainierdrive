@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-const OUT = 'D:/1X/g-rainierdrive/reports/playtest/261210-1801/shots/';
+const OUT = 'D:/1X/g-rainierdrive/reports/playtest/261210-1919/shots/';
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const log = { errors: [], foreign: [] };
 async function load(url, name) {
