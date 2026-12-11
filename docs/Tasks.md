@@ -557,6 +557,34 @@
 - **做什么**：`defaultScene` 改为 `corridor`（P0 验收测试断言默认是 `physics`：这一条和本任务冲突，停下来报告，由 planner 处理）；README 第 2、3 节用平白的话更新（现在能做什么、加 `R` 键；不写技术细节），Developer Guide 第 3 节加 HUD、`?scene=`；Design Doc 第 4 节的差异表并进各小节，加上 P1 的差异。
 - **验收**：`npm run verify:phase` 全过。
 
+### P1-14
+
+**修：单车道匝道卡车（F1）；全速撞墙翻车（F2）**
+
+- **来源**：`reports/playtest/261210-1801/Report.md` 的 F1、F2（S2）。回放在同一目录的 `replays/f-link-jam.json`、`f-flip-at-wall.json`。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`（新，先写成失败的）、`src/engine/world/roadgraph.ts`、`src/engine/vehicle/car.ts` 或 `src/engine/world/corridor.ts`、`tools/playtest/scenarios.ts`。
+- **做什么**
+  1. 先把两个问题各写成一条会失败的回归测试，确认它在修之前是红的。
+     - F1：`followRoute`（cruise 14）从节点 4773758829 到 244284889，起步速度 0；现在第 1048 tick 卡在 (656.7, 278.3) 附近（Bell Street 的匝道，边 4494）。测试要求开到终点，全程没有"油门大于 0.5 却连续 5 秒速度小于 0.5 m/s"。另加：固定 seed 的 60 条 Downtown 随机路线，卡住的不超过 2 条。
+     - F2：出生在 (-340.4, 312.5)，朝向 -0.78 rad，速度 28 m/s，油门到底 180 步，`upright` 始终大于 0.3。另加：30 m/s 撞墙 300 次（固定 seed），翻车 0 次。
+  2. F1 的修法（planner 定）：单车道的边（`lanes` 为 1）路宽取 5.5 m（车道 3.5 m 加两侧路肩），其余不变。不许让 `followRoute` 靠倒车脱困来掩盖。
+  3. F2 的修法由实现者定（墙面摩擦已经是 0，要查车为什么能爬墙：底盘碰撞盒的形状、重心、撞墙时的俯仰力矩），但不许改变 P0 验收测试量的手感（加速、极速、刹车距离、转向）。
+  4. `wall-hits` 场景加上 `upright` 检查。
+- **验收**：新回归测试通过；`npm run verify:phase` 全过（P0、P1 的验收测试不许改）；`npm run playtest` PASS。
+
+### P1-15
+
+**修：自动驾驶逆着路线起步（F3）；传送后的镜头和画面（F4、F5）；路面闪烁（F6）**
+
+- **来源**：同一份报告的 F3（S2）、F4 到 F6（S3）。
+- **文件**：`src/engine/core/debug.ts`、`src/shell.ts`、`src/engine/render/*`、`src/games/rainier-drive/corridor-scene.ts`、`tests/e2e/corridor.spec.ts`、`tests/unit/*`。
+- **做什么**（每条先写会失败的测试）
+  - F3：`__rd.autopilot(name)` 接管时，如果车头和路线在最近点的方向相差超过 90°，或车离路线超过 15 m，先把车摆到路线上最近的点、车头沿路线、速度 0，再开始跟线。
+  - F4：传送和复位之后镜头立刻跳到车后，不从旧位置慢慢飞过去。
+  - F5：第一次按键之前（循环还没开始跑）做的传送，也要重画一帧并刷新 HUD 的路名。
+  - F6：路面多边形不和地面抢深度：抬到 y = 0.1 并给路面材质加 polygon offset；边线相应抬高。
+- **验收**：`corridor.spec.ts` 新增的用例通过；`npm run verify:phase` 全过。
+
 ### P1 退出清单
 
 | Roadmap "做完的标志" / Requirements | 验收测试 |

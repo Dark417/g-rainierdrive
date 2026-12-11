@@ -464,6 +464,36 @@
       "passes": true,
       "status": "done",
       "notes": "defaultScene = corridor; README 2-4, Developer Guide 3 and Design Doc 4 (drift table merged into the subsections) updated. Planner relaxed one P0 acceptance assert (short scripted playtest scenarios). Playwright tests now use port 5183 (RD_TEST_PORT): another project on this PC starts and kills servers on 5173. verify:phase green: 146 unit, 31 e2e, 51 + 12 acceptance."
+    },
+    {
+      "id": "P1-14",
+      "phase": "P1",
+      "group": "P1-c",
+      "title": "Fix: 1-lane links wedge the car (playtest F1); full-speed wall hits flip the car (F2)",
+      "tier": "hard",
+      "depends": [
+        "P1-13"
+      ],
+      "spec": "docs/Tasks.md#p1-14",
+      "check": "npx vitest run tests/unit/playtest-regression-p1.test.ts tests/unit/playtest-scenarios.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-15",
+      "phase": "P1",
+      "group": "P1-c",
+      "title": "Fix: autopilot facing against the route (F3); camera and picture after teleport (F4, F5); road surface flicker (F6)",
+      "tier": "normal",
+      "depends": [
+        "P1-14"
+      ],
+      "spec": "docs/Tasks.md#p1-15",
+      "check": "npx playwright test tests/e2e/corridor.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
