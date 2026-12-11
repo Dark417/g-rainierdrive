@@ -219,8 +219,40 @@ describe('P1 play-test round 2 regressions', () => {
     return flips;
   }
 
-  // F7 (S2): the side pressed into the wall pushed the front wheel's suspension ray origin into the wall box; the ray hit
-  // the wall face and the controller gave that wheel full suspension force and tyre grip on the wall: the car climbed it.
+  // F7 (S2, full-lock wall grinding flipped the car) was fixed by tyre grip 5 (TYRE_GRIP in car.ts). The wheel-ray guard
+  // is a separate second line: a wheel ray that hits a vertical face or starts inside a collider gets that collider
+  // hidden for the tick. Without it 1 grind in 1,800 still flips (this one, tick 305), and a car spawned inside a wall
+  // dies (F11). Pinned below on its own world.
+  it('wheel-ray guard: this full-lock grind (node 53201465, 30 m/s) does not flip the car', async () => {
+    const world = await createPhysicsWorld();
+    try {
+      const own = await game.scenes.corridor({ physics: world, view: null });
+      const car = own.active;
+      car.spawn({ position: { x: 3867.2708498232405, y: 1, z: 13321.871140982767 }, rotation: yaw(2.9334631580123185) }, 30);
+      let low = 1;
+      for (let i = 0; i < 400; i++) {
+        own.step({ throttle: 1, brake: 0, steer: 1, handbrake: 0 });
+        low = Math.min(low, car.state().upright);
+      }
+      expect(low).toBeGreaterThan(0.3);
+      own.dispose();
+    } finally {
+      world.dispose();
+    }
+  }, 120_000);
+
+  // Review P1 item 5: R at a dead-end tip put the car facing the end wall. Heading must point away from the tip.
+  for (const [x, z] of [[1747.4, 5430.6], [3087.9, 7982.9], [1403.5, 8444.2]]) {
+    it(`reset at the dead-end tip (${x}, ${z}) drives away: over 2 m/s after 2 s of throttle`, () => {
+      const { corridor } = roadWorld();
+      const car = scene.active;
+      car.spawn(corridor.nearestValidPose({ x, y: 0, z }), 0);
+      for (let i = 0; i < 120; i++) scene.step(GAS);
+      expect(car.state().speed).toBeGreaterThan(2);
+    });
+  }
+
+  // F7 grinds: tyre grip 5 keeps the car upright while it grinds the wall at full lock.
   for (const speed of [25, 30]) {
     it(`F7: 300 full-lock wall grinds from junctions at ${speed} m/s (seed 16) flip the car 0 times`, () => {
       const flips = fullLockGrinds(16, 300, speed);

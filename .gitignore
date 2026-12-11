@@ -41,3 +41,6 @@ playwright-report/
 
 # review copies written next to an edited doc
 *-temp.md
+
+# map-data download cache (design doc D3: heights come from data/loop-heights.json, never from here)
+data/cache/

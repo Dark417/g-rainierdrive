@@ -1,6 +1,7 @@
 ---
 name: implementer-hard
 description: Implements exactly one task from .agents/state/tasks.json and makes its check pass. Use for tasks with tier "hard" (a mistake would force rework across modules).
+tier: T2
 model: opus
 ---
 

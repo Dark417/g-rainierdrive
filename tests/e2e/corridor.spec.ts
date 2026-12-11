@@ -92,10 +92,28 @@ test('teleport by lat/lon lands on the fixture I 5, by name on the fixture SR 51
   expect(bad).toContain('finite');
 });
 
-test('R puts the car back on the road (F2.6)', async ({ page }) => {
+test('the real page without ?scene= opens the corridor scene with the car near the origin', async ({ page }) => {
+  await page.goto('/?tiles=off');
+  await page.waitForFunction(() => window.__rd?.scene() !== undefined, undefined, { timeout: 90_000 });
+  expect(await page.evaluate(() => window.__rd.scene())).toBe('corridor');
+  const p = await page.evaluate(() => window.__rd.state().pose.position);
+  expect(Math.hypot(p.x, p.z)).toBeLessThan(400);
+});
+
+test('R puts the car back on the road (F2.6): a car really flipped by a replay, then the key', async ({ page }) => {
   await open(page);
-  await page.evaluate(() => { window.__rd.input({ throttle: 1 }); });
-  await page.waitForTimeout(1500);
+  const tipped = await page.evaluate(() => {
+    const rd = window.__rd;
+    rd.pause();
+    const p = rd.state().pose.position;
+    const h = Math.SQRT1_2;
+    rd.replay({ seed: 0, scene: 'corridor', spawn: { position: { x: p.x, y: 2, z: p.z }, rotation: { x: 0, y: 0, z: h, w: h } }, inputs: [] });
+    rd.step(60);
+    const upright = rd.state().upright;
+    rd.resume();
+    return upright;
+  });
+  expect(tipped).toBeLessThan(0.5);
   await page.keyboard.press('KeyR');
   await page.waitForTimeout(1200);
   const s = await page.evaluate(() => window.__rd.state());

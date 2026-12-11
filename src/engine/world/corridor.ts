@@ -1,5 +1,7 @@
 // Tasks P1-6. Road corridor: one union of edge ribbons and junction 12-gons, its rings as wall segments,
 // and the query half of WorldConstraint. Tasks P1-7: colliders (ground slab + one box per wall segment).
+// Tasks P2-3: `layered` = one union per OSM layer, openings where layers meet at a node, surface mesh, contains by height.
+// Tasks P2-4: layered colliders (surface trimesh, wall boxes at height).
 import polygonClipping from 'polygon-clipping';
 import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
@@ -16,10 +18,27 @@ export interface WorldConstraint {
 export interface Corridor extends WorldConstraint {
   /** Each polygon = [outer ring, ...holes]; rings are closed without repeating the first point; y = 0. */
   readonly polygons: Vec3[][][];
-  /** Wall segments `x1, z1, x2, z2`, one per edge of every ring (outer and holes). */
+  /** Layer of each polygon (all 0 when not layered); polygons are ordered by layer. */
+  readonly polygonLayer: number[];
+  /** Wall segments `x1, z1, x2, z2`, one per edge of every ring (outer and holes); layered: minus the layer-change openings. */
   readonly walls: Float32Array;
+  /** Road surface height at both ends of each wall segment: `y1, y2`. */
+  readonly wallY: Float32Array;
+  /** Surface group of each polygon (layer * 100 + sub-layer; all 0 when not layered). */
+  readonly polygonGroup: number[];
+  /** Surface group of each graph edge (same order as `graph.edges`). */
+  readonly edgeGroup: number[];
+  /** Road surface triangles (a strip per edge, a fan per node and group), facing +y; `groups` = group of each triangle. */
+  surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array };
+  /**
+   * Surface height at (p.x, p.z) of the group nearest p.y among those whose polygon holds it (one height per group);
+   * null outside the corridor. With `group`: that group's height there (null where none of its surface reaches).
+   */
+  surfaceHeight(p: Vec3, group?: number): number | null;
 }
 
+/** A pose this close (m) to a dead-end tip faces away from it. */
+const DEAD_END_TIP_M = 8;
 const BAND = 20;
 const MIN_HOLE_AREA = 20;
 const JUNCTION_SIDES = 12;
@@ -30,6 +49,9 @@ const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
 const GROUND_MARGIN = 50;
+/** Layered wall boxes (Tasks P2-4): 3 m tall, bottom 1 m under the road surface. */
+const LAYERED_WALL_HEIGHT = 3;
+const LAYERED_WALL_BELOW = 1;
 /** Thin places: the wall is sampled every THIN_STEP metres and gets the largest of these half thicknesses that stays out of the road. */
 const THIN_STEP = 2;
 const THIN_HALVES = [WALL_HALF, 0.25, 0.12, 0.05, 0.02];
@@ -82,41 +104,105 @@ function segDist2(w: Float32Array, k: number, px: number, pz: number): number {
   return ex * ex + ez * ez;
 }
 
-/** `spawnY`: height of the returned pose's position (the vehicle's spawn height; world does not know the car). */
-export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}): Corridor {
-  const spawnY = opts.spawnY ?? 1;
-
-  // 1. a ribbon per edge; 2. a 12-gon at every node, radius = half the widest incident edge.
-  // Where edges meet, each ribbon runs 0.5 m past the node: end caps that lie exactly on top of each other
-  // (a straight way split at a node) make polygon-clipping throw. The 12-gon is turned a little so its vertices
-  // do not sit on the sides of axis-aligned ribbons.
-  const degree = new Map<number, number>();
-  const nodeHalf = new Map<number, number>();
-  for (const e of graph.edges) {
-    for (const n of [e.from, e.to]) {
-      degree.set(n, (degree.get(n) ?? 0) + 1);
-      nodeHalf.set(n, Math.max(nodeHalf.get(n) ?? 0, e.width / 2));
+/** Segments `x1, z1, x2, z2` indexed by band floor(z / 20). */
+class SegIndex {
+  readonly bands = new Map<number, number[]>();
+  constructor(readonly segs: Float32Array) {
+    for (let k = 0; k < segs.length / 4; k++) {
+      const z1 = segs[k * 4 + 1], z2 = segs[k * 4 + 3];
+      for (let b = Math.floor(Math.min(z1, z2) / BAND); b <= Math.floor(Math.max(z1, z2) / BAND); b++) {
+        const l = this.bands.get(b);
+        if (l) l.push(k); else this.bands.set(b, [k]);
+      }
     }
   }
-  const pieces: Polygon[] = [];
-  for (const e of graph.edges) {
-    const pts = e.points.slice();
-    if ((degree.get(e.from) ?? 0) > 1) pts.unshift(beyond(pts[1], pts[0]));
-    if ((degree.get(e.to) ?? 0) > 1) pts.push(beyond(pts[pts.length - 2], pts[pts.length - 1]));
-    const ring = ribbon(pts, e.width / 2).map((p): Pair => [round(p.x), round(p.z)]);
-    if (ring.length >= 3) pieces.push([ring]);
-  }
-  for (const [id, r] of nodeHalf) {
-    const c = graph.nodes.get(id)!.pos;
-    const ring: Pair[] = [];
-    for (let i = 0; i < JUNCTION_SIDES; i++) {
-      const a = (i / JUNCTION_SIDES) * 2 * Math.PI + JUNCTION_TURN;
-      ring.push([round(c.x + r * Math.cos(a)), round(c.z + r * Math.sin(a))]);
+
+  /** Even-odd ray cast towards +x over the segments of p's band. */
+  inside(px: number, pz: number): boolean {
+    const w = this.segs;
+    let odd = false;
+    for (const k of this.bands.get(Math.floor(pz / BAND)) ?? []) {
+      const x1 = w[k * 4], z1 = w[k * 4 + 1], x2 = w[k * 4 + 2], z2 = w[k * 4 + 3];
+      if ((z1 > pz) !== (z2 > pz) && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
     }
-    pieces.push([ring]);
+    return odd;
   }
 
-  // 3. union: first per 100 m tile (by a piece's first vertex, no clipping), then the tile results in one go.
+  /** Indices of the segments whose band is within r of pz (may repeat). */
+  *around(pz: number, r: number): Generator<number> {
+    for (let b = Math.floor((pz - r) / BAND); b <= Math.floor((pz + r) / BAND); b++) yield* this.bands.get(b) ?? [];
+  }
+
+  /** True if a segment's box overlaps the box of (x1, z1)-(x2, z2) grown by 0.2 m. */
+  touches(x1: number, z1: number, x2: number, z2: number): boolean {
+    const w = this.segs;
+    const x0 = Math.min(x1, x2) - 0.2, xm = Math.max(x1, x2) + 0.2, z0 = Math.min(z1, z2) - 0.2, zm = Math.max(z1, z2) + 0.2;
+    for (let b = Math.floor(z0 / BAND); b <= Math.floor(zm / BAND); b++) {
+      for (const k of this.bands.get(b) ?? []) {
+        if (Math.max(w[k * 4], w[k * 4 + 2]) < x0 || Math.min(w[k * 4], w[k * 4 + 2]) > xm) continue;
+        if (Math.max(w[k * 4 + 1], w[k * 4 + 3]) < z0 || Math.min(w[k * 4 + 1], w[k * 4 + 3]) > zm) continue;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** True if a segment lies closer than r to (px, pz). */
+  near(px: number, pz: number, r: number): boolean {
+    const r2 = r * r;
+    for (const k of this.around(pz, r)) if (segDist2(this.segs, k, px, pz) < r2) return true;
+    return false;
+  }
+}
+
+/** Layered contains: a level holds p when p.y is from 1 m below to 4 m above its surface. */
+const BELOW = 1;
+const ABOVE = 4;
+/**
+ * Openings: wall pieces this long are tested one by one. A piece of layer A goes where it lies inside layer B's polygon
+ * (more than 0.2 m from its boundary) and the two surfaces there are less than 1 m apart: the levels are one road.
+ */
+const OPEN_PIECE = 0.5;
+const OPEN_EDGE = 0.2;
+const OPEN_DY = 0.1;
+/** Surface mesh: strips and junction fans reach this far past the road edge. */
+const SURFACE_PAD = 0.3;
+/**
+ * Height of a layer at (x, z) (planner, 2026-12-10: one surface per layer): a weighted mean of the profile heights of
+ * that layer's centre-line segments, each taken at its closest point; a segment weighs 1 out to the mesh half width
+ * and falls smoothly to 0 over BLEND_MARGIN m more.
+ */
+const BLEND_MARGIN = 5;
+const SEG_FIELDS = 10;
+/** Another group's blend counts fully where it is within CROSS_DY0 of the group's own blend, not past CROSS_DY1. */
+const CROSS_DY0 = 0.9;
+const CROSS_DY1 = 1.1;
+/** Mesh: sections, columns and fan rings are added until straight lines between vertices stay within MESH_TOL of it. */
+const MESH_TOL = 0.05;
+const MIN_SECTION = 0.25;
+const PROBE_STEP = 2;
+const MAX_COLUMNS = 16;
+const FAN_RINGS = [1, 2, 3, 4, 6, 8];
+const CELL = 10;
+const cellKey = (i: number, j: number): number => (i + 50_000) * 100_000 + (j + 50_000);
+
+/** Unit left normal of a -> b in plan (x east, z south). */
+function leftOf(a: Vec3, b: Vec3): { x: number; z: number } {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const len = Math.hypot(dx, dz);
+  return { x: dz / len, z: -dx / len };
+}
+
+/** Closest point on segment a-b to (x, z): parameter and distance in plan. */
+function nearOnSeg(x: number, z: number, a: Vec3, b: Vec3): { s: number; d: number } {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const l2 = dx * dx + dz * dz;
+  const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+  return { s, d: Math.hypot(x - (a.x + s * dx), z - (a.z + s * dz)) };
+}
+
+/** Union of pieces: first per 100 m tile (by a piece's first vertex), then the tiles; simplified rings, small holes dropped. */
+function unionRings(pieces: Polygon[]): Pair[][][] {
   // Far faster than one big union (R4); the last union is exact, so no walls are left along tile borders.
   const tiles = new Map<string, Polygon[]>();
   for (const piece of pieces) {
@@ -127,8 +213,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
   }
   const parts: MultiPolygon[] = [...tiles.values()].map((l) => polygonClipping.union(l[0], ...l.slice(1)));
   const merged: MultiPolygon = parts.length ? polygonClipping.union(parts[0], ...parts.slice(1)) : [];
-
-  // 4. simplify rings, drop holes under 20 m^2 (R5).
+  // simplify rings, drop holes under 20 m^2 (R5).
   const rings2d: Pair[][][] = [];
   for (const poly of merged) {
     const outer = simplify(poly[0]);
@@ -136,9 +221,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
     const holes = poly.slice(1).map(simplify).filter((h) => h.length >= 3 && Math.abs(signedArea(h)) >= MIN_HOLE_AREA);
     rings2d.push([outer, ...holes]);
   }
-  const polygons = rings2d.map((poly) => poly.map((r) => r.map(([x, z]): Vec3 => ({ x, y: 0, z }))));
+  return rings2d;
+}
 
-  // 5. wall segments = every ring edge, indexed by band floor(z / 20).
+/** Every ring edge as a segment. */
+function ringSegments(rings2d: Pair[][][]): number[] {
   const segs: number[] = [];
   for (const poly of rings2d) {
     for (const r of poly) {
@@ -148,34 +235,599 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
       }
     }
   }
-  const walls = new Float32Array(segs);
-  const bands = new Map<number, number[]>();
-  for (let k = 0; k < walls.length / 4; k++) {
-    const z1 = walls[k * 4 + 1], z2 = walls[k * 4 + 3];
-    for (let b = Math.floor(Math.min(z1, z2) / BAND); b <= Math.floor(Math.max(z1, z2) / BAND); b++) {
-      const l = bands.get(b);
-      if (l) l.push(k); else bands.set(b, [k]);
+  return segs;
+}
+
+/**
+ * Surface groups (planner, 2026-12-10): two edges of one OSM layer that share no node, whose ribbons (plus pad) come
+ * closer than SPLIT_GAP m in plan and whose heights differ by more than SPLIT_DY m at the closest spot may not share a
+ * surface. The higher edge of such a pair moves up one sub-layer until no pair shares one. Group = layer * 100 + sub.
+ * SPLIT_GAP is the blend margin of the surface heights: ribbons nearer than that would blend into a bank.
+ */
+const SPLIT_GAP = BLEND_MARGIN;
+const SPLIT_DY = 1;
+const GROUP_STRIDE = 100;
+
+/** Closest points of segments a-b and c-d in plan: distance and the heights there. */
+function segSeg(a: Vec3, b: Vec3, c: Vec3, d: Vec3): { d: number; y1: number; y2: number } {
+  const rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z;
+  const den = rx * sz - rz * sx;
+  if (den !== 0) {
+    const t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den, u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return { d: 0, y1: a.y + t * (b.y - a.y), y2: c.y + u * (d.y - c.y) };
+  }
+  let best = { d: Infinity, y1: 0, y2: 0 };
+  const tryPt = (p: Vec3, q0: Vec3, q1: Vec3, pFirst: boolean): void => {
+    const { s, d: dist } = nearOnSeg(p.x, p.z, q0, q1);
+    if (dist < best.d) {
+      const yq = q0.y + s * (q1.y - q0.y);
+      best = pFirst ? { d: dist, y1: p.y, y2: yq } : { d: dist, y1: yq, y2: p.y };
+    }
+  };
+  tryPt(a, c, d, true); tryPt(b, c, d, true); tryPt(c, a, b, false); tryPt(d, a, b, false);
+  return best;
+}
+
+function surfaceGroups(graph: RoadGraph, pad: number): number[] {
+  const edges = graph.edges;
+  const half = edges.map((e) => e.width / 2 + pad);
+  const boxes = edges.map((e, i) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of e.points) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    const r = half[i] + SPLIT_GAP / 2;
+    return [x0 - r, x1 + r, z0 - r, z1 + r];
+  });
+  const G = 50;
+  const grid = new Map<number, number[]>();
+  boxes.forEach((b, i) => {
+    for (let ci = Math.floor(b[0] / G); ci <= Math.floor(b[1] / G); ci++) {
+      for (let cj = Math.floor(b[2] / G); cj <= Math.floor(b[3] / G); cj++) {
+        const k = cellKey(ci, cj);
+        const l = grid.get(k);
+        if (l) l.push(i); else grid.set(k, [i]);
+      }
+    }
+  });
+  // conflicting pairs: [lower, higher]
+  const pairs: [number, number][] = [];
+  const seen = new Set<number>();
+  for (const cell of grid.values()) {
+    for (const i of cell) {
+      for (const j of cell) {
+        if (j <= i || seen.has(i * edges.length + j)) continue;
+        seen.add(i * edges.length + j);
+        const e = edges[i], f = edges[j];
+        if (e.layer !== f.layer || e.from === f.from || e.from === f.to || e.to === f.from || e.to === f.to) continue;
+        const bi = boxes[i], bj = boxes[j];
+        if (bi[0] > bj[1] || bj[0] > bi[1] || bi[2] > bj[3] || bj[2] > bi[3]) continue;
+        let best = { d: Infinity, y1: 0, y2: 0 };
+        for (let k = 1; k < e.points.length; k++) {
+          for (let m = 1; m < f.points.length; m++) {
+            const c = segSeg(e.points[k - 1], e.points[k], f.points[m - 1], f.points[m]);
+            if (c.d < best.d) best = c;
+          }
+        }
+        if (best.d - half[i] - half[j] < SPLIT_GAP && Math.abs(best.y1 - best.y2) > SPLIT_DY) pairs.push(best.y1 > best.y2 ? [j, i] : [i, j]);
+      }
     }
   }
+  pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const sub = new Int32Array(edges.length);
+  for (let changed = true, rounds = 0; changed; rounds++) {
+    if (rounds > 1000) throw new Error('buildCorridor: surface groups do not settle');
+    changed = false;
+    for (const [lo, hi] of pairs) if (sub[lo] === sub[hi]) { sub[hi]++; changed = true; }
+  }
+  return edges.map((e, i) => e.layer * GROUP_STRIDE + sub[i]);
+}
 
-  /** Even-odd ray cast towards +x over the segments of p's band. */
-  function inside(px: number, pz: number): boolean {
-    let odd = false;
-    for (const k of bands.get(Math.floor(pz / BAND)) ?? []) {
-      const x1 = walls[k * 4], z1 = walls[k * 4 + 1], x2 = walls[k * 4 + 2], z2 = walls[k * 4 + 3];
-      if ((z1 > pz) !== (z2 > pz) && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
+/**
+ * `spawnY`: height of the returned pose above the road (the vehicle's spawn height; world does not know the car).
+ * `layered`: one union per `edge.layer`, contains and surfaceHeight look at p.y (docs/Tasks.md P2-3). Without it the
+ * output is the flat P1 corridor.
+ */
+export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean } = {}): Corridor {
+  const spawnY = opts.spawnY ?? 1;
+  const layered = opts.layered ?? false;
+  // surface group of each edge (flat: all 0); unions, walls and heights are per group
+  const groupOf = layered ? surfaceGroups(graph, SURFACE_PAD) : graph.edges.map(() => 0);
+  const layerOfGroup = (g: number): number => Math.floor((g + GROUP_STRIDE / 2) / GROUP_STRIDE);
+  const edgeIndex = new Map(graph.edges.map((e, i) => [e, i]));
+
+  // 1. a ribbon per edge; 2. a 12-gon at every node, radius = half the widest incident edge.
+  // Where edges meet, each ribbon runs 0.5 m past the node: end caps that lie exactly on top of each other
+  // (a straight way split at a node) make polygon-clipping throw. The 12-gon is turned a little so its vertices
+  // do not sit on the sides of axis-aligned ribbons. Layered: pieces are grouped by layer; a node's 12-gon goes
+  // into every layer of its edges.
+  const degree = new Map<number, number>();
+  const nodeHalf = new Map<number, number>();
+  const nodeLayers = new Map<number, number[]>();
+  graph.edges.forEach((e, i) => {
+    for (const n of [e.from, e.to]) {
+      degree.set(n, (degree.get(n) ?? 0) + 1);
+      nodeHalf.set(n, Math.max(nodeHalf.get(n) ?? 0, e.width / 2));
+      const ls = nodeLayers.get(n);
+      if (!ls) nodeLayers.set(n, [groupOf[i]]);
+      else if (!ls.includes(groupOf[i])) ls.push(groupOf[i]);
     }
-    return odd;
+  });
+  for (const ls of nodeLayers.values()) ls.sort((a, b) => a - b);
+  const pieces = new Map<number, Polygon[]>();
+  const addPiece = (l: number, p: Polygon): void => {
+    const list = pieces.get(l);
+    if (list) list.push(p); else pieces.set(l, [p]);
+  };
+  graph.edges.forEach((e, i) => {
+    const pts = e.points.slice();
+    if ((degree.get(e.from) ?? 0) > 1) pts.unshift(beyond(pts[1], pts[0]));
+    if ((degree.get(e.to) ?? 0) > 1) pts.push(beyond(pts[pts.length - 2], pts[pts.length - 1]));
+    const ring = ribbon(pts, e.width / 2).map((p): Pair => [round(p.x), round(p.z)]);
+    if (ring.length >= 3) addPiece(groupOf[i], [ring]);
+  });
+  for (const [id, r] of nodeHalf) {
+    const c = graph.nodes.get(id)!.pos;
+    const ring: Pair[] = [];
+    for (let i = 0; i < JUNCTION_SIDES; i++) {
+      const a = (i / JUNCTION_SIDES) * 2 * Math.PI + JUNCTION_TURN;
+      ring.push([round(c.x + r * Math.cos(a)), round(c.z + r * Math.sin(a))]);
+    }
+    for (const l of nodeLayers.get(id)!) addPiece(l, [ring]);
+  }
+
+  // 3. union per layer, 4. simplify.
+  const layers = [...pieces.keys()].sort((a, b) => a - b);
+  const rings2d: Pair[][][] = [];
+  const polygonLayer: number[] = [];
+  const polygonGroup: number[] = [];
+  const ringIndex = new Map<number, SegIndex>();
+  for (const l of layers) {
+    const r = unionRings(pieces.get(l)!);
+    for (const poly of r) { rings2d.push(poly); polygonLayer.push(layerOfGroup(l)); polygonGroup.push(l); }
+    ringIndex.set(l, new SegIndex(new Float32Array(ringSegments(r))));
+  }
+  const polygons = rings2d.map((poly) => poly.map((r) => r.map(([x, z]): Vec3 => ({ x, y: 0, z }))));
+
+  /** Per edge: its points without near-duplicates, and the distance along at each point. */
+  const dpts: Vec3[][] = [];
+  const dcum: number[][] = [];
+  for (const e of graph.edges) {
+    const pts: Vec3[] = [];
+    for (const p of e.points) {
+      const q = pts[pts.length - 1];
+      if (!q || Math.hypot(p.x - q.x, p.z - q.z) >= 0.05) pts.push(p);
+    }
+    const cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z));
+    dpts.push(pts); dcum.push(cum);
+  }
+  const halfOf = (i: number): number => graph.edges[i].width / 2 + SURFACE_PAD;
+
+  /**
+   * The height function of every group: centre-line segments in a 10 m grid. Built on first use. Segments of other
+   * groups count too where their own height is close to this group's (openings: both surfaces get the same blend).
+   */
+  function makeHeights(): (g: number, x: number, z: number) => number {
+    const segs: number[] = []; // ax, az, ay, bx, bz, by, half, group, a inner, b inner (1 / 0)
+    const grid = new Map<number, number[]>();
+    graph.edges.forEach((e, i) => {
+      const half = halfOf(i), r = half + BLEND_MARGIN, pts = dpts[i];
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k], o = segs.length / SEG_FIELDS;
+        segs.push(a.x, a.z, a.y, b.x, b.z, b.y, half, groupOf[i], k > 1 ? 1 : 0, k < pts.length - 1 ? 1 : 0);
+        for (let ci = Math.floor((Math.min(a.x, b.x) - r) / CELL); ci <= Math.floor((Math.max(a.x, b.x) + r) / CELL); ci++) {
+          for (let cj = Math.floor((Math.min(a.z, b.z) - r) / CELL); cj <= Math.floor((Math.max(a.z, b.z) + r) / CELL); cj++) {
+            const key = cellKey(ci, cj);
+            const cl = grid.get(key);
+            if (cl) cl.push(o); else grid.set(key, [o]);
+          }
+        }
+      }
+    });
+    let segW = 0, segV = 0;
+    /** Weight and height of segment k at (x, z) into segW, segV. */
+    const seg = (k: number, x: number, z: number): void => {
+      const o = k * SEG_FIELDS;
+      const ax = segs[o], az = segs[o + 1], dx = segs[o + 3] - ax, dz = segs[o + 4] - az, half = segs[o + 6];
+      const l2 = dx * dx + dz * dz;
+      const raw = l2 === 0 ? 0 : ((x - ax) * dx + (z - az) * dz) / l2;
+      const u = Math.max(0, Math.min(1, raw));
+      const ex = x - ax - u * dx, ez = z - az - u * dz;
+      let d2 = ex * ex + ez * ez;
+      const reach = half + BLEND_MARGIN;
+      segW = 0;
+      if (d2 >= reach * reach) return;
+      segW = 1;
+      if (d2 > half * half) { const t = (reach - Math.sqrt(d2)) / BLEND_MARGIN; segW = t * t * (3 - 2 * t); }
+      // past its ends the height runs on along the segment's grade (no kink where segments or edges meet)
+      segV = segs[o + 2] + raw * (segs[o + 5] - segs[o + 2]);
+    };
+    // per group: index, and the weight and weighted height summed at the current point
+    const groupIds = [...new Set(groupOf)].sort((p, q) => p - q);
+    const slot = new Map(groupIds.map((q, k) => [q, k]));
+    const segSlot = new Int32Array(segs.length / SEG_FIELDS);
+    for (let k = 0; k < segSlot.length; k++) segSlot[k] = slot.get(segs[k * SEG_FIELDS + 7])!;
+    const gw = new Float64Array(groupIds.length), gh = new Float64Array(groupIds.length);
+    // nodes where groups meet: x, z, disc radius, then the slots of its groups (in a 10 m grid by reach)
+    const joins: number[][] = [];
+    const joinGrid = new Map<number, number[]>();
+    for (const [n, gs] of nodeLayers) {
+      if (gs.length < 2) continue;
+      const c = graph.nodes.get(n)!.pos, R = nodeHalf.get(n)! + SURFACE_PAD, r = R + BLEND_MARGIN;
+      const k = joins.length;
+      joins.push([c.x, c.z, R, ...gs.map((q) => slot.get(q)!)]);
+      for (let ci = Math.floor((c.x - r) / CELL); ci <= Math.floor((c.x + r) / CELL); ci++) {
+        for (let cj = Math.floor((c.z - r) / CELL); cj <= Math.floor((c.z + r) / CELL); cj++) {
+          const key = cellKey(ci, cj);
+          const cl = joinGrid.get(key);
+          if (cl) cl.push(k); else joinGrid.set(key, [k]);
+        }
+      }
+    }
+    const present = new Int32Array(groupIds.length);
+    const pair = new Float64Array(groupIds.length * groupIds.length);
+    /**
+     * H_g(x, z): group g's own blend, plus every other group whose own blend there is within CROSS_DY0 (fading out by
+     * CROSS_DY1). The test is symmetric, so two groups within CROSS_DY0 get exactly the same height. NaN where no
+     * segment of g reaches.
+     */
+    return (g: number, x: number, z: number): number => {
+      const cell = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
+      const me = slot.get(g);
+      if (!cell || me === undefined) return NaN;
+      gw.fill(0); gh.fill(0);
+      for (const k of cell) {
+        seg(k, x, z);
+        if (segW > 0) { gw[segSlot[k]] += segW; gh[segSlot[k]] += segW * segV; }
+      }
+      // how fully each pair of groups present here blends: 1 within CROSS_DY0 of each other's own blends (fading out
+      // by CROSS_DY1), and 1 on the disc of a node where they meet (fading out over BLEND_MARGIN); then closed (a pair
+      // blends at least as much as any chain of pairs through a third group), so groups that blend fully get the same
+      // height
+      // (g itself takes part even where none of its own segments reach: on a node's disc it then takes the height of
+      // the groups it meets there; a blend by height fades with the weight of both groups, so nothing jumps where a
+      // group's reach begins)
+      let np = 0;
+      present[np++] = me;
+      for (let q = 0; q < gw.length; q++) if (q !== me && gw[q] > 0) present[np++] = q;
+      for (let i = 0; i < np; i++) for (let j = 0; j < np; j++) {
+        const wi = gw[present[i]], wj = gw[present[j]];
+        let f = i === j ? 1 : 0;
+        if (i !== j && wi > 0 && wj > 0) {
+          const dy = Math.abs(gh[present[i]] / wi - gh[present[j]] / wj);
+          if (dy <= CROSS_DY0) f = 1;
+          else if (dy < CROSS_DY1) { const t = (CROSS_DY1 - dy) / (CROSS_DY1 - CROSS_DY0); f = t * t * (3 - 2 * t); }
+          f = Math.min(f, wi, wj);
+        }
+        pair[i * np + j] = f;
+      }
+      for (const k of joinGrid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
+        const j = joins[k];
+        const d = Math.hypot(x - j[0], z - j[1]);
+        if (d >= j[2] + BLEND_MARGIN) continue;
+        let f = 1;
+        if (d > j[2]) { const t = (j[2] + BLEND_MARGIN - d) / BLEND_MARGIN; f = t * t * (3 - 2 * t); }
+        for (let a = 0; a < np; a++) {
+          if (!j.includes(present[a], 3)) continue;
+          for (let b = 0; b < np; b++) if (j.includes(present[b], 3)) pair[a * np + b] = Math.max(pair[a * np + b], f);
+        }
+      }
+      // (a chain through a group is no stronger than that group's presence here, which grows from 0 at its reach)
+      for (let k = 0; k < np; k++) for (let i = 0; i < np; i++) for (let j = 0; j < np; j++) {
+        const v = Math.min(pair[i * np + k], pair[k * np + j], gw[present[k]]);
+        if (v > pair[i * np + j]) pair[i * np + j] = v;
+      }
+      let sw = 0, sh = 0;
+      for (let j = 0; j < np; j++) { const f = pair[j]; sw += gw[present[j]] * f; sh += gh[present[j]] * f; }
+      return sw > 0 ? sh / sw : NaN;
+    };
+  }
+  let heights: ReturnType<typeof makeHeights> | null = null;
+  const heightAt = (l: number, x: number, z: number): number => (heights ??= makeHeights())(l, x, z);
+
+  /**
+   * Surface mesh: a strip per edge and a fan per node and layer; every vertex lies on its layer's height function, so
+   * pieces that overlap agree up to the interpolation inside triangles (kept within MESH_TOL by adding sections,
+   * columns and fan rings where the height bends).
+   */
+  function makeMesh(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const triLayer: number[] = [];
+    const tri = (a: number, b: number, c: number, l: number): void => {
+      const ax = pos[a * 3], az = pos[a * 3 + 2];
+      // y of (b - a) x (c - a)
+      const ny = (pos[b * 3 + 2] - az) * (pos[c * 3] - ax) - (pos[b * 3] - ax) * (pos[c * 3 + 2] - az);
+      if (Math.abs(ny) < 1e-6) return;
+      if (ny > 0) idx.push(a, b, c); else idx.push(a, c, b);
+      triLayer.push(l);
+    };
+    /** Triangles between two rows of vertices ordered by q (from 0 to 1), always advancing the row whose next q is smaller. */
+    const zip = (a: { ids: number[]; qs: number[] }, b: { ids: number[]; qs: number[] }, l: number): void => {
+      let i = 0, j = 0;
+      while (i < a.ids.length - 1 || j < b.ids.length - 1) {
+        if (j === b.ids.length - 1 || (i < a.ids.length - 1 && a.qs[i + 1] <= b.qs[j + 1])) { tri(a.ids[i], a.ids[i + 1], b.ids[j], l); i++; }
+        else { tri(a.ids[i], b.ids[j + 1], b.ids[j], l); j++; }
+      }
+    };
+    const yOf = (l: number, x: number, z: number, fallback: number): number => {
+      const h = heightAt(l, x, z);
+      return Number.isNaN(h) ? fallback : h;
+    };
+    /** True if straight interpolation from (x0, y0, z0) to (x1, y1, z1) misses layer l's height by more than MESH_TOL. */
+    const bends = (l: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): boolean => {
+      const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / PROBE_STEP));
+      for (let m = 1; m < n; m++) {
+        const t = m / n, y = y0 + t * (y1 - y0);
+        if (Math.abs(yOf(l, x0 + t * (x1 - x0), z0 + t * (z1 - z0), y) - y) > MESH_TOL) return true;
+      }
+      return false;
+    };
+    const edgesAt = new Map<number, number[]>();
+    graph.edges.forEach((e, i) => {
+      if (dpts[i].length < 2) return;
+      for (const n of e.from === e.to ? [e.from] : [e.from, e.to]) {
+        const l = edgesAt.get(n);
+        if (l) l.push(i); else edgesAt.set(n, [i]);
+      }
+    });
+    graph.edges.forEach((e, i) => {
+      const pts = dpts[i], cum = dcum[i];
+      if (pts.length < 2) return;
+      const l = groupOf[i];
+      const half = halfOf(i);
+      /** Centre and half-width vector of the section at s: mitred at the edge's inner points (at most 2x). */
+      const section = (s: number): { x: number; y: number; z: number; wx: number; wz: number } => {
+        let j = 1;
+        while (j < pts.length - 1 && cum[j] < s) j++;
+        const a = pts[j - 1], b = pts[j];
+        const L = cum[j] - cum[j - 1];
+        const u = L === 0 ? 0 : Math.max(0, Math.min(1, (s - cum[j - 1]) / L));
+        const n = leftOf(a, b);
+        let nx = n.x, nz = n.z, scale = 1;
+        const k = cum.indexOf(s);
+        if (k > 0 && k < pts.length - 1) {
+          const n1 = leftOf(pts[k - 1], pts[k]), n2 = leftOf(pts[k], pts[k + 1]);
+          nx = n1.x + n2.x; nz = n1.z + n2.z;
+          const nl = Math.hypot(nx, nz);
+          if (nl < 1e-9) { nx = n1.x; nz = n1.z; } else { nx /= nl; nz /= nl; }
+          scale = Math.min(2, 1 / Math.max(0.5, nx * n1.x + nz * n1.z));
+        }
+        return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: a.z + u * (b.z - a.z), wx: nx * half * scale, wz: nz * half * scale };
+      };
+      type Section = ReturnType<typeof section>;
+      const vert = (c: Section, q: number): [number, number, number] => {
+        const x = c.x + c.wx * q, z = c.z + c.wz * q;
+        return [x, yOf(l, x, z, c.y), z];
+      };
+      const probes = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+      // sections: an interval is halved while a line along it (at any of 9 offsets) misses the height
+      const along = (s0: number, s1: number): boolean => {
+        const a = section(s0), b = section(s1);
+        return probes.some((q) => bends(l, ...vert(a, q), ...vert(b, q)));
+      };
+      // the strip starts where its sides leave the node's fan (the fan covers everything nearer the node)
+      const len = cum[cum.length - 1];
+      const inFan = (n: number): number => Math.sqrt(Math.max(0, (nodeHalf.get(n)! + SURFACE_PAD) ** 2 - half * half));
+      const s0 = Math.min(inFan(e.from), len), s1 = Math.max(len - inFan(e.to), 0);
+      if (s1 - s0 < 0.05) return;
+      const ends = [s0, ...cum.filter((s) => s > s0 + 0.05 && s < s1 - 0.05), s1];
+      const ss: number[] = [s0];
+      const refine = (a: number, b: number): void => {
+        if (b - a < 2 * MIN_SECTION || !along(a, b)) return;
+        const m = (a + b) / 2;
+        refine(a, m); ss.push(m); refine(m, b);
+      };
+      for (let k = 1; k < ends.length; k++) { refine(ends[k - 1], ends[k]); ss.push(ends[k]); }
+      // columns per section: doubled while a line across it misses the height; neighbouring sections are zipped
+      // (a section gets at least its neighbours' count, so zipped intervals lie where the height is straight across)
+      const secs = ss.map(section);
+      const need = secs.map((c) => {
+        let cols = 1;
+        const across = (m: number, n: number): boolean => bends(l, ...vert(c, -1 + (2 * m) / n), ...vert(c, -1 + (2 * (m + 1)) / n));
+        while (cols < MAX_COLUMNS && Array.from({ length: cols }, (_, m) => m).some((m) => across(m, cols))) cols *= 2;
+        return cols;
+      });
+      const rows = secs.map((c, k) => {
+        const cols = Math.max(need[k], need[k - 1] ?? 1, need[k + 1] ?? 1);
+        const ids: number[] = [], qs: number[] = [];
+        for (let m = 0; m <= cols; m++) { qs.push(m / cols); ids.push(pos.length / 3); pos.push(...vert(c, -1 + (2 * m) / cols)); }
+        return { ids, qs };
+      });
+      for (let k = 0; k + 1 < rows.length; k++) zip(rows[k], rows[k + 1], l);
+    });
+    // fans: per node and layer, the fewest rings (ring j has 12 j sides) whose lines follow the height
+    for (const [n, r] of nodeHalf) {
+      if (!edgesAt.has(n)) continue;
+      const c = graph.nodes.get(n)!.pos;
+      const R = r + SURFACE_PAD;
+      for (const l of nodeLayers.get(n)!) {
+        /** Point of ring j (of k rings) at a fraction f of the turn. */
+        const ptOf = (k: number, j: number, f: number): [number, number, number] => {
+          const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
+          const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
+          return [x, yOf(l, x, z, c.y), z];
+        };
+        // ring j (of k) has 12 j vertices, plus its first again at the end, so neighbouring rings can be zipped
+        const ring = (k: number, j: number): [number, number, number][] =>
+          Array.from({ length: JUNCTION_SIDES * j + 1 }, (_, a) => ptOf(k, j, a / (JUNCTION_SIDES * j)));
+        const follows = (k: number): boolean => {
+          let prev = [ptOf(k, 0, 0)];
+          for (let j = 1; j <= k; j++) {
+            const cur = ring(k, j);
+            for (let a = 0; a + 1 < cur.length; a++) {
+              if (bends(l, ...cur[a], ...cur[a + 1])) return false;
+              const q = prev[Math.min(prev.length - 1, Math.round((a / (cur.length - 1)) * (prev.length - 1)))];
+              if (bends(l, ...q, ...cur[a])) return false;
+            }
+            prev = cur;
+          }
+          return true;
+        };
+        const k = FAN_RINGS.find(follows) ?? FAN_RINGS[FAN_RINGS.length - 1];
+        const centre = pos.length / 3;
+        pos.push(...ptOf(k, 0, 0));
+        let prev = { ids: [centre, centre], qs: [0, 1] };
+        for (let j = 1; j <= k; j++) {
+          const first = pos.length / 3, n = JUNCTION_SIDES * j;
+          const cur = { ids: [] as number[], qs: [] as number[] };
+          for (let a = 0; a < n; a++) { cur.ids.push(first + a); cur.qs.push(a / n); pos.push(...ptOf(k, j, a / n)); }
+          cur.ids.push(first); cur.qs.push(1);
+          zip(prev, cur, l);
+          prev = cur;
+        }
+      }
+    }
+    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer) };
+  }
+  let mesh: ReturnType<typeof makeMesh> | null = null;
+
+  // 5. wall segments = every ring edge. Layered: a 0.5 m piece of layer A's wall is dropped where it lies inside
+  // layer B's polygon (more than 0.2 m from B's boundary) and the surfaces of A and B there are less than 1 m apart.
+  /** Layers other than l whose polygon may hold part of the segment (an end or the middle inside, or a ring edge nearby). */
+  function overlapping(l: number, x1: number, z1: number, x2: number, z2: number): number[] {
+    const out: number[] = [];
+    for (const m of layers) {
+      if (m === l) continue;
+      const r = ringIndex.get(m)!;
+      if (r.inside(x1, z1) || r.inside(x2, z2) || r.inside((x1 + x2) / 2, (z1 + z2) / 2) || r.touches(x1, z1, x2, z2)) out.push(m);
+    }
+    return out;
+  }
+  const wallSegs: number[] = [];
+  const wallLayer: number[] = [];
+  for (const l of layered ? layers : []) {
+    const rs = ringIndex.get(l)!.segs;
+    for (let k = 0; k < rs.length; k += 4) {
+      const x1 = rs[k], z1 = rs[k + 1], x2 = rs[k + 2], z2 = rs[k + 3];
+      const others = overlapping(l, x1, z1, x2, z2);
+      if (!others.length) { wallSegs.push(x1, z1, x2, z2); wallLayer.push(l); continue; }
+      const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / OPEN_PIECE));
+      let runStart = -1;
+      const flush = (end: number): void => {
+        if (runStart < 0) return;
+        // ends that are the segment's own ends stay exact, so neighbouring walls still meet
+        wallSegs.push(
+          runStart === 0 ? x1 : x1 + ((x2 - x1) * runStart) / n, runStart === 0 ? z1 : z1 + ((z2 - z1) * runStart) / n,
+          end === n ? x2 : x1 + ((x2 - x1) * end) / n, end === n ? z2 : z1 + ((z2 - z1) * end) / n,
+        );
+        wallLayer.push(l);
+        runStart = -1;
+      };
+      for (let i = 0; i < n; i++) {
+        const mx = x1 + ((x2 - x1) * (i + 0.5)) / n, mz = z1 + ((z2 - z1) * (i + 0.5)) / n;
+        let drop = false;
+        for (const m of others) {
+          const other = ringIndex.get(m)!;
+          if (!other.inside(mx, mz) || other.near(mx, mz, OPEN_EDGE)) continue;
+          // the surfaces agree along the whole piece (its ends and middle)
+          const agrees = (t: number): boolean => {
+            const x = x1 + ((x2 - x1) * t) / n, z = z1 + ((z2 - z1) * t) / n;
+            return Math.abs(heightAt(l, x, z) - heightAt(m, x, z)) < OPEN_DY;
+          };
+          if (agrees(i) && agrees(i + 0.5) && agrees(i + 1)) { drop = true; break; }
+        }
+        if (drop) flush(i); else if (runStart < 0) runStart = i;
+      }
+      flush(n);
+    }
+  }
+  // Layered: a wall is split where its surface bends away from the straight line between its ends by more than
+  // MESH_TOL, so `wallY` (linear along each wall) follows the surface.
+  if (layered) {
+    const segs = wallSegs.splice(0), ls = wallLayer.splice(0);
+    for (let k = 0; k < ls.length; k++) {
+      const l = ls[k];
+      // halved while a probe every PROBE_STEP m along it leaves the straight line by more than MESH_TOL
+      const split = (x1: number, z1: number, y1: number, x2: number, z2: number, y2: number): void => {
+        const L = Math.hypot(x2 - x1, z2 - z1);
+        const n = Math.max(2, Math.ceil(L / PROBE_STEP));
+        let bent = false;
+        for (let i = 1; i < n && !bent && L > 2 * MIN_SECTION; i++) {
+          const t = i / n;
+          bent = Math.abs(heightAt(l, x1 + t * (x2 - x1), z1 + t * (z2 - z1)) - (y1 + t * (y2 - y1))) > MESH_TOL;
+        }
+        if (bent) {
+          const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, my = heightAt(l, mx, mz);
+          split(x1, z1, y1, mx, mz, my);
+          split(mx, mz, my, x2, z2, y2);
+          return;
+        }
+        wallSegs.push(x1, z1, x2, z2);
+        wallLayer.push(l);
+      };
+      const x1 = segs[k * 4], z1 = segs[k * 4 + 1], x2 = segs[k * 4 + 2], z2 = segs[k * 4 + 3];
+      split(x1, z1, heightAt(l, x1, z1), x2, z2, heightAt(l, x2, z2));
+    }
+  }
+  const wallIndex = layered ? new SegIndex(new Float32Array(wallSegs)) : ringIndex.get(0) ?? new SegIndex(new Float32Array(0));
+  const walls = wallIndex.segs;
+  let wallYs: Float32Array | null = null;
+  const wallYOf = (): Float32Array => {
+    if (wallYs) return wallYs;
+    const wy = new Float32Array(walls.length / 2);
+    for (let k = 0; k < walls.length / 4; k++) {
+      const l = layered ? wallLayer[k] : 0;
+      wy[k * 2] = heightAt(l, walls[k * 4], walls[k * 4 + 1]);
+      wy[k * 2 + 1] = heightAt(l, walls[k * 4 + 2], walls[k * 4 + 3]);
+    }
+    return (wallYs = wy);
+  };
+  const wallY = layered ? wallYOf() : null;
+
+  /** Flat: even-odd over all walls. */
+  function inside(px: number, pz: number): boolean {
+    return wallIndex.inside(px, pz);
+  }
+
+  /** True if some layer's polygon holds (p.x, p.z) and its surface there is from BELOW under to ABOVE over p.y. */
+  function inLevel(p: Vec3): boolean {
+    for (const l of layers) {
+      if (!ringIndex.get(l)!.inside(p.x, p.z)) continue;
+      const h = heightAt(l, p.x, p.z);
+      if (p.y >= h - BELOW && p.y <= h + ABOVE) return true;
+    }
+    return false;
   }
 
   function contains(p: Vec3, margin = 0): boolean {
-    if (!inside(p.x, p.z)) return false;
+    if (!layered) {
+      if (!inside(p.x, p.z)) return false;
+      return margin <= 0 || !wallIndex.near(p.x, p.z, margin);
+    }
+    if (!inLevel(p)) return false;
     if (margin <= 0) return true;
+    // walls of any level whose surface (at the closest point) puts p.y in its window
     const m2 = margin * margin;
-    for (let b = Math.floor((p.z - margin) / BAND); b <= Math.floor((p.z + margin) / BAND); b++) {
-      for (const k of bands.get(b) ?? []) if (segDist2(walls, k, p.x, p.z) < m2) return false;
+    for (const k of wallIndex.around(p.z, margin)) {
+      const x1 = walls[k * 4], z1 = walls[k * 4 + 1], dx = walls[k * 4 + 2] - x1, dz = walls[k * 4 + 3] - z1;
+      const l2 = dx * dx + dz * dz;
+      const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2));
+      const ex = p.x - (x1 + s * dx), ez = p.z - (z1 + s * dz);
+      if (ex * ex + ez * ez >= m2) continue;
+      const h = wallY![k * 2] + s * (wallY![k * 2 + 1] - wallY![k * 2]);
+      if (p.y >= h - BELOW && p.y <= h + ABOVE) return false;
     }
     return true;
+  }
+
+  /** The surface height at (p.x, p.z) of the group nearest p.y among those whose polygon holds it (or of `group`). */
+  function surfaceHeight(p: Vec3, group?: number): number | null {
+    if (group !== undefined) {
+      const h = heightAt(group, p.x, p.z);
+      return Number.isNaN(h) ? null : h;
+    }
+    let best: number | null = null;
+    for (const l of layers) {
+      if (!ringIndex.get(l)!.inside(p.x, p.z)) continue;
+      const h = heightAt(l, p.x, p.z);
+      if (!Number.isNaN(h) && (best === null || Math.abs(p.y - h) < Math.abs(p.y - best))) best = h;
+    }
+    return best;
+  }
+
+  /** Ribbons and junction fans; triangles face +y. */
+  function surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+    return (mesh ??= makeMesh());
   }
 
   function nearestValidPose(p: Vec3): Pose {
@@ -192,19 +844,109 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number } = {}):
     const seg = Math.hypot(b.x - a.x, b.z - a.z);
     const s = seg === 0 ? 0 : Math.min(1, left / seg);
     // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
-    const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    let heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    // Within DEAD_END_TIP_M of an end that touches no other edge the car faces away from it, not at its wall.
+    const along = t * edge.length;
+    const atStart = (degree.get(edge.from) ?? 0) === 1 && along < DEAD_END_TIP_M;
+    const atEnd = (degree.get(edge.to) ?? 0) === 1 && edge.length - along < DEAD_END_TIP_M;
+    if (atEnd && !(atStart && along <= edge.length - along)) heading += Math.PI;
+    const x = a.x + s * (b.x - a.x), z = a.z + s * (b.z - a.z);
+    const h = layered ? heightAt(groupOf[edgeIndex.get(edge)!], x, z) : 0;
     return {
-      position: { x: a.x + s * (b.x - a.x), y: spawnY, z: a.z + s * (b.z - a.z) },
+      position: { x, y: layered ? (Number.isNaN(h) ? a.y + s * (b.y - a.y) : h) + spawnY : spawnY, z },
       rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) },
     };
   }
 
+  /**
+   * Layered colliders (Tasks P2-4): the surface mesh as a static trimesh, and every wall as a box of one compound
+   * (friction 0) that runs from LAYERED_WALL_BELOW under its surface to LAYERED_WALL_HEIGHT - that above, tilted along
+   * the wall's slope (a level box on a long 12% wall would sink under the road at its high end). No ground slab.
+   * Thin places and the 0.5 m run past a vertex where the next wall turns toward the road follow the flat rules; the
+   * road a box must stay out of is its own group's, and any other group whose surface there lies in the box's height.
+   */
+  function layeredColliders(world: PhysicsWorld): void {
+    const s = surface();
+    world.addStaticTrimesh(s.positions, s.indices);
+    const n = walls.length / 4;
+    const wy = wallYOf();
+    // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
+    const key = (x: number, z: number): string => `${x},${z}`;
+    const startsAt = new Map<string, number>();
+    const endsAt = new Map<string, number>();
+    for (let k = 0; k < n; k++) {
+      startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
+      endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
+    }
+    const boxes: StaticBox[] = [];
+    for (let k = 0; k < n; k++) {
+      const l = wallLayer[k];
+      const own = ringIndex.get(l)!;
+      const ax = walls[k * 4], az = walls[k * 4 + 1], bx = walls[k * 4 + 2], bz = walls[k * 4 + 3];
+      const y1 = wy[k * 2], y2 = wy[k * 2 + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-6 || !Number.isFinite(y1 + y2)) continue;
+      const tx = (bx - ax) / len, tz = (bz - az) / len;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      let nx = -tz, nz = tx;
+      if (own.inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+      const prev = endsAt.get(`${l}:${key(ax, az)}`), next = startsAt.get(`${l}:${key(bx, bz)}`);
+      const back = prev !== undefined && (ax - walls[prev * 4]) * nx + (az - walls[prev * 4 + 1]) * nz > 0 ? WALL_HALF : 0;
+      const ahead = next !== undefined && (walls[next * 4 + 2] - bx) * nx + (walls[next * 4 + 3] - bz) * nz < 0 ? WALL_HALF : 0;
+      // other groups whose road may lie within a box's reach of this wall
+      const cx = [ax - nx, ax + 2 * nx, bx - nx, bx + 2 * nx], cz = [az - nz, az + 2 * nz, bz - nz, bz + 2 * nz];
+      const x0 = Math.min(...cx), x1 = Math.max(...cx), z0 = Math.min(...cz), z1 = Math.max(...cz);
+      const others = layers.filter((m) => m !== l && ringIndex.get(m)!.touches(x0, z0, x1, z1));
+      const samples = Math.max(3, Math.ceil(len / THIN_STEP) + 1);
+      const pokes = (half: number): boolean => {
+        const d = 2 * half + 0.02;
+        const inset = Math.min(0.3, len / 4);
+        for (let i = 0; i < samples; i++) {
+          const u = inset + ((len - 2 * inset) * i) / (samples - 1);
+          const x = ax + tx * u + nx * d, z = az + tz * u + nz * d;
+          if (own.inside(x, z)) return true;
+          for (const m of others) {
+            if (!ringIndex.get(m)!.inside(x, z)) continue;
+            // a car (about 1.6 m tall) on that road would touch a box from 1 m under to 2 m over this road
+            const dy = heightAt(m, x, z) - (y1 + (y2 - y1) * (u / len));
+            if (dy > -(LAYERED_WALL_BELOW + 1.6) && dy < LAYERED_WALL_HEIGHT - LAYERED_WALL_BELOW) return true;
+          }
+        }
+        return false;
+      };
+      const half = THIN_HALVES.find((h) => !pokes(h)) ?? THIN_HALVES[THIN_HALVES.length - 1];
+      const shift = (ahead - back) / 2;
+      const dy = y2 - y1;
+      const pitch = Math.atan2(dy, len);
+      const yaw = Math.atan2(-tz, tx);
+      // yaw about +y, then pitch about the box's own z (its x axis then climbs along the wall)
+      const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sp = Math.sin(pitch / 2), cp = Math.cos(pitch / 2);
+      boxes.push({
+        center: {
+          x: mx + tx * shift + nx * half,
+          y: (y1 + y2) / 2 + (shift * dy) / len + LAYERED_WALL_HEIGHT / 2 - LAYERED_WALL_BELOW,
+          z: mz + tz * shift + nz * half,
+        },
+        halfExtents: { x: Math.hypot(len, dy) / 2 + (ahead + back) / 2, y: LAYERED_WALL_HEIGHT / 2, z: half },
+        rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
+      });
+    }
+    world.addStaticBoxes(boxes, { friction: 0 });
+  }
+
   return {
     polygons,
+    polygonLayer,
+    polygonGroup,
+    edgeGroup: groupOf,
     walls,
+    get wallY() { return wallYOf(); },
+    surface,
+    surfaceHeight,
     contains,
     nearestValidPose,
     addColliders(world) {
+      if (layered) return layeredColliders(world);
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (let i = 0; i < walls.length; i += 2) {
         minX = Math.min(minX, walls[i]); maxX = Math.max(maxX, walls[i]);

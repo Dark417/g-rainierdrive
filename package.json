@@ -14,6 +14,7 @@
     "verify": "npm run verify:logic && npm run test:e2e",
     "playtest": "tsx tools/playtest/headless.ts",
     "fetch:osm": "tsx tools/fetch-osm.ts",
+    "fetch:heights": "tsx tools/fetch-heights.ts",
     "verify:phase": "npm run verify && npm run test:acceptance"
   },
   "dependencies": {

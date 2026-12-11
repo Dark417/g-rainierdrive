@@ -16,7 +16,7 @@ const ROUTE_AHEAD = 25; // m past the nearest route point
 const ROUTE_SNAP = 150; // m; a named place this close to the route starts on it, facing along it
 
 /** The pose on `route` nearest `p`, nose along the route; null when the route is farther than ROUTE_SNAP. */
-function poseOnRoute(route: Vec3[], p: Vec3, y: number): Pose | null {
+export function poseOnRoute(route: Vec3[], p: Vec3, y: number): Pose | null {
   let best = -1;
   let bestD = ROUTE_SNAP;
   for (let i = 0; i < route.length - 1; i++) {
@@ -97,6 +97,7 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       scenery: createFlatScenery(),
       safePoses,
       toLocal: (p) => enu.toLocal(p),
+      roads: graph,
       roadName: () => road,
       step(input) {
         const v = scene.active;

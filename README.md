@@ -59,6 +59,9 @@ Two steps, then drive.
 | `Space` | handbrake |
 | Hold left mouse and drag | look around; the view drifts back behind the car |
 | `R` | put the car back on the road, facing along it |
+| `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
+| `M` | open or close the big map (north up); `Esc` also closes it |
+| Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
 | `F9` | save a snapshot of the moment, to report a problem |
 
 ## 4. Where It Is Going
@@ -83,4 +86,5 @@ The technical side lives in other files, on purpose.
 - What the game should do: [Requirements](docs/Requirements.md).
 - How it is built: [Design Doc](docs/Design%20Doc.md).
 - How the AI agents build and test it: [Dev Loop](docs/Dev%20Loop.md) and [AGENTS.md](AGENTS.md).
+- How to run, test and check it, every command and valid combination: [AGENTS.md](AGENTS.md) section 4.
 - Where the work stands right now: [PROGRESS.md](.agents/state/PROGRESS.md).

@@ -519,9 +519,24 @@
       "depends": [],
       "spec": "docs/Tasks.md#p2-0",
       "check": "npm run verify",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "1 wheel-ray guard pinned by tests/unit/playtest-regression-p1.test.ts (own world, tick-305 grind): red with the guard off (upright -0.96), green on; comments in car.ts and the test now credit F7 to tyre grip 5. 2 e2e default page = corridor, car within 400 m of origin (corridor.spec.ts). 3 e2e R test now flips the car with __rd.replay first, then presses a real R. 4 nearestValidPose faces away from a dead-end tip within 8 m (DEAD_END_TIP_M in corridor.ts); 3 tip tests were red first (speed ~0), now over 2 m/s. 5 corridor monkey scenarios fail as 'stuck' under 250 m per 20,000 ticks (seen 322 to 492 m). Ran e2e on port 5173 (RD_TEST_PORT) because the user's own vite on 5173 holds the dev-server lock for this project."
+    },
+    {
+      "id": "P2-M",
+      "phase": "P2",
+      "group": "P2-m",
+      "title": "Minimap (GTA style, zoom with = and -) and big map on M; user request 2026-12-10, pulled forward from P3",
+      "tier": "normal",
+      "depends": [
+        "P2-0"
+      ],
+      "spec": "docs/Tasks.md#p2-m",
+      "check": "npx playwright test tests/e2e/minimap.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "Minimap 220 px bottom left (nose up, N marker, zoom 300 m..5 km by = and -, kept in localStorage rd.mapzoom), big map on M (north up, fitted to the network, wheel zoom, drag pan, Esc closes). Pure maths in minimap.ts; additive contracts Scene.roads, ShellExtras.createMap, DebugDeps.map and passiveKey, __rd.map(). Screenshots reports/playtest/minimap/."
     },
     {
       "id": "P2-1",
@@ -534,9 +549,9 @@
       ],
       "spec": "docs/Tasks.md#p2-1",
       "check": "npx vitest run tests/unit/png.test.ts tests/unit/tiles.test.ts tests/unit/loopheights.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Re-fetched OSM with layer: same 4517 ways / 20098 nodes, no id or coordinate differences; layer counts 0:4133 1:251 2:78 3:21 -1:26 -2:6 -4:2. data/loop-heights.json: 4517 ways, 36195 samples, 0.20 MB, 0.4 to 151.3 m (z14 terrarium, bilinear, decimetres). Space Needle roads 33.6-40.3 m, SeaTac Departures Dr ~115 m. LoopRoadsJson.ways[].layer is optional in the type (P1 test fixtures omit it); later tasks read w.layer ?? 0."
     },
     {
       "id": "P2-2",
@@ -549,9 +564,9 @@
       ],
       "spec": "docs/Tasks.md#p2-2",
       "check": "npx vitest run tests/unit/profile.test.ts tests/unit/roadgraph.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "buildRoadGraph(data, enu, { heights }) + src/engine/world/profile.ts; RoadEdge.layer (w.layer ?? 0). Planner follow-up (grades): node heights are no longer fixed; graph-wide limiter = mean of the 12% upper and lower envelopes over the point graph, clearance lifts/sinks as 6% tents of amounts, then raise-only (after lifts) and lower-only (after sinks) 12% limiters, rounds until no crossing is short. Real data: max grade 12.000%, 0 segments over 12%, 3492 over 10%; 481 crossing pairs, min clearance 5.505 m; 5 rounds; build ~390 ms. Points off raw terrain: >3 m above 2216, >8 m above 807, >3 m below 495, >8 m below 77 (plain roads without bridge/tunnel/covered: 216, 8, 220, 17). Largest raise 29.6 m (layer-3 I-5 ramp bridge, West Seattle interchange, 2096, 5467). minimap.test fixture got layer: 0."
     },
     {
       "id": "P2-3",
@@ -564,9 +579,9 @@
       ],
       "spec": "docs/Tasks.md#p2-3",
       "check": "npx vitest run tests/unit/corridor-layers.test.ts tests/unit/corridor.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Planner (2026-12-11): accepted with known issues K1-K4 (PROGRESS.md), to be judged by driving in P2-4..P2-6 instead of more surface work. Follow-up 2 (planner decisions, 2026-12-11): passes=false only because 3 junctions stay blocked (the planner asked for every node passable); everything else asserted in tests/unit/corridor-real.test.ts holds. (1) Surface groups = layer*100 + sub-layer: same-layer edges with no shared node, ribbons+pad closer than 5 m (planner said 3 m; with 3 m the 5 m blend margin made banks up to 145% slope, e.g. e1523/e1990) and > 1 m apart in height at the closest spot go to different sub-layers (greedy, higher edge moves up). 226 of 5220 edges moved, 17 groups; union, polygons, walls, openings per group; polygonLayer = OSM layer; new Corridor.polygonGroup, edgeGroup, surface().groups, surfaceHeight(p, group?). Wall length 1101754 m -> 1105890 m (+4136 m; 113315 wall pieces after splitting walls so linear wallY stays within 0.05 m of the surface). Height H_g = weighted blend of centreline segment profiles (extrapolated along grade past their ends, weight 1 to half width then smoothstep to 0 over 5 m); groups blend with each other where their own heights are within 0.9-1.1 m and on the disc of a node where both meet (max-min closure). Connectivity at every node for all 9023 edge pairs (own group mesh, 12 m each way, 0.25 m steps, step <= 0.3 m, no wall): 6 pairs blocked at 3 nodes, listed as known in the test: 30345371 (wall at (1563.8, 456.9), groups 1/2 and 0/2), 4272076073 (wall at (4467.7, 17427.2), group 100), 2505957950 (walls near (3896, 19408), groups 0/0 and 0/1). (2) Budget: 381811 vertices / 494033 triangles (<= 600k), layered build 2.5 s, with surface 4.3 s (< 5 s), MESH_TOL 0.05. Same-group spread at 20k points max 0.108 m. Node seams: 101 of 4405 nodes >= 0.08 m, worst 0.146 m (4272076073); test asserts > 97% under 0.08 and all < 0.25 (budget kept, seam limit missed as allowed). Mesh vs surfaceHeight at triangle centres: 148 > 0.15 m in 13 places, max 0.447 m at (1411.5, 1494.6) g200 (test: < 0.1% over 0.15, max < 0.5). Triangle-centre refinement was tried: 835k triangles, no better, reverted. (3) Openings: wall piece of 0.5 m dropped when inside another group's polygon (> 0.2 m from its edge) and |H_A - H_B| < 0.1 m at its start, middle and end. Over 40097 opening points the surface gap is max 0.097 m (asserted <= 0.10); on the meshes 0.145 m (logged). Slope by plan area: > 15% 1.17%, > 25% 0.32%; steepest 274% (2039, 5478), 218% (5550, 21275), 218% (2002, 5477), 217% (2013, 5427), 193% (1967, 5478), 172% (5577, 21252), 159% (1914, 5492), 157% (4463, 17426), 157% (2424, 11240), 156% (1571, -9). Centreline vs surface: p50 0.000, p99 0.283, max 3.95 m (46 points > 1 m in 12 places, e.g. (5535, 21293), (2419, 11229)). 481 crossings: no wall gap within 15 m joins a crossing's two levels. F9: 1263/1716, 1439/1688, 1439/3600, 1711/2132, 4121/1422, 4190/3126 walled; 4190/3134 and 4190/3131 open (dy 0.2 m). Same-layer pairs 1-2.5 m apart overlapping > 2 m: e912/e2332 dy 1.0 overlap 7.3 m (5934, 21071); e1457/e2326 dy 1.0 2.9 m (1891, 2101); e2332/e4904 dy 1.0 5.5 m (5929, 21064); e2421/e2490 dy 1.2 2.1 m (1520, 2275). Flat output bit-identical to 8b03575 (polygons, polygonLayer, walls, 5000 contains and poses, with and without heights). Synthetic: corridor-layers face-up/profile check at 0.3 m (bridge hump overshoot 0.28 m from grade extrapolation), 4-way 10% junction step 0.015 m, mesh vs surfaceHeight 0.113 m (limit 0.15). Previous: Follow-up (planner, 2026-12-10): NOT fully met, seam target missed, so passes=false pending planner call. (1) Openings: a 0.5 m wall piece of layer A goes when it is inside layer B's polygon (> 0.2 m from its boundary) and A/B surface heights there differ < 1 m, no node-distance limit. Removed wall length 10541 m -> 11397 m (+856 m of 1113151 m ring); walls on another layer's road within 1 m of its height 27 segs/605 m -> 3 segs/15 m ((3731, 19873), (1544, 1559)); walls 48028 -> 48015. Real crossings: tests/unit/corridor-real.test.ts asserts no gap within 15 m of a crossing joins its two levels unless a node within 40 m joins both layers (84 crossings have some gap within 15 m: 65 with such a node, 19 only between other layer pairs). F9: the 5 pairs closed by layering stay closed; 4190/3126 now has a wall, 4190/3134 and 3131 open (same height). (2) Surface: junction planes (zones per node and edge end, clusters of nodes <= 50 m, least-squares plane, smoothstep back to the profile over 15 m); ribbons and fans in a zone share the plane exactly. Synthetic 4-way junction on a 10% slope: max jump < 0.05 m (corridor-layers.test.ts). Real data: 284035 vertices / 269190 triangles, all facing +y; layered build 2.1-2.9 s (flat ~1.5 s, mesh lazy). Seams on a fixed 2000-node sample: 31 nodes (1.6%) >= 0.05 m, worst 0.65 m (nodes 30345371, 4272076077, 30345392, 4485923419): shallow merges onto short edges where the zone is capped (len/2, 20 m) while ribbons still overlap; a longer plane would bend the road profile more (centreline vs mesh now p99 0.26 m, max 2.0 m). The test asserts < 2% of nodes, not every node. Remaining discontinuities away from nodes (same-layer ribbons overlapping at different heights without a shared node, not fixed): ~307 places up to 1.99 m, e.g. (1786, 5466), (1660, -1051), (1039, 2887), (5483, 21347), e1416/e1652 near (1326, 1201), e1688/e2428 near (585, 5443), e1602/e3134 near (6499, 18192). surfaceHeight equals a mesh triangle height; 9 of 481 crossings have surfaceHeight >= 0.6 m off the graph crossing heights (none in the first 50). Flat output re-checked bit-identical to 15f1c16 (polygons, walls, contains, poses). Original P2-3: buildCorridor(graph, { layered: true }): union per edge.layer (100 m tiles), node discs in every layer of their edges; openings = wall pieces of 0.5 m within disc radius + 1 m of a multi-layer node and inside another of its layers (> 0.2 m from its boundary) are dropped, kept pieces merged; contains = in a layer polygon and p.y within -1..+4 m of a surface piece there (strip or disc within 0.5 m), margin only against walls whose height window holds p.y; surfaceHeight = level nearest p.y (pieces within 2 m of each other = one level); surface() strips + 12-gon fans facing +y; addColliders throws when layered (P2-4). Flat output bit-identical to HEAD on real data (walls, polygons, 20000 contains probes, poses). Real data: layered build ~1.4-2.0 s (flat ~1.0-1.5 s), surface 149135 vertices / 134290 triangles, 48028 walls (layer -4: 44, -2: 38, -1: 360, 0: 42461, 1: 3222, 2: 1604, 3: 299), polygons per layer -4: 2, -2: 1, -1: 16, 0: 123, 1: 146, 2: 27, 3: 4; 421 multi-layer nodes, all 421 got an opening; 481 crossings: both levels contain their own road, surfaceHeight within 0.6 m on all, acceptance-style beside check 0 of 752 bad. F9: 5 of 8 closed by layers; 3 left at edge 4190 (secondary_link) vs 3126/3134/3131 near (6512, 18145)-(6513, 18251), all layer 0 (3134/3131 same height; 3126 no wall but 4.7 m step). Known: 27 wall segments (605 m) stand inside another layer's road within 1 m of its height (shallow merges past the opening reach), for P2-4/planner."
     },
     {
       "id": "P2-4",
@@ -579,9 +594,9 @@
       ],
       "spec": "docs/Tasks.md#p2-4",
       "check": "npx vitest run tests/unit/city-scene.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: layered addColliders = surface() as ONE static trimesh (494k tris, build 0.44 s) + ONE compound of 113,315 wall boxes (3 m tall, bottom 1 m under the road, tilted along the wall slope, friction 0, flat thin/kink rules; walls total 0.87 s); no ground slab. cityWorld() build 3.1 s + surface 1.5 s + colliders 1.3 s; city scene ready headless in about 6 s, in the browser 5.3 s. Step 0.074 ms with the car on the city surface (single trimesh kept: chunking would not help the wheel-ray guard, which hides the whole collider; 551 triangles steeper than 60 deg, K2). New: StaticBox.rotation, SceneView.addMesh/addLines3d/attach, createCityWorld/cityWorld/createCityScene, game.scenes.city (auto reset 5 m under the road). Exploratory: loop bot 60 s from the city spawn: 1006 m, min upright 0.995, |y - surface| max 1.00 m (min 0.83), on ground 99.9%, never stuck, never outside contains. Wall hits (P2 acceptance recipe, 400 hits at 25 m/s): 0 escapes, 1 flip (head-on into a group 0/1 gore corner on 6th Ave at (1258, 1263) on a 10% climb; same with level boxes). 40 bridges driven under: 0 failures. world.acceptance: 5 pass, 2 fail on P2-3 corridor queries (contains at crossing 1183/4225, surfaceHeight 1.41 m off), not on colliders."
     },
     {
       "id": "P2-5",

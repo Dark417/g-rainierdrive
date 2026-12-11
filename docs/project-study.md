@@ -259,7 +259,7 @@ scripts/autorun.ps1
 STOP                       # create this file to stop the loop gracefully
 ```
 
-- 注意：`0base` 模板现在把 `.claude/` 整个 git-ignore 了，要提交 `settings.json` 就得改成只忽略 skills 链接。
+- 注意：`2c-0base` 模板现在把 `.claude/` 整个 git-ignore 了，要提交 `settings.json` 就得改成只忽略 skills 链接。
 
 ### 5.4 命令契约（`package.json`）
 

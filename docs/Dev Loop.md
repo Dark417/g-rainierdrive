@@ -47,6 +47,13 @@
 
 - Planner 就是主会话本身；其余是 subagent，定义在 `.claude/agents/`。
 - **模型怎么选**：你只选主会话的模型（建议 Fable，它做计划和调度）。每个 subagent 的模型写死在它自己的定义里，调度员按任务的 `tier` 选 `implementer` 还是 `implementer-hard`，不用你管。
+- **模型按 tier 写**（2026-12-11）：agent 定义里写 `tier: T1` 到 `T3`，不手写模型名。
+  - tier 对应哪个模型只写在 `~/.claude/model-tiers.json` 一处。
+  - 改了那个文件后跑 `node ~/.claude/scripts/apply-model-tiers.mjs .`，它会重写每个 agent 的 `model:`。
+  - 现在：`evaluator` T3，`implementer-hard` T2，`implementer` 和 `playtester` T1。
+- **少用 Opus**（2026-12-11）：只有跨模块任务的第一轮交给 `implementer-hard`（Opus）。
+  - 返工轮、只动一个模块的补丁交给 `implementer`（Sonnet）。
+  - Sonnet 两轮没过，再升到 `implementer-hard`。
 - **不需要人设。** agent 定义里不写"你是有 10 年经验的游戏工程师"这类话。
   - 管用的是五样具体的东西：读哪些文件、能动哪些文件、不能做什么、怎么算做完、输出什么格式。
   - 现在四个定义文件就是这样写的，每个 30 多行，没有任何头衔。
@@ -234,7 +241,7 @@ flowchart TD
 3. Playtester 怎么"玩"：这里是开车的 bot；别的项目换成那个项目的操作方式。没有可玩的东西的项目，去掉步骤 3 或换成别的探索式测试。
 4. 预先批准的依赖清单。
 
-- 等它在 Rainier Drive 上完整跑过 P0 和 P1、改过几轮之后，再提升成 user-level skill 或放进 `0base`。现在提升太早。
+- 等它在 Rainier Drive 上完整跑过 P0 和 P1、改过几轮之后，再提升成 user-level skill 或放进 `2c-0base`。现在提升太早。
 
 ## 10. Where This Fits
 

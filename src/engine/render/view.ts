@@ -52,6 +52,12 @@ export interface SceneView {
   addLines(segments: Float32Array, opts: { color: number; y: number }): void;
   /** Linear fog in the sky colour from `near` to `far` metres; far geometry fades out before the far plane. */
   setFog(near: number, far: number): void;
+  /** Triangles `positions` (x, y, z) / `indices` as ONE mesh (Tasks P2-4: the road surface); `uvs` + `texture` (an image or canvas) map a picture on it. */
+  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;
+  /** Line segments `x1, y1, z1, x2, y2, z2, ...` as ONE LineSegments. */
+  addLines3d(segments: Float32Array, opts: { color: number }): void;
+  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture. */
+  attach(object3d: unknown): void;
 }
 
 export interface View extends SceneView {
@@ -172,6 +178,27 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     setFog(near, far) {
       scene.fog = new Fog(SKY, near, far);
+    },
+    addMesh(positions, indices, { color, uvs, texture }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(positions, 3));
+      if (uvs) geo.setAttribute('uv', new BufferAttribute(uvs, 2));
+      geo.setIndex(new BufferAttribute(indices, 1));
+      geo.computeVertexNormals();
+      const mat = createRoadMaterial(color);
+      if (texture && uvs) {
+        mat.map = new CanvasTexture(texture as HTMLCanvasElement);
+        mat.color.set(0xffffff);
+      }
+      scene.add(new Mesh(geo, mat));
+    },
+    addLines3d(segments, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(segments, 3));
+      scene.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+    },
+    attach(object3d) {
+      scene.add(object3d as Object3D);
     },
     follow(target, dt) {
       chase.update(target, dt);

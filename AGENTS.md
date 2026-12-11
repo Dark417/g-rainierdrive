@@ -55,15 +55,34 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 ## 4. Commands
 
-| Task | Command |
-|---|---|
-| Install | `npm install` |
-| Run | `npm run dev`, or double-click `start.cmd` |
-| Fast check | `npm run verify:logic` (typecheck + unit tests) |
-| Task done check | `npm run verify` (adds end-to-end, software rendering, `?tiles=off`) |
-| Play-test | `npm run playtest` (headless; writes `reports/playtest/<run>/`) |
-| Phase check | `npm run verify:phase` (adds the acceptance tests in `tests/acceptance/`) |
+- **This section is the one place that says how to run this project.** An agent that needs to run, test or check something reads it and runs the command directly, without reading code first.
+- Every change that adds or changes a command, module, mode, parameter or environment variable updates this section in the same change.
+- It lists every way to run: the command, what it does, when to use it, its parameters, and which combinations are valid (and which are not).
+- Written so a person can follow it too; `README.md` links here and does not repeat it.
 
+| Task | Command | When |
+|---|---|---|
+| Install | `npm install` | once, and after `package.json` changes |
+| Run the game | `npm run dev`, or double-click `start.cmd` | serves `http://localhost:5173/` |
+| Fast check | `npm run verify:logic` | typecheck + unit tests; while coding |
+| Task done check | `npm run verify` | fast check + end-to-end in headless Chromium; before saying done |
+| One test file | `npx vitest run tests/unit/<file>` or `npx playwright test tests/e2e/<file>` | while fixing one thing |
+| Play-test | `npm run playtest` | headless bots; writes `reports/playtest/<run>/Report.md` |
+| Acceptance, finished phases | `npx vitest run tests/acceptance/P0 tests/acceptance/P1`, then `npx playwright test tests/acceptance/P0 tests/acceptance/P1` | after every task |
+| Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
+| Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
+| Build | `npm run build` | not used by the loop |
+
+| Mode, parameter or variable | Values | Combine with |
+|---|---|---|
+| `?scene=` (URL) | `corridor` (default, flat road loop), `city` (roads with heights, P2), `physics` (flat arena) | any other URL parameter; an unknown name shows "Unknown scene" |
+| `?fps=` (URL) | `30` (default), `60`, `0` = uncapped | any; physics always runs at 60 Hz |
+| `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
+| `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
+
+- **Not valid**: `npm run verify:phase` in the middle of a phase (the current phase's acceptance tests are red by design); two servers on one port.
+- In Git Bash, `cd /D/1X/g-rainierdrive` with an uppercase drive letter, or vitest fails with "reading 'config'".
+- Browser checks are headless only; never open a visible window.
 - These commands are the contract in `docs/Design Doc.md` section 10 (命令契约).
 
 ## 5. Housekeeping
@@ -105,6 +124,7 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.
 - `git push` only a named work branch (`git push origin phase/<name>` or `claude/<name>`); never `main`, never forced. Never read or write `.env*`.
 - Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator` in `.claude/agents/` (source of truth: `setup/claude/`; reinstall after changing it).
+- Routing (2026-12-11): only the first pass of a cross-module `tier: hard` task goes to `implementer-hard` (Opus). Rework rounds and single-module follow-ups go to `implementer` (Sonnet); escalate to `implementer-hard` after two failed Sonnet rounds.
 
 ## 9. Branches and Sessions
 
