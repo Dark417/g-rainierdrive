@@ -2,14 +2,16 @@ import type { GameDefinition } from '../../engine/core';
 import { bindings } from './bindings';
 import { createPhysicsScene } from './physics-scene';
 import { createCorridorScene } from './corridor-scene';
-import { LOOP_VIA, TELEPORTS, buildLoopRoute, roadWorld } from './roads';
+import { createCityScene } from './city-scene';
+import { LOOP_VIA, TELEPORTS, buildLoopRoute, cityWorld, roadWorld } from './roads';
 
 export { carPhysics } from './car-physics';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
-export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, createRoadWorld, roadWorld } from './roads';
+export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
+export { createCityScene } from './city-scene';
 export { createHud } from './hud';
 export { createMap } from './minimap';
 export { RESET_KEY } from './bindings';
@@ -19,7 +21,11 @@ const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
 export const game: GameDefinition = {
   id: 'rainier-drive',
   defaultScene: 'corridor',
-  scenes: { physics: createPhysicsScene, corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx) },
+  scenes: {
+    physics: createPhysicsScene,
+    corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx),
+    city: (ctx) => createCityScene(cityWorld(), TELEPORTS, loop)(ctx),
+  },
   // One placeholder car; the real catalogue arrives with P5 (data/cars.json "cars").
   vehicles: [
     {

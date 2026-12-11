@@ -594,9 +594,9 @@
       ],
       "spec": "docs/Tasks.md#p2-4",
       "check": "npx vitest run tests/unit/city-scene.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: layered addColliders = surface() as ONE static trimesh (494k tris, build 0.44 s) + ONE compound of 113,315 wall boxes (3 m tall, bottom 1 m under the road, tilted along the wall slope, friction 0, flat thin/kink rules; walls total 0.87 s); no ground slab. cityWorld() build 3.1 s + surface 1.5 s + colliders 1.3 s; city scene ready headless in about 6 s, in the browser 5.3 s. Step 0.074 ms with the car on the city surface (single trimesh kept: chunking would not help the wheel-ray guard, which hides the whole collider; 551 triangles steeper than 60 deg, K2). New: StaticBox.rotation, SceneView.addMesh/addLines3d/attach, createCityWorld/cityWorld/createCityScene, game.scenes.city (auto reset 5 m under the road). Exploratory: loop bot 60 s from the city spawn: 1006 m, min upright 0.995, |y - surface| max 1.00 m (min 0.83), on ground 99.9%, never stuck, never outside contains. Wall hits (P2 acceptance recipe, 400 hits at 25 m/s): 0 escapes, 1 flip (head-on into a group 0/1 gore corner on 6th Ave at (1258, 1263) on a 10% climb; same with level boxes). 40 bridges driven under: 0 failures. world.acceptance: 5 pass, 2 fail on P2-3 corridor queries (contains at crossing 1183/4225, surfaceHeight 1.41 m off), not on colliders."
     },
     {
       "id": "P2-5",

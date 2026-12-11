@@ -6,7 +6,8 @@ export interface Vec3 { x: number; y: number; z: number }
 export interface Quat { x: number; y: number; z: number; w: number }
 export interface Pose { position: Vec3; rotation: Quat }
 export type ColliderHandle = number;
-export interface StaticBox { center: Vec3; halfExtents: Vec3; rotationY?: number }
+/** `rotation` (a full rotation, Tasks P2-4: walls tilted along a slope) wins over `rotationY`. */
+export interface StaticBox { center: Vec3; halfExtents: Vec3; rotationY?: number; rotation?: Quat }
 
 export interface PhysicsWorld {
   /** The Rapier `World`; only the vehicle module (and tests) may touch it. */
@@ -49,7 +50,7 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
       const desc = RAPIER.ColliderDesc.compound(
         boxes.map((b) => new RAPIER.Cuboid(b.halfExtents.x, b.halfExtents.y, b.halfExtents.z)),
         boxes.map((b) => b.center),
-        boxes.map((b) => ({ x: 0, y: Math.sin((b.rotationY ?? 0) / 2), z: 0, w: Math.cos((b.rotationY ?? 0) / 2) })),
+        boxes.map((b) => b.rotation ?? { x: 0, y: Math.sin((b.rotationY ?? 0) / 2), z: 0, w: Math.cos((b.rotationY ?? 0) / 2) }),
       );
       if (opts.friction !== undefined) desc.setFriction(opts.friction).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
       return world.createCollider(desc).handle;

@@ -264,6 +264,7 @@ export interface PhysicsWorld {
 - `addStaticBoxes`：每盒一个碰撞体时 40000 个墙段每步约 5 ms，复合体与数量无关（约 20 us）。
   - 给了 `friction` 时接触取两者中较小的摩擦（墙面不拉车）。
   - 空数组什么都不加，返回 -1。
+  - `StaticBox = { center, halfExtents, rotationY?, rotation? }`；给了 `rotation`（整个四元数，P2-4 沿坡倾斜的墙）就不看 `rotationY`。
 - **不做**：不认识"车"和"路"。
 - **测**：一个盒子从 10 m 落到地面，停住的高度正确；两次运行逐步相同。
 
@@ -398,7 +399,8 @@ export interface Corridor extends WorldConstraint {
 - 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
 - `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
 - `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
-- 分层（P2-3，`layered: true`）：边先分路面组。同一 `layer`、没有共用节点、带子（加 0.3 m）平面上不到 5 m、最近处高差超过 1 m 的两条边不能同组：高的那条子层加一，重复到没有冲突（确定性的贪心）；组 = layer × 100 + 子层。带子和路口圆盘按组各并集一次，节点的圆盘进它所有边的组；`polygonLayer` 仍是 OSM 层。每组的路面高度 H_g(x, z) 是中心线小段纵断面的加权平均：小段过了端点沿自己的坡度外推；权重在半宽（路宽/2 + 0.3 m）内为 1，再往外 5 m 内 smoothstep 到 0。不同组在点上互相混合：两组各自的平均相差 0.9 m 以内全混，1.1 m 以上不混；两组在同一个节点相接时，节点圆盘内全混、外 5 m 渐出；混合关系取 max-min 传递闭包（每条链受中间组自己权重的限制）。`contains` 要 `(x, z)` 在某组的多边形里，并且 `p.y` 在那组 H 之上 -1 到 +4 m；`surfaceHeight` 取离 `p.y` 最近的组。开口：一组 A 的墙按 0.5 m 一小段检查，落在另一组 B 的多边形内部（离 B 边界 0.2 m 以上）、并且小段起点、中点、终点上 |H_A − H_B| < 0.1 m 的小段去掉，剩下的相邻小段合回一段；墙再按每 2 m 的探针拆开，让 `wallY` 沿墙线性插值时离 H 不超过 0.05 m。`surface()`：每条边每组一条带子（宽 = 路宽 + 2 × 0.3 m，从节点圆盘外开始），截面按 2 m 探针二分到线性误差 ≤ 0.05 m（最短 0.25 m），每段列数加倍到 16，相邻行拉链三角化；每个节点每组一个扇，k 圈（1、2、3、4、6、8 里第一个够用的，第 j 圈 12j 个点）。所有顶点都取 H_g，所以同组的块在节点处一致。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格、H 和 `wallY` 用到时才建。分层走廊的 `addColliders` 留给 P2-4（现在抛错）。
+- 分层（P2-3，`layered: true`）：边先分路面组。同一 `layer`、没有共用节点、带子（加 0.3 m）平面上不到 5 m、最近处高差超过 1 m 的两条边不能同组：高的那条子层加一，重复到没有冲突（确定性的贪心）；组 = layer × 100 + 子层。带子和路口圆盘按组各并集一次，节点的圆盘进它所有边的组；`polygonLayer` 仍是 OSM 层。每组的路面高度 H_g(x, z) 是中心线小段纵断面的加权平均：小段过了端点沿自己的坡度外推；权重在半宽（路宽/2 + 0.3 m）内为 1，再往外 5 m 内 smoothstep 到 0。不同组在点上互相混合：两组各自的平均相差 0.9 m 以内全混，1.1 m 以上不混；两组在同一个节点相接时，节点圆盘内全混、外 5 m 渐出；混合关系取 max-min 传递闭包（每条链受中间组自己权重的限制）。`contains` 要 `(x, z)` 在某组的多边形里，并且 `p.y` 在那组 H 之上 -1 到 +4 m；`surfaceHeight` 取离 `p.y` 最近的组。开口：一组 A 的墙按 0.5 m 一小段检查，落在另一组 B 的多边形内部（离 B 边界 0.2 m 以上）、并且小段起点、中点、终点上 |H_A − H_B| < 0.1 m 的小段去掉，剩下的相邻小段合回一段；墙再按每 2 m 的探针拆开，让 `wallY` 沿墙线性插值时离 H 不超过 0.05 m。`surface()`：每条边每组一条带子（宽 = 路宽 + 2 × 0.3 m，从节点圆盘外开始），截面按 2 m 探针二分到线性误差 ≤ 0.05 m（最短 0.25 m），每段列数加倍到 16，相邻行拉链三角化；每个节点每组一个扇，k 圈（1、2、3、4、6、8 里第一个够用的，第 j 圈 12j 个点）。所有顶点都取 H_g，所以同组的块在节点处一致。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格、H 和 `wallY` 用到时才建。分层走廊的 `addColliders` 见下一条（P2-4）。
+- 分层的 `addColliders`（P2-4）：路面 = `surface()` 整个一个静态 trimesh（49 万个三角形，建 0.44 s，带车一步约 0.07 ms；分块对轮子射线的保护没有好处，见下）；墙 = 一个复合碰撞体，每段一个盒子：高 3 m，底在路面下 1 m，沿墙的坡度倾斜（平放的盒子在 12% 的长墙高的一端会沉到路面下），摩擦 0；变薄和转角多伸 0.5 m 的规则同平的走廊，要让开的路面 = 自己那一组，加上在那里路面高度落在盒子高度范围里的别的组（拐角的邻居按端点相同找）。没有地面板。轮子射线的保护一次藏起整个碰撞体：撞到陡于 60 度的三角形（真实数据 551 个，K2）时那一步四个轮子都不着地。
 - `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
 
 - `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1。偏移的符号：正的 `d` 在行进方向的左边。
@@ -457,6 +459,9 @@ export interface SceneView {
   addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;   // 带洞多边形，合成一个 mesh
   addLines(segments: Float32Array, opts: { color: number; y: number }): void;    // x1, z1, x2, z2 …，一个 LineSegments
   setFog(near: number, far: number): void;
+  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;   // 一个 mesh（P2-4 画路面）
+  addLines3d(segments: Float32Array, opts: { color: number }): void;   // x1, y1, z1, x2, y2, z2 …，一个 LineSegments
+  attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
 export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose
 ```
@@ -550,14 +555,14 @@ export interface Scene {
 }
 ```
 
-- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`buildLoopRoute`、`roadWorld()`（同步、只建一次，给 `{ enu, graph, corridor }`）、`createCorridorScene`。
+- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`buildLoopRoute`、`roadWorld()`（同步、只建一次，给 `{ enu, graph, corridor }`）、`createCorridorScene`；P2-4 加 `cityWorld()`（带高度、`layered: true`，只建一次，约 3 s，网格第一次用到时再 1.5 s）、`createCityWorld(data, heights)`、`createCityScene`。
 - `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`seatac`、`i5`。
 - `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`，建场景、循环、HUD、`__rd`、F9。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
 - HUD：左上角，车速取整的 mph（内部一律 m/s）和路名。
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。现在要用 `?scene=physics` 打开。
   - `corridor`：平面上的真实路网，灰色路面。P1。默认场景；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
-  - `city`：`corridor` + 公开数据背景 + 高度。P2。
+  - `city`：`corridor` + 公开数据背景 + 高度。P2。P2-4：`cityWorld()` 上的分层走廊，出生、传送、`reset`、路名规则同 `corridor`，在路线上的位置取那里的路面高度；车掉到路面以下 5 m 自动 `reset`；画面只有灰色路面网格和边线（`addMesh`、`addLines3d`）。
 
 ## 5. 帧率和步长
 

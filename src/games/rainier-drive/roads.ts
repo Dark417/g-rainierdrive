@@ -1,9 +1,11 @@
 // Tasks P1-4 (and the roadWorld half of P1-6): the game's road world and official loop, as functions of the road data.
+// Tasks P2-4: cityWorld, the same roads with heights and a layered corridor.
 import { createEnu, type Enu, type LatLon } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
-import { buildCorridor, buildRoadGraph, type Corridor, type LoopRoadsJson, type RoadEdge, type RoadGraph } from '../../engine/world';
+import { buildCorridor, buildRoadGraph, type Corridor, type LoopHeightsJson, type LoopRoadsJson, type RoadEdge, type RoadGraph } from '../../engine/world';
 import { SPAWN_POSE } from './physics-scene';
 import roads from '../../../data/loop-roads.json';
+import heights from '../../../data/loop-heights.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -45,6 +47,19 @@ export function createRoadWorld(data: LoopRoadsJson): RoadWorld {
 let built: RoadWorld | null = null;
 /** The road world of data/loop-roads.json, built once. */
 export const roadWorld = (): RoadWorld => (built ??= createRoadWorld(roads as unknown as LoopRoadsJson));
+
+/** Graph with heights and layered corridor of `data` (Tasks P2-4); poses at the car's spawn height above the road. */
+export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson): RoadWorld {
+  const enu = createEnu(ORIGIN);
+  const graph = buildRoadGraph(data, enu, { heights: h });
+  const corridor = buildCorridor(graph, { spawnY: SPAWN_POSE.position.y, layered: true });
+  return { enu, graph, corridor };
+}
+
+let city: RoadWorld | null = null;
+/** The city world of data/loop-roads.json + data/loop-heights.json, built once (about 3 s; the surface mesh on first use). */
+export const cityWorld = (): RoadWorld =>
+  (city ??= createCityWorld(roads as unknown as LoopRoadsJson, heights as unknown as LoopHeightsJson));
 
 /** Points of the shortest drivable edge a -> b, in driving order (oneway edges only forward). */
 function edgeLookup(graph: RoadGraph): (a: number, b: number) => Vec3[] {

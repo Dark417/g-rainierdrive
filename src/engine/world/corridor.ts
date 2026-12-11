@@ -1,6 +1,7 @@
 // Tasks P1-6. Road corridor: one union of edge ribbons and junction 12-gons, its rings as wall segments,
 // and the query half of WorldConstraint. Tasks P1-7: colliders (ground slab + one box per wall segment).
 // Tasks P2-3: `layered` = one union per OSM layer, openings where layers meet at a node, surface mesh, contains by height.
+// Tasks P2-4: layered colliders (surface trimesh, wall boxes at height).
 import polygonClipping from 'polygon-clipping';
 import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
@@ -48,6 +49,9 @@ const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
 const GROUND_MARGIN = 50;
+/** Layered wall boxes (Tasks P2-4): 3 m tall, bottom 1 m under the road surface. */
+const LAYERED_WALL_HEIGHT = 3;
+const LAYERED_WALL_BELOW = 1;
 /** Thin places: the wall is sampled every THIN_STEP metres and gets the largest of these half thicknesses that stays out of the road. */
 const THIN_STEP = 2;
 const THIN_HALVES = [WALL_HALF, 0.25, 0.12, 0.05, 0.02];
@@ -854,6 +858,82 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     };
   }
 
+  /**
+   * Layered colliders (Tasks P2-4): the surface mesh as a static trimesh, and every wall as a box of one compound
+   * (friction 0) that runs from LAYERED_WALL_BELOW under its surface to LAYERED_WALL_HEIGHT - that above, tilted along
+   * the wall's slope (a level box on a long 12% wall would sink under the road at its high end). No ground slab.
+   * Thin places and the 0.5 m run past a vertex where the next wall turns toward the road follow the flat rules; the
+   * road a box must stay out of is its own group's, and any other group whose surface there lies in the box's height.
+   */
+  function layeredColliders(world: PhysicsWorld): void {
+    const s = surface();
+    world.addStaticTrimesh(s.positions, s.indices);
+    const n = walls.length / 4;
+    const wy = wallYOf();
+    // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
+    const key = (x: number, z: number): string => `${x},${z}`;
+    const startsAt = new Map<string, number>();
+    const endsAt = new Map<string, number>();
+    for (let k = 0; k < n; k++) {
+      startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
+      endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
+    }
+    const boxes: StaticBox[] = [];
+    for (let k = 0; k < n; k++) {
+      const l = wallLayer[k];
+      const own = ringIndex.get(l)!;
+      const ax = walls[k * 4], az = walls[k * 4 + 1], bx = walls[k * 4 + 2], bz = walls[k * 4 + 3];
+      const y1 = wy[k * 2], y2 = wy[k * 2 + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-6 || !Number.isFinite(y1 + y2)) continue;
+      const tx = (bx - ax) / len, tz = (bz - az) / len;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      let nx = -tz, nz = tx;
+      if (own.inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+      const prev = endsAt.get(`${l}:${key(ax, az)}`), next = startsAt.get(`${l}:${key(bx, bz)}`);
+      const back = prev !== undefined && (ax - walls[prev * 4]) * nx + (az - walls[prev * 4 + 1]) * nz > 0 ? WALL_HALF : 0;
+      const ahead = next !== undefined && (walls[next * 4 + 2] - bx) * nx + (walls[next * 4 + 3] - bz) * nz < 0 ? WALL_HALF : 0;
+      // other groups whose road may lie within a box's reach of this wall
+      const cx = [ax - nx, ax + 2 * nx, bx - nx, bx + 2 * nx], cz = [az - nz, az + 2 * nz, bz - nz, bz + 2 * nz];
+      const x0 = Math.min(...cx), x1 = Math.max(...cx), z0 = Math.min(...cz), z1 = Math.max(...cz);
+      const others = layers.filter((m) => m !== l && ringIndex.get(m)!.touches(x0, z0, x1, z1));
+      const samples = Math.max(3, Math.ceil(len / THIN_STEP) + 1);
+      const pokes = (half: number): boolean => {
+        const d = 2 * half + 0.02;
+        const inset = Math.min(0.3, len / 4);
+        for (let i = 0; i < samples; i++) {
+          const u = inset + ((len - 2 * inset) * i) / (samples - 1);
+          const x = ax + tx * u + nx * d, z = az + tz * u + nz * d;
+          if (own.inside(x, z)) return true;
+          for (const m of others) {
+            if (!ringIndex.get(m)!.inside(x, z)) continue;
+            // a car (about 1.6 m tall) on that road would touch a box from 1 m under to 2 m over this road
+            const dy = heightAt(m, x, z) - (y1 + (y2 - y1) * (u / len));
+            if (dy > -(LAYERED_WALL_BELOW + 1.6) && dy < LAYERED_WALL_HEIGHT - LAYERED_WALL_BELOW) return true;
+          }
+        }
+        return false;
+      };
+      const half = THIN_HALVES.find((h) => !pokes(h)) ?? THIN_HALVES[THIN_HALVES.length - 1];
+      const shift = (ahead - back) / 2;
+      const dy = y2 - y1;
+      const pitch = Math.atan2(dy, len);
+      const yaw = Math.atan2(-tz, tx);
+      // yaw about +y, then pitch about the box's own z (its x axis then climbs along the wall)
+      const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sp = Math.sin(pitch / 2), cp = Math.cos(pitch / 2);
+      boxes.push({
+        center: {
+          x: mx + tx * shift + nx * half,
+          y: (y1 + y2) / 2 + (shift * dy) / len + LAYERED_WALL_HEIGHT / 2 - LAYERED_WALL_BELOW,
+          z: mz + tz * shift + nz * half,
+        },
+        halfExtents: { x: Math.hypot(len, dy) / 2 + (ahead + back) / 2, y: LAYERED_WALL_HEIGHT / 2, z: half },
+        rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
+      });
+    }
+    world.addStaticBoxes(boxes, { friction: 0 });
+  }
+
   return {
     polygons,
     polygonLayer,
@@ -866,7 +946,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     contains,
     nearestValidPose,
     addColliders(world) {
-      if (layered) throw new Error('buildCorridor: colliders of a layered corridor are not built yet (Tasks P2-4)');
+      if (layered) return layeredColliders(world);
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (let i = 0; i < walls.length; i += 2) {
         minX = Math.min(minX, walls[i]); maxX = Math.max(maxX, walls[i]);
