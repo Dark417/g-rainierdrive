@@ -52,6 +52,9 @@ Plain idea: give the loop a finish line it can check.
   - Feature: say which command or test proves it works.
 - For multi-step work, write a short plan; each step names its check.
 - Loop until the check passes, then report what you ran and what you saw.
+- "Done" is the check command exiting 0, never your own claim.
+  - Never weaken the check to get there: no edits to acceptance tests, no `.skip` or `.only`.
+  - A check that cannot hold: stop and report the numbers.
 
 ## 5. Loop Habits
 
@@ -62,6 +65,11 @@ Plain idea: give the loop a finish line it can check.
 - Output is wrong: revert, then re-prompt with the missing constraint.
   - Do not stack patches on top of broken code.
 - Point to files by path; do not paste the whole repo into the prompt.
+- Agent definitions name a tier, not a model: `tier: T0` to `T3` in the frontmatter.
+  - The one map from tier to model is `~/.claude/model-tiers.json`; `node ~/.claude/scripts/apply-model-tiers.mjs <project>` writes each `model:` line.
+  - A model is renamed or replaced: edit the map, rerun the script; never edit `model:` by hand.
+- With subagents on different models: the strong model gets only the first pass of a cross-module task.
+  - Rework rounds and single-module follow-ups go to the cheaper model; escalate after two failed rounds.
 - Apply the `coding-workflow` skill (change points, tests first) when it is installed.
 
 ## 6. Round Summary
@@ -69,10 +77,9 @@ Plain idea: give the loop a finish line it can check.
 Plain idea: every coding round ends with the same five short sections, so I can read the result in ten seconds.
 
 - When: at the end of every round that changed code, tests or config. Not for plain questions.
-- **Finish line first**: the round's last message opens with one line I cannot miss, before the sections.
-  - `=== DONE: <task> ===` when the work is finished and its check passed.
-  - `=== NOT DONE: <task>, <reason> ===` when it stopped short, is blocked, or the check failed.
-  - `=== RUNNING: <task> ===` when work continues in the background; never write DONE for it.
+- **Finish line last**: the reply ends with one line of equals signs, `====================`, and nothing after it.
+  - Nothing is added to that line: no words, no status. Done, not done or still running is said in the sections.
+  - It closes every reply that ends a round, so the end is easy to see when scrolling.
 - Use exactly these section names, in this order. Keep each to a few short bullets.
 
 ```markdown
@@ -101,7 +108,7 @@ Plain idea: during long work I should never have to ask "still running?".
 
 - When: work that spans several tasks or runs longer than about 10 minutes.
 - How often: after every finished task, and at least every 20 to 30 minutes while something runs.
-- Each update is short: the status line from section 6, then one table of all tasks in the current plan.
+- Each update is short: one line saying what is running, then one table of all tasks in the current plan.
   - Columns: task, state (`done`, `running`, `left`, `blocked`), one-line note.
   - Collapse long runs: "P2-6 to P2-15: left" is one row.
 - End the update with the count: `done X / total Y`, and what runs next.

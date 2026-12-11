@@ -2,6 +2,7 @@
 name: evaluator
 description: Independent, read-only review of a finished phase against Requirements, the Roadmap exit criteria and the latest playtest report. Use at the end of a phase, never for implementation.
 tools: Read, Grep, Glob, Bash
+tier: T3
 model: fable
 ---
 

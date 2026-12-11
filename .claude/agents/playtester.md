@@ -2,6 +2,7 @@
 name: playtester
 description: Plays the game by itself, checks invariants and screenshots, and writes a playtest report. Use after a group of tasks lands and at the end of every phase.
 tools: Read, Grep, Glob, Bash, Write
+tier: T1
 model: sonnet
 ---
 

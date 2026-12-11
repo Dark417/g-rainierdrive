@@ -86,4 +86,5 @@ The technical side lives in other files, on purpose.
 - What the game should do: [Requirements](docs/Requirements.md).
 - How it is built: [Design Doc](docs/Design%20Doc.md).
 - How the AI agents build and test it: [Dev Loop](docs/Dev%20Loop.md) and [AGENTS.md](AGENTS.md).
+- How to run, test and check it, every command and valid combination: [AGENTS.md](AGENTS.md) section 4.
 - Where the work stands right now: [PROGRESS.md](.agents/state/PROGRESS.md).

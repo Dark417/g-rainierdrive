@@ -47,6 +47,10 @@
 
 - Planner 就是主会话本身；其余是 subagent，定义在 `.claude/agents/`。
 - **模型怎么选**：你只选主会话的模型（建议 Fable，它做计划和调度）。每个 subagent 的模型写死在它自己的定义里，调度员按任务的 `tier` 选 `implementer` 还是 `implementer-hard`，不用你管。
+- **模型按 tier 写**（2026-12-11）：agent 定义里写 `tier: T1` 到 `T3`，不手写模型名。
+  - tier 对应哪个模型只写在 `~/.claude/model-tiers.json` 一处。
+  - 改了那个文件后跑 `node ~/.claude/scripts/apply-model-tiers.mjs .`，它会重写每个 agent 的 `model:`。
+  - 现在：`evaluator` T3，`implementer-hard` T2，`implementer` 和 `playtester` T1。
 - **少用 Opus**（2026-12-11）：只有跨模块任务的第一轮交给 `implementer-hard`（Opus）。
   - 返工轮、只动一个模块的补丁交给 `implementer`（Sonnet）。
   - Sonnet 两轮没过，再升到 `implementer-hard`。
