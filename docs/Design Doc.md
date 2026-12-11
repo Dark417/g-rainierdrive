@@ -384,8 +384,10 @@ export interface Corridor extends WorldConstraint {
   readonly polygonLayer: number[];   // 每块的层（不分层时全 0），按层排序（P2）
   readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段（分层时去掉换层口）
   readonly wallY: Float32Array;      // 每个墙段两端的路面高度 y1, y2（P2）
-  surface(): { positions: Float32Array; indices: Uint32Array };   // 路面三角网格，法线 +y（P2）
-  surfaceHeight(p: Vec3): number | null;                          // (x, z) 处离 p.y 最近那一层的路面高度；走廊外 null（P2）
+  readonly polygonGroup: number[];   // 每块的路面组 = layer × 100 + 子层（不分层时全 0）（P2）
+  readonly edgeGroup: number[];      // 每条边的路面组，顺序同 graph.edges（P2）
+  surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array };   // 路面三角网格，法线 +y；groups = 每个三角形的组（P2）
+  surfaceHeight(p: Vec3, group?: number): number | null;          // (x, z) 处离 p.y 最近那一组的路面高度；给 group 时只看那一组；走廊外 null（P2）
 }
 ```
 
@@ -396,7 +398,7 @@ export interface Corridor extends WorldConstraint {
 - 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
 - `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
 - `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
-- 分层（P2-3，`layered: true`）：带子和路口圆盘按 `edge.layer` 分组，每层各并集一次；节点的圆盘进它所有边的层。`contains` 要 `(x, z)` 在某层的多边形里，并且 `p.y` 在那层路面之上 -1 到 +4 m；路面高度 = (x, z) 处这层网格三角形的高度，相差 2 m 以内算同一个面，`surfaceHeight` 取离 `p.y` 最近的面。带 margin 时只看高度窗口对得上的墙。开口：一层 A 的墙按 0.5 m 一小段检查，落在另一层 B 的多边形内部（离 B 边界 0.2 m 以上）、并且那里 A 和 B 的路面高度相差不到 1 m 的小段去掉（两层同高又在平面上重叠，就是同一条路，不管节点在哪），剩下的相邻小段合回一段。`surface()` 用路口平面：每个节点给每条连着的边一段区（从圆盘半径 + 0.3 m 起，只要这条带子的横截面还碰到别的带子或这个、相邻节点的圆盘就往外延，最多 min(边长/2, 20 m)）；两端区相接的节点并成一簇（最远 50 m），整簇共用一个最小二乘平面（节点高度加权，坡度最多 15%）。区内带子和扇的顶点都在平面上，所以重叠的三角形高度一致；区外 15 m 内用 smoothstep 回到边自己的纵断面。每个节点一个 12 边形扇，顶点都在平面上。带子宽 = 路宽 + 2 × 0.3 m，转角斜接，最多 2 倍。`surfaceHeight` 和 `contains` 的路面高度都从这张网格读。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格和 `wallY` 用到时才建。分层走廊的 `addColliders` 留给 P2-4（现在抛错）。
+- 分层（P2-3，`layered: true`）：边先分路面组。同一 `layer`、没有共用节点、带子（加 0.3 m）平面上不到 5 m、最近处高差超过 1 m 的两条边不能同组：高的那条子层加一，重复到没有冲突（确定性的贪心）；组 = layer × 100 + 子层。带子和路口圆盘按组各并集一次，节点的圆盘进它所有边的组；`polygonLayer` 仍是 OSM 层。每组的路面高度 H_g(x, z) 是中心线小段纵断面的加权平均：小段过了端点沿自己的坡度外推；权重在半宽（路宽/2 + 0.3 m）内为 1，再往外 5 m 内 smoothstep 到 0。不同组在点上互相混合：两组各自的平均相差 0.9 m 以内全混，1.1 m 以上不混；两组在同一个节点相接时，节点圆盘内全混、外 5 m 渐出；混合关系取 max-min 传递闭包（每条链受中间组自己权重的限制）。`contains` 要 `(x, z)` 在某组的多边形里，并且 `p.y` 在那组 H 之上 -1 到 +4 m；`surfaceHeight` 取离 `p.y` 最近的组。开口：一组 A 的墙按 0.5 m 一小段检查，落在另一组 B 的多边形内部（离 B 边界 0.2 m 以上）、并且小段起点、中点、终点上 |H_A − H_B| < 0.1 m 的小段去掉，剩下的相邻小段合回一段；墙再按每 2 m 的探针拆开，让 `wallY` 沿墙线性插值时离 H 不超过 0.05 m。`surface()`：每条边每组一条带子（宽 = 路宽 + 2 × 0.3 m，从节点圆盘外开始），截面按 2 m 探针二分到线性误差 ≤ 0.05 m（最短 0.25 m），每段列数加倍到 16，相邻行拉链三角化；每个节点每组一个扇，k 圈（1、2、3、4、6、8 里第一个够用的，第 j 圈 12j 个点）。所有顶点都取 H_g，所以同组的块在节点处一致。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格、H 和 `wallY` 用到时才建。分层走廊的 `addColliders` 留给 P2-4（现在抛错）。
 - `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
 
 - `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1。偏移的符号：正的 `d` 在行进方向的左边。
