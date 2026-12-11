@@ -579,9 +579,9 @@
       ],
       "spec": "docs/Tasks.md#p2-3",
       "check": "npx vitest run tests/unit/corridor-layers.test.ts tests/unit/corridor.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "buildCorridor(graph, { layered: true }): union per edge.layer (100 m tiles), node discs in every layer of their edges; openings = wall pieces of 0.5 m within disc radius + 1 m of a multi-layer node and inside another of its layers (> 0.2 m from its boundary) are dropped, kept pieces merged; contains = in a layer polygon and p.y within -1..+4 m of a surface piece there (strip or disc within 0.5 m), margin only against walls whose height window holds p.y; surfaceHeight = level nearest p.y (pieces within 2 m of each other = one level); surface() strips + 12-gon fans facing +y; addColliders throws when layered (P2-4). Flat output bit-identical to HEAD on real data (walls, polygons, 20000 contains probes, poses). Real data: layered build ~1.4-2.0 s (flat ~1.0-1.5 s), surface 149135 vertices / 134290 triangles, 48028 walls (layer -4: 44, -2: 38, -1: 360, 0: 42461, 1: 3222, 2: 1604, 3: 299), polygons per layer -4: 2, -2: 1, -1: 16, 0: 123, 1: 146, 2: 27, 3: 4; 421 multi-layer nodes, all 421 got an opening; 481 crossings: both levels contain their own road, surfaceHeight within 0.6 m on all, acceptance-style beside check 0 of 752 bad. F9: 5 of 8 closed by layers; 3 left at edge 4190 (secondary_link) vs 3126/3134/3131 near (6512, 18145)-(6513, 18251), all layer 0 (3134/3131 same height; 3126 no wall but 4.7 m step). Known: 27 wall segments (605 m) stand inside another layer's road within 1 m of its height (shallow merges past the opening reach), for P2-4/planner."
     },
     {
       "id": "P2-4",

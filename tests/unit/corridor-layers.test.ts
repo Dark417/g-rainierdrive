@@ -1,0 +1,192 @@
+// Tasks P2-3: layered corridor (synthetic data). Union per layer, openings where layers meet at a node, surface mesh.
+import { describe, expect, it } from 'vitest';
+import { createEnu } from '../../src/engine/geo';
+import { buildCorridor, buildRoadGraph } from '../../src/engine/world';
+import type { Corridor, LoopHeightsJson, LoopRoadsJson, RoadEdge, RoadGraph } from '../../src/engine/world';
+
+const ORIGIN = { lat: 47.6205, lon: -122.3493 };
+const enu = createEnu(ORIGIN);
+
+type W = Partial<LoopRoadsJson['ways'][number]> & { id: number; nodes: number[] };
+/** Nodes in local metres (x east, z south). Residential, 2 lanes = 7 m wide. `h`: height samples per way in metres. */
+function graphOf(nodes: Record<number, [number, number]>, ways: W[], h: Record<number, number[]>): RoadGraph {
+  const data: LoopRoadsJson = {
+    meta: { source: 'test', fetchedAt: '', origin: [ORIGIN.lat, ORIGIN.lon], gridBbox: [0, 0, 0, 0] },
+    nodes: Object.fromEntries(Object.entries(nodes).map(([k, [x, z]]) => {
+      const q = enu.toLatLon({ x, y: 0, z });
+      return [k, [q.lat, q.lon] as [number, number]];
+    })),
+    ways: ways.map((w) => ({
+      name: '', ref: '', highway: 'residential', lanes: null, oneway: false,
+      bridge: false, tunnel: false, covered: false, layer: 0, ...w,
+    })),
+  };
+  const heights: LoopHeightsJson = {
+    meta: { step: 20, source: 'test', fetchedAt: '' },
+    ways: Object.fromEntries(Object.entries(h).map(([id, m]) => [id, m.map((v) => Math.round(v * 10))])),
+  };
+  return buildRoadGraph(data, enu, { heights });
+}
+
+/** Height of edge e's centre line at the point nearest (x, z). */
+function yOn(e: RoadEdge, x: number, z: number): number {
+  let best = Infinity, y = NaN;
+  for (let k = 1; k < e.points.length; k++) {
+    const a = e.points[k - 1], b = e.points[k];
+    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+    const d = Math.hypot(x - a.x - s * dx, z - a.z - s * dz);
+    if (d < best) { best = d; y = a.y + s * (b.y - a.y); }
+  }
+  return y;
+}
+
+/** Does segment p-q cross wall segment k (proper or touching)? */
+function crossesWall(c: Corridor, k: number, px: number, pz: number, qx: number, qz: number): boolean {
+  const w = c.walls;
+  const ax = w[k * 4], az = w[k * 4 + 1], bx = w[k * 4 + 2], bz = w[k * 4 + 3];
+  const rx = qx - px, rz = qz - pz, sx = bx - ax, sz = bz - az;
+  const den = rx * sz - rz * sx;
+  if (Math.abs(den) < 1e-12) return false;
+  const u = ((ax - px) * sz - (az - pz) * sx) / den;
+  const v = ((ax - px) * rz - (az - pz) * rx) / den;
+  return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+}
+
+/** Overpass: an east-west layer 1 bridge over a north-south layer 0 road, no shared node, flat ground at 0 m. */
+const overpass = (): RoadGraph => graphOf(
+  { 1: [-200, 0], 2: [200, 0], 3: [0, -200], 4: [0, 200] },
+  [{ id: 1, nodes: [1, 2], bridge: true, layer: 1 }, { id: 2, nodes: [3, 4] }],
+  { 1: [0, 0], 2: [0, 0] },
+);
+
+/** A layer 0 road east-west through node 2, and a ramp from node 2 north to layer 1, rising 6 m over 150 m. */
+const ramp = (): RoadGraph => graphOf(
+  { 1: [-200, 0], 2: [0, 0], 3: [200, 0], 4: [0, -150] },
+  [{ id: 1, nodes: [1, 2, 3] }, { id: 2, nodes: [2, 4], layer: 1 }],
+  { 1: [0, 0], 2: Array.from({ length: 9 }, (_, i) => (6 * i) / 8) },
+);
+
+describe('buildCorridor layered', () => {
+  it('overpass: each level holds its own road, the lower level does not reach under the bridge, lower walls run on', () => {
+    const g = overpass();
+    const bridge = g.edges.find((e) => e.layer === 1)!;
+    const yU = yOn(bridge, 0, 0);
+    expect(yU).toBeGreaterThanOrEqual(5.5);
+    const c = buildCorridor(g, { layered: true });
+    expect([...new Set(c.polygonLayer)].sort()).toEqual([0, 1]);
+    expect(c.polygonLayer).toHaveLength(c.polygons.length);
+    expect(c.wallY).toHaveLength(c.walls.length / 2);
+
+    expect(c.contains({ x: 0, y: yU + 0.8, z: 0 })).toBe(true);
+    expect(c.contains({ x: 0, y: 0.8, z: 0 })).toBe(true);
+    // on the bridge's ribbon, 1 m past the side of the road below, at the road's height
+    expect(c.contains({ x: 4.5, y: 0.8, z: 0 })).toBe(false);
+    expect(c.contains({ x: 4.5, y: yOn(bridge, 4.5, 0) + 0.8, z: 0 })).toBe(true);
+    expect(c.contains({ x: 0, y: 0.8, z: 50 }, 1)).toBe(true);
+    expect(c.contains({ x: 0, y: 12, z: 50 })).toBe(false);
+
+    expect(c.surfaceHeight({ x: 0, y: 0.8, z: 0 })).toBeCloseTo(0, 5);
+    expect(c.surfaceHeight({ x: 0, y: yU + 0.8, z: 0 })).toBeCloseTo(yU, 5);
+    expect(c.surfaceHeight({ x: 30, y: 0, z: 30 })).toBeNull();
+
+    // walls along both sides of the lower road pass right under the bridge, at the road's height
+    for (const side of [-3.5, 3.5]) {
+      let found = false;
+      for (let k = 0; k < c.walls.length / 4; k++) {
+        const w = c.walls;
+        if (Math.abs(w[k * 4] - side) > 0.05 || Math.abs(w[k * 4 + 2] - side) > 0.05) continue;
+        if (Math.min(w[k * 4 + 1], w[k * 4 + 3]) > -10 || Math.max(w[k * 4 + 1], w[k * 4 + 3]) < 10) continue;
+        if (Math.abs(c.wallY[k * 2]) < 0.01 && Math.abs(c.wallY[k * 2 + 1]) < 0.01) found = true;
+      }
+      expect(found, `wall at x = ${side}`).toBe(true);
+    }
+
+    // poses: from above the bridge onto the bridge, from beside the road onto the road
+    const up = c.nearestValidPose({ x: 0, y: yU + 1, z: 2 });
+    expect(up.position.y).toBeCloseTo(yU + 1, 1);
+    const down = c.nearestValidPose({ x: 0.5, y: 1, z: 40 });
+    expect(down.position.y).toBeCloseTo(1, 5);
+  });
+
+  it('ramp from layer 0 to layer 1 at a shared node: the centre line is inside and no wall lies across the way', () => {
+    const g = ramp();
+    const r = g.edges.find((e) => e.layer === 1)!;
+    expect(r.points[r.points.length - 1].y).toBeGreaterThan(3);
+    const c = buildCorridor(g, { layered: true });
+    // from the road (south of the node) up the ramp, every 2 m
+    for (let z = 2; z >= -148; z -= 2) {
+      const y = z > 0 ? 0 : yOn(r, 0, z);
+      expect(c.contains({ x: 0, y: y + 0.5, z }), `z ${z}`).toBe(true);
+    }
+    // lines along the ramp, across the level change, from the road onto the ramp
+    for (const x of [-2.5, -1.25, 0, 1.25, 2.5]) {
+      for (let k = 0; k < c.walls.length / 4; k++) {
+        expect(crossesWall(c, k, x, 2, x, -12), `line x ${x} crosses wall ${k}`).toBe(false);
+      }
+    }
+    // the road keeps its north wall away from the ramp
+    let north = false;
+    for (let k = 0; k < c.walls.length / 4; k++) if (crossesWall(c, k, 50, 0, 50, -10)) north = true;
+    expect(north).toBe(true);
+  });
+
+  it('surface(): triangles face up and lie under every centre line point', () => {
+    for (const g of [overpass(), ramp()]) {
+      const { positions: P, indices: I } = buildCorridor(g, { layered: true }).surface();
+      expect(I.length % 3).toBe(0);
+      expect(I.length).toBeGreaterThan(0);
+      for (let k = 0; k < I.length; k += 3) {
+        const a = I[k] * 3, b = I[k + 1] * 3, d = I[k + 2] * 3;
+        const ny = (P[b + 2] - P[a + 2]) * (P[d] - P[a]) - (P[b] - P[a]) * (P[d + 2] - P[a + 2]);
+        expect(ny, `triangle ${k / 3}`).toBeGreaterThan(0);
+      }
+      /** Height of a triangle holding (x, z) in plan that is closest to y, or NaN. */
+      const below = (x: number, y: number, z: number): number => {
+        let best = NaN;
+        for (let k = 0; k < I.length; k += 3) {
+          const a = I[k] * 3, b = I[k + 1] * 3, d = I[k + 2] * 3;
+          const x0 = P[a], z0 = P[a + 2], x1 = P[b], z1 = P[b + 2], x2 = P[d], z2 = P[d + 2];
+          const den = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2);
+          const l0 = ((z1 - z2) * (x - x2) + (x2 - x1) * (z - z2)) / den;
+          const l1 = ((z2 - z0) * (x - x2) + (x0 - x2) * (z - z2)) / den;
+          const l2 = 1 - l0 - l1;
+          if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue;
+          const h = l0 * P[a + 1] + l1 * P[b + 1] + l2 * P[d + 1];
+          if (Number.isNaN(best) || Math.abs(h - y) < Math.abs(best - y)) best = h;
+        }
+        return best;
+      };
+      for (const e of g.edges) {
+        for (let k = 1; k < e.points.length; k++) {
+          const a = e.points[k - 1], b = e.points[k];
+          for (let s = 0; s <= 1; s += 0.25) {
+            const x = a.x + s * (b.x - a.x), y = a.y + s * (b.y - a.y), z = a.z + s * (b.z - a.z);
+            const h = below(x, y, z);
+            expect(y - h, `edge ${e.id} point ${k} s ${s}`).toBeGreaterThanOrEqual(-1e-4);
+            expect(y - h, `edge ${e.id} point ${k} s ${s}`).toBeLessThanOrEqual(0.05);
+          }
+        }
+      }
+    }
+  });
+
+  it('is replayable: two builds give identical output', () => {
+    const a = buildCorridor(ramp(), { layered: true });
+    const b = buildCorridor(ramp(), { layered: true });
+    expect(b.walls).toEqual(a.walls);
+    expect(b.wallY).toEqual(a.wallY);
+    expect(b.polygonLayer).toEqual(a.polygonLayer);
+    expect(b.surface().positions).toEqual(a.surface().positions);
+    expect(b.surface().indices).toEqual(a.surface().indices);
+  });
+
+  it('without layered, a graph with heights gives the same polygons and walls as before (all layers in one union)', () => {
+    const g = overpass();
+    const c = buildCorridor(g);
+    expect(c.polygonLayer.every((l) => l === 0)).toBe(true);
+    // the flat corridor ignores p.y and joins the two roads under the bridge
+    expect(c.contains({ x: 4.5, y: 0.8, z: 0 })).toBe(true);
+    expect(c.nearestValidPose({ x: 0, y: 30, z: 2 }).position.y).toBe(1);
+  });
+});

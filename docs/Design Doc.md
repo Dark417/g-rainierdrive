@@ -377,11 +377,15 @@ export interface WorldConstraint {
 }
 
 export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>, opts?: { heights?: LoopHeightsJson }): RoadGraph;
-export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number }): Corridor;   // spawnY 默认 1
+export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number; layered?: boolean }): Corridor;   // spawnY 默认 1（分层时是路面以上）
 
 export interface Corridor extends WorldConstraint {
   readonly polygons: Vec3[][][];     // 每块 = [外环, ...洞]；环是闭合的但不重复首点，y = 0
-  readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段
+  readonly polygonLayer: number[];   // 每块的层（不分层时全 0），按层排序（P2）
+  readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段（分层时去掉换层口）
+  readonly wallY: Float32Array;      // 每个墙段两端的路面高度 y1, y2（P2）
+  surface(): { positions: Float32Array; indices: Uint32Array };   // 路面三角网格，法线 +y（P2）
+  surfaceHeight(p: Vec3): number | null;                          // (x, z) 处离 p.y 最近那一层的路面高度；走廊外 null（P2）
 }
 ```
 
@@ -392,6 +396,7 @@ export interface Corridor extends WorldConstraint {
 - 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
 - `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
 - `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
+- 分层（P2-3，`layered: true`）：带子和路口圆盘按 `edge.layer` 分组，每层各并集一次；节点的圆盘进它所有边的层。`contains` 要 `(x, z)` 在某层的多边形里，并且 `p.y` 在那层路面之上 -1 到 +4 m；路面高度 = 离 (x, z) 不超过 0.5 m 的带子或圆盘的高度，同一层相差 2 m 以内算同一个面，`surfaceHeight` 取离 `p.y` 最近的面。带 margin 时只看高度窗口对得上的墙。换层口：节点连着两层以上时，一层的墙按 0.5 m 一小段检查，中点离节点不超过"圆盘半径 + 1 m"、落在另一层多边形内部（离边界 0.2 m 以上）的小段去掉，剩下的相邻小段合回一段。`surface()` = 每条边一条带子（两侧同高，路宽 + 2 × 0.3 m，转角斜接，最多 2 倍），每个节点一个 12 边形扇（节点高度）。不分层时所有边进同一组，输出和 P1 逐位相同。分层走廊的 `addColliders` 留给 P2-4（现在抛错）。
 - `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
 
 - `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1。偏移的符号：正的 `d` 在行进方向的左边。
