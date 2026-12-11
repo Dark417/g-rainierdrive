@@ -1,6 +1,25 @@
 # Work History
 
-> Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
+> What happened, one entry per session, newest on top. Where things stand now: `.agents/state/PROGRESS.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD · <tool> on <device> · <branch>
+> - Done: <tasks and what they changed>
+> - Decisions: <one line each, or "see docs/decisions.md">
+> - Next: <next task>
+
+
+## 2026-12-11 · Claude chat on PC · claude/p2-heights
+
+- Done: handoff format from the base template: Progress is now a stack of state snapshots (top entry only), decisions moved to `docs/decisions.md` (17 rows), chat log committed, AGENTS.md section 9 rewritten (trunk-based, session branches, review before merge), `scripts/session-start.sh` and the push-check hook added; draft PR #5 opened.
+- Decisions: see `docs/decisions.md` (2026-12-11 row).
+- Next: P2-5.
+
+## 2026-12-10 to 2026-12-11 · Claude Code (cloud and PC) · claude/p2-heights
+
+- Done: P2-M minimap and big map; P2-2 road heights (`profile.ts`, 481 crossings >= 5.5 m clearance); P2-3 layered corridor and its two follow-ups (surface groups, openings by height; accepted with K1 to K4); P2-4 `city` scene headless (one surface trimesh, tilted wall boxes). Numbers: each task's notes in `tasks.json`.
+- Decisions: `docs/decisions.md` rows dated 2026-12-10 and 2026-12-11.
+- Next: P2-5.
 
 ## 2026-12-10 (P1 wrap-up on the PC: design review, P1-9, P1-13 to P1-15, two playtest rounds)
 

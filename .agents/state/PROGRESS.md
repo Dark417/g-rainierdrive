@@ -1,8 +1,35 @@
 # Progress
 
-> Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
+> Where this project stands. Newest entry on top; read only the top entry.
+> Add a new entry with every task commit (same commit); never edit older ones. No length limit.
+> Every field is required and the top entry must stand alone. Task detail goes in the task list's notes; what happened goes in `.agents/history.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD HH:MM · <task id or "session start"> · <tool> on <device>
+> - Goal: <phase and what it is for>
+> - Branch: <branch> · PR: <#n draft / needs-review / none> · Base: main@<sha>
+> - Verified: <sha> · `<check command>` → green / red
+> - Review: done / needs-review / n.a.
+> - Next: <task id> <one line>
+> - Blocked: <task id: why> | none
+> - Watch out: <traps the next agent would hit> | none
+> - For the user: <open questions> | none
 
-## READY: P1 (road corridor), 2026-12-10
+
+## 2026-12-11 14:45 · session start (handoff format changed) · Claude chat on PC
+
+- Goal: P2, Seattle scenery and real heights: the loop's roads with real heights in the `city` scene (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@05b9a44
+- Verified: 8150901 (P2-4) · `npm run verify` → green (P2-4 notes in `tasks.json`); later commits are docs and rules only, not re-run.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: P2-5: `INVARIANTS_P2`, full loop headless in `city` (`docs/Tasks.md` section 4).
+- Blocked: none. Risks K1 to K4 (3 impassable junctions, steep banks, seams, stacked same-layer pairs): older entry below, "Known issues".
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 acceptance tests are red by design until P2 is done; in Git Bash use `cd /D/...` (uppercase) or vitest fails; the new SessionStart and push-check hooks are in `setup/claude/settings.json` but not yet installed into `.claude/` (run `setup/install-claude-config.cmd`).
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 earlier · state in the old format (read only if the top entry points here)
+
+### READY: P1 (road corridor), 2026-12-10
 
 - **Start**: double-click `start.cmd`, then `http://localhost:5173/?tiles=off`; press a key. You are on John Street by the Space Needle.
 - **New**: the real road network of the Space Needle <-> SeaTac loop (grey, flat), invisible walls you slide along, mph and road name on screen, `R` puts the car back on the road. In the browser console `__rd.autopilot('loop')` drives the loop for you.
@@ -15,7 +42,7 @@
   4. Are the speed and the road name readable and correct?
   5. Does `R` always get you out when you are stuck?
 
-## READY: P0 (physics sandbox), 2026-12-10
+### READY: P0 (physics sandbox), 2026-12-10
 
 - **Start**: double-click `start.cmd` (or `npm run dev -- --open`), then `http://localhost:5173/?tiles=off`; press a key. Keys: README section 3.2.
 - Evidence and what P0 added: `.agents/history.md` (2026-12-10 P0 done), `reports/eval/P0.md`, `reports/playtest/261210-0011/Playtester.md`.
@@ -26,7 +53,7 @@
   4. Is the camera right: distance, drag speed, up/down direction, 2 s recentre?
   5. Did F9 save a report you could open?
 
-## Now
+### Now
 
 - **Phase**: P2 (Seattle scenery and real heights). P1 passed its review on 2026-12-10 (`reports/eval/P1.md`); its READY questions and P0's are still open. Specs: `docs/Tasks.md` section 4; acceptance tests `tests/acceptance/P2/` (locked, red until P2 is done, so mid-phase the check is `npm run verify`).
 - **Branch**: `claude/p2-heights`, cut from `main` at 05b9a44 (P1 was merged by pull request #4). Earlier `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
@@ -43,27 +70,7 @@
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
 
-## Decisions made by agents (newest first)
-
-- 2026-12-11 (P2-4): city surface is ONE static trimesh (0.44 s to build, step 0.074 ms); not chunked, because the wheel-ray guard hides the whole collider it hit and a chunk under the car would be hidden just the same. Layered wall boxes tilt along the wall's slope (bottom 1 m under the road at both ends), since a level box on a long 12% wall sinks under the road at its high end; the thin rule also keeps out of other groups whose surface lies in the box's height. `city` auto-resets when the car is 5 m under the nearest level (or the nearest road outside the corridor).
-- 2026-12-10 (P2-3 follow-up): openings by surface height (planner rule): a 0.5 m wall piece of layer A goes when inside layer B (> 0.2 m from its edge) and A/B heights there differ < 1 m. Surface = junction planes: per node, a zone on each incident edge end (disc radius + 0.3 m, extended while the drivable cross-section still touches another ribbon or a disc, capped at min(len/2, 20 m)); nodes whose zones meet share one least-squares plane (cluster <= 50 m, node weight 10, grade <= 15%); smoothstep back to the edge profile over 15 m. Surface height for `contains`/`surfaceHeight` now read from the mesh. Flat corridors build mesh and `wallY` lazily.
-- 2026-12-10 (P2-3): openings test each wall in 0.5 m pieces (the spec's midpoint rule on whole segments would drop or keep 400 m walls: simplify merges collinear ring edges); kept pieces are merged back. Surface height at (x, z) of a layer = strips (half width) or node discs within 0.5 m; heights within 2 m are one level, the piece deepest inside wins (discs are flat at node height, strips slope). Layered `contains(p, margin)` checks only walls whose -1..+4 m window holds p.y. Layered `addColliders` throws until P2-4.
-- 2026-12-10 (P2-M): keys `=`/`+` zoom in, `-` zoom out (minimap; the big map when open), `M` toggles the big map, `Esc` closes it; none of them end the autopilot (`DebugDeps.passiveKey`). Minimap zoom levels 0..4 = 5 km, 2.5 km, 1.2 km, 600 m (default), 300 m across 220 px; `__rd.map()` = `{ open, zoom }`. Road tiers: motorway (amber), trunk and primary (light grey), secondary and tertiary, rest; views wider than 2 km draw tiers 0-1 only, wider than 0.8 km tiers 0-2. Files: `games/rainier-drive/minimap.ts`, `Scene.roads?` (corridor sets it), `ShellExtras.createMap?`, `tests/unit/minimap.test.ts`, `tests/e2e/minimap.spec.ts`. The big map is a `#bigmap` canvas over the page (mouse events never reach the chase camera); the minimap hides while it is open. The F9 toast moved to the bottom right.
-- 2026-12-10 (P1-16): `TYRE_GRIP = 5` in car.ts (Rapier friction slip; flips start between 8 and 9 when grinding a wall at full lock). A wheel ray hit whose normal y < 0.5 or that lies nearer the hub than the wheel radius undoes that tick's wheel impulses and redoes it with that collider hidden (a guard; predicates may only read `handle`, calling Rapier from them throws). `placeOnRoute` gets an optional `inside(p)`; the debug API passes `scene.constraint.contains`.
-- 2026-12-10 (P1-15): additive contracts `Scene.refresh?()`, `View.snapCamera()`, `DebugDeps.snapCamera`. Teleport and autopilot placement call refresh, snap and one drawFrame. Road surface y = 0.1, `createRoadMaterial` polygonOffset -2/-2, edge lines y 0.13.
-- 2026-12-10 (P1-14): car chassis collider = lower half of the `halfExtents` box (`roundCuboid`, edge radius 0.35 m), mass at its centre (0.5 m above ground). Wall contacts then sit level with the mass (no nose-up spin, no flips) and rounded corners slide past the seams of the compound wall collider. `halfExtents` stays the drawn body box. Radius 0.2-0.27 flips the car; keep >= 0.3.
-- 2026-12-10 (P1-10..12): `src/shell.ts` `startShell(game, { cameraConfig, createHud, resetKey })`; `main.ts` is one call. Scene gains optional `toLocal(LatLon)` and `roadName()` (refreshed every 6 steps by the scene). `SceneView.addPolygons / addLines / setFog`. Autopilot = testkit `followRoute(route, { start })` injected by the shell; a function override in `KeyboardInput`; any key but F9 takes over. `RESET_KEY` lives in `bindings.ts`. Replay records the start forward speed.
-- 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
-- 2026-12-10 (P1-8): `followRoute` resamples the route every 1 m; curvature = max over half-windows 4/8/16/32 m of |turning| / window; target speed = sqrt(4 / curvature), 4..cruise m/s, braking pass at 3 m/s^2, 2 m/s at the end, then brake to a stop (no brake below 1 m/s, so it never reverses). Look-ahead 4 m + 0.5 s * speed; steering maps the pursuit angle with the shared car's wheelbase 2.8 m and its speed-dependent max steer (constants in `bots.ts`, the bot only sees `VehicleState`). Closed route (ends within 1 m): curvature wraps; progress searches 40 samples forward only.
-- 2026-12-10 (P1-7): walls = 1 m thick boxes, inner face on the ring edge, friction 0, ONE compound collider (`PhysicsWorld.addStaticBoxes`, in the Design Doc 4 drift table): 40000 separate colliders cost 4.5 ms per step, the compound ~20 us. A box runs 0.5 m past a vertex where the next wall turns toward the road (ghost hits stopped cars at 7 degree kinks). `spawn` sets linvel along the nose.
-- 2026-12-10 (P1-6): `buildCorridor(graph, { spawnY = 1 })`; `WorldConstraint` and `Corridor` in `engine/world/corridor.ts`. Union per 100 m tile, then one union of the tiles. Ribbons run 0.5 m past nodes with degree > 1 (coincident end caps make polygon-clipping 0.15.7 throw); 12-gons turned 0.1 rad. `contains` = even-odd ray cast over wall band `floor(z / 20)`. `nearestValidPose` = centre-line point of `nearestEdge`, heading from the edge's point order.
-- 2026-12-10 (P1-3): `RoadEdge.id` = index in `graph.edges`; `from`/`to` are OSM node ids; `RoadEdge.length` added; `nearestEdge.t` is 0..1 by length; `route(a, a)` = `[a]`; unknown id gives `[]`; empty graph makes nearest queries throw. Nodes = way endpoints and nodes used 2+ times; `oneway` edges only go from to.
-- 2026-12-10 (P1-5): offset sign: positive `d` = left of travel. `ribbon` returns an implicitly closed ring (left side forward, right side back). Fewer than two distinct points gives `[]`.
-- 2026-12-10 (user): the agent fetches the road network from Overpass itself; `polygon-clipping` is approved.
-- 2026-12-10 (planner): OSM fetch tool is TypeScript (`tools/fetch-osm.ts`, `npm run fetch:osm`). Additive P1 contracts: `Vehicle.spawn(pose, forwardSpeed = 0)`, `Scene.reset?()`, `RoadGraph.nearestNode`, `followRoute(...)` returns `Bot & { progress() }` (Design Doc 4.9 still says `routeFollower`), game exports `ORIGIN` and `roadWorld()`. `WorldConstraint` moves to `engine/world`, `LatLon` to `engine/geo`.
-- 2026-12-09 (planner): the game exports `game`, `carPhysics`, `chaseCameraConfig` from `src/games/rainier-drive/index.ts`; `GameDefinition`, `Scene`, `EngineContext` live in `engine/core`; `EngineContext = { physics, view | null }`; `runHeadless` takes a required `game`; reverse = brake held, throttle 0, speed < 0.5 m/s; `tsconfig.json` excludes `tests/acceptance`. Older P0 decisions: `.agents/history.md` and the Design Doc drift table.
-
-## Known issues
+### Known issues
 
 - 2026-12-11 (P2-4): 1 flip in 400 wall hits at 25 m/s (head-on into the group 0/1 gore corner on 6th Ave at (1258, 1263) on a 10% climb; also with level boxes). `world.acceptance` fails 2 corridor queries from P2-3 (contains at crossing 1183/4225; surfaceHeight 1.41 m off at one of the first 50 crossings). Edge lines z-fight with the road at distance. `__rd` autopilot `placeOnRoute` checks `contains` at y = 0, so in `city` it always re-places the car (debug.ts, P2-5/P2-14).
 - 2026-12-11 (P2-3 accepted, planner): **K1** 3 junctions not passable (nodes 30345371 at (1564, 457), 4272076073 at (4468, 17427), 2505957950 near (3896, 19408)); if the loop route crosses one, P2-6 fails and it becomes a task. **K2** steep banks: 0.32% of surface area > 25%, worst 274% at (2039, 5478), cluster at the West Seattle interchange and (5550, 21275). **K3** node seams: 101 of 4405 nodes >= 0.08 m, worst 0.146 m; mesh vs height function up to 0.45 m at 13 spots. **K4** same-layer pairs 1.0-1.2 m apart vertically overlapping in plan: e912/e2332, e1457/e2326, e2332/e4904, e2421/e2490. Split gap is 5 m (not 3 m). Judge all four by driving (P2-4 to P2-6 and the playtest), not by more mesh work.
@@ -80,7 +87,7 @@
 - vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - Open questions for the user: Jarvis rounds 2 and 3. `docs/Tasks.md` sections 0 and 1.2-1.3 are still design v1 (section 3 wins).
 
-## How to resume
+### How to resume
 
 - Cloud session: `npm install`, `npx playwright install chromium`; no GPU (fps numbers mean nothing); Overpass is blocked, so P1-2 runs on the PC. `.claude/hooks/guard-shell.mjs` denies every `git push`: ask the user before changing that.
 - `git status`, `git log --oneline -5`, then your task in `.agents/state/tasks.json` and the design doc sections it names.
