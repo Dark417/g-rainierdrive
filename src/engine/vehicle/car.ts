@@ -29,7 +29,7 @@ export interface Vehicle {
 /** The one physics spec every car shares (Design Doc 6). Forces in newtons, totals for the whole car. */
 export interface CarPhysicsSpec {
   massKg: number;
-  halfExtents: Vec3; // collision box; x = half width, y = half height, z = half length
+  halfExtents: Vec3; // body box; x = half width, y = half height, z = half length (collider = its lower half, rounded)
   wheelRadius: number;
   suspensionRest: number;
   suspensionStiffness: number; // per kg of chassis mass (Rapier convention)
@@ -64,6 +64,13 @@ export const DEFAULT_CAR_PHYSICS: CarPhysicsSpec = {
   rollingResistance: 700,
 };
 
+/**
+ * Edge radius of the chassis collider, m. Measured on the real corridor, wall hits at 30 m/s: 0.29 to 0.37 gave 0 flips
+ * (3000 or 6000 hits each), 0.2 gave 656 and 0.25 gave 246 in 6000, 0.27 one in 3000; keep it at 0.3 or above and under
+ * halfExtents.y / 2.
+ */
+const CHASSIS_ROUND = 0.35;
+
 /** Reverse top speed (planner convention 4). */
 export const REVERSE_TOP_SPEED = 8;
 /** Below this forward speed, a held brake (with no throttle) drives backwards. */
@@ -73,8 +80,11 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   const raw = world.raw as RAPIER.World;
   const h = spec.halfExtents;
 
-  // Chassis: the collider carries no mass; mass sits low (at the wheel axles) so the car cannot roll over.
-  const comY = -h.y;
+  // Chassis: the collider carries no mass. The collider is the lower half of the body box and the mass sits at its
+  // centre, low enough that the car cannot roll over in turns, and level with every wall contact: with the mass at the
+  // box bottom a full-speed wall hit 1.5 m above it spun the car nose-up at ~10 rad/s, the box corner struck the ground
+  // and launched it over (playtest P1 F2).
+  const comY = -h.y / 2;
   const body = raw.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setCcdEnabled(true)
@@ -90,7 +100,10 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         { x: 0, y: 0, z: 0, w: 1 },
       ),
   );
-  raw.createCollider(RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z).setDensity(0).setFriction(0.3).setRestitution(0), body);
+  // Rounded edges (radius CHASSIS_ROUND): a sharp box corner caught the end face of the next wall box at the seams of
+  // the compound wall collider and stopped a sliding car dead (playtest P1 F2 follow-up, Requirements F5.3).
+  const r = CHASSIS_ROUND;
+  raw.createCollider(RAPIER.ColliderDesc.roundCuboid(h.x - r, h.y / 2 - r, h.z - r, r).setTranslation(0, comY, 0).setDensity(0).setFriction(0.3).setRestitution(0), body);
 
   const ctrl = raw.createVehicleController(body);
   ctrl.indexUpAxis = 1;

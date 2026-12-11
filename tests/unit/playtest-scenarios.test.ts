@@ -99,8 +99,9 @@ describe('speed-cap uses the car under test', () => {
       },
     },
   };
-  // Circles at full throttle: reaches well over 36 m/s (1.2 x the default 30) but stays under 1.2 x 60.
-  const circle = (_s: unknown, t: number): ControlInput => ({ throttle: 1, brake: 0, steer: Math.sin(t / 200), handbrake: 0 });
+  // Circles at full throttle: reaches well over 36 m/s (1.2 x the default 30) but stays under 1.2 x 60. Half lock: this
+  // car keeps 3x the default's steering at 20 m/s, and full lock there (about 65 m/s^2) rolls it over since P1-14.
+  const circle = (_s: unknown, t: number): ControlInput => ({ throttle: 1, brake: 0, steer: 0.5 * Math.sin(t / 200), handbrake: 0 });
 
   it('a faster car under its own spec does not trip the cap', async () => {
     const r = await runHeadless({ game: fastGame, scene: SCENE, bot: circle, ticks: 3_000, seed: 1, invariants: INVARIANTS });

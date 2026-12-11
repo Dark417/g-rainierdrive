@@ -221,7 +221,7 @@ const monkeyScenario = (seed: number): CorridorScenario => ({
 const HITS = 100;
 const HIT_TICKS = 180;
 
-/** 100 hits at 25 m/s from 7 m away at 30..90 degrees; the car must stay in the corridor (the walls hold). */
+/** 100 hits at 25 m/s from 7 m away at 30..90 degrees; the car must stay in the corridor (the walls hold) and upright. */
 const wallHits: CorridorScenario = {
   name: 'wall-hits',
   seed: 20261210,
@@ -250,6 +250,9 @@ const wallHits: CorridorScenario = {
         const s = car.state();
         if (!scene.constraint!.contains(s.pose.position)) {
           return violation('no-tunnel', done * HIT_TICKS + i, `hit ${done} (wall ${k / 4}, ${(angle * 57.3).toFixed(0)} deg) left the corridor at (${s.pose.position.x.toFixed(1)}, ${s.pose.position.z.toFixed(1)})`, s);
+        }
+        if (s.upright < 0.3) {
+          return violation('upright', done * HIT_TICKS + i, `hit ${done} (wall ${k / 4}, ${(angle * 57.3).toFixed(0)} deg) flipped the car (upright ${s.upright.toFixed(2)})`, s);
         }
       }
       done++;

@@ -19,12 +19,14 @@
 - **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
-- **Next task**: P1 tasks all pass (P1-9, P1-13 done 2026-12-10). Now: playtester round, evaluator, then P2 (tasks in `docs/Tasks.md` section 4, acceptance in `tests/acceptance/P2/`).
+- **Next task**: P1-15 (F3 autopilot against the route, F4/F5 camera and HUD after teleport, F6 road flicker). Playtest round 1 (`reports/playtest/261210-1801/`) turned F1-F6 into P1-14 and P1-15.
+- **Last task, P1-14 (2026-12-10, done)**: 1-lane edges 5.5 m; car collider = lower half of the body box, mass at its centre, edges rounded 0.35 m; `wall-hits` checks upright; `tests/unit/playtest-regression-p1.test.ts`; `tools/playtest/explore` excluded from tsconfig. Numbers in tasks.json notes.
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-14): car chassis collider = lower half of the `halfExtents` box (`roundCuboid`, edge radius 0.35 m), mass at its centre (0.5 m above ground). Wall contacts then sit level with the mass (no nose-up spin, no flips) and rounded corners slide past the seams of the compound wall collider. `halfExtents` stays the drawn body box. Radius 0.2-0.27 flips the car; keep >= 0.3.
 - 2026-12-10 (P1-10..12): `src/shell.ts` `startShell(game, { cameraConfig, createHud, resetKey })`; `main.ts` is one call. Scene gains optional `toLocal(LatLon)` and `roadName()` (refreshed every 6 steps by the scene). `SceneView.addPolygons / addLines / setFog`. Autopilot = testkit `followRoute(route, { start })` injected by the shell; a function override in `KeyboardInput`; any key but F9 takes over. `RESET_KEY` lives in `bindings.ts`. Replay records the start forward speed.
 - 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
 
@@ -39,6 +41,8 @@
 
 ## Known issues
 
+- 2026-12-10 (P1-14): `route()` has no turn restriction: A-to-B routes can contain U-turns and hairpins (up to 174 deg at one node) the car cannot drive forward; the 60-route test skips routes with a turn over 120 deg.
+- 2026-12-10 (P1-14): with the mass at 0.5 m (was 0.13 m) the car rolls over above ~70 m/s^2 lateral; the shipped spec peaks at ~54. A car tuned with more steering at speed (`steerAtTopSpeed` >= 0.5) can roll. Body roll max 1.4 deg (was 0.3).
 - 2026-12-10 (P1-12): the autopilot starts from the car's spot but keeps its heading; facing against the route (e.g. a teleport landing on a carriageway the other way) it U-turns, which a divided motorway does not allow. Untested on real data.
 - 2026-12-10 (P1-7): the corridor scene's `dispose` leaves the corridor colliders in the physics world (`addColliders` returns no handles); fine while the world is disposed with the scene.
 

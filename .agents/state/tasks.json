@@ -476,9 +476,9 @@
       ],
       "spec": "docs/Tasks.md#p1-14",
       "check": "npx vitest run tests/unit/playtest-regression-p1.test.ts tests/unit/playtest-scenarios.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F1: 1-lane edges 5.5 m (roadgraph.ts). 60 downtown routes (seed 5, cruise 14, only routes with no turn over 120 deg at one node per planner; graph.route has no turn restriction): 13 stuck at HEAD -> 0. F2 cause: mass at the chassis box bottom (0.13 m above ground) with wall contacts up to 1.5 m above it; a 13 m/s hit spun the car nose-up ~10 rad/s, the rear box corner hit the ground plus 108 kN rear suspension, launch vy +6.5 m/s, centre 2.6 m up (wall 2 m). Slide cause (F5.3): the sharp chassis corner caught the end face of the next box at seams of the compound wall collider and stopped the car dead (synthetic wall of 4 m boxes: 30/35/40 deg hits kept ~0% of along-wall speed; one long box: 110%). Fix (car.ts): collider = lower half of the body box, mass at its centre (0.5 m up), edges rounded r = 0.35 (roundCuboid). Flips at 30 m/s: seed 2 300 hits 3 -> 0; seeds 1-20 6000 hits 24 -> 0. Shallow slide (1 s, wall runs on): locked seed 16/17; 8 seeds (20261210, 1-7) 94/98 = 0.959 (sharp corner 78/98 = 0.796). Straight F2 case: spawn (483.3, -1123.9) heading 1.5767, head-on at 28 m/s, hits at tick ~89. Body roll max 0.3 -> 1.4 deg; rollover now above ~70 m/s^2 lateral (car peaks ~54); test fixture car (top 60) circles at half lock. wall-hits scenario checks upright; tools/playtest/explore excluded from tsconfig. verify:phase exit 0 (153 unit, 31 e2e, 51 + 12 acceptance), playtest PASS."
     },
     {
       "id": "P1-15",

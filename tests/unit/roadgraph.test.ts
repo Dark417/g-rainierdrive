@@ -83,7 +83,7 @@ describe('buildRoadGraph', () => {
     expect(g.route(2, 1)).toEqual([]);
   });
 
-  it('fills default lanes and width = lanes * 3.5', () => {
+  it('fills default lanes and width = lanes * 3.5 (1 lane: 5.5)', () => {
     const row = (highway: string, oneway: boolean, lanes: number | null): { lanes: number; width: number } => {
       const d = make({ 1: ll(0, 0), 2: ll(10, 0) }, [{ id: 1, highway, oneway, lanes, nodes: [1, 2] }]);
       const e = buildRoadGraph(d, enu).edges[0];
@@ -99,7 +99,7 @@ describe('buildRoadGraph', () => {
     expect(row('residential', false, null).lanes).toBe(2);
     expect(row('unclassified', false, null).lanes).toBe(2);
     expect(row('living_street', false, null).lanes).toBe(2);
-    expect(row('motorway_link', true, null)).toEqual({ lanes: 1, width: 3.5 });
+    expect(row('motorway_link', true, null)).toEqual({ lanes: 1, width: 5.5 });
     expect(row('primary_link', true, null).lanes).toBe(1);
     expect(row('primary', false, 6)).toEqual({ lanes: 6, width: 21 });
   });
