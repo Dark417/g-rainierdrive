@@ -53,6 +53,23 @@ function crossesWall(c: Corridor, k: number, px: number, pz: number, qx: number,
   return u >= 0 && u <= 1 && v >= 0 && v <= 1;
 }
 
+/** Heights of every surface triangle that holds (x, z) in plan. */
+function meshAt(c: Corridor): (x: number, z: number) => number[] {
+  const { positions: P, indices: I } = c.surface();
+  return (x, z) => {
+    const out: number[] = [];
+    for (let k = 0; k < I.length; k += 3) {
+      const a = I[k] * 3, b = I[k + 1] * 3, d = I[k + 2] * 3;
+      const den = (P[b + 2] - P[d + 2]) * (P[a] - P[d]) + (P[d] - P[b]) * (P[a + 2] - P[d + 2]);
+      const w0 = ((P[b + 2] - P[d + 2]) * (x - P[d]) + (P[d] - P[b]) * (z - P[d + 2])) / den;
+      const w1 = ((P[d + 2] - P[a + 2]) * (x - P[d]) + (P[a] - P[d]) * (z - P[d + 2])) / den;
+      const w2 = 1 - w0 - w1;
+      if (w0 >= -1e-9 && w1 >= -1e-9 && w2 >= -1e-9) out.push(w0 * P[a + 1] + w1 * P[b + 1] + w2 * P[d + 1]);
+    }
+    return out;
+  };
+}
+
 /** Overpass: an east-west layer 1 bridge over a north-south layer 0 road, no shared node, flat ground at 0 m. */
 const overpass = (): RoadGraph => graphOf(
   { 1: [-200, 0], 2: [200, 0], 3: [0, -200], 4: [0, 200] },
@@ -162,13 +179,59 @@ describe('buildCorridor layered', () => {
           const a = e.points[k - 1], b = e.points[k];
           for (let s = 0; s <= 1; s += 0.25) {
             const x = a.x + s * (b.x - a.x), y = a.y + s * (b.y - a.y), z = a.z + s * (b.z - a.z);
-            const h = below(x, y, z);
-            expect(y - h, `edge ${e.id} point ${k} s ${s}`).toBeGreaterThanOrEqual(-1e-4);
-            expect(y - h, `edge ${e.id} point ${k} s ${s}`).toBeLessThanOrEqual(0.05);
+            // within 0.05 m of the profile (junction planes may sit a little above or below it)
+            expect(Math.abs(y - below(x, y, z)), `edge ${e.id} point ${k} s ${s}`).toBeLessThanOrEqual(0.05);
           }
         }
       }
     }
+  });
+
+  it('4-way junction on a 10 % slope: no step where ribbons and the junction fan meet; surfaceHeight is the mesh', () => {
+    // east-west climbs 10 % (heights -20 .. +20 m), north-south runs level along the slope
+    const g = graphOf(
+      { 1: [-200, 0], 2: [0, 0], 3: [200, 0], 4: [0, -200], 5: [0, 200] },
+      [{ id: 1, nodes: [1, 2, 3] }, { id: 2, nodes: [4, 2, 5] }],
+      { 1: Array.from({ length: 21 }, (_, i) => -20 + 2 * i), 2: [0, 0] },
+    );
+    const ew = g.edges.find((e) => e.points.some((p) => p.x > 100))!;
+    expect(Math.abs(yOn(ew, 50, 0) - 5)).toBeLessThan(0.3);
+    const c = buildCorridor(g, { layered: true });
+    const at = meshAt(c);
+    let worst = 0;
+    for (let r = 0.25; r <= 20; r += 0.5) {
+      for (let a = 0; a < 360; a += 5) {
+        const x = r * Math.cos((a * Math.PI) / 180), z = r * Math.sin((a * Math.PI) / 180);
+        const hs = at(x, z);
+        if (hs.length === 0) continue;
+        worst = Math.max(worst, Math.max(...hs) - Math.min(...hs));
+        const sh = c.surfaceHeight({ x, y: hs[0] + 0.5, z });
+        if (c.contains({ x, y: hs[0] + 0.5, z })) expect(hs.some((h) => Math.abs(h - sh!) < 1e-3), `${x}, ${z}`).toBe(true);
+      }
+    }
+    expect(worst).toBeLessThan(0.05);
+    // the arms keep their own grades past the junction
+    expect(Math.abs(c.surfaceHeight({ x: 60, y: 7, z: 0 })! - yOn(ew, 60, 0))).toBeLessThan(0.05);
+    expect(Math.abs(c.surfaceHeight({ x: 0, y: 1, z: 60 })!)).toBeLessThan(0.05);
+  });
+
+  it('two layers side by side at the same height are one road; 3 m apart they keep their walls', () => {
+    const make = (dy: number): Corridor => buildCorridor(graphOf(
+      { 1: [-100, 0], 2: [100, 0], 3: [-100, 4], 4: [100, 4] },
+      [{ id: 1, nodes: [1, 2] }, { id: 2, nodes: [3, 4], layer: 1 }],
+      { 1: [0, 0], 2: [dy, dy] },
+    ), { layered: true });
+    const crossed = (c: Corridor, x: number): boolean => {
+      for (let k = 0; k < c.walls.length / 4; k++) if (crossesWall(c, k, x, -2, x, 6)) return true;
+      return false;
+    };
+    const flat = make(0);
+    for (const x of [-50, 0, 50]) {
+      expect(crossed(flat, x), `x ${x}`).toBe(false);
+      for (let z = -2; z <= 6; z += 0.5) expect(flat.contains({ x, y: 0.8, z }), `x ${x} z ${z}`).toBe(true);
+    }
+    const apart = make(3);
+    for (const x of [-50, 0, 50]) expect(crossed(apart, x), `x ${x}`).toBe(true);
   });
 
   it('is replayable: two builds give identical output', () => {
