@@ -2,7 +2,7 @@
 
 > 怎么做：架构、模块和接口、数据、帧率、车辆、背景（Scenery）、反馈闭环（测试 + 自己玩游戏的 playtester agent）、AI 开发流程。
 > 做什么见 [Requirements](Requirements.md)；分几步见 [Roadmap](Roadmap.md)；细到 commit 见 [Tasks](Tasks.md)；开发循环见 [Dev Loop](Dev%20Loop.md)。
-> 状态：v2（2026-12-09）；P0 已做完（2026-12-10），和代码的出入见第 4 节开头的差异表。2026-12-10 开工 P2 前做了一次设计复查，结论在 2.4。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
+> 状态：v2（2026-12-09）；P0、P1 已做完（2026-12-10），第 4 节的接口描述和代码一致。2026-12-10 开工 P2 前做了一次设计复查，结论在 2.4。v1 的阶段描述已移到 Roadmap；本文是 coding agent 的技术依据。
 
 ## Index
 
@@ -188,31 +188,6 @@ flowchart TD
 
 每个模块：职责、公开接口、不做什么、怎么测。接口是契约，名字和形状照这里来；内部实现由实现者定。
 
-> ⚠️ **P0 落地后的接口差异（2026-12-10）**：下面各小节写的是开工前的契约。P0 做完后有这些出入，**以本表和代码为准**；来源是 `reports/eval/P0.md` 的 drift 清单。P1-13 把它们并进各小节。
-
-| 小节 | 现在的样子 | 原因 |
-|---|---|---|
-| 4.1 core | `createLoop` 多返回 `setPaused`；另导出 `createLoopCore`（不带时钟，测试用）、`createKeyboardInput`、`createStepRecorder`、`createFrameStats`、`DebugApi` | P0-2、P0-8、P0-10、P0-11 |
-| 4.1 core | `GameDefinition`、`Scene`、`EngineContext` 定义在 `engine/core/game.ts`；`WorldConstraint`、`LatLon` 暂时也在这里，P1 搬到 `world` / `geo` | 引擎不能 import 游戏 |
-| 4.1 core | 帧率上限：离该画的时刻不到 10% 间隔就画；物理步允许提前 10%，欠的时间留在累加器里。所以上限在不是整数倍的屏幕上会超出最多约 10%（165 Hz 屏、上限 30 时约 32.8 fps） | P0-17、P0-18 |
-| 4.1 core | `render(alpha)` 的 `alpha` 目前没用上：画的是最新的物理状态，不做插值 | P0-8 |
-| 4.2 sim | 多了 `addStaticBoxes(boxes, { friction? })`：许多静态盒子合成一个复合碰撞体（每盒一个碰撞体时 40000 个墙段每步约 5 ms，复合体与数量无关）；给了 `friction` 时接触取两者中较小的摩擦 | P1-7 |
-| 4.3 vehicle | `Vehicle` 多了只读的 `topSpeed`；`CarPhysicsSpec` 多了 `steerRate`（rad/s，现为 3） | P0-14、P0-13 |
-| 4.3 vehicle | 拉手刹时后轮断开驱动；非有限数的输入当 0 | P0-13 |
-| 4.6 scenery | `createFlatScenery().object3d` 是 `null`，地面由游戏层用 `SceneView.addBox` 画 | 无头路径不能依赖 three |
-| 4.7 render | `ChaseCameraConfig` 多了可选的 `minPitch` / `maxPitch`（默认 5° 和 80°）；`orbit(deltaYaw, deltaPitch = 0)` | P0-15，用户要求 |
-| 4.7 render | `SceneView.addBox(spec)` 返回 `{ setPose, remove }`；`BoxSpec` 有可选的 `grid`、`marker` | P0-8 |
-| 4.7 render | `SceneView` 多了 `addPolygons(polygons, { color, y })`（带洞多边形合成一个 mesh）、`addLines(segments, { color, y })`（一个 `LineSegments`）、`setFog(near, far)` | P1-10 |
-| 4.10 game | `Scene` 多了可选的 `toLocal(p: LatLon): Vec3`（按经纬度 `teleport` 用）和 `roadName(): string`（场景每 6 步更新一次，HUD 和 `__rd.state().roadName` 都读它）；浏览器外壳是 `src/shell.ts` 的 `startShell(game, extras)` | P1-10 |
-| 4.9 testkit | `runHeadless` 多一个必填的 `game` 和可选的 `topSpeed`；`RunResult` 多了 `topSpeed`；出现违规的那一 tick 就停 | 约定 3、P0-14 |
-| 4.9 debug | `__rd` 只在 dev 模式存在；`setSeed` 现在会抛 "not available yet"；`teleport(name)` 只接受场景的 `safePoses` 里的名字，`teleport({ lat, lon })` 落到 `constraint.nearestValidPose(scene.toLocal(p))`，场景没有 `toLocal` 时抛错；`autopilot(name)` 用 `game.routes[name]` 和外壳注入的 `followRoute`（core 不 import testkit），任何按键（F9 除外）接管；`R` 调 `scene.reset()`，键名 `RESET_KEY` 在游戏层 `bindings.ts`，由外壳监听 | P0-10、P1-12 |
-| 4.9 testkit | `followRoute(route, { cruise?, start? })`：给了 `start` 就从离它最近的路段开始（闭合路线旋转到那里），`progress()` 从那里算 | P1-12 |
-| 4.9 debug | core 里的 `DebugRecording` 和 testkit 的 `Recording` 形状相同但各自定义 | core 不能 import testkit |
-| 4.10 game | `Scene` 多了可选的 `safePoses` | P0-10 |
-| 9.4 | 一轮 playtest 是 11 个场景、每个 20,000 tick（不是 5 个 seed × 100,000） | Tasks P0-7 |
-| 9.7 | F9 的备注是固定文字 `F9`；按 1 / 2 做 A/B 还没做；`replay.json` 存起始的沿车头速度 `speed`（侧向速度和角速度不存） | P0-11、P1-12 |
-| 10 | `verify:phase` = `verify` + `tests/acceptance/`（还没有真显卡性能用例）；`playtest:browser` 还不存在 | P0-1 |
-
 ### 4.1 `engine/core`
 
 - **职责**：主循环、输入、随机数、配置、调试接口的注册表。
@@ -239,14 +214,25 @@ export interface Stepper { step(input: ControlInput): void }   // 推进一个 S
 export function createLoop(opts: {
   stepper: Stepper;
   readInput: () => ControlInput;
-  render: (alpha: number) => void;      // alpha: 两个物理步之间的插值
+  render: (alpha: number) => void;      // alpha 现在没用上：画的是最新的物理状态，不插值
   fpsCap: () => number;                 // 0 = 不限
-}): { start(): void; stop(): void; stepManually(n: number): void };
+}): { start(): void; stop(): void; stepManually(n: number): void; setPaused(paused: boolean): void };
 
+export function createLoopCore(opts: LoopOptions): LoopCore;   // 不带时钟和 requestAnimationFrame，调用方给 dt；测试用
 export function createRng(seed: number): () => number;   // 唯一允许的随机数来源
+export function createKeyboardInput(/* ... */): KeyboardInput;
+export function createStepRecorder(scene: Scene, capacity?: number): Stepper & { recording(sceneName: string, seed: number): DebugRecording };
+export function createFrameStats(): { mark(nowMs: number): void; read(): { fps: number; frameMsP95: number } };
+export function createDebugApi(/* ... */): DebugApi;     // 形状见 4.9 的 window.__rd
 
-export interface DebugApi { /* 见 4.9 的 window.__rd */ }
+// engine/core/game.ts：游戏和引擎之间的类型放在这里，因为引擎不能 import 游戏
+export interface EngineContext { physics: PhysicsWorld; view: SceneView | null }   // null = 无头（Node）
+export interface GameDefinition { /* 见 4.10 */ }
+export interface Scene { /* 见 4.10 */ }
+export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon, WorldConstraint };   // 只转出，定义在各自的模块
 ```
+
+- **帧率上限**：离该画的时刻不到 10% 间隔就画；物理步允许提前 10%，欠的时间留在累加器里。所以上限在不是整数倍的屏幕上会超出最多约 10%（165 Hz 屏、上限 30 时约 32.8 fps）。
 
 - **不做**：不读墙钟时间来推进物理；不碰 three。
 - **测**：给定输入序列，`stepManually` 的结果和循环跑出来的一致；同一 seed 的随机序列相同。
@@ -266,6 +252,7 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld>;   // 负责 R
 export interface PhysicsWorld {
   readonly raw: unknown;                         // Rapier World，只给 vehicle 模块用
   addStaticBox(center: Vec3, halfExtents: Vec3, rotationY?: number): ColliderHandle;
+  addStaticBoxes(boxes: readonly StaticBox[], opts?: { friction?: number }): ColliderHandle;   // 许多盒子合成一个复合碰撞体
   addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
   remove(handle: ColliderHandle): void;
   raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
@@ -274,6 +261,9 @@ export interface PhysicsWorld {
 }
 ```
 
+- `addStaticBoxes`：每盒一个碰撞体时 40000 个墙段每步约 5 ms，复合体与数量无关（约 20 us）。
+  - 给了 `friction` 时接触取两者中较小的摩擦（墙面不拉车）。
+  - 空数组什么都不加，返回 -1。
 - **不做**：不认识"车"和"路"。
 - **测**：一个盒子从 10 m 落到地面，停住的高度正确；两次运行逐步相同。
 
@@ -294,7 +284,8 @@ export interface VehicleState {
 
 export interface Vehicle {
   readonly kind: 'car' | 'character' | 'paraglider' | 'aircraft';
-  spawn(pose: Pose): void;
+  readonly topSpeed: number;               // m/s，这辆车自己的极速；speed-cap 不变量读它
+  spawn(pose: Pose, forwardSpeed?: number): void;   // forwardSpeed：沿车头的初速（m/s），默认 0
   applyInput(input: ControlInput): void;   // 每个物理步调用一次，在 world.step() 之前
   postStep(): void;                        // world.step() 之后，更新内部状态
   state(): VehicleState;
@@ -310,6 +301,7 @@ export interface CarPhysicsSpec {
   engineForce: number; brakeForce: number; handbrakeForce: number;
   maxSteer: number;           // 低速时的最大转向角（弧度）
   steerAtTopSpeed: number;    // 极速时最大转向角的比例，0..1
+  steerRate: number;          // 前轮每秒最多转多少弧度（现为 3）
   topSpeed: number;           // m/s
   drag: number; rollingResistance: number;
 }
@@ -322,6 +314,8 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
   - 转向角随速度线性收小：`maxSteer * lerp(1, steerAtTopSpeed, speed / topSpeed)`。
   - 松油门靠 `drag` 和 `rollingResistance` 滑行停下。
   - 重心放低，避免翻车。
+  - 拉手刹时后轮断开驱动（Rapier 的轮子有驱动力时忽略刹车）。
+  - 非有限数的输入当 0。
 - **不做**：不读键盘；不知道走廊；不知道外观。
 - **测**（`tests/unit/car.test.ts`，在 Node 里）
   - 油门到底 10 秒：速度在 `topSpeed` 的 90%–100%。
@@ -336,11 +330,14 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
 
 ```ts
 export interface LatLon { lat: number; lon: number }
-export function createEnu(origin: LatLon): {
+export interface Enu {
   toLocal(p: LatLon): Vec3;     // x = 东，y = 上，z = 南（北是 -z）
   toLatLon(p: Vec3): LatLon;
-};
+}
+export function createEnu(origin: LatLon): Enu;
 ```
+
+- `LatLon` 定义在这里，`engine/core` 只转出它的类型。
 
 - 原点：Space Needle（47.6205, -122.3493）。
 - 现在的实现是原点处的等距圆柱近似：环线范围内误差约 0.3%，够用。P7 扩到两个州时换成一个等角投影（Lambert conformal conic），`toLocal` / `toLatLon` 的形状不变；floating origin 只做平移。
@@ -356,11 +353,13 @@ export interface RoadGraph {
   nodes: Map<number, { id: number; pos: Vec3 }>;
   edges: RoadEdge[];
   nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
-  route(fromNode: number, toNode: number): number[];        // 节点 id 序列
+  nearestNode(p: Vec3): number;                             // 最近的节点 id
+  route(fromNode: number, toNode: number): number[];        // 节点 id 序列；最短（按长度），单行线按方向；够不到或 id 不存在给 []；route(a, a) = [a]
 }
 export interface RoadEdge {
-  id: number; from: number; to: number;
+  id: number; from: number; to: number;   // id = 在 graph.edges 里的下标；from / to 是 OSM 节点 id
   points: Vec3[];                 // 折线
+  length: number;                 // 米
   name: string; ref: string; highway: string;
   lanes: number; oneway: boolean; width: number;            // 米
   bridge: boolean; tunnel: boolean; covered: boolean;
@@ -374,10 +373,23 @@ export interface WorldConstraint {
 }
 
 export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph;
-export function buildCorridor(graph: RoadGraph): Corridor;   // Corridor implements WorldConstraint
+export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number }): Corridor;   // spawnY 默认 1
+
+export interface Corridor extends WorldConstraint {
+  readonly polygons: Vec3[][][];     // 每块 = [外环, ...洞]；环是闭合的但不重复首点，y = 0
+  readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段
+}
 ```
 
-- `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1；`Corridor` 的形状在 Tasks 第 3 节「P1 通用约定」。
+- `WorldConstraint` 定义在这里，`engine/core` 只转出它的类型。
+- `nearestEdge().t` 是沿边按长度的 0..1。空图上的最近查询会抛错。
+- 节点 = 路的端点和被 2 条以上路用到的点；`oneway` 的边只能从 `from` 走到 `to`。
+- 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
+- `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
+- `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
+- `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
+
+- `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1。偏移的符号：正的 `d` 在行进方向的左边。
 - **P2 起**：节点带高度（`pos.y`，来自路网文件里的 `ele`），边带 `layer`；走廊分层，`contains` 看 `p.y` 选层（第 7 节）。`corridor` 场景保持全平，带高度的是 `city` 场景。
 - **不做**：不渲染。路面的显示由游戏层拿 `Corridor` 的多边形去画。
 - **测**：见第 7 节。
@@ -400,6 +412,7 @@ export function createOpenDataScenery(enu): Scenery;                     // P2�
 export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可选模式，不在 P2 必做范围
 ```
 
+- `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0。
 - **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
 - **不做**：不参与碰撞，也不给物理提供高度。路面的高度来自路网文件里每个节点的 `ele`（D3）；`heightAt` 只用来画地形和摆楼。
 - **数据**：从 `data/cache/` 读（8.1）。缓存里没有的块就不画，不报错。
@@ -414,13 +427,26 @@ export interface ChaseCameraConfig {
   distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高（P3）
   positionLag: number;                    // 秒
   recenterDelay: number; recenterTime: number;
+  minPitch?: number; maxPitch?: number;   // 镜头仰角范围，默认 5° 和 80°
 }
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
-  orbit(deltaYaw: number): void;          // 鼠标拖动
+  orbit(deltaYaw: number, deltaPitch?: number): void;   // 鼠标拖动；deltaPitch 默认 0
   zoom(delta: number): void;              // 滚轮；现在是空实现，P3 才做
   readonly camera: unknown;               // three.PerspectiveCamera
 };
+```
+
+- 游戏层只看得到 `SceneView`，看不到 three：
+
+```ts
+export interface SceneView {
+  addBox(spec: BoxSpec): BoxHandle;                                   // BoxHandle = { setPose, remove }；BoxSpec 有可选的 grid、marker
+  addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;   // 带洞多边形，合成一个 mesh
+  addLines(segments: Float32Array, opts: { color: number; y: number }): void;    // x1, z1, x2, z2 …，一个 LineSegments
+  setFog(near: number, far: number): void;
+}
+export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -440,43 +466,49 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
 ```ts
 /** bot：看状态，出控制量。纯函数 + seed，所以可重放。 */
 export type Bot = (s: VehicleState, tick: number) => ControlInput;
-export function followRoute(route: Vec3[], opts?: { cruise?: number }): Bot & { progress(): number };  // pure pursuit，P1-8
+export function followRoute(route: Vec3[], opts?: { cruise?: number; start?: Vec3 }): Bot & { progress(): number };  // pure pursuit，P1-8
 export function monkey(seed: number): Bot;                           // 随机油门和转向
 export function wallHugger(side: 'left' | 'right'): Bot;             // 一直往一边蹭（未实现，没排进任务）
 export function stopAndGo(seed: number): Bot;                        // 未实现，没排进任务
 export function replayBot(rec: Recording): Bot;
 
-export interface Recording { seed: number; scene: string; spawn: Pose; inputs: ControlInput[] }
+export interface Recording { seed: number; scene: string; spawn: Pose; speed?: number; inputs: ControlInput[] }   // speed = 起始的沿车头速度（m/s）
 
 export interface Invariant { id: string; check(ctx: RunContext): string | null }   // 返回违规说明
 export const INVARIANTS: Invariant[];   // 见 9.3
 
 export function runHeadless(opts: {
+  game: GameDefinition;                 // 必填：引擎不知道有哪个游戏
   scene: string; bot: Bot; ticks: number; seed: number; invariants: Invariant[];
-}): Promise<RunResult>;                 // Node 里快进跑，不渲染
+  topSpeed?: number;                    // speed-cap 用，默认取车自己的极速
+}): Promise<RunResult>;                 // Node 里快进跑，不渲染；出现违规的那一 tick 就停
 
 export interface RunResult {
-  ok: boolean; ticks: number; distanceM: number;
+  ok: boolean; ticks: number; topSpeed: number; distanceM: number;
   violations: { id: string; tick: number; detail: string; state: VehicleState }[];
   recording: Recording;                 // 出问题时存下来就是回放
 }
 ```
 
+- `followRoute(route, { start })`：给了 `start` 就从离它最近的路段开始（闭合路线旋转到那里），`progress()` 从那里算。闭合路线（首尾相距不到 1 m）按环处理。
 - **浏览器里的调试接口** `window.__rd`（只在 dev 构建里有）
 
 ```ts
 interface RdDebug {
   state(): VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
   input(i: Partial<ControlInput> | null): void;   // null = 交还给键盘
-  teleport(p: LatLon | string): void;             // 也接受传送点名字
-  autopilot(route: string | null): void;
-  setSeed(n: number): void;
+  teleport(p: LatLon | string): void;             // 名字 = 场景 safePoses 里的；经纬度落到 constraint.nearestValidPose(scene.toLocal(p))，场景没有 toLocal 时抛错
+  autopilot(route: string | null): void;          // 用 game.routes[name] 和外壳注入的 followRoute（core 不 import testkit）；任何按键（F9 除外）接管
+  setSeed(n: number): void;                       // 现在抛 "not available yet"
   pause(): void; step(n: number): void; resume(): void;
   replay(rec: Recording): void;
   report(note?: string): Promise<string>;         // 写 F9 报告，返回文件路径
   scene(): string;
 }
 ```
+
+- `DebugRecording`（core）和 `Recording`（testkit）形状相同但各自定义，因为 core 不能 import testkit。
+- `R` 调 `scene.reset()`；键名 `RESET_KEY` 在游戏层 `bindings.ts`，由外壳监听。
 
 ### 4.10 `games/rainier-drive`
 
@@ -486,7 +518,7 @@ interface RdDebug {
 ```ts
 export interface GameDefinition {
   id: string;
-  defaultScene: string;
+  defaultScene: string;                                             // 现在是 'corridor'（P2 起改 'city'）
   scenes: Record<string, (ctx: EngineContext) => Promise<Scene>>;  // 'physics' | 'corridor' | 'city'
   vehicles: VehicleCatalogEntry[];                                  // 见第 6 节
   bindings: (keys: ReadonlySet<string>) => ControlInput;
@@ -497,14 +529,22 @@ export interface Scene {
   active: Vehicle;                          // 玩家当前控制的东西：现在永远是车
   possess(next: Vehicle): void;             // 换控制对象（以后：下车、上车、起飞）
   constraint: WorldConstraint | null; scenery: Scenery;
-  step(input: ControlInput): void; dispose(): void;
+  safePoses?: Record<string, Pose>;         // `__rd.teleport(name)` 能用的名字，每个都要能安全落车
+  toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用
+  roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
+  step(input: ControlInput): void;
+  reset?(): void;                           // 把当前的车摆回 constraint.nearestValidPose，摆正、速度清零
+  dispose(): void;
 }
 ```
 
-- `src/main.ts` 只做一件事：读 `?scene=`、`?tiles=`、`?fps=`，把 `GameDefinition` 交给引擎启动。
+- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`buildLoopRoute`、`roadWorld()`（同步、只建一次，给 `{ enu, graph, corridor }`）、`createCorridorScene`。
+- `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`seatac`、`i5`。
+- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`，建场景、循环、HUD、`__rd`、F9。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
+- HUD：左上角，车速取整的 mph（内部一律 m/s）和路名。
 - 场景
-  - `physics`：500 m 平地 + 几面墙。P0。
-  - `corridor`：平面上的真实路网，灰色路面。P1。
+  - `physics`：500 m 平地 + 几面墙。P0。现在要用 `?scene=physics` 打开。
+  - `corridor`：平面上的真实路网，灰色路面。P1。默认场景；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
   - `city`：`corridor` + 公开数据背景 + 高度。P2。
 
 ## 5. 帧率和步长
@@ -686,7 +726,10 @@ flowchart TD
 - **无头快进**（`tools/playtest/headless.ts`，在 Node 里）
   - 不渲染，一分钟能跑游戏里的几十分钟。
   - 场景矩阵：bot（跟路线、随机猴子、蹭墙、走走停停）× 场景 × seed。
-  - 默认一轮：整圈自动驾驶 1 次；随机猴子 10 万步 × 5 个 seed；蹭墙左右各 1 次。
+  - 现在的一轮（`npm run playtest`）：每个场景 20,000 tick，共 18 个，另加一次回放确定性检查。
+    - `physics` 场景：随机猴子 5 个 seed，加 5 个固定动作（加速刹车、满舵转圈、撞墙、手刹滑行、手刹加油门）。
+    - `corridor` 场景：跟路线整圈 3 次（从 `spaceNeedle`、`i5`、`seatac` 起步）、随机猴子 3 个 seed、100 次撞墙、复位 1 次。
+    - 蹭墙左右（`wallHugger`）、走走停停（`stopAndGo`）还没做。
 - **浏览器里**（`tools/playtest/browser.ts`，Playwright）
   - 打开真页面，用同样的 bot 通过 `window.__rd` 开车。
   - 在固定检查点截图（Space Needle、I-5 匝道、SeaTac、每个传送点），出问题时也截图。
@@ -746,9 +789,11 @@ shots/*.png      检查点和出问题时的截图
 
 ### 9.7 你的反馈：F9
 
-- 游戏里按 F9：把截图、当前状态、最近 10 秒的输入回放、你写的一行话，存进 `debug/<时间>/`。
+- 游戏里按 F9：把截图、当前状态、最近 10 秒的输入回放、一行备注，存进 `debug/<时间>/`。
+  - 备注现在是固定文字 `F9`。
+  - `replay.json` 存起始的沿车头速度 `speed`；侧向速度和角速度不存，所以从打滑中途开始的回放是接近而不是逐位相同。
 - 你在 chat 里说"看一下"，agent 读 `debug/` 里最新的报告，按 9.2 的规则处理。
-- 按 1 / 2 可以在两套参数之间切换（A/B），你只需要回答"1 还是 2"。
+- 按 1 / 2 可以在两套参数之间切换（A/B），你只需要回答"1 还是 2"。（还没做。）
 
 ### 9.8 Evaluator（`.claude/agents/evaluator.md`）
 
@@ -770,7 +815,8 @@ shots/*.png      检查点和出问题时的截图
 | `npm run verify` | 上面 + 端到端（软件渲染，`tiles=off`） | 每个任务完成的判定 |
 | `npm run playtest` | 无头快进的一轮 playtest | 每组任务后 |
 | `npm run playtest:browser` | 浏览器里的一轮（还不存在，P2 才加） | 每组任务后 |
-| `npm run verify:phase` | `verify` + `tests/acceptance/` 的验收测试 | 阶段末 |
+| `npm run verify:phase` | `verify` + `tests/acceptance/` 的验收测试（还没有真显卡性能用例） | 阶段末 |
+| `npm run fetch:osm` | 调 Overpass 重建 `data/loop-roads.json`（只有它联网） | 要更新路网时 |
 
 - **预先批准的依赖**：`three`、`3d-tiles-renderer`、`@dimforge/rapier3d-compat`、`lil-gui`、`vite`、`typescript`、`vitest`、`@playwright/test`、`tsx`、`@types/three`、`@types/node`、`polygon-clipping`（2026-12-10 批准，P1 用）。清单以外的要问你。
 - **本项目的试玩方式**：见第 9 节（开车的 bot、不变量、截图评分表）。

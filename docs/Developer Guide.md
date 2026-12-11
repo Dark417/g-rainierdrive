@@ -72,13 +72,13 @@ g-rainierdrive/
 
 ## 3. Run And Test
 
-Needs Node.js 20 or newer. Phase P0 (physics sandbox) is playable: a flat arena, one car, no map yet.
+Needs Node.js 20 or newer. Phases P0 (physics sandbox) and P1 (road corridor) are playable: the default scene is the real road loop (Space Needle <-> SeaTac) as a grey corridor with walls; the P0 flat arena is `?scene=physics`.
 
 ### 3.1 Run
 
 1. Double-click `start.cmd`. The first run installs dependencies (about a minute), then the browser opens.
    - Or in a terminal: `npm install` once, then `npm run dev -- --open`.
-2. The game is at `http://localhost:5173/?tiles=off`. Press a key to start.
+2. The game is at `http://localhost:5173/?tiles=off`. Press a key to start (the corridor scene; the car spawns by the Space Needle, on the road).
 3. To stop: close the terminal window (or `Ctrl+C` in it).
 
 | Key | Action |
@@ -86,14 +86,18 @@ Needs Node.js 20 or newer. Phase P0 (physics sandbox) is playable: a flat arena,
 | `W` / `S` | throttle / brake; `S` at a standstill reverses |
 | `A` / `D` | steer |
 | `Space` | handbrake |
+| `R` | corridor scene: put the car back on the nearest road, level, speed zero |
 | Left mouse drag | orbit the camera; it returns behind the car 2 s after you let go |
 | `F9` | save a bug report to `debug/<date-time>/`: screenshot, state, replay, note |
 
 | URL parameter | Meaning |
 |---|---|
 | `?fps=30` | render frame cap (default 30; `0` = uncapped). Physics always runs at 60 Hz |
-| `?scene=physics` | which scene to load (only `physics` exists in P0) |
+| `?scene=corridor` | which scene to load: `corridor` (default, the road loop) or `physics` (the P0 flat arena). An unknown name shows "Unknown scene" |
 | `?tiles=off` | no Google 3D Tiles (an optional mode that is not built yet; the default scenery will be open data). Tests always pass it |
+
+- HUD (corridor scene): speed in mph (internal units stay m/s) and the current road name, top left.
+- Road data: `data/loop-roads.json` is committed; the game never goes online. To rebuild it, run `npm run fetch:osm` (the only command that uses the network: Overpass, public API; about 4500 ways).
 
 ### 3.2 Test
 
@@ -101,7 +105,7 @@ Needs Node.js 20 or newer. Phase P0 (physics sandbox) is playable: a flat arena,
 |---|---|---|
 | `npm run verify:logic` | typecheck + unit tests | seconds |
 | `npm run verify` | the above + browser end-to-end tests (headless) | about 30 s |
-| `npm run playtest` | bots drive the car headless and write `reports/playtest/<run>/Report.md` | about 5 s |
+| `npm run playtest` | bots drive headless (physics arena, and the corridor: the loop from 3 starts, monkey, 100 wall hits, reset) and write `reports/playtest/<run>/Report.md` | about 5 s |
 | `npm run verify:phase` | `verify` + the phase acceptance tests in `tests/acceptance/` | about 1 min |
 
 - In Git Bash, `cd /D/1X/g-rainierdrive` with an uppercase drive letter; with a lowercase one vitest fails with "reading 'config'". PowerShell and `cmd` are fine.

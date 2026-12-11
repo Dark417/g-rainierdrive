@@ -461,9 +461,9 @@
       ],
       "spec": "docs/Tasks.md#p1-13",
       "check": "npm run verify:phase",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "defaultScene = corridor; README 2-4, Developer Guide 3 and Design Doc 4 (drift table merged into the subsections) updated. Planner relaxed one P0 acceptance assert (short scripted playtest scenarios). Playwright tests now use port 5183 (RD_TEST_PORT): another project on this PC starts and kills servers on 5173. verify:phase green: 146 unit, 31 e2e, 51 + 12 acceptance."
     }
   ]
 }

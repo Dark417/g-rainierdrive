@@ -17,7 +17,7 @@ const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
 
 export const game: GameDefinition = {
   id: 'rainier-drive',
-  defaultScene: 'physics',
+  defaultScene: 'corridor',
   scenes: { physics: createPhysicsScene, corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx) },
   // One placeholder car; the real catalogue arrives with P5 (data/cars.json "cars").
   vehicles: [

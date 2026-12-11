@@ -132,7 +132,7 @@
     - `playtest`：`tsx tools/playtest/headless.ts`（P0-7 才有这个文件；现在先写上）
     - `verify:phase`：`verify` + `test:acceptance`
   - Vitest：`environment: 'node'`，`include: ['tests/**/*.test.ts']`（`*.spec.ts` 只归 Playwright）。
-  - Playwright：`testDir: 'tests'`，`testMatch: '**/*.spec.ts'`；`webServer` 用 `npm run dev -- --port 5173 --strictPort`；Chromium 加 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
+  - Playwright：`testDir: 'tests'`，`testMatch: '**/*.spec.ts'`；`webServer` 用 `npm run dev -- --port 5183 --strictPort`（测试专用端口，2026-12-10 改：5173 留给游戏，别的项目也在用）；Chromium 加 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
   - `tsconfig.json`：`strict`；`include` 为 `src`、`tests/unit`、`tests/e2e`、`tools`。**不包含 `tests/acceptance`**（它引用还没写的模块，会让 typecheck 一直失败）。
   - `main.ts`：读 `?scene=`（默认 `physics`）、`?tiles=`、`?fps=`；未知的 scene 把错误显示在页面上。
   - `boundaries.test.ts`：扫描 `src/` 的 import，守住 Design Doc 3.1 的三条规则（空目录也要通过）。
@@ -391,7 +391,7 @@
 
 ### P1 通用约定
 
-1. **P0 的约定继续有效**（第 2 节"P0 通用约定"），Design Doc 第 4 节开头的"P0 落地后的接口差异"表也是契约的一部分。
+1. **P0 的约定继续有效**（第 2 节"P0 通用约定"），Design Doc 第 4 节各小节的接口（差异表已在 P1-13 并进各小节）是契约。
 2. **目录**：`src/engine/geo`、`src/engine/world` 是新模块，各自只从 `index.ts` 导出。`engine/world` 不 import `three`，不渲染。第 1 节里写的 `src/map/*` 路径一律读作 `src/engine/world/*`。
 3. **形状以 Design Doc 4.4、4.5 为准**（点是 `Vec3`，y = 0；`RoadGraph` 带 `nearestEdge`、`route`）；第 1.2、1.3 节里和它冲突的地方（`Pt = [x, z]`、`shortestPath` 返回边下标）作废。本阶段新增：
    - `RoadGraph.nearestNode(p: Vec3): number`（节点 id）。
@@ -609,6 +609,8 @@
    - `buildCorridor(graph, { spawnY?, layered? })`：`layered: true` 时按层并集。`Corridor` 多出 `surface(): { positions: Float32Array; indices: Uint32Array }`（路面三角网格，带高度）、`wallY: Float32Array`（每个墙段两个端点的路面高度 `y1, y2`）、`surfaceHeight(p: Vec3): number | null`（离 `p.y` 最近的那一层在 `(x, z)` 处的路面高度）。
    - `WorldConstraint.contains(p, margin?)`：分层的走廊看 `p.y`：`(x, z)` 落在某一层的多边形里，并且 `p.y` 在那一层路面之上 -1 到 +4 m 之间，才算在内。
    - `SceneView.addMesh(positions, indices, { color, uvs?, texture? })`、`addLines3d(segments, { color })`（`x1, y1, z1, x2, y2, z2`）、`attach(object3d: unknown)`（把 `Scenery.object3d` 挂进画面）。
+   - `window.__rd` 多两个方法（验收测试用）：`sceneryStats(): { ready, tiles, buildings, landmarks }`（现在画着的块数、楼数、地标数；`ready` = 车周围 1.5 km 内都加载完了，`tiles=off` 或没有缓存时恒为 `true`、三个数为 0）；`project({ lat, lon, alt }): { x, y, visible }`（经纬度加海拔的点在屏幕上的 CSS 像素位置；`visible` = 在镜头前面且在画面内）。分别由 P2-8、P2-10 实现，楼和地标的计数由 P2-9、P2-11 补上。
+   - 测试用的不变量集合：`INVARIANTS_P2`（P2-5）。
 5. **投影**：P2 不换投影。瓦片（Web Mercator 的 z/x/y）到本地米的换算都经过 `enu.toLocal`。
 6. **联网**：只有 `fetch:*` 脚本联网，只在 PC 上跑；并发不超过 8，已有的文件不重下，User-Agent 用 `rainier-drive-fetch/1.0` 这类通用名字，不带任何个人信息。三个来源：
    - 高程：`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`，高度（米）= `R * 256 + G + B / 256 - 32768`。
