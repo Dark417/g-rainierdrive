@@ -509,6 +509,245 @@
       "passes": true,
       "status": "done",
       "notes": "F7 mechanism: pinned side-on against a wall at full lock the car cannot yaw, so the steered tyres keep their slip and their side force rose to Rapier default friction slip 10.5 (mu 10.5): ~70 kN (5 g) on the outer front wheel pulling the car into the wall, rolling it over the outer wheels (wall-side wheels lift, it climbs). Free driving needs <= ~3 g total. Flip threshold measured between grip 8 (0 flips) and 9 (5+2 in 600). Fix: car.ts TYRE_GRIP = 5 (setWheelFrictionSlip); free-driving full-lock circles end within 3 m / 0.03 rad of the old ones. Second cause (left ~1 flip in 600 with grip 5 alone): a wheel ray starting at or inside the wall box hit its face or hit at distance 0 -> up to 133 kN suspension force on that wheel; that tick is now undone and redone with the collider hidden from the rays (hit normal y < 0.5 or hit nearer the hub than the wheel radius). This redo is a narrow guard, not physics. F11 mechanism: same ray-inside-wall case at spawn gave NaN velocities from updateVehicle, then Rapier disabled the body for good; fixed by the redo, plus spawn() calls setEnabled(true). F8: placeOnRoute(route, pos, heading, inside?) also needs every 0.5 m point of the car-to-route line inside; createDebugApi passes scene.constraint.contains (the scene the shell hands in; core does not import world). New playtest scenario junction-full-lock (100 poses, 25/30 m/s, upright + no-tunnel), seed 1216, fails at run 0 with grip 10.5. Numbers before -> after: F7 seed 16 300 poses 25 m/s 29 -> 0, 30 m/s 35 -> 0 (seeds 7, 31, 99 also 0/600); P1-14: 300 hits at 30 m/s 0 flips, shallow-slide 3/3, 60 routes 0 failed; P0 acceptance green. verify:phase exit 0, playtest PASS (reports/playtest/261210-2037)."
+    },
+    {
+      "id": "P2-0",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Carry-over from the P1 review: pin the wheel-ray guard, default-scene assert, real flip in the browser R test, reset at dead-end tips, monkey minimum distance",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p2-0",
+      "check": "npm run verify",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-1",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Road data gains layer; heights along every way: data/loop-heights.json",
+      "tier": "normal",
+      "depends": [
+        "P2-0"
+      ],
+      "spec": "docs/Tasks.md#p2-1",
+      "check": "npx vitest run tests/unit/png.test.ts tests/unit/tiles.test.ts tests/unit/loopheights.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-2",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Road graph with heights: profiles, bridges and tunnels, clearance",
+      "tier": "hard",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-2",
+      "check": "npx vitest run tests/unit/profile.test.ts tests/unit/roadgraph.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-3",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Layered corridor: union per layer, level changes at shared nodes, surface mesh, contains with height",
+      "tier": "hard",
+      "depends": [
+        "P2-2"
+      ],
+      "spec": "docs/Tasks.md#p2-3",
+      "check": "npx vitest run tests/unit/corridor-layers.test.ts tests/unit/corridor.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-4",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "city scene headless: surface trimesh, walls at height, spawn and reset",
+      "tier": "hard",
+      "depends": [
+        "P2-3"
+      ],
+      "spec": "docs/Tasks.md#p2-4",
+      "check": "npx vitest run tests/unit/city-scene.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-5",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "New invariants; the whole loop headless in the city scene",
+      "tier": "hard",
+      "depends": [
+        "P2-4"
+      ],
+      "spec": "docs/Tasks.md#p2-5",
+      "check": "npx vitest run tests/unit/invariants.test.ts tests/acceptance/P2/drive.acceptance.test.ts tests/acceptance/P2/world.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-6",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "npm run playtest covers the city scene",
+      "tier": "normal",
+      "depends": [
+        "P2-5"
+      ],
+      "spec": "docs/Tasks.md#p2-6",
+      "check": "npm run playtest",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-7",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "npm run fetch:scenery: terrain tiles, imagery, buildings into data/cache",
+      "tier": "normal",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-7",
+      "check": "npx vitest run tests/unit/scenery-plan.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-8",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "engine/scenery open-data terrain; the city scene in the browser",
+      "tier": "hard",
+      "depends": [
+        "P2-4",
+        "P2-7"
+      ],
+      "spec": "docs/Tasks.md#p2-8",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-9",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Buildings",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-9",
+      "check": "npx vitest run tests/unit/buildings.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-10",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Far mountains and Rainier, sky, fog",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-10",
+      "check": "npx vitest run tests/unit/far.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-11",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Landmarks: Space Needle, Great Wheel, SeaTac tower",
+      "tier": "normal",
+      "depends": [
+        "P2-9"
+      ],
+      "spec": "docs/Tasks.md#p2-11",
+      "check": "npx vitest run tests/unit/landmarks.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-12",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Car silhouette on covered sections; bridge deck sides",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-12",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-13",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Loading progress bar; preload ahead by speed; three detail levels",
+      "tier": "normal",
+      "depends": [
+        "P2-9"
+      ],
+      "spec": "docs/Tasks.md#p2-13",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-14",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "npm run playtest:browser: checkpoint screenshots, frame times, gpu-probe",
+      "tier": "normal",
+      "depends": [
+        "P2-13"
+      ],
+      "spec": "docs/Tasks.md#p2-14",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-15",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Default scene city; start.cmd fetches scenery when missing; docs in sync",
+      "tier": "normal",
+      "depends": [
+        "P2-14"
+      ],
+      "spec": "docs/Tasks.md#p2-15",
+      "check": "npm run verify:phase",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

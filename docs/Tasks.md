@@ -623,7 +623,8 @@
 
 | ID | 任务 | 依赖 | 模型 | 组 |
 |---|---|---|---|---|
-| P2-1 | 路网加 `layer`；沿路高程 `data/loop-heights.json` | — | Sonnet | P2-a |
+| P2-0 | P1 评审留下的小项 | — | Sonnet | P2-a |
+| P2-1 | 路网加 `layer`；沿路高程 `data/loop-heights.json` | P2-0 | Sonnet | P2-a |
 | P2-2 | 道路图带高度：纵断面、桥和隧道、净空 | P2-1 | Opus | P2-a |
 | P2-3 | 分层走廊：按层并集、换层口、路面网格、带高度的 `contains` | P2-2 | Opus | P2-a |
 | P2-4 | `city` 场景（无头）：路面三角网格、带高度的墙、出生和复位 | P2-3 | Opus | P2-a |
@@ -660,6 +661,21 @@
    - 楼：Overpass，和 `tools/fetch-osm.ts` 同样的镜像和重试规则。
 7. **不加新依赖。** PNG 解码在 Node 里自己写（`node:zlib` 解压 + 反滤波，只支持 8 位 RGB / RGBA、非隔行）；浏览器里用 canvas。三角剖分在 `engine/render`、`engine/scenery` 里用 three 自带的 `ShapeUtils`；`engine/world` 的路面网格用带子（每条边一条三角带 + 路口圆盘的扇形），不需要剖分。
 8. **验收测试**在 `tests/acceptance/P2/`，锁定。
+
+### P2-0
+
+**P1 评审留下的小项**
+
+- **来源**：`reports/eval/P1.md` 的 "Non-blocking tasks"（都是 S3）。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`、`tests/e2e/corridor.spec.ts`、`src/engine/world/corridor.ts`、`tools/playtest/scenarios.ts`、`src/engine/vehicle/car.ts`（只改注释）。
+- **做什么**（每条先写会失败的测试，除非注明）
+  1. 钉住轮子射线的保护：独立的 world，出生在 (3867.2708498232405, 13321.871140982767)，朝向 2.9334631580123185，30 m/s，方向打满、油门到底 400 步，`upright` 始终大于 0.3（没有保护时第 305 步翻车；这条测试现在是绿的，把保护关掉确认它会红）。把 `car.ts` 和测试里"F7 靠保护修好"的注释改对：F7 是靠轮胎抓地 5 修好的。
+  2. e2e：打开 `/?tiles=off`（不带 `scene`），`__rd.scene()` 是 `corridor`，车在原点 400 m 内。
+  3. e2e：按 R 之前先用 `__rd.replay` 把车真的弄翻（`tests/e2e/corridor.spec.ts` 里夹具页的用例已有做法），再断言按 R 之后摆正。
+  4. 断头路尽头复位：在 (1747.4, 5430.6)、(3087.9, 7982.9)、(1403.5, 8444.2) 复位后油门 2 秒，速度要超过 2 m/s。修法：`nearestValidPose` 落在只连着一条边的节点附近（离端点不到 8 m）时，车头朝离开端点的方向。
+  5. 走廊里的随机 bot 场景加最低里程：20,000 步至少 250 m。
+- **不做**：评审的第 2 条（F1 的测试没有钉住 5.5 m 加宽）：加宽留到 P2-3 分层走廊时一起重新评估，见 P2-3。
+- **验收**：`npm run verify` 通过；`npm run playtest` PASS。
 
 ### P2-1
 
@@ -704,6 +720,7 @@
   4. `surfaceHeight(p)`、带高度的 `contains`（约定 4）、`wallY`。`nearestValidPose(p)` 用图的带高度的 `nearestEdge`，位置的 `y` = 路面高度 + `spawnY`。
   5. `polygons` 仍然是全部层的多边形连在一起；另加只读的 `polygonLayer: number[]`。
   6. 不给 `layered` 时，行为和输出与现在逐位相同。
+  7. 单车道 5.5 m 的加宽（P1-14）让 8 处本该分开的路连通了（`reports/playtest/261210-1919/replays/f-links-open-paths.json`）。分层之后重新数一遍 `city` 世界里这类连通；还剩的，在备注里列出位置，由 planner 决定。
 - **不做**：碰撞体（P2-4）；画面。
 - **验收**：`corridor-layers.test.ts`，合成数据：
   - 十字跨线桥（东西向 layer 1 的桥，南北向 layer 0 的路，没有共用节点）：桥面高度处的交点 `contains`，路面高度处的交点也 `contains`，但"路面高度处、桥下那条路之外 1 m、仍在桥的带子里"的点不 `contains`；下层的墙在桥下连续（沿下层路两侧各有墙段穿过桥的投影）。

@@ -2,6 +2,19 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
+## READY: P1 (road corridor), 2026-12-10
+
+- **Start**: double-click `start.cmd`, then `http://localhost:5173/?tiles=off`; press a key. You are on John Street by the Space Needle.
+- **New**: the real road network of the Space Needle <-> SeaTac loop (grey, flat), invisible walls you slide along, mph and road name on screen, `R` puts the car back on the road. In the browser console `__rd.autopilot('loop')` drives the loop for you.
+- **Evidence**: `reports/eval/P1.md` (PASS), `reports/playtest/261210-2039/Playtester.md` (round 3 PASS), `.agents/history.md`.
+- **Known**: bridges and the roads under them are flat junctions until P2 (F5.5 is only "passable"); no scenery yet; frame rate was never measured on the real GPU.
+- **Questions (yes / no)**:
+  1. Does the car slide along the road edge instead of stopping dead when you brush it?
+  2. Does cornering feel right after the tyre grip change (no sliding wide, no tipping)?
+  3. Are the roads where you expect them: can you get from the Space Needle onto I-5 south and reach SeaTac?
+  4. Are the speed and the road name readable and correct?
+  5. Does `R` always get you out when you are stuck?
+
 ## READY: P0 (physics sandbox), 2026-12-10
 
 - **Start**: double-click `start.cmd` (or `npm run dev -- --open`), then `http://localhost:5173/?tiles=off`; press a key. Keys: README section 3.2.
@@ -15,11 +28,11 @@
 
 ## Now
 
-- **Phase**: P1 (road corridor); P0 closed and merged to `main`, its READY questions still open. Specs: `docs/Tasks.md` section 3; acceptance tests `tests/acceptance/P1/` (locked).
+- **Phase**: P2 (Seattle scenery and real heights). P1 passed its review on 2026-12-10 (`reports/eval/P1.md`); its READY questions and P0's are still open. Specs: `docs/Tasks.md` section 4; acceptance tests `tests/acceptance/P2/` (locked, red until P2 is done, so mid-phase the check is `npm run verify`).
 - **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
-- **Next task**: playtester round 3, then the evaluator (P1 exit). P1-1 to P1-16 are done.
+- **Next task**: P2-0 (carry-over from the P1 review), then P2-1.
 - **Last task, P1-16 (2026-12-10, done)**: F7 tyre grip 5 (was Rapier default 10.5) + wheel-ray redo when a ray hits a wall face or starts inside a box; F11 same redo + `spawn` re-enables the body; F8 `placeOnRoute(..., inside)` line-of-sight check; playtest scenario `junction-full-lock`. Numbers in tasks.json notes.
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
