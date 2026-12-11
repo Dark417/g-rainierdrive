@@ -20,7 +20,7 @@
 - 2026-12-09: `docs/` = design and planning only; generated output goes to `reports/` and `debug/` (both git-ignored).
 
 - 2026-12-09: future modes, not built now: on-foot character that enters the car (P11) and paraglider / wingsuit seen from high up (P12). P0 must only keep three doors open: `Scene.active` + `possess()`, camera parameters as config, key bindings in the game layer (design doc 3.3).
-- 2026-12-10: branches follow sessions, not devices: each session branches from the latest `phase/P<n>` and merges back by pull request; `main` moves once per phase, after the evaluator passes. Detail: AGENTS.md section 9.
+- 2026-12-10: branches follow sessions, not devices: each session branches from the latest `main` as `claude/<topic>` and merges back by pull request. `phase/P<n>` branches are retired (user, 2026-12-10); details in AGENTS.md section 9.
 
 ## Gotchas
 

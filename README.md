@@ -26,12 +26,16 @@ Dallas is flat, and Rainier is 2,000 miles away.
 
 ## 2. What You Can Do Today
 
-The first step is done: a car that feels right.
+The first real road is in: the loop between the Space Needle and SeaTac.
 
-- Drive one car on an open test field.
+- Drive one car on the real road network, drawn as a grey ribbon.
+- The car starts beside the Space Needle, pointing along the road.
+- You cannot leave the road: the edge is a wall, and you slide along it.
+- The screen shows your speed in mph and the name of the road you are on.
 - Look around with the mouse; the camera follows the car.
+- Press `R` to put the car back on the road, facing along it.
 - Press one key to save a snapshot when something looks wrong.
-- Next: the real roads from the Space Needle to SeaTac.
+- Next: the city around the road, in 3D.
 
 ## 3. Play
 
@@ -54,6 +58,7 @@ Two steps, then drive.
 | `A` / `D` | steer left / right |
 | `Space` | handbrake |
 | Hold left mouse and drag | look around; the view drifts back behind the car |
+| `R` | put the car back on the road, facing along it |
 | `F9` | save a snapshot of the moment, to report a problem |
 
 ## 4. Where It Is Going
@@ -62,9 +67,8 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | A car on a test field |
-| Next | The real loop: Space Needle, I-5, SeaTac, and back along the waterfront |
-| Then | The city around the road: buildings, hills, water, landmarks |
+| Now | The real loop: Space Needle, I-5, SeaTac, and back along the waterfront, as grey road |
+| Next | The city around the road: buildings, hills, water, landmarks |
 | Then | Road signs, a mini-map, other cars, a choice of cars |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |

@@ -38,6 +38,8 @@ export interface Scene {
   /** Label of the road under the active vehicle, refreshed by the scene every few steps; HUD and `__rd.state()` show it. */
   roadName?(): string;
   step(input: ControlInput): void;
+  /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
+  refresh?(): void;
   /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
   reset?(): void;
   dispose(): void;

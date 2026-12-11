@@ -59,6 +59,8 @@ export interface View extends SceneView {
   follow(target: VehicleState, dt: number): void;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
   orbit(deltaYaw: number, deltaPitch?: number): void;
+  /** The camera jumps behind the car on the next follow() instead of gliding from the old place. */
+  snapCamera(): void;
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -77,6 +79,11 @@ function gridTexture(cells: number, anisotropy: number): CanvasTexture {
   t.repeat.set(cells, cells);
   t.anisotropy = anisotropy;
   return t;
+}
+
+/** Flat decal surface: pulled toward the camera in the depth buffer so it does not fight the ground under it. */
+export function createRoadMaterial(color: number): MeshLambertMaterial {
+  return new MeshLambertMaterial({ color, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
 export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
@@ -151,7 +158,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
       geo.setAttribute('normal', new BufferAttribute(normals, 3));
       geo.setIndex(new BufferAttribute(new Uint32Array(index), 1));
-      scene.add(new Mesh(geo, new MeshLambertMaterial({ color, side: DoubleSide })));
+      scene.add(new Mesh(geo, createRoadMaterial(color)));
     },
     addLines(segments, { color, y }) {
       const pos = new Float32Array((segments.length / 4) * 6);
@@ -171,6 +178,9 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);
+    },
+    snapCamera() {
+      chase.snap();
     },
     render() {
       renderer.render(scene, camera);

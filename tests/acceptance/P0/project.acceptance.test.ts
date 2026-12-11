@@ -82,10 +82,12 @@ describe('P0 project contract', () => {
     expect(report).toMatch(/## Stats/);
     const summary = JSON.parse(readFileSync(join(dir, run, 'summary.json'), 'utf8'));
     expect(summary.verdict).toBe('PASS');
-    expect(summary.phase).toBe('P0');
+    expect(summary.phase).toMatch(/^P\d+$/); // planner, 2026-12-10 (P1-9): the playtest names the current phase
     expect(summary.scenarios.length).toBeGreaterThanOrEqual(5);
+    // Planner, 2026-12-10 (P1-13): later phases add short scripted scenarios (100 wall hits, reset); at least 5 runs stay long.
+    expect(summary.scenarios.filter((s: { ticks: number }) => s.ticks >= 20_000).length).toBeGreaterThanOrEqual(5);
     for (const s of summary.scenarios) {
-      expect(s.ticks).toBeGreaterThanOrEqual(20_000);
+      expect(s.ticks).toBeGreaterThan(0);
       expect(s.violations).toEqual([]);
     }
   }, 600_000);

@@ -6,6 +6,8 @@ export type { ChaseCameraConfig } from './chase-math';
 
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
+  /** The next update() puts the camera behind the target at once (after a teleport or reset). */
+  snap(): void;
   orbit(deltaYaw: number, deltaPitch?: number): void;
   zoom(delta: number): void;
   readonly camera: unknown;
@@ -19,6 +21,9 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
       const c = chasePosition(state, cfg);
       camera.position.set(c.x, c.y, c.z);
       camera.lookAt(p.x, p.y + 1, p.z);
+    },
+    snap() {
+      state.initialised = false;
     },
     orbit(deltaYaw, deltaPitch = 0) {
       applyOrbit(state, deltaYaw, deltaPitch, cfg);

@@ -186,3 +186,24 @@ test('replay starts at the recorded speed', async ({ page }) => {
   expect(speed).toBeGreaterThan(9);
   expect(speed).toBeLessThan(11);
 });
+
+test('P1-15 F5: a teleport made before the first key press refreshes the HUD road name and the picture', async ({ page }) => {
+  await open(page);
+  const before = await page.locator('#hud').textContent();
+  await page.evaluate(() => window.__rd.teleport({ lat: 47.6205 - 1500 / 111_000, lon: -122.3493 + 390 / 75_000 })); // I-5 of the fixture, no key pressed
+  const road = await page.evaluate(() => window.__rd.state().roadName);
+  await expect(page.locator('#hud')).toContainText(road);
+  expect(await page.locator('#hud').textContent()).not.toBe(before);
+});
+
+test('P1-15 F3: the autopilot started facing against the route turns the car to follow it', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { window.__rd.pause(); window.__rd.teleport('i5'); });
+  await page.evaluate(() => window.__rd.autopilot('loop'));
+  const s0 = await page.evaluate(() => window.__rd.state());
+  await page.evaluate(() => { window.__rd.step(600); });
+  const s1 = await page.evaluate(() => window.__rd.state());
+  expect(s0.speed).toBeLessThan(0.5);
+  expect(s1.inConstraint).toBe(true);
+  expect(s1.speed).toBeGreaterThan(3);
+});

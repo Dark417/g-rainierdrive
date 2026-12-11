@@ -3,9 +3,9 @@ import type { ControlInput, GameDefinition, Scene } from '../../src/engine/core'
 import { INVARIANTS, runHeadless } from '../../src/engine/testkit';
 import { createCar } from '../../src/engine/vehicle';
 import { createFlatScenery } from '../../src/engine/scenery';
-import { carPhysics, game } from '../../src/games/rainier-drive';
+import { carPhysics, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
 import { createArenaConstraint, SPAWN_POSE } from '../../src/games/rainier-drive/physics-scene';
-import { SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
+import { CORRIDOR, CORRIDOR_SCENARIOS, SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
 
 const TICKS = 2_100; // longer than every scenario's first pass through its script, so every assertion runs
 
@@ -99,8 +99,9 @@ describe('speed-cap uses the car under test', () => {
       },
     },
   };
-  // Circles at full throttle: reaches well over 36 m/s (1.2 x the default 30) but stays under 1.2 x 60.
-  const circle = (_s: unknown, t: number): ControlInput => ({ throttle: 1, brake: 0, steer: Math.sin(t / 200), handbrake: 0 });
+  // Circles at full throttle: reaches well over 36 m/s (1.2 x the default 30) but stays under 1.2 x 60. Half lock: this
+  // car keeps 3x the default's steering at 20 m/s, and full lock there (about 65 m/s^2) rolls it over since P1-14.
+  const circle = (_s: unknown, t: number): ControlInput => ({ throttle: 1, brake: 0, steer: 0.5 * Math.sin(t / 200), handbrake: 0 });
 
   it('a faster car under its own spec does not trip the cap', async () => {
     const r = await runHeadless({ game: fastGame, scene: SCENE, bot: circle, ticks: 3_000, seed: 1, invariants: INVARIANTS });
@@ -112,4 +113,44 @@ describe('speed-cap uses the car under test', () => {
     const r = await runHeadless({ game: fastGame, scene: SCENE, bot: circle, ticks: 3_000, seed: 1, invariants: INVARIANTS, topSpeed: 30 });
     expect(r.violations.map((v) => v.id)).toContain('speed-cap');
   }, 60_000);
+});
+
+describe('corridor scenarios (P1-9)', () => {
+  const steeringIgnored: GameDefinition = {
+    ...game,
+    scenes: {
+      ...game.scenes,
+      [CORRIDOR]: async (ctx): Promise<Scene> => {
+        const scene = await game.scenes[CORRIDOR](ctx);
+        const step = scene.step.bind(scene);
+        return Object.assign(scene, { step: (i: ControlInput) => step({ ...i, steer: 0 }) });
+      },
+    },
+  };
+  // The real corridor geometry, but its walls are never added to the physics world.
+  const noWalls: GameDefinition = {
+    ...game,
+    scenes: {
+      ...game.scenes,
+      [CORRIDOR]: (ctx) => createCorridorScene({ ...roadWorld(), corridor: { ...roadWorld().corridor, addColliders: () => {} } }, game.teleports, game.routes.loop)(ctx),
+    },
+  };
+  const caughtBy = async (g: GameDefinition): Promise<string[]> => {
+    const names: string[] = [];
+    for (const s of CORRIDOR_SCENARIOS.filter((c) => !c.name.endsWith('monkey'))) if (!(await s.run(g)).ok) names.push(s.name);
+    return names;
+  };
+
+  it('the healthy game passes every corridor scenario', async () => {
+    for (const s of CORRIDOR_SCENARIOS) expect((await s.run(game)).violations, `${s.name} seed ${s.seed}`).toEqual([]);
+  }, 300_000);
+
+  it('a car that ignores steering is caught by a loop scenario', async () => {
+    const caught = await caughtBy(steeringIgnored);
+    expect(caught.some((n) => n.startsWith('loop-'))).toBe(true);
+  }, 300_000);
+
+  it('a world with no walls is caught by wall-hits', async () => {
+    expect(await caughtBy(noWalls)).toContain('wall-hits');
+  }, 300_000);
 });

@@ -1,7 +1,7 @@
-# Rainier Drive Tasks：P0 + P1
+# Rainier Drive Tasks：P0 到 P2
 
 > 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
-> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 起另拆。
+> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3 起到时再拆。
 > 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09）；它的表只列 P0-1 到 P0-12，返工任务 P0-13 到 P0-17 只有详细小节，P0-18 的说明在 `reports/eval/P0.md`，状态都以 `.agents/state/tasks.json` 为准。第 3 节（P1）已按 v2 重拆（2026-12-10）。第 0、1、4 节已对齐 v2（2026-12-10）；仍有冲突时以第 3 节「P1 通用约定」为准。
 
 ## Index
@@ -10,7 +10,8 @@
 - [1. 共享数据结构](#1-共享数据结构)
 - [2. P0 物理试验场](#2-p0-物理试验场)
 - [3. P1 道路走廊](#3-p1-道路走廊)
-- [4. 给实现者的风险清单](#4-给实现者的风险清单)
+- [4. P2 西雅图景色](#4-p2-西雅图景色)
+- [5. 给实现者的风险清单](#5-给实现者的风险清单)
 
 ---
 
@@ -131,7 +132,7 @@
     - `playtest`：`tsx tools/playtest/headless.ts`（P0-7 才有这个文件；现在先写上）
     - `verify:phase`：`verify` + `test:acceptance`
   - Vitest：`environment: 'node'`，`include: ['tests/**/*.test.ts']`（`*.spec.ts` 只归 Playwright）。
-  - Playwright：`testDir: 'tests'`，`testMatch: '**/*.spec.ts'`；`webServer` 用 `npm run dev -- --port 5173 --strictPort`；Chromium 加 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
+  - Playwright：`testDir: 'tests'`，`testMatch: '**/*.spec.ts'`；`webServer` 用 `npm run dev -- --port 5183 --strictPort`（测试专用端口，2026-12-10 改：5173 留给游戏，别的项目也在用）；Chromium 加 `--use-angle=swiftshader`、`--enable-unsafe-swiftshader`；首次 `npx playwright install chromium`。
   - `tsconfig.json`：`strict`；`include` 为 `src`、`tests/unit`、`tests/e2e`、`tools`。**不包含 `tests/acceptance`**（它引用还没写的模块，会让 typecheck 一直失败）。
   - `main.ts`：读 `?scene=`（默认 `physics`）、`?tiles=`、`?fps=`；未知的 scene 把错误显示在页面上。
   - `boundaries.test.ts`：扫描 `src/` 的 import，守住 Design Doc 3.1 的三条规则（空目录也要通过）。
@@ -390,7 +391,7 @@
 
 ### P1 通用约定
 
-1. **P0 的约定继续有效**（第 2 节"P0 通用约定"），Design Doc 第 4 节开头的"P0 落地后的接口差异"表也是契约的一部分。
+1. **P0 的约定继续有效**（第 2 节"P0 通用约定"），Design Doc 第 4 节各小节的接口（差异表已在 P1-13 并进各小节）是契约。
 2. **目录**：`src/engine/geo`、`src/engine/world` 是新模块，各自只从 `index.ts` 导出。`engine/world` 不 import `three`，不渲染。第 1 节里写的 `src/map/*` 路径一律读作 `src/engine/world/*`。
 3. **形状以 Design Doc 4.4、4.5 为准**（点是 `Vec3`，y = 0；`RoadGraph` 带 `nearestEdge`、`route`）；第 1.2、1.3 节里和它冲突的地方（`Pt = [x, z]`、`shortestPath` 返回边下标）作废。本阶段新增：
    - `RoadGraph.nearestNode(p: Vec3): number`（节点 id）。
@@ -426,7 +427,7 @@
     2. 匝道和连接路：查询 1 结果 300 m 内的 `*_link`，加 SeaTac 航站楼周边 bbox 里的 trunk / primary / secondary（Airport Expressway、到达层和出发层）。
     3. 城区网格：`gridBbox` 内 `highway` 属于 motorway 到 residential、unclassified、living_street、`*_link`；不收 service、footway、cycleway、track。
   - 镜像：`overpass-api.de` 失败换 `overpass.kumi.systems`；每个查询最多重试 2 次，间隔 30 秒。
-  - `nodes`、`ways` 按 id 排序，重跑时 diff 最小（另见第 4 节 R6、R7、R8）。
+  - `nodes`、`ways` 按 id 排序，重跑时 diff 最小（另见第 5 节 R6、R7、R8）。
 - **不做**：高度、地标、建筑。
 - **验收**：`npm run fetch:osm` 退出码 0 并写出文件；`loopdata.test.ts`：每个 way 的节点都有坐标；文件 < 15 MB；有 ref 含 `I 5`、`SR 518`、`SR 509`、`SR 99` 的 way 和 name 为 `Alaskan Way` 的 way；没有 `tunnel: true` 的 `SR 99` way。联网失败重试后仍不行：任务标 `blocked`，写明报错，不要造假数据。
 
@@ -479,7 +480,7 @@
   3. 全部求并集（`polygon-clipping`），得到 `polygons`。
   4. 每个环做 Douglas-Peucker 简化（容差 0.3 m），丢掉面积 < 20 m² 的洞。
   5. 环的边写进 `walls`；查询要快就自己建空间索引，但不放进 `Corridor` 的公开形状。
-- **查询**：`contains(p, margin = 0)`：在多边形内且离最近的墙至少 `margin` 米。`nearestValidPose(p)`：最近 edge 上最近的点，y 取车的出生高度，朝向沿 edge 的行驶方向。并集太慢或出碎片时按第 4 节 R4 分块。
+- **查询**：`contains(p, margin = 0)`：在多边形内且离最近的墙至少 `margin` 米。`nearestValidPose(p)`：最近 edge 上最近的点，y 取车的出生高度，朝向沿 edge 的行驶方向。并集太慢或出碎片时按第 5 节 R4 分块。
 - **不做**：碰撞体（P1-7）、高度、车道线。
 - **验收**：合成用例三条：T 字路口的中心在走廊内，且没有墙段离中心 < 半宽 - 0.1 m；十字路口 4 个外角各有 1 个点在走廊外；两条重叠的平行 ribbon 只得到 1 个多边形，中间没有墙。真实数据：建走廊 < 1500 ms，环线每个点都 `contains`，墙段数 < 40000；`tests/acceptance/P1/world.acceptance.test.ts` 全过。
 
@@ -490,7 +491,7 @@
 - **目标**：车在走廊里开，撞不出去，蹭着墙能滑。
 - **文件**：`src/engine/world/corridor.ts`（`addColliders`）、`src/engine/sim/*`（墙的摩擦等需要的新增项）、`src/engine/vehicle/car.ts`（`spawn(pose, forwardSpeed)`、蹭墙）、`src/games/rainier-drive/corridor-scene.ts`、`index.ts`、`tests/unit/walls.test.ts`。
 - **做什么**：
-  - `addColliders`：一块覆盖路网的地面加每个墙段一个盒子（高 2 m，厚度够防穿，第 4 节 R10）；墙摩擦 0。
+  - `addColliders`：一块覆盖路网的地面加每个墙段一个盒子（高 2 m，厚度够防穿，第 5 节 R10）；墙摩擦 0。
   - `spawn(pose, forwardSpeed = 0)`：设好线速度，并让车轮和转向的内部状态一致。
   - 蹭墙：P0 试玩发现小角度顶墙只能 3.7 m/s 蹭行（已知问题 F6），本任务要让 30° 到 40° 入射的车在 3 秒后仍有 > 5 m/s。
   - `corridor` 场景（无头可跑）：出生在离 Space Needle 最近的路上，车头沿路；`constraint` 是走廊；`safePoses` 给三个传送点；`reset()`。
@@ -556,6 +557,48 @@
 - **做什么**：`defaultScene` 改为 `corridor`（P0 验收测试断言默认是 `physics`：这一条和本任务冲突，停下来报告，由 planner 处理）；README 第 2、3 节用平白的话更新（现在能做什么、加 `R` 键；不写技术细节），Developer Guide 第 3 节加 HUD、`?scene=`；Design Doc 第 4 节的差异表并进各小节，加上 P1 的差异。
 - **验收**：`npm run verify:phase` 全过。
 
+### P1-14
+
+**修：单车道匝道卡车（F1）；全速撞墙翻车（F2）**
+
+- **来源**：`reports/playtest/261210-1801/Report.md` 的 F1、F2（S2）。回放在同一目录的 `replays/f-link-jam.json`、`f-flip-at-wall.json`。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`（新，先写成失败的）、`src/engine/world/roadgraph.ts`、`src/engine/vehicle/car.ts` 或 `src/engine/world/corridor.ts`、`tools/playtest/scenarios.ts`。
+- **做什么**
+  1. 先把两个问题各写成一条会失败的回归测试，确认它在修之前是红的。
+     - F1：`followRoute`（cruise 14）从节点 4773758829 到 244284889，起步速度 0；现在第 1048 tick 卡在 (656.7, 278.3) 附近（Bell Street 的匝道，边 4494）。测试要求开到终点，全程没有"油门大于 0.5 却连续 5 秒速度小于 0.5 m/s"。另加：固定 seed 的 60 条 Downtown 随机路线，卡住的不超过 2 条。
+     - F2：出生在 (-340.4, 312.5)，朝向 -0.78 rad，速度 28 m/s，油门到底 180 步，`upright` 始终大于 0.3。另加：30 m/s 撞墙 300 次（固定 seed），翻车 0 次。
+  2. F1 的修法（planner 定）：单车道的边（`lanes` 为 1）路宽取 5.5 m（车道 3.5 m 加两侧路肩），其余不变。不许让 `followRoute` 靠倒车脱困来掩盖。
+  3. F2 的修法由实现者定（墙面摩擦已经是 0，要查车为什么能爬墙：底盘碰撞盒的形状、重心、撞墙时的俯仰力矩），但不许改变 P0 验收测试量的手感（加速、极速、刹车距离、转向）。
+  4. `wall-hits` 场景加上 `upright` 检查。
+- **验收**：新回归测试通过；`npm run verify:phase` 全过（P0、P1 的验收测试不许改）；`npm run playtest` PASS。
+
+### P1-15
+
+**修：自动驾驶逆着路线起步（F3）；传送后的镜头和画面（F4、F5）；路面闪烁（F6）**
+
+- **来源**：同一份报告的 F3（S2）、F4 到 F6（S3）。
+- **文件**：`src/engine/core/debug.ts`、`src/shell.ts`、`src/engine/render/*`、`src/games/rainier-drive/corridor-scene.ts`、`tests/e2e/corridor.spec.ts`、`tests/unit/*`。
+- **做什么**（每条先写会失败的测试）
+  - F3：`__rd.autopilot(name)` 接管时，如果车头和路线在最近点的方向相差超过 90°，或车离路线超过 15 m，先把车摆到路线上最近的点、车头沿路线、速度 0，再开始跟线。
+  - F4：传送和复位之后镜头立刻跳到车后，不从旧位置慢慢飞过去。
+  - F5：第一次按键之前（循环还没开始跑）做的传送，也要重画一帧并刷新 HUD 的路名。
+  - F6：路面多边形不和地面抢深度：抬到 y = 0.1 并给路面材质加 polygon offset；边线相应抬高。
+- **验收**：`corridor.spec.ts` 新增的用例通过；`npm run verify:phase` 全过。
+
+### P1-16
+
+**修：打满方向蹭墙翻车（F7）；自动驾驶隔着墙起步（F8）；出生在墙里后车失灵（F11）**
+
+- **来源**：第二轮试玩（`reports/playtest/261210-1919/summary.json`，结论在 `.agents/history.md`）的 F7、F8（S2）和 F11（S3）。回放：同目录 `replays/f-fulllock-wall-flip.json`、`r2-moves-bad.json`、`r2-autopilot-21.json`、`r2-autopilot-23.json`、`f-spawn-in-wall-dead-car.json`；复现脚本：`tools/playtest/explore/r2-circles.ts`、`r2-autopilot.ts`、`r2-far4.ts`。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`（先加会失败的用例）、`src/engine/vehicle/car.ts`、`src/engine/world/corridor.ts`（必要时）、`src/engine/core/debug.ts`、`tools/playtest/scenarios.ts`。
+- **做什么**
+  1. F7：在路口节点处以 25 和 30 m/s 出生、方向打满、油门到底（`r2-circles.ts` 的做法），车侧面压着墙蹭，速度掉到 9 到 14 m/s 后爬上墙翻倒：25 m/s 时每 150 个姿态翻 1 到 22 次，30 m/s 时 11 到 43 次。查清车为什么能沿没有摩擦的墙面往上爬，修原因。回归测试：固定 seed 的 300 个姿态，25 和 30 m/s 各一遍，翻车 0 次。P1-14 的三项数字（撞墙翻车 0、滑行比例、60 条路线）不能变差；P0 验收量的手感不能变。
+  2. F8：`placeOnRoute` 的判断改成"车和路线最近点之间的连线全程在走廊内，且距离不超过 15 m、车头偏差不超过 90°"才算不用挪；否则挪到路线上。走廊的判断由外壳传进来（core 不 import world）。
+  3. F11：`spawn` 到和墙重叠的姿态之后，再 `spawn` 到空旷的路上或按 `R`，车要能恢复正常（现在停在 y = 1.000 不动）。查清原因再修。
+  4. `npm run playtest` 加一个场景：路口打满方向蹭墙 100 个姿态，检查 `upright`。
+- **不做**：F9（单车道加宽后 8 处本该分开的路连通了，都离环线 53 m 以上）留给 P2-3 的分层走廊一起处理；F10（106° 到 116° 的急弯进单车道，bot 不倒车）和 F12（地平线上的白色碎点）记为已知问题。
+- **验收**：新回归用例通过；`npm run verify:phase` 全过；`npm run playtest` PASS。
+
 ### P1 退出清单
 
 | Roadmap "做完的标志" / Requirements | 验收测试 |
@@ -573,7 +616,272 @@
 
 ---
 
-## 4. 给实现者的风险清单
+## 4. P2 西雅图景色
+
+> 拆于 2026-12-10，依据 Design Doc 2.4（设计复查）、第 7 节、8.1。目标：同一圈环线，路面跟着真实地形起伏，立交上下分开，周围是公开数据建出来的西雅图。
+> 用户 2026-12-10 说"P1 到 Pn 挨个做完"，所以这份清单不再等逐阶段确认；你事后看。
+
+| ID | 任务 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P2-0 | P1 评审留下的小项 | — | Sonnet | P2-a |
+| P2-1 | 路网加 `layer`；沿路高程 `data/loop-heights.json` | P2-0 | Sonnet | P2-a |
+| P2-2 | 道路图带高度：纵断面、桥和隧道、净空 | P2-1 | Opus | P2-a |
+| P2-3 | 分层走廊：按层并集、换层口、路面网格、带高度的 `contains` | P2-2 | Opus | P2-a |
+| P2-4 | `city` 场景（无头）：路面三角网格、带高度的墙、出生和复位 | P2-3 | Opus | P2-a |
+| P2-5 | 新不变量；无头在 `city` 里跑完整圈 | P2-4 | Opus | P2-a |
+| P2-6 | `npm run playtest` 加 `city` 场景 | P2-5 | Sonnet | P2-a |
+| P2-7 | `npm run fetch:scenery`：地形瓦片、航拍图、楼 | P2-1 | Sonnet | P2-b |
+| P2-8 | `engine/scenery` 公开数据地形；浏览器里的 `city` 场景 | P2-4、P2-7 | Opus | P2-b |
+| P2-9 | 楼 | P2-8 | Sonnet | P2-b |
+| P2-10 | 远山和 Rainier、天空、雾 | P2-8 | Sonnet | P2-b |
+| P2-11 | 地标：Space Needle、摩天轮、SeaTac 塔台 | P2-9 | Sonnet | P2-b |
+| P2-12 | 有盖路段的车轮廓；桥面侧板 | P2-8 | Sonnet | P2-b |
+| P2-13 | 加载进度条；按车速提前加载；三档精细度 | P2-9 | Sonnet | P2-b |
+| P2-14 | `npm run playtest:browser`：检查点截图、帧时间、`gpu-probe` | P2-13 | Sonnet | P2-b |
+| P2-15 | 默认场景改为 `city`；`start.cmd` 缺数据时先下载；文档同步 | P2-14 | Sonnet | P2-b |
+
+### P2 通用约定
+
+1. **P0、P1 的约定继续有效。** `corridor` 场景和 `roadWorld()` 保持全平、不分层，P1 的验收测试不许因为 P2 变红。带高度和分层的是新的 `cityWorld()` 和 `city` 场景。
+2. **高度的唯一来源**（Design Doc D3）：`data/loop-heights.json`（进 git）。物理、测试、路面网格都只读它，不读 `data/cache/`。
+3. **`data/cache/` 不进 git**，只给画面用；里面缺文件时游戏照常能开，只是那一块不画。测试里凡是需要缓存的，写明"需要先跑过 `npm run fetch:scenery`"。
+4. **新增的形状**（以代码为准，改动同步到 Design Doc 第 4 节的差异表）：
+   - `LoopRoadsJson.ways[].layer: number`（OSM `layer` 解析成整数；没写时 `bridge` 为 1、`tunnel` 为 -1、其余 0）。
+   - `LoopHeightsJson = { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }`：每条 way 沿长度每 `step` 米一个采样，首尾各一个，单位分米（整数）。
+   - `RoadEdge.layer: number`；`buildRoadGraph(data, enu, { heights? })`：给了 `heights` 时，`points` 每 20 m 至少一个点，每个点的 `y` 是路面高度；不给时和 P1 完全一样。
+   - `buildCorridor(graph, { spawnY?, layered? })`：`layered: true` 时按层并集。`Corridor` 多出 `surface(): { positions: Float32Array; indices: Uint32Array }`（路面三角网格，带高度）、`wallY: Float32Array`（每个墙段两个端点的路面高度 `y1, y2`）、`surfaceHeight(p: Vec3): number | null`（离 `p.y` 最近的那一层在 `(x, z)` 处的路面高度）。
+   - `WorldConstraint.contains(p, margin?)`：分层的走廊看 `p.y`：`(x, z)` 落在某一层的多边形里，并且 `p.y` 在那一层路面之上 -1 到 +4 m 之间，才算在内。
+   - `SceneView.addMesh(positions, indices, { color, uvs?, texture? })`、`addLines3d(segments, { color })`（`x1, y1, z1, x2, y2, z2`）、`attach(object3d: unknown)`（把 `Scenery.object3d` 挂进画面）。
+   - `window.__rd` 多两个方法（验收测试用）：`sceneryStats(): { ready, tiles, buildings, landmarks }`（现在画着的块数、楼数、地标数；`ready` = 车周围 1.5 km 内都加载完了，`tiles=off` 或没有缓存时恒为 `true`、三个数为 0）；`project({ lat, lon, alt }): { x, y, visible }`（经纬度加海拔的点在屏幕上的 CSS 像素位置；`visible` = 在镜头前面且在画面内）。分别由 P2-8、P2-10 实现，楼和地标的计数由 P2-9、P2-11 补上。
+   - 测试用的不变量集合：`INVARIANTS_P2`（P2-5）。
+5. **投影**：P2 不换投影。瓦片（Web Mercator 的 z/x/y）到本地米的换算都经过 `enu.toLocal`。
+6. **联网**：只有 `fetch:*` 脚本联网，只在 PC 上跑；并发不超过 8，已有的文件不重下，User-Agent 用 `rainier-drive-fetch/1.0` 这类通用名字，不带任何个人信息。三个来源：
+   - 高程：`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`，高度（米）= `R * 256 + G + B / 256 - 32768`。
+   - 航拍图：`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}`（注意是 y 在前）。
+   - 楼：Overpass，和 `tools/fetch-osm.ts` 同样的镜像和重试规则。
+7. **不加新依赖。** PNG 解码在 Node 里自己写（`node:zlib` 解压 + 反滤波，只支持 8 位 RGB / RGBA、非隔行）；浏览器里用 canvas。三角剖分在 `engine/render`、`engine/scenery` 里用 three 自带的 `ShapeUtils`；`engine/world` 的路面网格用带子（每条边一条三角带 + 路口圆盘的扇形），不需要剖分。
+8. **验收测试**在 `tests/acceptance/P2/`，锁定。
+
+### P2-0
+
+**P1 评审留下的小项**
+
+- **来源**：`reports/eval/P1.md` 的 "Non-blocking tasks"（都是 S3）。
+- **文件**：`tests/unit/playtest-regression-p1.test.ts`、`tests/e2e/corridor.spec.ts`、`src/engine/world/corridor.ts`、`tools/playtest/scenarios.ts`、`src/engine/vehicle/car.ts`（只改注释）。
+- **做什么**（每条先写会失败的测试，除非注明）
+  1. 钉住轮子射线的保护：独立的 world，出生在 (3867.2708498232405, 13321.871140982767)，朝向 2.9334631580123185，30 m/s，方向打满、油门到底 400 步，`upright` 始终大于 0.3（没有保护时第 305 步翻车；这条测试现在是绿的，把保护关掉确认它会红）。把 `car.ts` 和测试里"F7 靠保护修好"的注释改对：F7 是靠轮胎抓地 5 修好的。
+  2. e2e：打开 `/?tiles=off`（不带 `scene`），`__rd.scene()` 是 `corridor`，车在原点 400 m 内。
+  3. e2e：按 R 之前先用 `__rd.replay` 把车真的弄翻（`tests/e2e/corridor.spec.ts` 里夹具页的用例已有做法），再断言按 R 之后摆正。
+  4. 断头路尽头复位：在 (1747.4, 5430.6)、(3087.9, 7982.9)、(1403.5, 8444.2) 复位后油门 2 秒，速度要超过 2 m/s。修法：`nearestValidPose` 落在只连着一条边的节点附近（离端点不到 8 m）时，车头朝离开端点的方向。
+  5. 走廊里的随机 bot 场景加最低里程：20,000 步至少 250 m。
+- **不做**：评审的第 2 条（F1 的测试没有钉住 5.5 m 加宽）：加宽留到 P2-3 分层走廊时一起重新评估，见 P2-3。
+- **验收**：`npm run verify` 通过；`npm run playtest` PASS。
+
+### P2-1
+
+**路网加 `layer`；沿路高程**
+
+- **目标**：物理需要的高度数据进仓库，以后不联网也能测。
+- **文件**：`tools/fetch-osm.ts`、`tools/lib/png.ts`、`tools/lib/tiles.ts`、`tools/fetch-heights.ts`、`package.json`（`"fetch:heights"`）、`data/loop-roads.json`、`data/loop-heights.json`、`src/engine/world/roadgraph.ts`（只加类型字段）、`tests/unit/png.test.ts`、`tests/unit/tiles.test.ts`、`tests/unit/loopheights.test.ts`、`.gitignore`（`data/cache/`）。
+- **做什么**
+  1. `fetch-osm.ts` 给每条 way 写 `layer`（约定 4）。重新拉一次，提交新的 `data/loop-roads.json`；way 和节点的集合如果和现在的不同（OSM 有人改了），在任务备注里写明差了多少。P1 的全部测试必须仍然通过。
+  2. `tools/lib/tiles.ts`：经纬度 ↔ 瓦片号、瓦片的经纬度范围、带磁盘缓存和并发上限的下载（存到 `data/cache/<kind>/<z>/<x>/<y>.<ext>`）。
+  3. `tools/lib/png.ts`：`decodePng(buf): { width, height, channels, data: Uint8Array }`。
+  4. `fetch-heights.ts`：对每条 way，沿折线每 20 m 取一点（含首尾），在 z14 的 terrarium 瓦片上双线性取高度，写 `data/loop-heights.json`（分米整数）。瓦片缓存在 `data/cache/terrain/`。
+- **不做**：平滑、桥的处理（P2-2 在建图时做）；画面用的瓦片金字塔（P2-7）。
+- **验收**：`png.test.ts`（测试里用 `node:zlib` 现造一张 4×4 的 RGB 和一张 RGBA 的 PNG，五种滤波各一行，解出来逐字节相等）；`tiles.test.ts`（Space Needle 在 z14 的瓦片号；往返）；`loopheights.test.ts`（每条 way 都有采样，个数 = `floor(长度 / 20) + 2` 上下差 1 以内；全部在 -20 到 250 m 之间；Space Needle 附近的路 20 到 60 m，SeaTac 航站楼附近 90 到 140 m）；`npm run verify` 通过。联网失败：标 `blocked`，不造假数据。
+
+### P2-2
+
+**道路图带高度**
+
+- **目标**：每条边的每个点都有一个开起来平顺、上下层不打架的高度。
+- **文件**：`src/engine/world/roadgraph.ts`、`src/engine/world/profile.ts`（新）、`index.ts`、`tests/unit/profile.test.ts`、`tests/unit/roadgraph.test.ts`。
+- **做什么**（`buildRoadGraph(data, enu, { heights })`，纯函数，可重放）
+  1. 每条边按 `heights` 的采样插出点（相邻点不超过 20 m），原始高度 = 采样值。
+  2. 图节点的高度 = 所有经过它的 way 在该点的采样的平均；所有在这个节点相接的边在节点处同高。
+  3. **桥和隧道**：把相连的 `bridge` 边连成一串（`tunnel` 或 `covered` 同理），串内各点的高度按沿路长度在串的两个端节点之间线性插值。串的端节点是那些还连着非桥边的节点；一端悬空（数据边缘）时用另一端的高度。
+  4. **平滑**：每条非桥非隧道的边，端点固定，内部点做窗口约 60 m 的滑动平均，然后限制坡度不超过 12%（超了就从两端向内削）。
+  5. **净空**：找出所有"平面上相交、没有共用节点、`layer` 不同"的边对。交点处上层必须比下层高至少 5.5 m：不够时抬上层（下层是隧道时改为压低下层）。抬高沿路以 6% 的坡度向两边散开，可以越过节点传到相邻的边（对"点和相邻关系"做一次多源最短路式的传播即可）。
+  6. `nearestEdge(p)`：图带高度时，距离里加上 `|p.y - 路面高度|`，所以桥上桥下能分清；`p.y` 为 0 且图不带高度时和现在一样。
+- **不做**：横坡、超高；走廊。
+- **验收**：`profile.test.ts`，全部用合成数据：平地上一座 200 m 的桥跨过一条路，桥面在交点处比下面的路高至少 5.5 m、两端和地面齐、坡度不超过 6.5%；一条隧道从一条路下面穿过，比地面低至少 5.5 m；带噪声（±1 m）的缓坡平滑后相邻点坡度不超过 12% 且端点不动；同一输入两次结果逐位相同；不给 `heights` 时结果和 P1 的图 `toEqual`。真实数据：`cityWorld` 还没有，所以这里只加一条 `roadgraph.test.ts` 的用例，用 `data/loop-roads.json` + `data/loop-heights.json` 建图不抛错，所有点的 `y` 有限。
+
+### P2-3
+
+**分层走廊**
+
+- **目标**：立交上下互不相通，只在真实的匝道处换层。
+- **文件**：`src/engine/world/corridor.ts`、`tests/unit/corridor-layers.test.ts`、`tests/unit/corridor.test.ts`（原有用例不改）。
+- **做什么**（`buildCorridor(graph, { layered: true })`）
+  1. 带子和路口圆盘按 `edge.layer` 分组，每层各做一次并集（沿用现在的 100 m 分块办法）。一个节点连着几层的边，它的圆盘就进这几层。
+  2. 每层的环各出墙段。**换层口**：节点连着两层以上时，某一层的墙段如果中点离这个节点不超过"圆盘半径 + 1 m"，并且落在另一层多边形的内部（离那一层的边界 0.2 m 以上），就去掉。
+  3. `surface()`：每条边一条三角带（左右两个顶点同高，宽度 = 路宽 + 两侧各 0.3 m），每个节点一个圆盘扇形（高度 = 节点高度）。`indices` 的三角形朝上（法线 +y）。
+  4. `surfaceHeight(p)`、带高度的 `contains`（约定 4）、`wallY`。`nearestValidPose(p)` 用图的带高度的 `nearestEdge`，位置的 `y` = 路面高度 + `spawnY`。
+  5. `polygons` 仍然是全部层的多边形连在一起；另加只读的 `polygonLayer: number[]`。
+  6. 不给 `layered` 时，行为和输出与现在逐位相同。
+  7. 单车道 5.5 m 的加宽（P1-14）让 8 处本该分开的路连通了（`reports/playtest/261210-1919/replays/f-links-open-paths.json`）。分层之后重新数一遍 `city` 世界里这类连通；还剩的，在备注里列出位置，由 planner 决定。
+- **不做**：碰撞体（P2-4）；画面。
+- **验收**：`corridor-layers.test.ts`，合成数据：
+  - 十字跨线桥（东西向 layer 1 的桥，南北向 layer 0 的路，没有共用节点）：桥面高度处的交点 `contains`，路面高度处的交点也 `contains`，但"路面高度处、桥下那条路之外 1 m、仍在桥的带子里"的点不 `contains`；下层的墙在桥下连续（沿下层路两侧各有墙段穿过桥的投影）。
+  - 一条匝道从 layer 0 的路升到 layer 1 的桥（共用节点）：沿匝道中心线每 2 m 取一点都 `contains`，换层节点处没有横着挡路的墙段（从匝道一侧到另一侧的直线不与任何墙段相交）。
+  - `surface()`：所有三角形法线的 y > 0；中心线上的点正下方 0.05 m 内有三角形。
+  - 不分层的输出不变：现有 `corridor.test.ts` 全过。
+
+### P2-4
+
+**`city` 场景（无头）**
+
+- **目标**：车开在带高度的路面上，上桥下坡，不掉下去。
+- **文件**：`src/engine/world/corridor.ts`（`addColliders`）、`src/games/rainier-drive/roads.ts`（`cityWorld()`）、`city-scene.ts`（新，可以和 `corridor-scene.ts` 共用一个工厂）、`index.ts`、`tests/unit/city-scene.test.ts`。
+- **做什么**
+  1. 分层走廊的 `addColliders`：路面 = `surface()` 的一个静态三角网格；墙 = 一个复合碰撞体，每个墙段的盒子高 3 m，底在该段较低一端的路面下 1 m，摩擦 0（薄处变薄的规则沿用）。没有整块地面板。
+  2. `cityWorld()`：`data/loop-roads.json` + `data/loop-heights.json`，`layered: true`，只建一次。`game.scenes.city`、`game.routes.loop` 不变（路线仍是经纬度）。
+  3. `city` 场景：出生点、传送点、`reset`、`roadName` 和 `corridor` 场景同样的规则，但位置带高度。掉到路面以下 5 m 时自动 `reset`（防万一）。
+  4. `view` 不为空时先只画路面（`addMesh`，灰色）和边线（`addLines3d`）；`SceneView` 的这三个新方法在 `engine/render` 里实现。地形和楼是 P2-8 之后的事。
+- **不做**：背景、不变量、整圈。
+- **验收**：`city-scene.test.ts`：出生后 120 步，车在 Space Needle 400 m 内、`contains`、`upright > 0.95`、车身中心比 `surfaceHeight` 高 0.3 到 1.5 m；合成的"上坡 8% 再下坡"路上油门到底开 20 秒，全程 `onGround` 的步数占 95% 以上、离路面的高度差始终小于 1 m；合成的跨线桥：桥下的车开过去不碰到桥（速度不掉、`y` 不变），桥上的车开过去不掉下来。`npm run verify` 通过；P1 的验收测试仍然通过。
+
+### P2-5
+
+**新不变量；无头在 `city` 里跑完整圈**
+
+- **目标**：整条环线带着高度能开完；playtester 多四条规矩。
+- **文件**：`src/engine/testkit/invariants.ts`、`run.ts`、`bots.ts`（必要时）、`tests/unit/invariants.test.ts`、`tests/unit/follow-route.test.ts`。
+- **做什么**
+  - `in-corridor`：`constraint.contains(p, 0.5)`（走廊外 0.5 m 以内不算）。
+  - `on-surface`：约束有 `surfaceHeight` 时，车身中心比路面高 0 到 2.5 m；连续 30 步不满足才算违规（过坎时短暂离地不算）。
+  - `not-stuck`：油门大于 0.5 却连续 5 秒速度小于 0.5 m/s。
+  - `progress`：bot 带 `progress()` 时，每 60 秒至少前进 200 m（按路线总长折算）。
+  - `INVARIANTS` 保持原来四条（P0、P1 的测试不变）；新导出 `INVARIANTS_P2` = 原四条 + 这四条。`RunContext` 需要的新字段（输入、bot）按需加。
+  - `followRoute` 在坡道和立交上需要调就调（只调 bot，不动车的参数，不放宽不变量）。
+- **不做**：浏览器。
+- **验收**：`invariants.test.ts`：四条新规矩各有一个"该报"和一个"不该报"的例子；`tests/acceptance/P2/drive.acceptance.test.ts` 的整圈用例通过，备注里记下用时、最高和最低的路面高度、最大偏离。
+
+### P2-6
+
+**`npm run playtest` 加 `city` 场景**
+
+- **目标**：每次试玩都覆盖带高度的城市。
+- **文件**：`tools/playtest/*`、`tests/unit/playtest-scenarios.test.ts`。
+- **做什么**：把 P1-9 的走廊场景各复制一份到 `city`（三段跟线、随机 bot 3 个 seed、100 次撞墙、复位），用 `INVARIANTS_P2`；另加"每个立交都从下面穿一次"：对每一对上下交叉的边，在下层离交点 60 m 处出生，朝交点开 120 m，全程 `in-corridor` 且始终在下层。`summary.json` 的 `phase` 写 `P2`。
+- **验收**：`npm run playtest` PASS；"路面网格缺一块"（去掉一条桥边的三角带）这种坏世界至少被一个 `city` 场景抓到（单元测试）。
+
+### P2-7
+
+**`npm run fetch:scenery`**
+
+- **目标**：一条命令把画面要的公开数据下载到 `data/cache/`。
+- **文件**：`tools/fetch-scenery.ts`、`tools/lib/tiles.ts`、`package.json`、`tests/unit/scenery-plan.test.ts`、`data/scenery-areas.json`（进 git：范围和层级的配置）。
+- **做什么**
+  1. **范围**：`near` = 路网的包围盒向外 1.5 km；`fine` = Seattle Center、Downtown + Pike Place、SeaTac 航站楼三个矩形；`far` = 以 Space Needle 为中心南北 260 km、东西 200 km（要包住 Rainier、Olympics、Mt Baker）。
+  2. **地形瓦片**（terrarium PNG，原样存）：`far` z8 到 z10；`near` z11 到 z14。
+  3. **航拍图**（JPEG，原样存）：`far` z8 到 z10；`near` z11 到 z16；`fine` 再加 z17（瓦片服务器没有 z17 时，用 `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage` 按瓦片的范围导出 256×256 的 JPEG，`bboxSR=4326&imageSR=3857`）。
+  4. **楼**：Overpass 取 `near` 里的 `way["building"]` 和 `relation["building"]`（`out geom`），把包围盒切成不超过 0.05° 的格子逐个查，每查一格停 2 秒。只留离可开的路 600 m 以内的，或高度 40 m 以上的。写成 `data/cache/buildings/<格子>.json`：每栋 `{ id, h, minH, ring: [x, z, ...], holes?, kind }`，坐标是本地米（保留 1 位小数），`h` = `height`，没有就 `building:levels × 3.2`，都没有按 `kind` 给默认值（住宅 7，商业 12，其余 9）。
+  5. 写 `data/cache/manifest.json`：每类的层级、瓦片数、总字节、下载时间、署名文字（OSM、USGS、Mapzen / AWS Terrain Tiles）。
+  6. 可以中断后重跑：已有的文件跳过；失败的瓦片重试 2 次后记进 manifest 的 `missing`，不让整个命令失败（缺少量瓦片可以接受，超过 2% 才退出码 1）。
+- **不做**：在游戏里用这些数据。
+- **验收**：`scenery-plan.test.ts`（纯函数：给定范围算出要下载的瓦片清单，数量在预期范围内，`near` 的 z16 瓦片数在 1,500 到 4,000 之间；Space Needle 所在的 z16 瓦片在清单里）；在 PC 上实际跑一遍 `npm run fetch:scenery`，备注里写下瓦片数、总大小、用时、缺失数。
+
+### P2-8
+
+**公开数据地形；浏览器里的 `city` 场景**
+
+- **目标**：`?scene=city` 看到铺着航拍图、有起伏的地面，路贴在上面。
+- **文件**：`src/engine/scenery/*`、`src/engine/render/view.ts`、`src/games/rainier-drive/city-scene.ts`、`src/shell.ts`（`?tiles=off` 时不建背景）、`vite.config.ts`（必要时让 dev server 提供 `data/cache/`）、`tests/unit/scenery-tiles.test.ts`、`tests/e2e/city.spec.ts`。
+- **做什么**
+  1. `createOpenDataScenery(enu, opts)`：瓦片四叉树。每帧 `update(cameraPos)`：按到镜头的距离决定每块的层级（约：500 m 内 z16，1.5 km 内 z15，4 km 内 z14，10 km 内 z13，再远 z11，最远 z8 到 z10），一帧最多新建 2 块，离开视野的块释放几何体和贴图。
+  2. 一块 = 33×33 的网格，顶点高度取自地形瓦片（浏览器里用 `createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })` + canvas 解码），贴图 = 同一块的航拍图；没有贴图时用单色。相邻块层级不同时加向下的裙边盖住缝。
+  3. **路压进地形**：建一块时，对每个顶点查走廊的 `surfaceHeight`（只看不是桥也不是隧道的边）：离路中心线不超过"半个路宽 + 1.5 × 顶点间距"时，高度 = 路面 - 0.3 m；再向外 40 m 线性过渡回地形高度。查询的函数由游戏层传进来（`opts.roadHeight?: (x, z) => { h: number; dist: number } | null`），scenery 不 import world。
+  4. `heightAt(x, z)`：已加载的最细的那一块上的高度；没加载返回 `null`。
+  5. 画面：远裁剪面拉到 200 km（用对数深度或把远景分到第二趟渲染，避免近处闪烁），雾按距离淡出到天空色。
+  6. `?tiles=off` 或缓存不存在时，`city` 场景仍然能开：只有路面和一块按路面高度铺的单色地面。
+- **不做**：楼、地标、远山的专门处理（P2-9 到 P2-11）。
+- **验收**：`scenery-tiles.test.ts`（纯函数：给定镜头位置选出的块互不重叠、盖满 4 km 内、近处层级高；terrarium 的 RGB 到米的换算）；`city.spec.ts`（`?scene=city&tiles=off` 在 SwiftShader 下 10 秒内可开、无报错、只请求 localhost；有缓存时 `?scene=city` 画面颜色数明显多于 `tiles=off`）；`tests/acceptance/P2/browser.acceptance.spec.ts` 第一条通过。
+
+### P2-9
+
+**楼**
+
+- **目标**：Downtown 的天际线立起来。
+- **文件**：`src/engine/scenery/buildings.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/unit/buildings.test.ts`。
+- **做什么**：按 `data/cache/buildings/` 的格子加载；每个格子的楼合成一个 mesh（墙 + 平屋顶，`ShapeUtils` 剖分屋顶）；底面高度 = 地形高度（取轮廓各点的最低值，再往下埋 2 m）。颜色按楼的 id 从一个低饱和的调色板里取；高于 25 m 的楼墙面用一张程序生成的"窗格"贴图（canvas，按楼层重复）。2 km 外只画高于 30 m 的楼，6 km 外只画高于 80 m 的。落在走廊多边形里的楼（数据错位）不画。
+- **不做**：屋顶形状、楼的碰撞（P10）。
+- **验收**：`buildings.test.ts`（纯函数：一个带洞的 L 形轮廓拉高后的顶点数和三角形数；墙面法线朝外；`h` 缺失时的默认值）；`tests/acceptance/P2/browser.acceptance.spec.ts` 的 Downtown 用例通过。
+
+### P2-10
+
+**远山和 Rainier、天空、雾**
+
+- **目标**：晴天往南看，Rainier 在天边；西边有 Olympics。
+- **文件**：`src/engine/scenery/far.ts`、`src/engine/render/view.ts`、`tests/unit/far.test.ts`。
+- **做什么**：`far` 范围用 z8 到 z10 的地形瓦片建一张粗网格（顶点间距约 600 m），贴 z8 到 z10 的航拍图；顶点高度减去地球曲率造成的下沉 `d² / (2 × 6371 km)`；山体用按距离变淡的颜色（大气透视）。天空从地平线到天顶做渐变。海平面以下和水面画成统一的水色。
+- **不做**：云、昼夜。
+- **验收**：`far.test.ts`（纯函数：Rainier 山顶 46.8523, -121.7603 换算到本地坐标后，从 I-5 Boeing Field 处 5 m 高的镜头看过去，仰角为正且山顶的 `y` 在 3,400 到 4,400 m 之间）；`tests/acceptance/P2/browser.acceptance.spec.ts` 的 Rainier 用例通过。
+
+### P2-11
+
+**地标**
+
+- **目标**：Space Needle、摩天轮、SeaTac 塔台一眼认得出。
+- **文件**：`src/games/rainier-drive/landmarks.ts`、`src/engine/render/view.ts` 或 `engine/scenery`（通用的"低模零件"助手）、`tests/unit/landmarks.test.ts`。
+- **做什么**：用基本形状拼：Space Needle（三条内收的腿、中段的腰、顶上的飞碟和尖，总高 184 m，位置在原点）；Seattle Great Wheel（直径 53 m 的轮圈和辐条，Pier 57：47.6062, -122.3425）；SeaTac 塔台（高 71 m 的柱子加顶舱，47.4490, -122.3050 附近，放在不挡路的地方）。位置数据在游戏层，零件助手在引擎层。和 OSM 里同一位置的楼重叠时，不画那栋楼。
+- **验收**：`landmarks.test.ts`（每个地标的包围盒高度和位置在预期范围；不和走廊多边形相交）；截图用例：从 Space Needle 传送点看过去，画面上半部有地标的像素（`tests/acceptance/P2/browser.acceptance.spec.ts`）。
+
+### P2-12
+
+**有盖路段的车轮廓；桥面侧板**
+
+- **目标**：车在盖子下面、隧道里、桥下时仍然看得见；桥从旁边看有厚度。
+- **文件**：`src/engine/render/view.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/e2e/city.spec.ts`。
+- **做什么**：车多画一遍"被挡住的部分"：同一个网格，深度比较取反，纯色半透明，所以只在被别的东西挡住时出现。桥的边（`bridge` 边）沿两侧各加一条向下 1.2 m 的侧板。隧道和有盖的边：地形不压低（P2-8 已经只压非桥非隧道的边），所以车从上面看是被地面盖住的。
+- **验收**：`city.spec.ts`：传送到一段 `covered` 或 `tunnel` 的边上，截图里车的位置有轮廓色的像素。
+
+### P2-13
+
+**加载进度条；提前加载；三档精细度**
+
+- **目标**：开局不是白屏；开快了前面不糊。
+- **文件**：`src/shell.ts`、`src/engine/scenery/*`、`index.html`、`tests/e2e/city.spec.ts`。
+- **做什么**：`#loading` 进度条：出生点 1.5 km 内的块和楼加载完才消失，期间显示百分比；`Scenery.ready()` 对应这个状态。`update` 的中心点 = 镜头位置沿速度方向前移 `速度 × 4 秒`。`setDetail('fine' | 'medium' | 'coarse')`：`fine` 区（游戏层给三个矩形）里近处用到 z17，`coarse` 把各档距离减半。
+- **验收**：`city.spec.ts`：加载期间 `#loading` 可见且文字含 `%`，结束后隐藏；`tests/acceptance/P2/browser.acceptance.spec.ts` 的加载用例通过。
+
+### P2-14
+
+**`npm run playtest:browser`**
+
+- **目标**：playtester 有眼睛：真页面、截图、帧时间。
+- **文件**：`tools/playtest/browser.ts`、`package.json`、`.claude/agents/playtester.md` 的源文件 `setup/claude/agents/playtester.md`（加一句怎么跑、怎么看截图）、`tests/unit/playtest-browser.test.ts`。
+- **做什么**：Playwright 脚本：起 dev server，开 `?scene=city`；`gpu-probe`（读 WebGL 的 renderer 字符串，是 SwiftShader 就把帧时间标成 `skipped`）；在检查点（Space Needle、Pike Place、Downtown 的 I-5、体育场、Boeing Field 段的 I-5、SeaTac、Alaskan Way）传送、等块加载完、截图到 `reports/playtest/<run>/shots/`；自动驾驶从三个起点各开 60 秒，收集帧时间 p50 / p95 和 console 报错；写进同一份 `Report.md` 和 `summary.json`。浏览器在后台跑（无头），不抢屏幕。能用真显卡就用（无头 Chromium 加 `--use-angle=d3d11` 之类的参数；不行就如实标 `skipped`）。
+- **验收**：`npm run playtest:browser` 退出码 0，产出 7 张以上截图；`playtest-browser.test.ts`（报告合并的纯函数）。
+
+### P2-15
+
+**默认场景和文档**
+
+- **目标**：双击 `start.cmd` 直接进带景色的城市。
+- **文件**：`src/games/rainier-drive/index.ts`、`start.cmd`、`README.md`、`docs/Developer Guide.md`、`docs/Design Doc.md`、受影响的测试。
+- **做什么**：`defaultScene` 改为 `city`；`start.cmd` 发现 `data/cache/manifest.json` 不存在时先跑 `npm run fetch:scenery`（告诉用户大约要多久、多大）；README 第 2、3 节用平白的话更新；Design Doc 第 4 节差异表加 P2 的条目；署名（OSM、USGS、Mapzen）写进 README 和游戏里的一个角落。
+- **验收**：`npm run verify:phase` 全过。
+
+### P2 退出清单
+
+| Roadmap "做完的标志" / Requirements | 验收 |
+|---|---|
+| F2.5 车贴着路面走，上桥下坡不飘不陷 | `drive.acceptance.test.ts`：整圈带 `on-surface` |
+| F5.5 上下高速和现实一样（立交不串层） | `world.acceptance.test.ts`：每个上下交叉处净空；`drive.acceptance.test.ts`：从桥下穿过 |
+| F4.1 城市是真实的 3D 样子 | `browser.acceptance.spec.ts`：Downtown 截图；人工 |
+| F4.2 地标认得出 | `browser.acceptance.spec.ts`：Space Needle；人工 |
+| F4.3 Rainier 在南边天边 | `far.test.ts`；`browser.acceptance.spec.ts`：Rainier；人工 |
+| F4.6 开快时前方景色及时出现 | `playtest:browser` 的截图；人工 |
+| F1.3 加载显示进度 | `browser.acceptance.spec.ts`：加载 |
+| F3.5 有盖路段看得见车 | `city.spec.ts` |
+| 全程稳定 30 fps | `playtest:browser` 在真显卡上的 p95；不是真显卡就标"没测到"，由你看 |
+| 你在三处各看一眼觉得像 | 人工 |
+
+---
+
+## 5. 给实现者的风险清单
 
 | # | 风险 | 可能的表现 | 出路 |
 |---|---|---|---|

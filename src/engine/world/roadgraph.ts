@@ -33,6 +33,8 @@ export interface RoadGraph {
 }
 
 const LANE_WIDTH = 3.5;
+/** A 1-lane road gets its lane plus shoulders: at 3.5 m an angled car wedged in link roads (playtest P1 F1). */
+const ONE_LANE_WIDTH = 5.5;
 const CELL = 200;
 
 function defaultLanes(highway: string, oneway: boolean): number {
@@ -205,7 +207,7 @@ export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof creat
       edges.push({
         id: edges.length, from, to, points, length,
         name: w.name, ref: w.ref, highway: w.highway,
-        lanes, oneway: w.oneway, width: lanes * LANE_WIDTH,
+        lanes, oneway: w.oneway, width: lanes === 1 ? ONE_LANE_WIDTH : lanes * LANE_WIDTH,
         bridge: w.bridge, tunnel: w.tunnel, covered: w.covered,
       });
       start = i;

@@ -400,9 +400,9 @@
       ],
       "spec": "docs/Tasks.md#p1-9",
       "check": "npm run playtest",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "tools/playtest/scenarios.ts CORRIDOR_SCENARIOS: loop-spaceNeedle/i5/seatac (followRoute 20000 ticks, stuck check under 2000 m), corridor-monkey seeds 1-3, wall-hits (100), reset; no-tunnel is the scene constraint (the corridor). summary phase P1. Healthy runs: 6.6-7.2 km per loop start. Whole playtest about 13 s. Unit test: steering-ignored caught by loop scenarios, no-walls by wall-hits."
     },
     {
       "id": "P1-10",
@@ -460,6 +460,290 @@
         "P1-12"
       ],
       "spec": "docs/Tasks.md#p1-13",
+      "check": "npm run verify:phase",
+      "passes": true,
+      "status": "done",
+      "notes": "defaultScene = corridor; README 2-4, Developer Guide 3 and Design Doc 4 (drift table merged into the subsections) updated. Planner relaxed one P0 acceptance assert (short scripted playtest scenarios). Playwright tests now use port 5183 (RD_TEST_PORT): another project on this PC starts and kills servers on 5173. verify:phase green: 146 unit, 31 e2e, 51 + 12 acceptance."
+    },
+    {
+      "id": "P1-14",
+      "phase": "P1",
+      "group": "P1-c",
+      "title": "Fix: 1-lane links wedge the car (playtest F1); full-speed wall hits flip the car (F2)",
+      "tier": "hard",
+      "depends": [
+        "P1-13"
+      ],
+      "spec": "docs/Tasks.md#p1-14",
+      "check": "npx vitest run tests/unit/playtest-regression-p1.test.ts tests/unit/playtest-scenarios.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "F1: 1-lane edges 5.5 m (roadgraph.ts). 60 downtown routes (seed 5, cruise 14, only routes with no turn over 120 deg at one node per planner; graph.route has no turn restriction): 13 stuck at HEAD -> 0. F2 cause: mass at the chassis box bottom (0.13 m above ground) with wall contacts up to 1.5 m above it; a 13 m/s hit spun the car nose-up ~10 rad/s, the rear box corner hit the ground plus 108 kN rear suspension, launch vy +6.5 m/s, centre 2.6 m up (wall 2 m). Slide cause (F5.3): the sharp chassis corner caught the end face of the next box at seams of the compound wall collider and stopped the car dead (synthetic wall of 4 m boxes: 30/35/40 deg hits kept ~0% of along-wall speed; one long box: 110%). Fix (car.ts): collider = lower half of the body box, mass at its centre (0.5 m up), edges rounded r = 0.35 (roundCuboid). Flips at 30 m/s: seed 2 300 hits 3 -> 0; seeds 1-20 6000 hits 24 -> 0. Shallow slide (1 s, wall runs on): locked seed 16/17; 8 seeds (20261210, 1-7) 94/98 = 0.959 (sharp corner 78/98 = 0.796). Straight F2 case: spawn (483.3, -1123.9) heading 1.5767, head-on at 28 m/s, hits at tick ~89. Body roll max 0.3 -> 1.4 deg; rollover now above ~70 m/s^2 lateral (car peaks ~54); test fixture car (top 60) circles at half lock. wall-hits scenario checks upright; tools/playtest/explore excluded from tsconfig. verify:phase exit 0 (153 unit, 31 e2e, 51 + 12 acceptance), playtest PASS."
+    },
+    {
+      "id": "P1-15",
+      "phase": "P1",
+      "group": "P1-c",
+      "title": "Fix: autopilot facing against the route (F3); camera and picture after teleport (F4, F5); road surface flicker (F6)",
+      "tier": "normal",
+      "depends": [
+        "P1-14"
+      ],
+      "spec": "docs/Tasks.md#p1-15",
+      "check": "npx playwright test tests/e2e/corridor.spec.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "F3: placeOnRoute in core/debug.ts (pure; autopilot spawns the car on the nearest route point, nose along the route, speed 0, when it is >15 m off or >90 deg against); tests/unit/debug-jump.test.ts. F4: View.snapCamera / chase camera snap(), called after teleport, autopilot placement and the R key; tests/unit/camera-snap.test.ts. F5: additive Scene.refresh() (road name and car box), teleport calls refresh, snap and drawFrame so a held loop redraws at once; tests/unit/debug-jump.test.ts, corridor-scene.test.ts, e2e corridor.spec.ts. F6: road surface y 0.1, createRoadMaterial with polygonOffset -2/-2, edge lines y 0.13; tests/unit/road-surface.test.ts checks the values only: flicker cannot be proven under software rendering (no GPU). The e2e F3 case is weak (teleport already faces along the route); the unit test is the real check. Design Doc 4.3 halfExtents comment fixed."
+    },
+    {
+      "id": "P1-16",
+      "phase": "P1",
+      "group": "P1-c",
+      "title": "Fix: full-lock wall grinding flips the car (playtest 2 F7); autopilot across a wall (F8); dead car after a spawn inside a wall (F11)",
+      "tier": "hard",
+      "depends": [
+        "P1-15"
+      ],
+      "spec": "docs/Tasks.md#p1-16",
+      "check": "npx vitest run tests/unit/playtest-regression-p1.test.ts tests/unit/playtest-scenarios.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "F7 mechanism: pinned side-on against a wall at full lock the car cannot yaw, so the steered tyres keep their slip and their side force rose to Rapier default friction slip 10.5 (mu 10.5): ~70 kN (5 g) on the outer front wheel pulling the car into the wall, rolling it over the outer wheels (wall-side wheels lift, it climbs). Free driving needs <= ~3 g total. Flip threshold measured between grip 8 (0 flips) and 9 (5+2 in 600). Fix: car.ts TYRE_GRIP = 5 (setWheelFrictionSlip); free-driving full-lock circles end within 3 m / 0.03 rad of the old ones. Second cause (left ~1 flip in 600 with grip 5 alone): a wheel ray starting at or inside the wall box hit its face or hit at distance 0 -> up to 133 kN suspension force on that wheel; that tick is now undone and redone with the collider hidden from the rays (hit normal y < 0.5 or hit nearer the hub than the wheel radius). This redo is a narrow guard, not physics. F11 mechanism: same ray-inside-wall case at spawn gave NaN velocities from updateVehicle, then Rapier disabled the body for good; fixed by the redo, plus spawn() calls setEnabled(true). F8: placeOnRoute(route, pos, heading, inside?) also needs every 0.5 m point of the car-to-route line inside; createDebugApi passes scene.constraint.contains (the scene the shell hands in; core does not import world). New playtest scenario junction-full-lock (100 poses, 25/30 m/s, upright + no-tunnel), seed 1216, fails at run 0 with grip 10.5. Numbers before -> after: F7 seed 16 300 poses 25 m/s 29 -> 0, 30 m/s 35 -> 0 (seeds 7, 31, 99 also 0/600); P1-14: 300 hits at 30 m/s 0 flips, shallow-slide 3/3, 60 routes 0 failed; P0 acceptance green. verify:phase exit 0, playtest PASS (reports/playtest/261210-2037)."
+    },
+    {
+      "id": "P2-0",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Carry-over from the P1 review: pin the wheel-ray guard, default-scene assert, real flip in the browser R test, reset at dead-end tips, monkey minimum distance",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p2-0",
+      "check": "npm run verify",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-1",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Road data gains layer; heights along every way: data/loop-heights.json",
+      "tier": "normal",
+      "depends": [
+        "P2-0"
+      ],
+      "spec": "docs/Tasks.md#p2-1",
+      "check": "npx vitest run tests/unit/png.test.ts tests/unit/tiles.test.ts tests/unit/loopheights.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-2",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Road graph with heights: profiles, bridges and tunnels, clearance",
+      "tier": "hard",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-2",
+      "check": "npx vitest run tests/unit/profile.test.ts tests/unit/roadgraph.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-3",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "Layered corridor: union per layer, level changes at shared nodes, surface mesh, contains with height",
+      "tier": "hard",
+      "depends": [
+        "P2-2"
+      ],
+      "spec": "docs/Tasks.md#p2-3",
+      "check": "npx vitest run tests/unit/corridor-layers.test.ts tests/unit/corridor.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-4",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "city scene headless: surface trimesh, walls at height, spawn and reset",
+      "tier": "hard",
+      "depends": [
+        "P2-3"
+      ],
+      "spec": "docs/Tasks.md#p2-4",
+      "check": "npx vitest run tests/unit/city-scene.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-5",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "New invariants; the whole loop headless in the city scene",
+      "tier": "hard",
+      "depends": [
+        "P2-4"
+      ],
+      "spec": "docs/Tasks.md#p2-5",
+      "check": "npx vitest run tests/unit/invariants.test.ts tests/acceptance/P2/drive.acceptance.test.ts tests/acceptance/P2/world.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-6",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "npm run playtest covers the city scene",
+      "tier": "normal",
+      "depends": [
+        "P2-5"
+      ],
+      "spec": "docs/Tasks.md#p2-6",
+      "check": "npm run playtest",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-7",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "npm run fetch:scenery: terrain tiles, imagery, buildings into data/cache",
+      "tier": "normal",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-7",
+      "check": "npx vitest run tests/unit/scenery-plan.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-8",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "engine/scenery open-data terrain; the city scene in the browser",
+      "tier": "hard",
+      "depends": [
+        "P2-4",
+        "P2-7"
+      ],
+      "spec": "docs/Tasks.md#p2-8",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-9",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Buildings",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-9",
+      "check": "npx vitest run tests/unit/buildings.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-10",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Far mountains and Rainier, sky, fog",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-10",
+      "check": "npx vitest run tests/unit/far.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-11",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Landmarks: Space Needle, Great Wheel, SeaTac tower",
+      "tier": "normal",
+      "depends": [
+        "P2-9"
+      ],
+      "spec": "docs/Tasks.md#p2-11",
+      "check": "npx vitest run tests/unit/landmarks.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-12",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Car silhouette on covered sections; bridge deck sides",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-12",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-13",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Loading progress bar; preload ahead by speed; three detail levels",
+      "tier": "normal",
+      "depends": [
+        "P2-9"
+      ],
+      "spec": "docs/Tasks.md#p2-13",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-14",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "npm run playtest:browser: checkpoint screenshots, frame times, gpu-probe",
+      "tier": "normal",
+      "depends": [
+        "P2-13"
+      ],
+      "spec": "docs/Tasks.md#p2-14",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-15",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Default scene city; start.cmd fetches scenery when missing; docs in sync",
+      "tier": "normal",
+      "depends": [
+        "P2-14"
+      ],
+      "spec": "docs/Tasks.md#p2-15",
       "check": "npm run verify:phase",
       "passes": false,
       "status": "todo",

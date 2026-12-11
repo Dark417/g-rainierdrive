@@ -27,6 +27,8 @@
 
 These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
+- **Reply in Chinese** (user rule, 2026-12-10): every reply to the user in this project is in Chinese; technical terms stay in English (commit, branch, skill, hook, test). Code, commit messages and English docs keep their own language.
+
 - **Think before coding**: state assumptions; if the request has two readings, ask.
 - **Simplicity first**: the least code that solves it; nothing unrequested.
 - **Surgical changes**: every changed line traces to the request; no drive-by cleanup.
@@ -106,14 +108,14 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 
 ## 9. Branches and Sessions
 
-Plain idea: one session, one branch, one pull request into the phase branch. `main` moves only when a phase passes.
+Plain idea: one session, one branch, one pull request into `main`.
 
 - **Branches follow sessions, not devices** (user decision 2026-12-10). There is no long-lived branch per device.
   - Sessions are sequential: the user works on one device at a time. By day that is the PC (the game runs and is play-tested there); at night a cloud session started from the phone may carry on.
-  - Morning hand-over: merge the cloud session's pull request into `phase/P<n>`, pull on the PC, continue from there.
-- **Integration branch**: `phase/P<n>` while a phase is open. `main` gets one merge per phase, after the evaluator passes it (Dev Loop step 6).
-- **Start of a session** (any device): `git fetch`, then branch from the latest `phase/P<n>` as `claude/<topic>` (or work on `phase/P<n>` itself on the PC). Never resume a stale branch.
-- **End of a session**: push the branch, open a pull request into `phase/P<n>`, merge it once `npm run verify` is green.
+  - Morning hand-over: merge the cloud session's pull request into `main`, pull on the PC, continue from there.
+- **Integration branch**: `main` (user decision 2026-12-10; `phase/P<n>` branches are retired, `phase/P1` was merged at 83753cc). A phase is still closed by the evaluator (Dev Loop step 6), but work no longer waits on a phase branch.
+- **Start of a session** (any device): `git fetch`, then branch from the latest `main` as `claude/<topic>`. Never resume a stale branch.
+- **End of a session**: push the branch, open a pull request into `main`, merge it on GitHub once `npm run verify` is green.
   - A session that ends red stays a draft pull request; the next session continues on that same branch.
 - **One device at a time.** If two must run together, split the tasks by id first and write the split into `.agents/state/PROGRESS.md`.
   - Reason: on 2026-12-10 two devices each built P1-1 to P1-6 from the same base and the branches conflicted.
