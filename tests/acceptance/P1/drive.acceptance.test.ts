@@ -82,7 +82,10 @@ describe('corridor scene', () => {
         expect(Number.isFinite(s.pose.position.x + s.pose.position.z + s.speed)).toBe(true);
         expect(corridor.contains(s.pose.position), `hit ${done} (wall ${k / 4}, angle ${(angle * 57.3).toFixed(0)} deg) left the corridor at step ${i}`).toBe(true);
       }
-      if (angle < (40 * Math.PI) / 180) {
+      // Planner, 2026-12-10 (P1-14): a shallow hit counts only where the wall runs on: 15 m and 30 m further along the
+      // slide, 1.5 m in from the wall, is still road. Otherwise the car meets a junction corner head on within the second.
+      const runsOn = [15, 30].every((d) => corridor.contains({ x: mx + sign * tx * d + nx * 1.5, y: 0, z: mz + sign * tz * d + nz * 1.5 }));
+      if (runsOn && angle < (40 * Math.PI) / 180) {
         shallow++;
         // Planner, 2026-12-10 (P1-14): judged 1 s after the spawn (the wall is 7 m away), not after 3 s and 75 m,
         // when many cars have reached the next junction corner head on; that measured the street layout, not the slide.
