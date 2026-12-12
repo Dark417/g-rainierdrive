@@ -937,19 +937,24 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
       endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
     }
-    // Coarse 50 m cell index of which groups' polygons exist nearby, so per-wall checks skip distant groups.
+    // Coarse 50 m cell index of which groups' roads exist nearby, so per-wall checks skip distant groups.
+    // Rasterize per edge segment (not per union polygon bbox, which spans 500x250 km on statewide networks!).
     const GCELL = 50;
     const grpCells = new Map<number, number[]>();
-    polygons.forEach((poly, pi) => {
-      const g = polygonGroup[pi];
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const p of poly[0]) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-      for (let ci = Math.floor((x0 - 2) / GCELL); ci <= Math.floor((x1 + 2) / GCELL); ci++) {
-        for (let cj = Math.floor((z0 - 2) / GCELL); cj <= Math.floor((z1 + 2) / GCELL); cj++) {
-          const ck = cellKey(ci, cj);
-          const list = grpCells.get(ck);
-          if (!list) grpCells.set(ck, [g]);
-          else if (!list.includes(g)) list.push(g);
+    graph.edges.forEach((e, ei) => {
+      const g = groupOf[ei];
+      const pad = e.width / 2 + 2;
+      for (let i = 1; i < e.points.length; i++) {
+        const a = e.points[i - 1], b = e.points[i];
+        const x0 = Math.min(a.x, b.x) - pad, x1 = Math.max(a.x, b.x) + pad;
+        const z0 = Math.min(a.z, b.z) - pad, z1 = Math.max(a.z, b.z) + pad;
+        for (let ci = Math.floor(x0 / GCELL); ci <= Math.floor(x1 / GCELL); ci++) {
+          for (let cj = Math.floor(z0 / GCELL); cj <= Math.floor(z1 / GCELL); cj++) {
+            const ck = cellKey(ci, cj);
+            const list = grpCells.get(ck);
+            if (!list) grpCells.set(ck, [g]);
+            else if (!list.includes(g)) list.push(g);
+          }
         }
       }
     });

@@ -37,6 +37,8 @@ export { CONTROLS_HELP, createUiControls, createUiState } from './ui-controls';
 export type { UiControlsHandle, UiSnapshot, UiStateController } from './ui-controls';
 export { extractRoadSigns, nearbySigns } from './signs';
 export type { RoadSignSpec } from './signs';
+export { FERRY_ROUTES, findFerry, nearbyFerry, takeFerry } from './ferries';
+export type { FerryRoute } from './ferries';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);

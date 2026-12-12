@@ -1153,9 +1153,9 @@
       ],
       "spec": "docs/Tasks.md#p7-3",
       "check": "npm run typecheck && npx vitest run tests/unit/ferries.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "src/games/rainier-drive/ferries.ts (seattle-bainbridge, edmonds-kingston), F key boarding, __rd.ferry(), fixed statewide grpCells OOM in corridor.ts; ferries + boundaries 4/4 PASS"
     },
     {
       "id": "P7-4",

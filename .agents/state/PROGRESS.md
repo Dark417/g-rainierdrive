@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 14:02 · P7-3 · Antigravity on Cloud
+
+- Goal: P7, Puget Sound ferries (`src/games/rainier-drive/ferries.ts`: Seattle Colman Dock <-> Bainbridge Island, Edmonds <-> Kingston; `F` key at dock + `__rd.ferry(id)`) + fixed statewide `grpCells` OOM in `corridor.ts` (per-edge rasterization instead of 500x250 km polygon bbox).
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-3) · `npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/ferries.test.ts tests/unit/boundaries.test.ts` -> green (4/4).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-4: statewide interactive `#bigmap` (zoom to full WA, clickable `[data-map-city="<id>"]` city pins to teleport directly).
+- Blocked: none.
+- Watch out: `corridor.ts` `grpCells` now rasterizes per-edge segments, keeping memory low across multi-state networks.
+- For the user: none.
+
 ## 2026-12-12 13:58 · P7-2 · Antigravity on Cloud
 
 - Goal: P7, WA statewide highway backbone & z12 Terrarium DEM elevation (`tools/fetch-wa.ts`, `data/wa-roads.json`, `data/wa-heights.json`) merged into `cityWorld()`, 8 WA teleports (`tacoma`, `bellevue`, `olympia`, `spokane`, `bellingham`, `leavenworth`, `mtBaker`, `olympic`), and lazy `game.routes.{bellingham,spokane,olympic}`.

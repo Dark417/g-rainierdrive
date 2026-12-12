@@ -56,6 +56,8 @@ export interface DebugApi {
   chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
   /** Current simulation time multiplier (1 normal, 4 while Shift is held, P6-5 / F10.3). */
   timeScale(): number;
+  /** Boards a Puget Sound ferry crossing by id (e.g. 'seattle-bainbridge', P7-3). */
+  ferry(id: string): { from: string; to: string };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -180,6 +182,7 @@ export interface DebugDeps {
   vehicle?: () => { id: string; brand: string; model: string; body: string; color: string };
   setVehicle?: (id: string, color?: string) => void;
   timeScale?: () => number;
+  ferry?: (id: string) => { from: string; to: string };
 }
 
 /**
@@ -288,6 +291,13 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     trafficStats: () => scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 },
     chunks: () => scene.chunkStats?.() ?? { loaded: 0, total: 0, originShifts: 0, origin: { x: 0, y: 0, z: 0 } },
     timeScale: () => deps.timeScale?.() ?? 1,
+    ferry(id) {
+      if (!deps.ferry) throw new Error('__rd.ferry: this game has no ferries');
+      const res = deps.ferry(id);
+      deps.snapCamera?.();
+      deps.drawFrame?.();
+      return res;
+    },
     setSeed() {
       throw notYet('setSeed');
     },

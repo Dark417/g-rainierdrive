@@ -2,6 +2,7 @@
 import type { GameDefinition, Scene } from '../../engine/core';
 import { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
 import { createCarMenu, type CarSelection } from './car-menu';
+import { nearbyFerry, takeFerry } from './ferries';
 
 export interface UiSnapshot {
   hidden: boolean;
@@ -62,8 +63,9 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'Mouse wheel', action: 'Zoom camera in / out' },
   { key: 'R', action: 'Put car back on the road' },
   { key: 'T (1–5)', action: 'Teleport menu (Space Needle, Pike Place, Stadiums, SeaTac, Paradise)' },
+  { key: 'F', action: 'Board nearby Puget Sound ferry' },
   { key: 'C', action: 'Car & start menu (6 models, colours, start spot)' },
-  { key: 'M / = / -', action: 'Big map / zoom minimap' },
+  { key: 'M / = / -', action: 'Big map (click WA city to teleport) / zoom minimap' },
   { key: 'H or ?', action: 'Show or hide this Controls help' },
   { key: 'U', action: 'Hide or show all UI' },
   { key: 'F9', action: 'Save a snapshot report' },
@@ -73,12 +75,13 @@ export interface UiControlsHandle {
   state(): UiSnapshot & { carMenuOpen: boolean };
   vehicle(): CarSelection;
   setVehicle(id: string, color?: string): void;
+  ferry(id: string): { from: string; to: string };
   modalOpen(): boolean;
   ownsKey(code: string): boolean;
   dispose(): void;
 }
 
-const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'KeyC', 'Escape', 'Slash']);
+const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'KeyC', 'KeyF', 'Escape', 'Slash']);
 
 /** Mounts `#help-overlay`, `#ui-hint`, and `#teleport-menu` and wires `H`/`?`, `T`, `U`, `Esc` keys. */
 export function createUiControls(
@@ -160,6 +163,14 @@ export function createUiControls(
       syncDom();
       return;
     }
+    if (e.code === 'KeyF' && scene.toLocal) {
+      const f = nearbyFerry(scene.active.state().pose.position, scene.toLocal);
+      if (f) {
+        takeFerry(scene, f.id);
+        onAfterTeleport();
+      }
+      return;
+    }
     if (e.code === 'KeyH' || e.key === '?') {
       ctrl.toggleHelp();
       syncDom();
@@ -194,6 +205,7 @@ export function createUiControls(
     state: () => ({ ...ctrl.snapshot(), carMenuOpen: carOpen }),
     vehicle: () => carMenu.selection(),
     setVehicle: (id, color) => carMenu.select(id, color),
+    ferry: (id) => takeFerry(scene, id),
     modalOpen: () => {
       const s = ctrl.snapshot();
       return s.helpOpen || s.teleportOpen || carOpen;
