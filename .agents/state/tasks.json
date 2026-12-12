@@ -1020,6 +1020,97 @@
       "passes": true,
       "status": "done",
       "notes": "verify:logic 48/48 (272 tests), P2/P4/P5 headless acceptance 12/12, P3/P4/P5 browser acceptance 4/4, cars e2e 1/1, playtest:browser Verdict PASS (261212-2048), reports/eval/P5.md PASS"
+    },
+    {
+      "id": "P6-1",
+      "phase": "P6",
+      "group": "P6-a",
+      "title": "Real SeaTac -> Mt. Rainier Paradise road & elevation data merged into cityWorld",
+      "tier": "normal",
+      "depends": [
+        "P5-5"
+      ],
+      "spec": "docs/Tasks.md#p6-1",
+      "check": "npm run typecheck && npx vitest run tests/unit/rainier-data.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P6-2",
+      "phase": "P6",
+      "group": "P6-a",
+      "title": "engine/world/chunks.ts 2 km road chunking & on-demand load/unload manager",
+      "tier": "hard",
+      "depends": [
+        "P6-1"
+      ],
+      "spec": "docs/Tasks.md#p6-2",
+      "check": "npm run typecheck && npx vitest run tests/unit/chunks.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P6-3",
+      "phase": "P6",
+      "group": "P6-a",
+      "title": "Floating origin (D6) for physics + render wired into city-scene & __rd.chunks()",
+      "tier": "hard",
+      "depends": [
+        "P6-2"
+      ],
+      "spec": "docs/Tasks.md#p6-3",
+      "check": "npm run typecheck && npx vitest run tests/unit/floating-origin.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P6-4",
+      "phase": "P6",
+      "group": "P6-b",
+      "title": "Mountain grades/hairpins tuning & full SeaTac -> Paradise autopilot acceptance green",
+      "tier": "normal",
+      "depends": [
+        "P6-3"
+      ],
+      "spec": "docs/Tasks.md#p6-4",
+      "check": "npx vitest run --testTimeout=600000 tests/acceptance/P6/rainier.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P6-5",
+      "phase": "P6",
+      "group": "P6-b",
+      "title": "4x Shift time-speed gear, Paradise teleport/car menu, __rd.timeScale() & browser acceptance",
+      "tier": "normal",
+      "depends": [
+        "P6-3"
+      ],
+      "spec": "docs/Tasks.md#p6-5",
+      "check": "npm run typecheck && npx playwright test tests/e2e/rainier.spec.ts tests/acceptance/P6",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P6-6",
+      "phase": "P6",
+      "group": "P6-b",
+      "title": "P6 docs sync, browser playtest with Paradise shot, full regression & eval",
+      "tier": "normal",
+      "depends": [
+        "P6-4",
+        "P6-5"
+      ],
+      "spec": "docs/Tasks.md#p6-6",
+      "check": "npm run verify:logic && npx vitest run --testTimeout=600000 tests/acceptance/P6 && npx playwright test tests/acceptance/P6",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

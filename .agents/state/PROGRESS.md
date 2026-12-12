@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:02 · P6-0 · Antigravity on Cloud
+
+- Goal: P6 planning — broke down SeaTac -> Mt. Rainier Paradise (`P6-1..P6-6`) in `docs/Tasks.md` section 9 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P6/`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-0) · OSRM + AWS Terrarium verified reachable (HTTP 200); `tests/acceptance/P6/` locked failing by design.
+- Review: n.a. (phase start).
+- Next: P6-1: write `tools/fetch-rainier.ts` to fetch real SeaTac -> Mt. Rainier Paradise road geometry + Terrarium DEM elevation into `data/rainier-roads.json` & `data/rainier-heights.json`, merge into `cityWorld()`, add `TELEPORTS.paradise` & `game.routes.rainier`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P6/` is locked; keep `data/loop-roads.json` untouched and ensure merged `cityWorld()` still passes all P2/P3/P4/P5 tests (segment <= 21 m, grade <= 15%, node height agreement < 0.02 m).
+- For the user: none.
+
 ## 2026-12-12 13:00 · P5-5 · Antigravity on Cloud
 
 - Goal: P5 complete — 6-model car catalog, compound low-poly car mesh with live recolor, 6-model NPC traffic, `#car-menu` (`C`), `__rd.vehicle()/setVehicle()`, docs sync, full verify & eval (`READY: P5`).

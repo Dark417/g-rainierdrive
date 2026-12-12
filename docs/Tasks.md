@@ -1055,5 +1055,39 @@
 
 - **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P5'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P5 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P5.md` 与 `READY: P5`。
 
+## 9. P6 开到 Rainier
 
+> 2026-12-12 拆。目标：从 52 km 的西雅图环线扩到 150 km 的 SeaTac → Mount Rainier Paradise 长途驾驶，中间不重新加载；路网按 2 km 分块加载/卸载，floating origin（D6）同步平移画面与物理避免远距抖动，山路坡度与急弯稳健可开，按住 `Shift` 时间 4 倍速，传送点新增 Paradise。
 
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P6-1 | SeaTac → Rainier Paradise 真实路网与高程数据（`tools/fetch-rainier.ts`、`data/rainier-roads.json`、`data/rainier-heights.json`）接入 `cityWorld()`、`TELEPORTS.paradise`、`game.routes.rainier`（F7.3、F10.1、F10.2） | P5-5 | Sonnet | P6-a |
+| P6-2 | `engine/world/chunks.ts` 2 km 路网分块划分与按需加载/卸载管理器（碰撞体 + 渲染网格按块增删，数量有界）（F10.1） | P6-1 | Opus | P6-a |
+| P6-3 | Floating origin（D6）：`PhysicsWorld.shiftOrigin` + `engine/world/floating-origin.ts`（5 km 阈值、固定 tick 平移）接入 `city-scene.ts`（物理/渲染/镜头/交通/场景统一偏置）+ `scene.chunkStats()` / `__rd.chunks()` | P6-2 | Opus | P6-a |
+| P6-4 | 山路坡度与急弯稳健性调优 + 自动驾驶跑通 SeaTac → Paradise 全程 0 违约（`tests/acceptance/P6/rainier.acceptance.test.ts` 全绿）（F10.1、F10.2） | P6-3 | Sonnet | P6-b |
+| P6-5 | 4 倍速加速档（按住 `Shift`、`engine/core/loop.ts` `timeScale`、HUD 标记、`__rd.timeScale()`）+ Paradise 加入 `#teleport-menu`（`5`）与 `#car-menu` + e2e 与浏览器验收（F7.3、F10.3） | P6-3 | Sonnet | P6-b |
+| P6-6 | 文档同步、P6 浏览器试玩截图（含 Paradise 视角）、P6 全部验收与回归 + 阶段评审（`reports/eval/P6.md`、`READY: P6`） | P6-4、P6-5 | Sonnet | P6-b |
+
+### P6-1
+
+- **目标**：编写 `tools/fetch-rainier.ts` 从 OSRM 与 AWS Terrarium 公开数据拉取 SeaTac → Mount Rainier Paradise 真实道路几何与高程（~140 km，海拔升至 >1,600 m），落盘 `data/rainier-roads.json` 与 `data/rainier-heights.json`，无缝拼接到 `cityWorld()` 的 SeaTac 节点，新增 `TELEPORTS.paradise` 与 `game.routes.rainier`，通过 `tests/unit/rainier-data.test.ts` 验证。
+
+### P6-2
+
+- **目标**：实现 `src/engine/world/chunks.ts`：按 2,000 m × 2,000 m 网格划分 `RoadGraph` 边，实现 `createRoadChunkManager` 在玩家半径内加载分块（独立 Rapier trimesh + 护栏碰撞体 + 渲染路面/桥侧/白线）、超出卸载半径即卸载释放，保证活跃分块数严格有界，通过 `tests/unit/chunks.test.ts` 验证。
+
+### P6-3
+
+- **目标**：实现 D6 floating origin：`src/engine/sim/world.ts` 支持刚体与静态碰撞体原点平移（或按块相对当前原点重建），`src/engine/world/floating-origin.ts` 在车离当前原点 >5,000 m 时于固定 tick 触发平移；接入 `city-scene.ts`（所有渲染对象、车、镜头、交通、地标、背景均使用 `worldPos - origin` 渲染，上层逻辑与 `__rd.state()` 保持 f64 世界坐标）；暴露 `scene.chunkStats()` 与 `__rd.chunks()`，通过 `tests/unit/floating-origin.test.ts` 验证。
+
+### P6-4
+
+- **目标**：验证并调优车辆爬坡、悬架与自动驾驶 `followRoute` 在 Rainier 山路（7%–10% 连续长坡与发卡弯）的稳定性，使 `tests/acceptance/P6/rainier.acceptance.test.ts` 全程 140 km 0 违约跑通。
+
+### P6-5
+
+- **目标**：`engine/core/loop.ts` 支持 `timeScale?: () => number`（固定 `SIM_DT` 下按倍率推进步数）；`src/shell.ts` 按住 `Shift` 切换 4 倍速、HUD 显示 `4×` 标记、`__rd.timeScale()` 暴露当前倍率；`teleport-menu.ts` 新增 `5: Paradise (Mt. Rainier)`（同步到 `#car-menu` 和 `CONTROLS_HELP`）；新增 `tests/e2e/rainier.spec.ts` 并跑通 `tests/acceptance/P6/browser.acceptance.spec.ts`。
+
+### P6-6
+
+- **目标**：`tools/playtest/browser.ts` 升级 `PHASE='P6'` 并新增 Paradise 截图检查点，同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P2/P3/P4/P5/P6 验收 + `playtest:browser`，输出 `reports/eval/P6.md` 与 `READY: P6`。
