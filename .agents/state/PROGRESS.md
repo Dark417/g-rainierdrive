@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:12 · P6-3 · Antigravity on Cloud
+
+- Goal: P6, D6 floating origin (`PhysicsWorld.shiftOrigin`, `src/engine/world/floating-origin.ts`, `view.ts` `setOrigin` + `worldGroup` + removable chunk meshes) and 2 km chunked road loading wired into `city-scene.ts`, plus `scene.chunkStats()` / `__rd.chunks()`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-3) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/floating-origin.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-5 (4x Shift time-speed gear, Paradise in teleport/car menu, `__rd.timeScale()`, browser acceptance) and P6-4 (full 145 km SeaTac -> Paradise autopilot drive & mountain grade/hairpin tuning).
+- Blocked: none.
+- Watch out: `worldCar` proxy keeps `scene.active.state()` in f64 world coordinates while Rapier & Three.js stay within +-5 km of `(0,0,0)`.
+- For the user: none.
+
 ## 2026-12-12 13:08 · P6-2 · Antigravity on Cloud
 
 - Goal: P6, 2 km spatial road chunking & on-demand load/unload manager (`src/engine/world/chunks.ts`) + `Corridor.wallBoxes()` with floating-origin `rebase()` support.

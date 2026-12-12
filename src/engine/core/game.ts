@@ -52,6 +52,8 @@ export interface Scene {
   signs?(): { street: string[]; landmarks: string[] };
   /** Active NPC vehicle and pedestrian counts around the player (P4-4). */
   trafficStats?(): { vehicles: number; pedestrians: number };
+  /** Active 2 km road chunk counts and floating-origin shift stats (P6-3, D6). */
+  chunkStats?(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
   /** Swaps the drawn player car (shape, size, colour); never touches physics (P5-2). */
   setVehicleAppearance?(a: VehicleAppearance): void;
   /** The last appearance set, or null before any. */

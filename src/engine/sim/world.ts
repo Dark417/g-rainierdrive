@@ -33,6 +33,8 @@ export interface PhysicsWorld {
   raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
   /** Advances exactly one SIM_DT. */
   step(): void;
+  /** Translates all rigid bodies by `-delta` when the floating origin shifts (Design Doc D6, P6-3). */
+  shiftOrigin(delta: Vec3): void;
   dispose(): void;
 }
 
@@ -101,6 +103,13 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
     },
     step() {
       world.step();
+    },
+    shiftOrigin(delta) {
+      if (delta.x === 0 && delta.y === 0 && delta.z === 0) return;
+      world.forEachRigidBody((b) => {
+        const t = b.translation();
+        b.setTranslation({ x: t.x - delta.x, y: t.y - delta.y, z: t.z - delta.z }, true);
+      });
     },
     dispose() {
       world.free();

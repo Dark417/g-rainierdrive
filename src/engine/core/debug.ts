@@ -52,6 +52,8 @@ export interface DebugApi {
   signs(): { street: string[]; landmarks: string[] };
   /** Active NPC vehicle and pedestrian counts around the car (P4-4). */
   trafficStats(): { vehicles: number; pedestrians: number };
+  /** Active 2 km road chunk counts and floating-origin stats (P6-3, D6). */
+  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -281,6 +283,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     },
     signs: () => scene.signs?.() ?? { street: [], landmarks: [] },
     trafficStats: () => scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 },
+    chunks: () => scene.chunkStats?.() ?? { loaded: 0, total: 0, originShifts: 0, origin: { x: 0, y: 0, z: 0 } },
     setSeed() {
       throw notYet('setSeed');
     },

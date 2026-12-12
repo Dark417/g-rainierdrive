@@ -69,8 +69,14 @@ export interface SceneView {
   addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;
   /** Line segments `x1, y1, z1, x2, y2, z2, ...` as ONE LineSegments. */
   addLines3d(segments: Float32Array, opts: { color: number }): void;
-  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture. */
+  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). */
   attach(object3d: unknown): void;
+  /** Sets the floating render origin (P6-3, D6): world-space attached objects, camera target, and projection shift by `-origin`. */
+  setOrigin?(origin: Vec3): void;
+  /** Adds a removable origin-local triangle mesh (used by 2 km road chunks, P6-3). */
+  addRemovableMesh?(positions: Float32Array, indices: Uint32Array, opts: { color: number }): { remove(): void };
+  /** Adds removable origin-local 3D line segments (used by 2 km road chunks, P6-3). */
+  addRemovableLines3d?(segments: Float32Array, opts: { color: number }): { remove(): void };
 }
 
 export interface View extends SceneView {
@@ -127,6 +133,9 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   scene.add(sun);
   const chase = createChaseCamera(cameraConfig);
   const camera = chase.camera as PerspectiveCamera;
+  const worldGroup = new Object3D();
+  scene.add(worldGroup);
+  let origin: Vec3 = { x: 0, y: 0, z: 0 };
 
   return {
     addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker, occludedSilhouette }) {
@@ -241,18 +250,69 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         mat.map = new CanvasTexture(texture as HTMLCanvasElement);
         mat.color.set(0xffffff);
       }
-      scene.add(new Mesh(geo, mat));
+      worldGroup.add(new Mesh(geo, mat));
     },
     addLines3d(segments, { color }) {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(segments, 3));
-      scene.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+      worldGroup.add(new LineSegments(geo, new LineBasicMaterial({ color })));
     },
     attach(object3d) {
-      scene.add(object3d as Object3D);
+      worldGroup.add(object3d as Object3D);
+    },
+    setOrigin(o) {
+      origin = { x: o.x, y: o.y, z: o.z };
+      worldGroup.position.set(-o.x, -o.y, -o.z);
+    },
+    addRemovableMesh(positions, indices, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(positions, 3));
+      geo.setIndex(new BufferAttribute(indices, 1));
+      geo.computeVertexNormals();
+      const mat = createRoadMaterial(color);
+      const mesh = new Mesh(geo, mat);
+      scene.add(mesh);
+      return {
+        remove() {
+          scene.remove(mesh);
+          geo.dispose();
+          mat.dispose();
+        },
+      };
+    },
+    addRemovableLines3d(segments, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(segments, 3));
+      const mat = new LineBasicMaterial({ color });
+      const lines = new LineSegments(geo, mat);
+      scene.add(lines);
+      return {
+        remove() {
+          scene.remove(lines);
+          geo.dispose();
+          mat.dispose();
+        },
+      };
     },
     follow(target, dt) {
-      chase.update(target, dt);
+      if (origin.x === 0 && origin.y === 0 && origin.z === 0) {
+        chase.update(target, dt);
+        return;
+      }
+      chase.update(
+        {
+          ...target,
+          pose: {
+            position: {
+              x: target.pose.position.x - origin.x,
+              y: target.pose.position.y - origin.y,
+              z: target.pose.position.z - origin.z,
+            },
+            rotation: target.pose.rotation,
+          },
+        },
+        dt,
+      );
     },
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);
@@ -268,11 +328,11 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     cameraPos() {
       const p = camera.position;
-      return { x: p.x, y: p.y, z: p.z };
+      return { x: p.x + origin.x, y: p.y + origin.y, z: p.z + origin.z };
     },
     project(worldPos) {
       camera.updateMatrixWorld();
-      const v = new Vector3(worldPos.x, worldPos.y, worldPos.z).project(camera);
+      const v = new Vector3(worldPos.x - origin.x, worldPos.y - origin.y, worldPos.z - origin.z).project(camera);
       const w = canvas.clientWidth || renderer.domElement.width;
       const h = canvas.clientHeight || renderer.domElement.height;
       const x = ((v.x + 1) / 2) * w;

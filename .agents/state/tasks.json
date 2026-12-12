@@ -1062,9 +1062,9 @@
       ],
       "spec": "docs/Tasks.md#p6-3",
       "check": "npm run typecheck && npx vitest run tests/unit/floating-origin.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "PhysicsWorld.shiftOrigin, engine/world/floating-origin.ts (5 km threshold), view.ts worldGroup + setOrigin + removable chunk meshes, city-scene.ts chunked colliders & worldCar proxy, __rd.chunks(); floating-origin + city-scene + boundaries 11/11 PASS"
     },
     {
       "id": "P6-4",

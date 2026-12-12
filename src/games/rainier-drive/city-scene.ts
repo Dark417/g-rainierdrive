@@ -16,7 +16,15 @@ import {
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem } from '../../engine/traffic';
 import { createCar, type Vehicle } from '../../engine/vehicle';
-import type { RoadEdge, RoadGraph } from '../../engine/world';
+import {
+  createFloatingOrigin,
+  createRoadChunkManager,
+  partitionCorridorChunks,
+  type Corridor,
+  type RoadChunkIndex,
+  type RoadEdge,
+  type RoadGraph,
+} from '../../engine/world';
 import { carPhysics } from './car-physics';
 import { createCarVisual } from './car-visual';
 import { CAR_CATALOG } from './cars';
@@ -116,15 +124,50 @@ function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => numbe
   };
 }
 
+const chunkCache = new WeakMap<Corridor, RoadChunkIndex>();
+function getChunkIndex(corridor: Corridor): RoadChunkIndex {
+  let idx = chunkCache.get(corridor);
+  if (!idx) {
+    idx = partitionCorridorChunks(corridor);
+    chunkCache.set(corridor, idx);
+  }
+  return idx;
+}
+
 /**
  * Scene factory: like `createCorridorScene`, on a world built with heights and `layered: true` (`cityWorld()`). Poses
- * on the route take the road surface height there. The road surface (a trimesh) and the walls are the only colliders.
+ * on the route take the road surface height there. Road surface & wall colliders load on demand in 2 km chunks
+ * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
  */
 export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
   return async ({ physics, view, tilesOff }) => {
     const { enu, graph, corridor } = world;
-    corridor.addColliders(physics);
-    physics.step(); // colliders become visible to the car's wheel rays only after a step
+    const fo = createFloatingOrigin();
+    const chunkIndex = getChunkIndex(corridor);
+    const chunks = createRoadChunkManager(chunkIndex, physics, {
+      render: view?.addRemovableMesh && view?.addRemovableLines3d
+        ? {
+            onLoad(chunk, shiftedPos, shiftedLines) {
+              const mesh = chunk.indices.length > 0 ? view.addRemovableMesh!(shiftedPos, chunk.indices, { color: 0x6e6e6e }) : null;
+              const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
+              return () => {
+                mesh?.remove();
+                lines?.remove();
+              };
+            },
+          }
+        : undefined,
+    });
+
+    const syncOriginAndChunks = (worldPos: Vec3, shiftBodies: boolean): void => {
+      const sh = fo.maybeShift(worldPos);
+      if (sh.shifted) {
+        if (shiftBodies) physics.shiftOrigin(sh.delta);
+        chunks.rebase(sh.origin);
+        view?.setOrigin?.(sh.origin);
+      }
+      chunks.update(worldPos);
+    };
 
     const spawnY = SPAWN_POSE.position.y; // the corridor's poses sit this far above the road
     const local = route?.map((p) => enu.toLocal(p)) ?? [];
@@ -137,8 +180,26 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return onRoute;
     };
     const start = place({ x: 0, y: 0, z: 0 });
+    syncOriginAndChunks(start.position, false);
+    physics.step(); // colliders become visible to the car's wheel rays only after a step
+
     const car = createCar(physics, carPhysics);
-    car.spawn(start);
+    const worldCar: Vehicle = {
+      kind: car.kind,
+      topSpeed: car.topSpeed,
+      spawn(worldPose, speed) {
+        syncOriginAndChunks(worldPose.position, false);
+        car.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
+      },
+      applyInput: (input) => car.applyInput(input),
+      postStep: () => car.postStep(),
+      state() {
+        const s = car.state();
+        return { ...s, pose: { position: fo.toWorld(s.pose.position), rotation: s.pose.rotation } };
+      },
+      dispose: () => car.dispose(),
+    };
+    worldCar.spawn(start);
 
     const safePoses: Record<string, Pose> = {};
     for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
@@ -180,17 +241,19 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       } else {
         view.setFog(FOG_NEAR_OFF, FOG_FAR_OFF);
       }
-      // Grey road surface, bridge side fascia panels, and white edge lines at their heights; walls stay invisible.
-      const s = corridor.surface();
-      view.addMesh(s.positions, s.indices, { color: 0x6e6e6e });
+      // Bridge side fascia panels live in worldGroup (shifted by -origin); road surface & white lines are chunk-managed.
       const bridgeSides = buildBridgeSides(graph);
       if (bridgeSides.indices.length > 0) view.addMesh(bridgeSides.positions, bridgeSides.indices, { color: 0x8a8a8a });
-      const w = corridor.walls, wy = corridor.wallY;
-      const lines = new Float32Array((w.length / 4) * 6);
-      for (let k = 0; k < w.length / 4; k++) {
-        lines.set([w[k * 4], wy[k * 2] + LINE_LIFT, w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1] + LINE_LIFT, w[k * 4 + 3]], k * 6);
+      if (!view.addRemovableMesh) {
+        const s = corridor.surface();
+        view.addMesh(s.positions, s.indices, { color: 0x6e6e6e });
+        const w = corridor.walls, wy = corridor.wallY;
+        const lines = new Float32Array((w.length / 4) * 6);
+        for (let k = 0; k < w.length / 4; k++) {
+          lines.set([w[k * 4], wy[k * 2] + LINE_LIFT, w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1] + LINE_LIFT, w[k * 4 + 3]], k * 6);
+        }
+        view.addLines3d(lines, { color: 0xffffff });
       }
-      view.addLines3d(lines, { color: 0xffffff });
       signLayer = createSignLayer(roadSigns, 250);
       signLayer.update(start.position);
       view.attach(signLayer.group);
@@ -199,7 +262,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(labelLayer.group);
       trafficMesh = createTrafficMesh(44, 56);
       view.attach(trafficMesh.object3d);
-      carBox.setPose(start);
+      carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
     }
 
     let road = roadLabel(graph.nearestEdge(start.position).edge);
@@ -211,8 +274,19 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return p.y < h - FALL_RESET;
     };
 
+    const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
+      if (!traffic || !trafficColliders) return;
+      const o = fo.origin();
+      if (o.x === 0 && o.z === 0) {
+        trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+      } else {
+        const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
+        trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
+      }
+    };
+
     const scene: Scene = {
-      active: car as Vehicle,
+      active: worldCar,
       possess(next) {
         scene.active = next;
       },
@@ -232,19 +306,21 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       setVehicleAppearance: (a) => carBox.setAppearance(a),
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
+      chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
       step(input) {
         const v = scene.active;
         const prev = v.state();
+        syncOriginAndChunks(prev.pose.position, true);
         if (traffic) {
           traffic.step(SIM_DT, prev.pose.position, prev.heading);
-          trafficColliders?.sync(traffic.vehicles(), prev.pose.position);
+          syncTrafficColliders(prev.pose.position);
         }
         v.applyInput(input);
         physics.step();
         v.postStep();
         if (fallen(v.state().pose.position)) scene.reset!();
         const pose = v.state().pose;
-        carBox.setPose(pose);
+        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
@@ -254,9 +330,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       refresh() {
         const { pose } = scene.active.state();
-        carBox.setPose(pose);
+        syncOriginAndChunks(pose.position, false);
+        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
         if (traffic) {
-          trafficColliders?.sync(traffic.vehicles(), pose.position);
+          syncTrafficColliders(pose.position);
           trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         }
         road = roadLabel(graph.nearestEdge(pose.position).edge);
@@ -269,7 +346,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         scene.refresh!();
       },
       dispose() {
-        // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.
+        chunks.dispose();
         trafficMesh?.dispose();
         trafficColliders?.dispose();
         labelLayer?.dispose();
