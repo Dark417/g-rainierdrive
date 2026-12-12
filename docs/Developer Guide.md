@@ -72,13 +72,13 @@ g-rainierdrive/
 
 ## 3. Run And Test
 
-Needs Node.js 20 or newer. Phases P0 (physics sandbox) and P1 (road corridor) are playable: the default scene is the real road loop (Space Needle <-> SeaTac) as a grey corridor with walls; the P0 flat arena is `?scene=physics`.
+Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor), and P2 (3D Seattle city with heights, open-data terrain/imagery/buildings, landmarks, Mount Rainier, minimap) are playable: the default scene is `city` (Space Needle <-> SeaTac loop in 3D); `corridor` (`?scene=corridor`) and `physics` (`?scene=physics`) remain available.
 
 ### 3.1 Run
 
-1. Double-click `start.cmd`. The first run installs dependencies (about a minute), then the browser opens.
-   - Or in a terminal: `npm install` once, then `npm run dev -- --open`.
-2. The game is at `http://localhost:5173/?tiles=off`. Press a key to start (the corridor scene; the car spawns by the Space Needle, on the road).
+1. Double-click `start.cmd`. The first run installs dependencies (~1 min) and downloads Seattle's open scenery cache (~100 MB, 2–4 min, once, via `npm run fetch:scenery`), then opens the browser.
+   - Or in a terminal: `npm install`, `npm run fetch:scenery`, then `npm run dev -- --open`.
+2. The game opens at `http://localhost:5173/` (default `city` scene; car spawns beside the Space Needle on the road). Use `?tiles=off` to skip scenery tiles.
 3. To stop: close the terminal window (or `Ctrl+C` in it).
 
 | Key | Action |
@@ -86,18 +86,21 @@ Needs Node.js 20 or newer. Phases P0 (physics sandbox) and P1 (road corridor) ar
 | `W` / `S` | throttle / brake; `S` at a standstill reverses |
 | `A` / `D` | steer |
 | `Space` | handbrake |
-| `R` | corridor scene: put the car back on the nearest road, level, speed zero |
+| `R` | `city` / `corridor`: put the car back on the nearest road, level, speed zero |
+| `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
+| `M` | open or close the big map (north up); `Esc` also closes it |
 | Left mouse drag | orbit the camera; it returns behind the car 2 s after you let go |
 | `F9` | save a bug report to `debug/<date-time>/`: screenshot, state, replay, note |
 
 | URL parameter | Meaning |
 |---|---|
+| `?scene=city` | which scene to load: `city` (default, 3D Seattle with heights), `corridor` (P1 flat road loop), or `physics` (P0 flat arena). An unknown name shows "Unknown scene" |
 | `?fps=30` | render frame cap (default 30; `0` = uncapped). Physics always runs at 60 Hz |
-| `?scene=corridor` | which scene to load: `corridor` (default, the road loop) or `physics` (the P0 flat arena). An unknown name shows "Unknown scene" |
-| `?tiles=off` | no Google 3D Tiles (an optional mode that is not built yet; the default scenery will be open data). Tests always pass it |
+| `?detail=fine` | scenery detail in `city`: `fine` (default, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) |
+| `?tiles=off` | flat ground, no scenery downloads or cache reads. Most automated tests pass it |
 
-- HUD (corridor scene): speed in mph (internal units stay m/s) and the current road name, top left.
-- Road data: `data/loop-roads.json` is committed; the game never goes online. To rebuild it, run `npm run fetch:osm` (the only command that uses the network: Overpass, public API; about 4500 ways).
+- HUD (`city` / `corridor`): speed in mph (internal units stay m/s) and the current road name, top left; minimap bottom left; open-data attribution bottom right.
+- Road & scenery data: `data/loop-roads.json` and `data/loop-heights.json` are committed (`npm run fetch:osm`, `npm run fetch:heights`). `data/cache/` is git-ignored and populated once by `npm run fetch:scenery` (~100 MB: AWS Terrain Tiles, USGS imagery, OSM buildings). The game itself never talks to the internet.
 
 ### 3.2 Test
 
@@ -105,12 +108,14 @@ Needs Node.js 20 or newer. Phases P0 (physics sandbox) and P1 (road corridor) ar
 |---|---|---|
 | `npm run verify:logic` | typecheck + unit tests | seconds |
 | `npm run verify` | the above + browser end-to-end tests (headless) | about 30 s |
-| `npm run playtest` | bots drive headless (physics arena, and the corridor: the loop from 3 starts, monkey, 100 wall hits, reset) and write `reports/playtest/<run>/Report.md` | about 5 s |
-| `npm run verify:phase` | `verify` + the phase acceptance tests in `tests/acceptance/` | about 1 min |
+| `npm run playtest` | bots drive headless (physics, corridor, city: loop from 3 starts, monkey, 100 wall hits, reset) and write `reports/playtest/<run>/Report.md` | about 15 s |
+| `npm run playtest:browser` | headless Chromium on `?scene=city`: `gpu-probe`, 7 checkpoint screenshots in `shots/`, 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` | about 3–4 min |
+| `npm run verify:phase` | `verify` + the phase acceptance tests in `tests/acceptance/` | about 2 min |
 
+- Full command contract (including `RD_TEST_PORT` and invalid combinations): [AGENTS.md](../AGENTS.md) section 4.
 - In Git Bash, `cd /D/1X/g-rainierdrive` with an uppercase drive letter; with a lowercase one vitest fails with "reading 'config'". PowerShell and `cmd` are fine.
 
 ### 3.3 Let The Agents Build The Next Phase
 
-- In Claude Code, say `开工 P1`. The loop is described in [Dev Loop](Dev%20Loop.md).
+- In Claude Code, say `开工 P<n>`. The loop is described in [Dev Loop](Dev%20Loop.md).
 - Where things stand: [PROGRESS.md](../.agents/state/PROGRESS.md).

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:03 · P2-15 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: switch default scene to `city`, auto-fetch scenery cache in `start.cmd`, add OSM/USGS/Mapzen attribution in README and bottom-right corner, sync README/Developer Guide/Design Doc/AGENTS.md (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-15) · `npm run verify:logic` → green (41 files / 252 tests); `npx playwright test tests/e2e/smoke.spec.ts tests/e2e/corridor.spec.ts -g "without \?scene=|page loads|unknown scene"` → green (3/3); `npx vitest run tests/acceptance/P0 tests/acceptance/P1` → green (6 files / 51 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P2` → green (2 files / 13 tests); `npx playwright test tests/acceptance/P2/browser.acceptance.spec.ts` → 2/3 green (loading+terrain PASS, Rainier PASS; Downtown buildings=0 because Overpass cloud IP rate-limited `r4_c1`). Pre-P2-15 full `npm run verify` had 39/41 e2e green (2 cloud-hardware-only fails: 2-vCPU 14 s load vs 10 s limit, SwiftShader 7.8 fps vs 55 fps).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: Dev Loop Step 3 (run `npm run playtest` + cached `npm run playtest:browser` for P2) and Step 4 (P2 phase evaluation report in `reports/eval/P2.md` + P2 READY block), then plan P3 (`docs/Roadmap.md` P3).
+- Blocked: none.
+- Watch out: Cloud VM now has 301/301 terrain + 2849/2849 imagery cached in `data/cache/` (git-ignored), but Overpass API rate-limits this cloud IP so only 2/15 building cells downloaded (`r1_c2`, `r2_c0`); PC `npm run fetch:scenery` still needed for full Downtown buildings acceptance & hardware GPU 30 fps frame budget check.
+- For the user: All 17 P2 tasks (P2-0..P2-15) are now complete (`done 51 / total 51`). Continuing autonomously into P2 playtest, phase evaluation, and P3 planning/implementation. P0 and P1 READY questions remain unanswered.
+
 ## 2026-12-11 21:17 · P2-14 (handoff to PC) · Antigravity on Cloud
 
 - Goal: P2, Seattle scenery and real heights: `npm run playtest:browser` (GPU probe, 7 checkpoint screenshots, 3 × 60 s autopilot drives, Report.md + summary.json merger) and cloud-to-PC handoff (`docs/Roadmap.md` P2).

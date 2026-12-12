@@ -9,6 +9,7 @@
 - [3. Play](#3-play)
   - [3.1 Start](#31-start)
   - [3.2 Controls](#32-controls)
+  - [3.3 Map and Scenery Credits](#33-map-and-scenery-credits)
 - [4. Where It Is Going](#4-where-it-is-going)
 - [5. For Builders](#5-for-builders)
 
@@ -26,16 +27,17 @@ Dallas is flat, and Rainier is 2,000 miles away.
 
 ## 2. What You Can Do Today
 
-The first real road is in: the loop between the Space Needle and SeaTac.
+The Space Needle to SeaTac loop now sits inside 3D Seattle.
 
-- Drive one car on the real road network, drawn as a grey ribbon.
+- Drive through the real road network with hills, overpasses, bridges, and tunnels.
+- Around the road: real terrain, aerial photos on the ground, downtown buildings, and recognizable landmarks (Space Needle, Great Wheel, SeaTac tower).
+- Look south on a clear road and Mount Rainier sits on the horizon.
 - The car starts beside the Space Needle, pointing along the road.
-- You cannot leave the road: the edge is a wall, and you slide along it.
-- The screen shows your speed in mph and the name of the road you are on.
+- You cannot leave the road: the edge is a wall, and you slide along it. When you pass under an overpass or inside a covered section, a bright outline keeps your car visible.
+- The screen shows your speed in mph, the road name, a minimap in the bottom-left corner, and a full-screen map on `M`.
 - Look around with the mouse; the camera follows the car.
 - Press `R` to put the car back on the road, facing along it.
-- Press one key to save a snapshot when something looks wrong.
-- Next: the city around the road, in 3D.
+- Press `F9` to save a snapshot when something looks wrong.
 
 ## 3. Play
 
@@ -45,8 +47,8 @@ Two steps, then drive.
 
 1. Install [Node.js](https://nodejs.org) once, if you do not have it.
 2. Double-click [`start.cmd`](start.cmd).
-   - The first run takes about a minute to set up.
-   - Your browser opens with the game.
+   - The first run installs dependencies (~1 minute) and downloads Seattle's open scenery data (~100 MB, about 2–4 minutes, once). After that, the game starts offline.
+   - Your browser opens with the game and shows a loading bar while the nearby blocks come in.
 3. Press any key to begin.
 4. To stop, close the black window that `start.cmd` opened.
 
@@ -64,15 +66,23 @@ Two steps, then drive.
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
 | `F9` | save a snapshot of the moment, to report a problem |
 
+### 3.3 Map and Scenery Credits
+
+All map and scenery data comes from open sources (no API key required):
+
+- Roads and buildings: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
+- Aerial imagery: [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) (NAIP / USGS Imagery Only, public domain).
+- Elevation and terrain: [Mapzen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) / AWS Terrain Tiles (USGS 3DEP in the US).
+
 ## 4. Where It Is Going
 
 One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | The real loop: Space Needle, I-5, SeaTac, and back along the waterfront, as grey road |
-| Next | The city around the road: buildings, hills, water, landmarks |
-| Then | Road signs, a mini-map, other cars, a choice of cars |
+| Now | 3D Seattle loop: Space Needle, I-5, SeaTac, waterfront, buildings, hills, landmarks, Mount Rainier on the horizon, and a mini-map |
+| Next | Road signs, landmark names, quick teleport menu |
+| Then | Other cars and pedestrians, then a choice of cars |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |
 | One day | Walk to the car, and fly a paraglider off the mountain |

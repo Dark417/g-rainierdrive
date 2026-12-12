@@ -14,6 +14,7 @@
       #loading[hidden] { display: none; }
       #loading-track { width: 260px; height: 8px; background: rgba(255, 255, 255, 0.18); border-radius: 4px; overflow: hidden; }
       #loading-bar { width: 0%; height: 100%; background: #4fc3f7; transition: width 0.12s linear; }
+      #attribution { position: fixed; right: 10px; bottom: 8px; padding: 3px 7px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.78); font: 11px sans-serif; border-radius: 3px; z-index: 5; pointer-events: none; }
     </style>
   </head>
   <body>
@@ -22,6 +23,7 @@
       <div id="loading-text">Loading 0%</div>
       <div id="loading-track"><div id="loading-bar"></div></div>
     </div>
+    <div id="attribution">Data: © OpenStreetMap contributors (ODbL) · USGS · Mapzen / AWS Terrain Tiles</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

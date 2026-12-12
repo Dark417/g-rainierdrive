@@ -92,12 +92,16 @@ test('teleport by lat/lon lands on the fixture I 5, by name on the fixture SR 51
   expect(bad).toContain('finite');
 });
 
-test('the real page without ?scene= opens the corridor scene with the car near the origin', async ({ page }) => {
+test('the real page without ?scene= opens the city scene with the car near the origin and shows attribution', async ({ page }) => {
   await page.goto('/?tiles=off');
   await page.waitForFunction(() => window.__rd?.scene() !== undefined, undefined, { timeout: 90_000 });
-  expect(await page.evaluate(() => window.__rd.scene())).toBe('corridor');
+  expect(await page.evaluate(() => window.__rd.scene())).toBe('city');
   const p = await page.evaluate(() => window.__rd.state().pose.position);
   expect(Math.hypot(p.x, p.z)).toBeLessThan(400);
+  const attrib = await page.locator('#attribution').textContent();
+  expect(attrib).toContain('OpenStreetMap');
+  expect(attrib).toContain('USGS');
+  expect(attrib).toContain('Mapzen');
 });
 
 test('R puts the car back on the road (F2.6): a car really flipped by a replay, then the key', async ({ page }) => {

@@ -60,7 +60,7 @@ function resolveFpsCap(): number {
 function toast(text: string): void {
   const el = document.createElement('div');
   el.textContent = text;
-  el.style.cssText = 'position:fixed;right:12px;bottom:12px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
+  el.style.cssText = 'position:fixed;right:12px;bottom:34px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 6000);
 }

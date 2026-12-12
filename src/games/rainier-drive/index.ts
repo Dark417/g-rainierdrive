@@ -21,7 +21,7 @@ const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
 
 export const game: GameDefinition = {
   id: 'rainier-drive',
-  defaultScene: 'corridor',
+  defaultScene: 'city',
   scenes: {
     physics: createPhysicsScene,
     corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx),

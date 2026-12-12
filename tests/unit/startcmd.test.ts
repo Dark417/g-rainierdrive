@@ -28,6 +28,15 @@ describe('start.cmd', () => {
     expect(cmd.indexOf('npm install')).toBeGreaterThan(guard);
   });
 
+  it('checks data\\cache\\manifest.json before npm run fetch:scenery and states size and time', () => {
+    const guard = cmd.indexOf('data\\cache\\manifest.json');
+    expect(guard).toBeGreaterThan(-1);
+    const fetchIdx = cmd.indexOf('npm run fetch:scenery');
+    expect(fetchIdx).toBeGreaterThan(guard);
+    expect(cmd).toMatch(/\bMB\b/i);
+    expect(cmd).toMatch(/minute/i);
+  });
+
   it('opens the game with npm run dev -- --open', () => {
     expect(cmd).toContain('npm run dev -- --open');
   });

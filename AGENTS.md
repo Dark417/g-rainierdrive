@@ -80,7 +80,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Mode, parameter or variable | Values | Combine with |
 |---|---|---|
-| `?scene=` (URL) | `corridor` (default, flat road loop), `city` (roads with heights, P2), `physics` (flat arena) | any other URL parameter; an unknown name shows "Unknown scene" |
+| `?scene=` (URL) | `city` (default, roads with heights and 3D scenery, P2), `corridor` (flat road loop, P1), `physics` (flat arena, P0) | any other URL parameter; an unknown name shows "Unknown scene" |
 | `?fps=` (URL) | `30` (default), `60`, `0` = uncapped | any; physics always runs at 60 Hz |
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |

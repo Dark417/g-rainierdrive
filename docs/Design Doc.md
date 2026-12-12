@@ -414,19 +414,29 @@ export interface Corridor extends WorldConstraint {
 - **接口**
 
 ```ts
+export interface SceneryStats {
+  ready: boolean; tiles: number; buildings: number; landmarks: number;
+}
 export interface Scenery {
   readonly object3d: unknown;                    // three.Object3D
   update(cameraPos: Vec3): void;
   heightAt(x: number, z: number): number | null; // 瓦片没加载好时返回 null
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
+  progress?(): number;                           // P2-13：0..1，周围景色的加载进度
+  stats?(): SceneryStats;                        // P2-8..11：`__rd.sceneryStats()` 的数据源
+  dispose?(): void;
 }
-export function createFlatScenery(): Scenery;                       // tiles=off：一块平地
-export function createOpenDataScenery(enu): Scenery;                     // P2，默认
-export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可选模式，不在 P2 必做范围
+export function createFlatScenery(): Scenery;                                            // tiles=off：一块平地
+export function createOpenDataScenery(enu, opts?: OpenDataSceneryOptions): OpenDataScenery; // P2-8..13，默认
+export function createGoogleTilesScenery(apiKey: string, enu): Scenery;                  // 可选模式，不在 P2 必做范围
 ```
 
-- `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0。
+- P2 落地补充（已并入 `engine/scenery`）：
+  - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
+  - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
+  - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
+- `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。
 - **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
 - **不做**：不参与碰撞，也不给物理提供高度。路面的高度来自路网文件里每个节点的 `ele`（D3）；`heightAt` 只用来画地形和摆楼。
 - **数据**：从 `data/cache/` 读（8.1）。缓存里没有的块就不画，不报错。
@@ -455,15 +465,15 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
 
 ```ts
 export interface SceneView {
-  addBox(spec: BoxSpec): BoxHandle;                                   // BoxHandle = { setPose, remove }；BoxSpec 有可选的 grid、marker
+  addBox(spec: BoxSpec): BoxHandle;                                   // BoxHandle = { setPose, remove }；BoxSpec 有可选的 grid、marker、occludedSilhouette（P2-12，被遮挡时画青色剪影）
   addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;   // 带洞多边形，合成一个 mesh
   addLines(segments: Float32Array, opts: { color: number; y: number }): void;    // x1, z1, x2, z2 …，一个 LineSegments
   setFog(near: number, far: number): void;
-  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;   // 一个 mesh（P2-4 画路面）
+  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;   // 一个 mesh（P2-4 画路面、P2-12 画桥侧裙）
   addLines3d(segments: Float32Array, opts: { color: number }): void;   // x1, y1, z1, x2, y2, z2 …，一个 LineSegments
   attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
-export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose
+export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose、snapCamera、cameraPos、project（P2-10 世界坐标投影到 CSS 像素）
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -492,7 +502,8 @@ export function replayBot(rec: Recording): Bot;
 export interface Recording { seed: number; scene: string; spawn: Pose; speed?: number; inputs: ControlInput[] }   // speed = 起始的沿车头速度（m/s）
 
 export interface Invariant { id: string; check(ctx: RunContext): string | null }   // 返回违规说明
-export const INVARIANTS: Invariant[];   // 见 9.3
+export const INVARIANTS: Invariant[];      // P0/P1 不变量，见 9.3
+export const INVARIANTS_P2: Invariant[];   // P2-5：在 INVARIANTS 上加 on-surface、elevation-step 等高度不变量
 
 export function runHeadless(opts: {
   game: GameDefinition;                 // 必填：引擎不知道有哪个游戏
@@ -521,6 +532,9 @@ interface RdDebug {
   replay(rec: Recording): void;
   report(note?: string): Promise<string>;         // 写 F9 报告，返回文件路径
   scene(): string;
+  map(): { open: boolean; zoom: number };         // P2-M：小地图和大地图状态
+  sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number }; // P2-8..11
+  project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean }; // P2-10
 }
 ```
 
@@ -535,7 +549,7 @@ interface RdDebug {
 ```ts
 export interface GameDefinition {
   id: string;
-  defaultScene: string;                                             // 现在是 'corridor'（P2 起改 'city'）
+  defaultScene: string;                                             // P2-15 起默认 'city'
   scenes: Record<string, (ctx: EngineContext) => Promise<Scene>>;  // 'physics' | 'corridor' | 'city'
   vehicles: VehicleCatalogEntry[];                                  // 见第 6 节
   bindings: (keys: ReadonlySet<string>) => ControlInput;
@@ -555,14 +569,14 @@ export interface Scene {
 }
 ```
 
-- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`buildLoopRoute`、`roadWorld()`（同步、只建一次，给 `{ enu, graph, corridor }`）、`createCorridorScene`；P2-4 加 `cityWorld()`（带高度、`layered: true`，只建一次，约 3 s，网格第一次用到时再 1.5 s）、`createCityWorld(data, heights)`、`createCityScene`。
+- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`createLandmarks`、`isInsideLandmark`、`spaceNeedleParts`、`greatWheelParts`、`seatacTowerParts`。
 - `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`seatac`、`i5`。
-- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`，建场景、循环、HUD、`__rd`、F9。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
-- HUD：左上角，车速取整的 mph（内部一律 m/s）和路名。
+- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`：OSM ODbL、USGS、Mapzen / AWS Terrain Tiles）。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
+- HUD：左上角车速取整的 mph（内部一律 m/s）和路名；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 开关北朝上大地图）；右下角数据署名。
 - 场景
-  - `physics`：500 m 平地 + 几面墙。P0。现在要用 `?scene=physics` 打开。
-  - `corridor`：平面上的真实路网，灰色路面。P1。默认场景；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
-  - `city`：`corridor` + 公开数据背景 + 高度。P2。P2-4：`cityWorld()` 上的分层走廊，出生、传送、`reset`、路名规则同 `corridor`，在路线上的位置取那里的路面高度；车掉到路面以下 5 m 自动 `reset`；画面只有灰色路面网格和边线（`addMesh`、`addLines3d`）。
+  - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。
+  - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
+  - `city`：P2 默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、3 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 有盖/遮挡路段车辆青色剪影；出生、传送、`reset`、路名规则同 `corridor`，车掉到路面以下 5 m 自动 `reset`。
 
 ## 5. 帧率和步长
 
