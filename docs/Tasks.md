@@ -1,7 +1,7 @@
-# Rainier Drive Tasks：P0 到 P3
+# Rainier Drive Tasks：P0 到 P4
 
-> 把 Design Doc 的 P0（物理试验场）、P1（道路走廊）、P2（西雅图景色）和 P3（路牌、地标、传送与界面）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
-> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3 拆于 2026-12-12（第 6 节）。
+> 把 Design Doc 的 P0（物理试验场）、P1（道路走廊）、P2（西雅图景色）、P3（路牌与界面）和 P4（路上的车和人）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
+> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3、P4 拆于 2026-12-12（第 6、7 节）。
 > 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09）；它的表只列 P0-1 到 P0-12，返工任务 P0-13 到 P0-17 只有详细小节，P0-18 的说明在 `reports/eval/P0.md`，状态都以 `.agents/state/tasks.json` 为准。第 3 节（P1）已按 v2 重拆（2026-12-10）。第 0、1、4 节已对齐 v2（2026-12-10）；仍有冲突时以第 3 节「P1 通用约定」为准。
 
 ## Index
@@ -13,6 +13,7 @@
 - [4. P2 西雅图景色](#4-p2-西雅图景色)
 - [5. 给实现者的风险清单](#5-给实现者的风险清单)
 - [6. P3 路牌、地标、传送与界面](#6-p3-路牌地标传送与界面)
+- [7. P4 路上的车和人](#7-p4-路上的车和人)
 
 ---
 
@@ -981,4 +982,43 @@
 - **目标**：扩展浏览器试玩检查 4 处传送点的可读路牌与 UI，同步文档，跑通 P3 全部验收测试。
 - **文件**：`tools/playtest/browser.ts`、`README.md`、`AGENTS.md`、`docs/Developer Guide.md`、`docs/Design Doc.md`、`docs/Roadmap.md`。
 - **验收**：`npm run verify:logic && npx vitest run tests/acceptance/P3 && npx playwright test tests/acceptance/P3` 全绿。
+
+---
+
+## 7. P4 路上的车和人
+
+> 2026-12-12 拆。目标：城市是活的——NPC 车沿道路图开、不追尾、玩家撞上会被挡住（D7 运动学碰撞盒）；城区人行道有行人走、高速上绝对没有；控制总数用 `InstancedMesh` 绘制，帧率不掉。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P4-1 | `engine/traffic` NPC 车辆（300 m 环生成/销毁、沿车道走、路口转弯、跟车减速，F8.1/F8.2/F8.4） | P3-6 | Sonnet | P4-a |
+| P4-2 | `engine/sim` 运动学碰撞盒 + `engine/traffic` 近处 NPC 碰撞盒池（D7，F8.5） | P4-1 | Sonnet | P4-a |
+| P4-3 | `engine/traffic` 城区人行道行人（仅城区街道，高速零行人，F8.3/F8.4） | P4-1 | Sonnet | P4-a |
+| P4-4 | `engine/render` `InstancedMesh` 交通绘制 + `city-scene.ts` 接入 + `__rd.trafficStats()` + e2e | P4-2、P4-3 | Sonnet | P4-b |
+| P4-5 | P4 5 分钟交通试玩场景、文档同步、P4 验收与阶段评审 | P4-4 | Sonnet | P4-b |
+
+### P4-1
+
+- **目标**：纯逻辑 NPC 车沿 `RoadGraph` 行驶（不依赖 three），在玩家 300 m 环内生成、出 380 m 销毁、受数量上限控制、路口按单行规则转弯、前车过近自动减速不追尾。
+- **文件**：`src/engine/traffic/vehicles.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic.test.ts`。
+
+### P4-2
+
+- **目标**：`PhysicsWorld.addKinematicBox()` 提供 Rapier 运动学碰撞盒；`createTrafficColliders(physics, maxColliders)` 为离玩家最近的若干辆 NPC 动态更新碰撞盒，玩家撞上去会被挡住不穿模（D7、F8.5）。
+- **文件**：`src/engine/sim/world.ts`、`src/engine/sim/index.ts`、`src/engine/traffic/colliders.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic-collision.test.ts`。
+
+### P4-3
+
+- **目标**：行人仅在城区非高速街道（排除 `motorway`、`motorway_link`、`trunk`、`trunk_link`）人行道上行走，受距离与总数上限控制（F8.3、F8.4）。
+- **文件**：`src/engine/traffic/pedestrians.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic.test.ts`。
+
+### P4-4
+
+- **目标**：`src/engine/render/traffic-mesh.ts` 用 `InstancedMesh` 合并绘制全部 NPC 车与行人；接入 `city-scene.ts`、`Scene.trafficStats()` 与 `window.__rd.trafficStats()`；新增 `tests/e2e/traffic.spec.ts`。
+- **文件**：`src/engine/render/traffic-mesh.ts`、`src/engine/render/index.ts`、`src/engine/core/game.ts`、`src/engine/core/debug.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/e2e/traffic.spec.ts`。
+
+### P4-5
+
+- **目标**：在 `tools/playtest/scenarios.ts` 增加 P4 5 分钟交通稳定性场景，同步文档，跑通 `verify:logic` + P4 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P4.md` 与 `READY: P4`。
+
 

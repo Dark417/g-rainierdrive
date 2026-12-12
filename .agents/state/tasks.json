@@ -868,6 +868,82 @@
       "passes": true,
       "status": "done",
       "notes": "2026-12-12: Updated tools/playtest/browser.ts for P3 (PHASE='P3', named pikePlace/stadiums checkpoints); synced README.md, docs/Developer Guide.md, docs/Design Doc.md section 4.6-4.10, docs/Roadmap.md; wrote reports/eval/P3.md (PASS) and READY: P3 in PROGRESS.md. Verified: npm run verify:logic 44 files/262 tests PASS; P3 headless acceptance 5/5 PASS; P3 browser acceptance 2/2 PASS; RD_BROWSER_DRIVE_S=15 npm run playtest:browser Verdict: PASS (7/7 cached 3D shots, landmarks=6, 0 console errors, 0 foreign requests; visually verified green street signs and Seattle Great Wheel / Pike Place Market overhead labels)."
+    },
+    {
+      "id": "P4-1",
+      "phase": "P4",
+      "group": "P4-a",
+      "title": "engine/traffic NPC vehicles: road-graph driving, turns, 300 m ring spawn/despawn, car-following (F8.1, F8.2, F8.4)",
+      "tier": "normal",
+      "depends": [
+        "P3-6"
+      ],
+      "spec": "docs/Tasks.md#p4-1",
+      "check": "npx vitest run tests/unit/traffic.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-2",
+      "phase": "P4",
+      "group": "P4-a",
+      "title": "engine/sim kinematic boxes + traffic collider pool for nearest NPCs (D7, F8.5)",
+      "tier": "normal",
+      "depends": [
+        "P4-1"
+      ],
+      "spec": "docs/Tasks.md#p4-2",
+      "check": "npx vitest run tests/unit/traffic-collision.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-3",
+      "phase": "P4",
+      "group": "P4-a",
+      "title": "engine/traffic urban sidewalk pedestrians (city streets only, zero on highways, F8.3, F8.4)",
+      "tier": "normal",
+      "depends": [
+        "P4-1"
+      ],
+      "spec": "docs/Tasks.md#p4-3",
+      "check": "npx vitest run tests/unit/traffic.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-4",
+      "phase": "P4",
+      "group": "P4-b",
+      "title": "engine/render instanced traffic renderer + city-scene wiring + __rd.trafficStats() + e2e",
+      "tier": "normal",
+      "depends": [
+        "P4-2",
+        "P4-3"
+      ],
+      "spec": "docs/Tasks.md#p4-4",
+      "check": "npm run typecheck && npx playwright test tests/e2e/traffic.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-5",
+      "phase": "P4",
+      "group": "P4-b",
+      "title": "P4 playtest 5-min traffic scenario, docs sync, P4 acceptance & eval",
+      "tier": "normal",
+      "depends": [
+        "P4-4"
+      ],
+      "spec": "docs/Tasks.md#p4-5",
+      "check": "npm run verify:logic && npx vitest run --testTimeout=60000 tests/acceptance/P4 && npx playwright test tests/acceptance/P4",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

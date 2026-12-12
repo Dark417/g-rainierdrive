@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:53 · P4-0 (P4 planning & acceptance tests) · Antigravity on Cloud
+
+- Goal: P4, road traffic (NPC vehicles along road graph with car-following & kinematic collision boxes + urban sidewalk pedestrians, `docs/Roadmap.md` P4): planned `P4-1`..`P4-5` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P4/`.
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-0) · `npx vitest run tests/acceptance/P4` → expected red (fails before P4 implementation).
+- Review: n.a. (planning commit).
+- Next: P4-1: `engine/traffic` NPC vehicles (road-graph driving, turns, 300 m ring spawn/despawn, car-following deceleration).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is now locked; `engine/traffic` must never import `three` or `games/`.
+- For the user: P2 and P3 READY blocks are immediately below; proceeding autonomously through P4-1..P4-5.
+
 ## 2026-12-12 07:51 · P3-6 (P3 complete, READY: P3) · Antigravity on Cloud
 
 - Goal: P3 complete — road signs, highway exit signs, overhead landmark labels, Pike Place / Stadiums models, `T` teleport menu, camera wheel zoom, `H`/`?` controls help, `U` hide UI, docs sync, browser playtest & eval (`docs/Roadmap.md` P3).
