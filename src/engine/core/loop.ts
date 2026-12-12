@@ -24,6 +24,8 @@ export interface LoopOptions {
   render: (alpha: number) => void;
   /** 0 = uncapped. */
   fpsCap: () => number;
+  /** Optional simulation time multiplier (1 = real time, 4 = fast-forward gear, P6-5 / F10.3). Physics stays fixed SIM_DT. */
+  timeScale?: () => number;
 }
 
 export interface LoopCore {
@@ -74,7 +76,8 @@ export function createLoopCore(opts: LoopOptions): LoopCore {
         opts.render(0);
         return;
       }
-      acc += Math.min(elapsed, MAX_FRAME_DT);
+      const scale = Math.max(1, Math.min(8, opts.timeScale?.() ?? 1));
+      acc += Math.min(elapsed, MAX_FRAME_DT) * scale;
       elapsed = 0;
       while (acc >= SIM_DT - STEP_TOLERANCE) {
         opts.stepper.step(opts.readInput());

@@ -13,8 +13,8 @@ import {
 
 describe('teleport spots and menu data (P3-2, F7.1, F7.2)', () => {
   it('defines the four launch teleport menu items in order with unique keys', () => {
-    expect(TELEPORT_MENU_ITEMS.map((i) => i.id)).toEqual(['spaceNeedle', 'pikePlace', 'stadiums', 'seatac']);
-    expect(new Set(TELEPORT_MENU_ITEMS.map((i) => i.key)).size).toBe(4);
+    expect(TELEPORT_MENU_ITEMS.map((i) => i.id)).toEqual(['spaceNeedle', 'pikePlace', 'stadiums', 'seatac', 'paradise']);
+    expect(new Set(TELEPORT_MENU_ITEMS.map((i) => i.key)).size).toBe(5);
   });
 
   it('every TELEPORTS coordinate lands cleanly inside the flat road corridor', () => {

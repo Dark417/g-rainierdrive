@@ -54,6 +54,8 @@ export interface DebugApi {
   trafficStats(): { vehicles: number; pedestrians: number };
   /** Active 2 km road chunk counts and floating-origin stats (P6-3, D6). */
   chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
+  /** Current simulation time multiplier (1 normal, 4 while Shift is held, P6-5 / F10.3). */
+  timeScale(): number;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -177,6 +179,7 @@ export interface DebugDeps {
   ui?: () => { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
   vehicle?: () => { id: string; brand: string; model: string; body: string; color: string };
   setVehicle?: (id: string, color?: string) => void;
+  timeScale?: () => number;
 }
 
 /**
@@ -284,6 +287,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     signs: () => scene.signs?.() ?? { street: [], landmarks: [] },
     trafficStats: () => scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 },
     chunks: () => scene.chunkStats?.() ?? { loaded: 0, total: 0, originShifts: 0, origin: { x: 0, y: 0, z: 0 } },
+    timeScale: () => deps.timeScale?.() ?? 1,
     setSeed() {
       throw notYet('setSeed');
     },

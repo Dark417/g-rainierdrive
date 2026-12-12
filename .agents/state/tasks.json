@@ -1092,9 +1092,9 @@
       ],
       "spec": "docs/Tasks.md#p6-5",
       "check": "npm run typecheck && npx playwright test tests/e2e/rainier.spec.ts tests/acceptance/P6",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "engine/core/loop.ts timeScale, shell.ts Shift 4x + HUD 4x badge + __rd.timeScale(), Paradise in teleport-menu (key 5) & car-menu, tests/e2e/rainier.spec.ts + tests/acceptance/P6/browser.acceptance.spec.ts 2/2 PASS"
     },
     {
       "id": "P6-6",

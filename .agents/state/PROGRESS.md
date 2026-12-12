@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:14 · P6-5 · Antigravity on Cloud
+
+- Goal: P6, 4x time-speed fast-forward gear (`Shift` held, `engine/core/loop.ts` `timeScale`, HUD `4x` badge, `__rd.timeScale()`), Paradise (Mt. Rainier) in `#teleport-menu` (`5`) and `#car-menu`, `CONTROLS_HELP` updated.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-5) · `npm run typecheck && npx playwright test tests/e2e/rainier.spec.ts tests/acceptance/P6` -> green (2/2, 0 errors).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-4: run `tests/acceptance/P6/rainier.acceptance.test.ts` (full 145 km SeaTac -> Mt. Rainier Paradise autopilot drive) and tune mountain grades/hairpins if any violation occurs.
+- Blocked: none.
+- Watch out: `tests/unit/teleport.test.ts` updated for 5 menu items (Paradise added).
+- For the user: none.
+
 ## 2026-12-12 13:12 · P6-3 · Antigravity on Cloud
 
 - Goal: P6, D6 floating origin (`PhysicsWorld.shiftOrigin`, `src/engine/world/floating-origin.ts`, `view.ts` `setOrigin` + `worldGroup` + removable chunk meshes) and 2 km chunked road loading wired into `city-scene.ts`, plus `scene.chunkStats()` / `__rd.chunks()`.

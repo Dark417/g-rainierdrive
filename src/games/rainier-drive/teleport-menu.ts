@@ -9,12 +9,13 @@ export interface TeleportMenuItem {
   subtitle: string;
 }
 
-/** Launch teleport spots shown in the `T` menu (Requirements F7.2). */
+/** Teleport spots shown in the `T` menu and `#car-menu` (Requirements F7.2, F7.3). */
 export const TELEPORT_MENU_ITEMS: readonly TeleportMenuItem[] = [
   { id: 'spaceNeedle', label: 'Space Needle', key: '1', subtitle: 'Seattle Center' },
   { id: 'pikePlace', label: 'Pike Place', key: '2', subtitle: 'Pike Place Market & Waterfront' },
   { id: 'stadiums', label: 'Stadiums', key: '3', subtitle: 'Lumen Field & T-Mobile Park' },
   { id: 'seatac', label: 'SeaTac', key: '4', subtitle: 'SeaTac Airport Arrivals' },
+  { id: 'paradise', label: 'Paradise', key: '5', subtitle: 'Mt. Rainier (5,400 ft)' },
 ];
 
 /** Teleports the active vehicle onto a valid road pose for `id` (prefers scene.safePoses, else nearestValidPose). */

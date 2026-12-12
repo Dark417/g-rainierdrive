@@ -11,8 +11,8 @@ import { followRoute } from './engine/testkit';
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
-  /** Speed (m/s) and, when the scene has one, the road name, once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string): void };
+  /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
@@ -168,6 +168,16 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     e.preventDefault();
     view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));
   }, { passive: false });
+  let shiftHeld = false;
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftHeld = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftHeld = false;
+  });
+  window.addEventListener('blur', () => { shiftHeld = false; });
+  const currentTimeScale = (): number => (shiftHeld && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
+
   drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
@@ -182,7 +192,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       }
     }
     view.render();
-    hud.update(s.speed, scene.roadName?.());
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale());
     map?.update(s);
   };
 
@@ -191,6 +201,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     stepper: recorder,
     readInput: () => input.read(),
     fpsCap: () => fpsCap,
+    timeScale: currentTimeScale,
     render: () => {
       const now = performance.now();
       const dt = Math.min(0.1, (now - lastRender) / 1000);
@@ -215,6 +226,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       ui: ui ? () => ui.state() : undefined,
       vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
       setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
+      timeScale: currentTimeScale,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

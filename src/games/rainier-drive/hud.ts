@@ -8,21 +8,22 @@ export function roadLabel(road: { name: string; ref: string }): string {
   return '—';
 }
 
-/** Integer mph of |speed| (m/s), then the road label when the scene has one. */
-export function hudText(speed: number, roadName?: string): string {
+/** Integer mph of |speed| (m/s), then the road label when the scene has one, then `4x` when fast-forwarding. */
+export function hudText(speed: number, roadName?: string, timeScale = 1): string {
   const mph = `${Math.round(Math.abs(speed) * MPS_TO_MPH)} mph`;
-  return roadName === undefined ? mph : `${mph} · ${roadName}`;
+  const base = roadName === undefined ? mph : `${mph} · ${roadName}`;
+  return timeScale > 1 ? `${base} · ${timeScale}×` : base;
 }
 
 /** The `#hud` block, top left. */
-export function createHud(): { update(speed: number, roadName?: string): void } {
+export function createHud(): { update(speed: number, roadName?: string, timeScale?: number): void } {
   const el = document.createElement('div');
   el.id = 'hud';
   el.style.cssText = 'position:fixed;left:12px;top:12px;padding:6px 10px;background:#000a;color:#fff;font:16px monospace;border-radius:4px;z-index:5;pointer-events:none';
   document.body.appendChild(el);
   return {
-    update(speed, roadName) {
-      const t = hudText(speed, roadName);
+    update(speed, roadName, timeScale) {
+      const t = hudText(speed, roadName, timeScale);
       if (el.textContent !== t) el.textContent = t;
     },
   };
