@@ -1021,4 +1021,39 @@
 
 - **目标**：在 `tools/playtest/scenarios.ts` 增加 P4 5 分钟交通稳定性场景，同步文档，跑通 `verify:logic` + P4 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P4.md` 与 `READY: P4`。
 
+---
+
+## 8. P5 选车
+
+> 2026-12-12 拆。目标：六款常见车型（Toyota Camry/RAV4、Subaru Outback/Forester、Tesla Model 3/Model Y）按真实尺寸低模呈现并可换色；所有车共用同一份物理参数和碰撞盒，换任何车型回放轨迹完全一致；菜单可选车、换颜色、选出发点；NPC 车同样随机使用这六款车型与颜色。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P5-1 | `data/cars.json` 六款车目录 + `cars.ts` 查询与默认配置 + 接入 `game.vehicles`（F9.1、F9.2） | P4-5 | Sonnet | P5-a |
+| P5-2 | `engine/render` 低模分体车型渲染（sedan/suv/wagon + 真实尺寸 + 动态换色 + 遮挡剪影）+ 场景热切换（F9.1–F9.3） | P5-1 | Sonnet | P5-a |
+| P5-3 | NPC 交通使用六款车型与目录随机配色（`engine/traffic` + `traffic-mesh.ts` 按车型缩放，F9.4） | P5-1 | Sonnet | P5-a |
+| P5-4 | 选车/开始菜单（`C` 键 `#car-menu`：车型、颜色、出发点、`localStorage` 记忆）+ `__rd.vehicle()`/`setVehicle()` + e2e（F1.4、F9.1–F9.2） | P5-2、P5-3 | Sonnet | P5-b |
+| P5-5 | 文档同步、P5 浏览器试玩截图、P5 全部验收与阶段评审（`reports/eval/P5.md`、`READY: P5`） | P5-4 | Sonnet | P5-b |
+
+### P5-1
+
+- **目标**：在 `data/cars.json` 中补全 6 款车的目录数据（id、brand、model、body、visualSize、model3d、colors），实现 `src/games/rainier-drive/cars.ts`，接入 `game.vehicles` 并通过 `tests/unit/cars.test.ts` 验证。
+
+### P5-2
+
+- **目标**：`src/engine/render/car-mesh.ts` 按 `sedan` / `suv` / `wagon` 外形和 `visualSize` 构建低模组合车体（车身、车厢、前后灯、四轮、可选遮挡青色剪影），支持实时 `setAppearance` 换车型和换色而不重建物理刚体；接入 `city-scene.ts`、`corridor-scene.ts`、`physics-scene.ts`，通过回放一致性测试验证换任意车后物理轨迹完全一致（F9.3）。
+
+### P5-3
+
+- **目标**：`engine/traffic/vehicles.ts` 接收可选车型目录，每辆生成的 NPC 随机携带 `modelId`、`body`、`visualSize` 与目录配色；`src/engine/render/traffic-mesh.ts` 按每辆 NPC 的 `body` 和 `visualSize` 缩放车身与车厢实例（F9.4）。
+
+### P5-4
+
+- **目标**：实现 `#car-menu`（按 `C` 开关，`?menu=1` 可默认展开，含 6 款车型、颜色色块、4 个出发点与 Drive 按钮，记忆选择到 `localStorage`），更新 `#ui-hint` 与 `#help-overlay`，暴露 `window.__rd.vehicle()` 与 `window.__rd.setVehicle(id, color?)`，新增 `tests/e2e/cars.spec.ts`。
+
+### P5-5
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P5'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P5 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P5.md` 与 `READY: P5`。
+
+
 

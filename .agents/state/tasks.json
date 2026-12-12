@@ -944,6 +944,82 @@
       "passes": true,
       "status": "done",
       "notes": "Added city-traffic-5min scenario to CITY_SCENARIOS, updated browser.ts (PHASE=P4 + trafficStats logging), guarded city traffic on tiny synthetic tracks (<10 edges) so city-scene.test.ts passes 6/6, synced README.md / Developer Guide.md / Design Doc.md (4.2, 4.7-4.10) / decisions.md. Verified: verify:logic 46 files / 266 tests PASS; P4 acceptance 3/3 headless + 1/1 browser PASS; RD_BROWSER_DRIVE_S=15 playtest:browser Verdict: PASS (7/7 shots, traffic=16v/27p, 0 console errors, reports/playtest/261212-1629/Report.md). Wrote reports/eval/P4.md and READY: P4."
+    },
+    {
+      "id": "P5-1",
+      "phase": "P5",
+      "group": "P5-a",
+      "title": "data/cars.json 6-model catalog (Toyota/Subaru/Tesla) & game.vehicles wiring",
+      "tier": "normal",
+      "depends": [
+        "P4-5"
+      ],
+      "spec": "docs/Tasks.md#p5-1",
+      "check": "npm run typecheck && npx vitest run tests/unit/cars.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P5-2",
+      "phase": "P5",
+      "group": "P5-a",
+      "title": "engine/render compound low-poly car mesh (sedan/suv/wagon + live recolor) & scene hot-swap",
+      "tier": "normal",
+      "depends": [
+        "P5-1"
+      ],
+      "spec": "docs/Tasks.md#p5-2",
+      "check": "npm run typecheck && npx vitest run tests/unit/car-mesh.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P5-3",
+      "phase": "P5",
+      "group": "P5-a",
+      "title": "NPC traffic uses the 6-car catalog models & random colors (F9.4)",
+      "tier": "normal",
+      "depends": [
+        "P5-1"
+      ],
+      "spec": "docs/Tasks.md#p5-3",
+      "check": "npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P5-4",
+      "phase": "P5",
+      "group": "P5-b",
+      "title": "Car & start menu (#car-menu, C key, colors, start spots) + __rd.vehicle()/setVehicle() + e2e",
+      "tier": "normal",
+      "depends": [
+        "P5-2",
+        "P5-3"
+      ],
+      "spec": "docs/Tasks.md#p5-4",
+      "check": "npm run typecheck && npx playwright test tests/e2e/cars.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P5-5",
+      "phase": "P5",
+      "group": "P5-b",
+      "title": "P5 docs sync, browser playtest shots, P5 acceptance & eval",
+      "tier": "normal",
+      "depends": [
+        "P5-4"
+      ],
+      "spec": "docs/Tasks.md#p5-5",
+      "check": "npm run verify:logic && npx vitest run tests/acceptance/P5 && npx playwright test tests/acceptance/P5",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

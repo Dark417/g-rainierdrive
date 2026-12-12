@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 08:35 · P5-0 · Antigravity on Cloud
+
+- Goal: P5 (选车) planning & locked acceptance tests (`docs/Tasks.md` section 8, `.agents/state/tasks.json` P5-1..P5-5, `tests/acceptance/P5/cars.acceptance.test.ts` + `browser.acceptance.spec.ts`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-0) · `npx vitest run tests/acceptance/P5/cars.acceptance.test.ts` → red before implementation (as required by Dev Loop Step 1).
+- Review: n.a. (phase planning commit).
+- Next: P5-1: populate `data/cars.json` with all 6 Toyota/Subaru/Tesla models + real dimensions + paint palettes, add `src/games/rainier-drive/cars.ts`, wire `game.vehicles`, and add `tests/unit/cars.test.ts`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P5/` is locked after this commit; all 6 cars must share identical physics (`carPhysics`) so replay trajectories stay bit-identical (F9.3).
+- For the user: P5 planned (`done 63 / total 68`); starting P5-1 autonomously.
+
 ## 2026-12-12 08:33 · P4-5 · Antigravity on Cloud
 
 - Goal: P4 COMPLETE — 5-min traffic playtest scenario (`city-traffic-5min`), docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md` 4.2/4.7–4.10, `decisions.md`), full verification, P4 browser playtest, and evaluation (`docs/Tasks.md#p4-5`).
