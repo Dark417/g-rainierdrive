@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 22:28 · P2-7 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `npm run fetch:scenery` downloads open-data terrain, imagery, and OSM buildings into `data/cache/` (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-7) · `npx vitest run tests/unit/scenery-plan.test.ts` → green (2/2); `npm run fetch:scenery` → exit 0 (301 terrain, 2842 imagery, 53,298 buildings, 97.7 MB, missing 7/3165); `npm run verify:logic` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-8: `engine/scenery` open-data terrain quadtree + `city` scene in browser (`docs/Tasks.md` section 4).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored (97.7 MB local cache ready on this PC for P2-8..P2-15); tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 21:19 · P2-6 · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: `npm run playtest` covers the `city` scene with `INVARIANTS_P2` and all underpasses (`docs/Roadmap.md` P2).

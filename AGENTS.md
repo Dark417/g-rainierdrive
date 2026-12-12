@@ -74,6 +74,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Acceptance, finished phases | `npx vitest run tests/acceptance/P0 tests/acceptance/P1`, then `npx playwright test tests/acceptance/P0 tests/acceptance/P1` | after every task |
 | Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
+| Scenery cache | `npm run fetch:scenery` | needs network; downloads terrain, imagery and OSM buildings into `data/cache/` |
 | Build | `npm run build` | not used by the loop |
 
 | Mode, parameter or variable | Values | Combine with |

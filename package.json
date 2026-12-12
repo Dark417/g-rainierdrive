@@ -15,6 +15,7 @@
     "playtest": "tsx tools/playtest/headless.ts",
     "fetch:osm": "tsx tools/fetch-osm.ts",
     "fetch:heights": "tsx tools/fetch-heights.ts",
+    "fetch:scenery": "tsx tools/fetch-scenery.ts",
     "verify:phase": "npm run verify && npm run test:acceptance"
   },
   "dependencies": {

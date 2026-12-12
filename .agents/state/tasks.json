@@ -639,9 +639,9 @@
       ],
       "spec": "docs/Tasks.md#p2-7",
       "check": "npx vitest run tests/unit/scenery-plan.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added data/scenery-areas.json (near z16=1876 tiles, far 260x200 km covering Rainier/Olympics/Baker, fine 3 boxes), tools/lib/scenery-plan.ts, tools/fetch-scenery.ts, npm script fetch:scenery, tests/unit/scenery-plan.test.ts. Ran npm run fetch:scenery on PC: 1063.9 s, 301 terrain tiles (0 missing), 2842 imagery tiles (7 missing, z17 via NAIP exportImage fallback), 53,298 buildings across 15 cells, total 97.7 MB, missing 7/3165 (0.22%), manifest.json written. verify:logic green."
     },
     {
       "id": "P2-8",
