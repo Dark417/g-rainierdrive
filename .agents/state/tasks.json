@@ -1111,6 +1111,97 @@
       "passes": true,
       "status": "done",
       "notes": "51/51 unit tests (276 tests), P6 headless acceptance 4/4 (145 km SeaTac -> Paradise 0 violations), P2/P4/P5 headless regressions 12/12, P3-P6 browser acceptance + rainier e2e 6/6, playtest:browser Verdict PASS (8/8 shots incl. paradise.png), reports/eval/P6.md PASS"
+    },
+    {
+      "id": "P7-1",
+      "phase": "P7",
+      "group": "P7-a",
+      "title": "Lambert Conformal Conic projection (WA+OR <0.3% error, <1 cm round-trip)",
+      "tier": "normal",
+      "depends": [
+        "P6-6"
+      ],
+      "spec": "docs/Tasks.md#p7-1",
+      "check": "npm run typecheck && npx vitest run tests/unit/geo.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P7-2",
+      "phase": "P7",
+      "group": "P7-a",
+      "title": "WA statewide highway network & DEM heights (Spokane, Bellingham, Mt Baker, Leavenworth, Olympic) + 8 teleports",
+      "tier": "normal",
+      "depends": [
+        "P7-1"
+      ],
+      "spec": "docs/Tasks.md#p7-2",
+      "check": "npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/wa-data.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P7-3",
+      "phase": "P7",
+      "group": "P7-b",
+      "title": "Puget Sound ferry crossings (F key at dock + __rd.ferry())",
+      "tier": "normal",
+      "depends": [
+        "P7-2"
+      ],
+      "spec": "docs/Tasks.md#p7-3",
+      "check": "npm run typecheck && npx vitest run tests/unit/ferries.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P7-4",
+      "phase": "P7",
+      "group": "P7-b",
+      "title": "Statewide interactive big map (click WA city to teleport), WA teleport menu & regional NPC density",
+      "tier": "normal",
+      "depends": [
+        "P7-2"
+      ],
+      "spec": "docs/Tasks.md#p7-4",
+      "check": "npm run typecheck && npx vitest run tests/unit/minimap.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P7-5",
+      "phase": "P7",
+      "group": "P7-b",
+      "title": "WA autopilot verification, wa-map e2e & P7 headless/browser acceptance green",
+      "tier": "normal",
+      "depends": [
+        "P7-3",
+        "P7-4"
+      ],
+      "spec": "docs/Tasks.md#p7-5",
+      "check": "npx vitest run --testTimeout=600000 tests/acceptance/P7 && npx playwright test tests/e2e/wa-map.spec.ts tests/acceptance/P7",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P7-6",
+      "phase": "P7",
+      "group": "P7-b",
+      "title": "P7 remote scenery check, browser playtest, docs sync, regression & eval",
+      "tier": "normal",
+      "depends": [
+        "P7-5"
+      ],
+      "spec": "docs/Tasks.md#p7-6",
+      "check": "npm run verify:logic && npx vitest run --testTimeout=600000 tests/acceptance/P7 && npx playwright test tests/acceptance/P7",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

@@ -1091,3 +1091,40 @@
 ### P6-6
 
 - **目标**：`tools/playtest/browser.ts` 升级 `PHASE='P6'` 并新增 Paradise 截图检查点，同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P2/P3/P4/P5/P6 验收 + `playtest:browser`，输出 `reports/eval/P6.md` 与 `READY: P6`。
+
+## 10. P7 整个 WA 的主干路
+
+> 2026-12-12 拆。目标：扩展到华盛顿州全州主干路（I-5、I-90、US-2、US-101 环奥林匹克半岛、SR-542 Mt. Baker 等），换用覆盖 WA+OR 的 Lambert Conformal Conic 等角投影；大地图（`M`）支持全州视图点击城市直接传送；新增 Tacoma、Bellevue、Olympia、Spokane、Bellingham、Leavenworth、Mt Baker、Olympic 传送点与 Puget Sound 渡轮传送；按城乡密度调节 NPC 车流。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P7-1 | Lambert Conformal Conic 等角投影（`src/engine/geo/lcc.ts` 接入 `createEnu`），覆盖 WA+OR 500+ km 距离误差 <0.3%、往返 <1 cm | P6-6 | Sonnet | P7-a |
+| P7-2 | 华盛顿州主干路网与高程数据（`tools/fetch-wa.ts` -> `data/wa-roads.json` + `data/wa-heights.json`：I-90 Spokane、I-5 Bellingham/Mt Baker、US-2 Bellevue/Leavenworth、I-5 Tacoma/Olympia、US-101 Olympic 半岛环线）合入 `cityWorld()` + 8 个 WA 传送点 + `game.routes.{spokane,bellingham,olympic}`（F7.3、F10.4） | P7-1 | Sonnet | P7-a |
+| P7-3 | Puget Sound 渡轮系统（`src/games/rainier-drive/ferries.ts`：Seattle <-> Bainbridge、Edmonds <-> Kingston、Mukilteo <-> Clinton；码头附近 `F` 键渡轮与 `__rd.ferry(id)`） | P7-2 | Sonnet | P7-b |
+| P7-4 | 全州交互大地图（`minimap.ts` `#bigmap` 缩放至全州、显示城市标签并支持点击 `[data-map-city]` 直接传送）+ 传送菜单更新 + 城乡 NPC 密度调节（F10.7） | P7-2 | Sonnet | P7-b |
+| P7-5 | 全州自动驾驶验收（`tests/acceptance/P7/wa.acceptance.test.ts`）+ `tests/e2e/wa-map.spec.ts` + `tests/acceptance/P7/browser.acceptance.spec.ts` 全绿 | P7-3、P7-4 | Sonnet | P7-b |
+| P7-6 | 偏远地区景色检查、`tools/playtest/browser.ts`（`PHASE='P7'` + Spokane/Olympic 截图）、文档同步、回归与评审（`reports/eval/P7.md`、`READY: P7`） | P7-5 | Sonnet | P7-b |
+
+### P7-1
+
+- **目标**：在 `src/engine/geo/lcc.ts` 实现双标准纬线（44.5°N / 47.5°N）球面 Lambert Conformal Conic 投影并接入 `createEnu`，保持 `toLocal` / `toLatLon` 接口不变，保证 WA+OR 全域 500+ km 距离误差 <0.3% 且往返误差 <1 cm。
+
+### P7-2
+
+- **目标**：编写 `tools/fetch-wa.ts` 从 OSRM 与 AWS Terrarium 拉取 WA 州际/国道/州道骨干网络（Seattle->Spokane、Seattle->Bellingham->Mt Baker、Bellevue->Leavenworth、SeaTac->Tacoma->Olympia、US-101 Olympic 半岛一圈与 Bainbridge/Kingston/Clinton 渡轮码头连线），落盘 `data/wa-roads.json` 与 `data/wa-heights.json` 并无缝合入 `cityWorld()`，新增 8 个 WA 传送点与 `game.routes.{bellingham,spokane,olympic}`。
+
+### P7-3
+
+- **目标**：实现 `src/games/rainier-drive/ferries.ts`（Seattle Colman Dock <-> Bainbridge、Edmonds <-> Kingston、Mukilteo <-> Clinton 渡轮航线），车靠近码头时 HUD 提示按 `F` 乘船传送至对岸码头，并暴露 `__rd.ferry(id)`。
+
+### P7-4
+
+- **目标**：扩展 `src/games/rainier-drive/minimap.ts` 的 `#bigmap` 面板，在全州视野绘制城市/地标按钮（`[data-map-city="<id>"]`），点击即传送并关闭大地图；更新 `#teleport-menu`；完善城乡 NPC 交通密度区分。
+
+### P7-5
+
+- **目标**：跑通 `tests/acceptance/P7/wa.acceptance.test.ts`（投影、8 传送点、Spokane/Bellingham/Olympic 路线、Seattle->Bellingham 全程自动驾驶 0 违约）与 `tests/e2e/wa-map.spec.ts` + `tests/acceptance/P7/browser.acceptance.spec.ts`。
+
+### P7-6
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P7'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通全量单元测试、回归验收与 `playtest:browser`，输出 `reports/eval/P7.md` 与 `READY: P7`。
