@@ -6,6 +6,8 @@ import { buildCorridor, buildRoadGraph, type Corridor, type LoopHeightsJson, typ
 import { SPAWN_POSE } from './physics-scene';
 import roads from '../../../data/loop-roads.json';
 import heights from '../../../data/loop-heights.json';
+import rainierRoads from '../../../data/rainier-roads.json';
+import rainierHeights from '../../../data/rainier-heights.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -30,7 +32,7 @@ export const LOOP_VIA: LatLon[] = [
   { lat: 47.6032, lon: -122.3376 }, // Alaskan Way northbound
 ];
 
-export type TeleportId = 'spaceNeedle' | 'pikePlace' | 'stadiums' | 'seatac' | 'i5';
+export type TeleportId = 'spaceNeedle' | 'pikePlace' | 'stadiums' | 'seatac' | 'i5' | 'paradise';
 
 export const TELEPORTS: Record<TeleportId, LatLon> = {
   spaceNeedle: ORIGIN,
@@ -38,6 +40,7 @@ export const TELEPORTS: Record<TeleportId, LatLon> = {
   stadiums: { lat: 47.5933, lon: -122.3322 },
   seatac: { lat: 47.444, lon: -122.301 },
   i5: { lat: 47.5364, lon: -122.2982 },
+  paradise: { lat: 46.7865, lon: -121.7366 },
 };
 
 /** Three fine-detail rectangles [south, west, north, east] (Seattle Center, Downtown + Pike Place, SeaTac; Tasks P2-13). */
@@ -67,10 +70,28 @@ export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson): RoadWo
   return { enu, graph, corridor };
 }
 
+function mergeRoads(a: LoopRoadsJson, b: LoopRoadsJson): LoopRoadsJson {
+  return {
+    meta: a.meta,
+    nodes: { ...a.nodes, ...b.nodes },
+    ways: [...a.ways, ...b.ways],
+  };
+}
+
+function mergeHeights(a: LoopHeightsJson, b: LoopHeightsJson): LoopHeightsJson {
+  return {
+    meta: a.meta,
+    ways: { ...a.ways, ...b.ways },
+  };
+}
+
 let city: RoadWorld | null = null;
-/** The city world of data/loop-roads.json + data/loop-heights.json, built once (about 3 s; the surface mesh on first use). */
+/** The city + Mt. Rainier world (Seattle loop + SeaTac -> Paradise highway, built once). */
 export const cityWorld = (): RoadWorld =>
-  (city ??= createCityWorld(roads as unknown as LoopRoadsJson, heights as unknown as LoopHeightsJson));
+  (city ??= createCityWorld(
+    mergeRoads(roads as unknown as LoopRoadsJson, rainierRoads as unknown as LoopRoadsJson),
+    mergeHeights(heights as unknown as LoopHeightsJson, rainierHeights as unknown as LoopHeightsJson),
+  ));
 
 /** Points of the shortest drivable edge a -> b, in driving order (oneway edges only forward). */
 function edgeLookup(graph: RoadGraph): (a: number, b: number) => Vec3[] {
@@ -90,14 +111,9 @@ function edgeLookup(graph: RoadGraph): (a: number, b: number) => Vec3[] {
   };
 }
 
-/**
- * The closed loop through `via` (nearest graph node of each, shortest route between neighbours, last back to first),
- * densified so no gap exceeds 50 m, as lat/lon. Throws naming the two via points of a leg that has no path.
- */
-export function buildLoopRoute(world: RoadWorld, via: LatLon[]): LatLon[] {
+function densifyPath(world: RoadWorld, nodePath: number[]): LatLon[] {
   const { enu, graph } = world;
   const edge = edgeLookup(graph);
-  const ids = via.map((v) => graph.nearestNode(enu.toLocal(v)));
   const pts: Vec3[] = [];
   const push = (p: Vec3): void => {
     const q = pts[pts.length - 1];
@@ -108,13 +124,36 @@ export function buildLoopRoute(world: RoadWorld, via: LatLon[]): LatLon[] {
     }
     pts.push({ x: p.x, y: 0, z: p.z });
   };
+  if (nodePath.length > 0) push(graph.nodes.get(nodePath[0])!.pos);
+  for (let k = 1; k < nodePath.length; k++) for (const p of edge(nodePath[k - 1], nodePath[k])) push(p);
+  return pts.map((p) => enu.toLatLon(p));
+}
+
+/**
+ * The closed loop through `via` (nearest graph node of each, shortest route between neighbours, last back to first),
+ * densified so no gap exceeds 50 m, as lat/lon. Throws naming the two via points of a leg that has no path.
+ */
+export function buildLoopRoute(world: RoadWorld, via: LatLon[]): LatLon[] {
+  const { enu, graph } = world;
+  const ids = via.map((v) => graph.nearestNode(enu.toLocal(v)));
   const at = (i: number): string => `via ${i} (${via[i].lat.toFixed(5)}, ${via[i].lon.toFixed(5)})`;
+  const allNodes: number[] = [];
   for (let i = 0; i < ids.length; i++) {
     const j = (i + 1) % ids.length;
     const path = graph.route(ids[i], ids[j]);
     if (path.length === 0) throw new Error(`loop route: no path from ${at(i)} to ${at(j)}`);
-    if (pts.length === 0) push(graph.nodes.get(path[0])!.pos);
-    for (let k = 1; k < path.length; k++) for (const p of edge(path[k - 1], path[k])) push(p);
+    if (allNodes.length === 0) allNodes.push(...path);
+    else allNodes.push(...path.slice(1));
   }
-  return pts.map((p) => enu.toLatLon(p));
+  return densifyPath(world, allNodes);
+}
+
+/** Open point-to-point route from `from` to `to` (densified <= 50 m), e.g. SeaTac -> Mt. Rainier Paradise (P6-1). */
+export function buildPointRoute(world: RoadWorld, from: LatLon, to: LatLon): LatLon[] {
+  const { enu, graph } = world;
+  const a = graph.nearestNode(enu.toLocal(from));
+  const b = graph.nearestNode(enu.toLocal(to));
+  const path = graph.route(a, b);
+  if (path.length === 0) throw new Error(`point route: no path from (${from.lat}, ${from.lon}) to (${to.lat}, ${to.lon})`);
+  return densifyPath(world, path);
 }

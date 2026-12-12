@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:06 · P6-1 · Antigravity on Cloud
+
+- Goal: P6, real SeaTac -> Mt. Rainier Paradise road geometry & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`), merged seamlessly into `cityWorld()` with `TELEPORTS.paradise` and lazy `game.routes.rainier`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-1) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/rainier-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-2: `src/engine/world/chunks.ts` 2 km road chunking & on-demand load/unload manager (per-chunk Rapier colliders + render mesh, bounded count).
+- Blocked: none.
+- Watch out: `game.routes.rainier` is a lazy getter so non-city unit tests don't pay `cityWorld()` build time on import.
+- For the user: none.
+
 ## 2026-12-12 13:02 · P6-0 · Antigravity on Cloud
 
 - Goal: P6 planning — broke down SeaTac -> Mt. Rainier Paradise (`P6-1..P6-6`) in `docs/Tasks.md` section 9 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P6/`.

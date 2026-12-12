@@ -4,13 +4,13 @@ import { CAR_CATALOG } from './cars';
 import { createPhysicsScene } from './physics-scene';
 import { createCorridorScene } from './corridor-scene';
 import { createCityScene } from './city-scene';
-import { LOOP_VIA, TELEPORTS, buildLoopRoute, cityWorld, roadWorld } from './roads';
+import { LOOP_VIA, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, roadWorld } from './roads';
 
 export { carPhysics } from './car-physics';
 export { CAR_CATALOG, DEFAULT_CAR_ID, findCar, hexToColorInt, resolveCarSelection } from './cars';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
-export { FINE_ZONES, LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
+export { FINE_ZONES, LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
 export type { RoadWorld, TeleportId } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { BRIDGE_SIDE_DEPTH, CAR_SILHOUETTE_COLOR, buildBridgeSides, createCityScene } from './city-scene';
@@ -40,6 +40,13 @@ export type { RoadSignSpec } from './signs';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
+let rainierCache: ReturnType<typeof buildPointRoute> | null = null;
+const routes = {
+  loop,
+  get rainier() {
+    return (rainierCache ??= buildPointRoute(cityWorld(), TELEPORTS.seatac, TELEPORTS.paradise));
+  },
+};
 
 export const game: GameDefinition = {
   id: 'rainier-drive',
@@ -51,6 +58,6 @@ export const game: GameDefinition = {
   },
   vehicles: [...CAR_CATALOG],
   bindings,
-  routes: { loop },
+  routes,
   teleports: TELEPORTS,
 };

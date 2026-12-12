@@ -1032,9 +1032,9 @@
       ],
       "spec": "docs/Tasks.md#p6-1",
       "check": "npm run typecheck && npx vitest run tests/unit/rainier-data.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "tools/fetch-rainier.ts -> data/rainier-roads.json (165 KB, 78 ways, 144.9 km) + data/rainier-heights.json (35 KB, 7.2..1651.9 m); merged into cityWorld(), TELEPORTS.paradise, lazy game.routes.rainier; P2 world acceptance 7/7 + rainier-data 1/1 PASS"
     },
     {
       "id": "P6-2",
