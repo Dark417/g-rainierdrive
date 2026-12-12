@@ -926,9 +926,9 @@
       ],
       "spec": "docs/Tasks.md#p4-4",
       "check": "npm run typecheck && npx playwright test tests/e2e/traffic.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Added InstancedMesh renderer (src/engine/render/traffic-mesh.ts), wired traffic + D7 kinematic collider pool + trafficStats() into city-scene.ts & debug.ts, fixed kinematic slot-reassignment railgun impulse (setTranslation/setRotation + stable slot ownership), matched wall-like collider height/zero-friction, and added 1.8 s nose-to-nose deadlock dissolution. Verified: traffic-collision.test.ts (2/2), traffic.spec.ts (1/1), P4 browser acceptance (1/1), P4 headless acceptance (3/3), and full P2 drive acceptance 52 km Seattle loop with live traffic (6/6) PASS."
     },
     {
       "id": "P4-5",

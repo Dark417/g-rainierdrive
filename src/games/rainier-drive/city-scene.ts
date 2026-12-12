@@ -1,6 +1,7 @@
 // Tasks P2-4: the `city` scene. The car drives the layered corridor of the city world, on the road surface with heights;
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
-import type { EngineContext, LatLon, Scene } from '../../engine/core';
+import { SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
+import { createTrafficMesh, type TrafficMeshHandle } from '../../engine/render';
 import type { Pose, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
@@ -13,6 +14,7 @@ import {
   type Scenery,
   type SignLayerHandle,
 } from '../../engine/scenery';
+import { createTrafficColliders, createTrafficSystem } from '../../engine/traffic';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { carPhysics } from './car-physics';
@@ -141,10 +143,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
 
     const roadSigns = extractRoadSigns(graph);
     const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
+    const traffic = createTrafficSystem(graph, { maxVehicles: 36, maxPedestrians: 44 });
+    const trafficColliders = createTrafficColliders(physics, 12);
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
     let signLayer: SignLayerHandle | null = null;
     let labelLayer: LandmarkLabelLayer | null = null;
+    let trafficMesh: TrafficMeshHandle | null = null;
     let carBox: { setPose(pose: Pose): void } | null = null;
     if (view) {
       if (!tilesOff) {
@@ -185,6 +190,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       labelLayer = createLandmarkLabelLayer(landmarkLabels);
       labelLayer.update(start.position);
       view.attach(labelLayer.group);
+      trafficMesh = createTrafficMesh(44, 56);
+      view.attach(trafficMesh.object3d);
       carBox = view.addBox({
         center: start.position,
         halfExtents: carPhysics.halfExtents,
@@ -221,14 +228,19 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           landmarks: nearbyLandmarkLabels(landmarkLabels, pos),
         };
       },
+      trafficStats: () => traffic.stats(),
       step(input) {
         const v = scene.active;
+        const prev = v.state();
+        traffic.step(SIM_DT, prev.pose.position, prev.heading);
+        trafficColliders.sync(traffic.vehicles(), prev.pose.position);
         v.applyInput(input);
         physics.step();
         v.postStep();
         if (fallen(v.state().pose.position)) scene.reset!();
         const pose = v.state().pose;
         carBox?.setPose(pose);
+        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
           signLayer?.update(pose.position);
@@ -238,6 +250,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       refresh() {
         const { pose } = scene.active.state();
         carBox?.setPose(pose);
+        trafficColliders.sync(traffic.vehicles(), pose.position);
+        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         road = roadLabel(graph.nearestEdge(pose.position).edge);
         signLayer?.update(pose.position);
         labelLayer?.update(pose.position);
@@ -249,6 +263,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       dispose() {
         // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.
+        trafficMesh?.dispose();
+        trafficColliders.dispose();
         labelLayer?.dispose();
         signLayer?.dispose();
         disposeLandmarks?.();

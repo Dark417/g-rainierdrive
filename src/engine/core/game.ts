@@ -42,6 +42,8 @@ export interface Scene {
   roadName?(): string;
   /** Readable street/exit signs and landmark labels near the active vehicle (P3-4, P3-5). */
   signs?(): { street: string[]; landmarks: string[] };
+  /** Active NPC vehicle and pedestrian counts around the player (P4-4). */
+  trafficStats?(): { vehicles: number; pedestrians: number };
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

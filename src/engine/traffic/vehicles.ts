@@ -29,6 +29,7 @@ interface InternalNpc extends NpcVehicle {
   s: number; // distance along edge in direction of travel (0..edge.length)
   cruise: number;
   offset: number; // signed lateral offset to the right of travel direction (m)
+  blockedSec: number; // time stalled nose-to-nose near player to prevent permanent gridlock
 }
 
 interface OutLink {
@@ -254,6 +255,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         heading: sample.heading,
         speed: cruise * 0.75,
         color,
+        blockedSec: 0,
       });
       return true;
     }
@@ -335,7 +337,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             }
           }
 
-          // Yield if player vehicle is directly ahead in our path
+          // Yield if player vehicle is ahead or crossing in our path
           const pdx = playerPos.x - c.position.x;
           const pdz = playerPos.z - c.position.z;
           const pdy = Math.abs(playerPos.y - c.position.y);
@@ -343,15 +345,27 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             const fx = Math.sin(c.heading), fz = -Math.cos(c.heading);
             const fwd = pdx * fx + pdz * fz;
             const lat = Math.abs(pdx * (-fz) + pdz * fx);
-            if (fwd > 0 && fwd < 18 && lat < 2.6) {
-              const frac = Math.max(0, (fwd - 6.5) / 11.5);
+            if (fwd > -1.5 && fwd < 22 && lat < 3.2) {
+              const frac = Math.max(0, (fwd - 7.5) / 14.5);
               targetSpeed = Math.min(targetSpeed, c.cruise * frac);
+              if (fwd < 6.5) c.speed = 0;
             }
           }
 
           // Smooth speed update
           if (c.speed < targetSpeed) c.speed = Math.min(targetSpeed, c.speed + ACCEL * dt);
           else c.speed = Math.max(targetSpeed, c.speed - BRAKE * dt);
+
+          // Dissolve prolonged nose-to-nose deadlock right next to the player (> 1.8 s)
+          if (c.speed < 0.5 && pdy < 3 && pdx * pdx + pdz * pdz < 100) {
+            c.blockedSec += dt;
+            if (c.blockedSec > 1.8) {
+              toRemove.add(c.id);
+              continue;
+            }
+          } else {
+            c.blockedSec = 0;
+          }
 
           c.s += c.speed * dt;
           if (leader && c.s > leader.s - CAR_HARD_GAP) {

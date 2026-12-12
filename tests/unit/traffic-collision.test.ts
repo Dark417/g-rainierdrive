@@ -49,4 +49,42 @@ describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
       physics.dispose();
     }
   });
+
+  it('never imparts railgun velocity when a collider slot moves next to a moving car', async () => {
+    const physics = await createPhysicsWorld();
+    try {
+      physics.addStaticBox({ x: 0, y: -0.5, z: 0 }, { x: 100, y: 0.5, z: 100 });
+      const car = createCar(physics, carPhysics);
+      const pool = createTrafficColliders(physics, 1);
+
+      const farNpc: NpcVehicle = {
+        id: 1, edgeId: 0, dir: 1, lane: 0,
+        position: { x: 0, y: 0, z: -80 }, heading: 0, speed: 0, color: 0x3366cc,
+      };
+      const nearNpc: NpcVehicle = {
+        id: 2, edgeId: 0, dir: 1, lane: 0,
+        position: { x: 0, y: 0, z: -6 }, heading: 0, speed: 0, color: 0xcc3333,
+      };
+      car.spawn({ position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, 15);
+      pool.sync([farNpc], car.state().pose.position);
+      physics.step();
+
+      // Reassign the single pool slot from -80 m to -6 m right in front of the player car
+      let maxSpeed = 0;
+      for (let i = 0; i < 60; i++) {
+        pool.sync([nearNpc], car.state().pose.position);
+        car.applyInput({ throttle: 1, brake: 0, steer: 0, handbrake: 0 });
+        physics.step();
+        car.postStep();
+        const v = car.state().velocity;
+        maxSpeed = Math.max(maxSpeed, Math.hypot(v.x, v.y, v.z));
+      }
+      expect(maxSpeed).toBeLessThan(36);
+
+      pool.dispose();
+      car.dispose();
+    } finally {
+      physics.dispose();
+    }
+  });
 });

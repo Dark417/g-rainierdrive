@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 08:10 · P4-4 · Antigravity on Cloud
+
+- Goal: P4, instanced NPC vehicle & pedestrian renderer (`src/engine/render/traffic-mesh.ts`), `city-scene.ts` wiring, `window.__rd.trafficStats()`, and `tests/e2e/traffic.spec.ts` (`docs/Tasks.md#p4-4`, F8.1–F8.5).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-4) · `npm run typecheck` → green; `tests/unit/traffic-collision.test.ts` (2/2) + `tests/e2e/traffic.spec.ts` (1/1) + `tests/acceptance/P4/browser.acceptance.spec.ts` (1/1) + `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) + `tests/acceptance/P2/drive.acceptance.test.ts` full 52 km loop with live traffic (6/6) → all green.
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-5: add P4 5-min traffic playtest scenario, sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `Roadmap.md`, `decisions.md`), run `verify:logic` + P4 acceptance + `playtest:browser`, write `reports/eval/P4.md` & `READY: P4`.
+- Blocked: none.
+- Watch out: `addKinematicBox` uses `setTranslation`/`setRotation` (not `setNextKinematicTranslation`) so pool slot reuse never creates artificial railgun impulses; `tests/acceptance/P4/` is locked.
+- For the user: P4-4 complete (`done 62 / total 63`); moving immediately into final P4 task P4-5.
+
 ## 2026-12-12 07:58 · P4-3 · Antigravity on Cloud
 
 - Goal: P4, urban sidewalk pedestrians in `engine/traffic/pedestrians.ts` (city streets only, strictly zero on highways, `docs/Tasks.md#p4-3`, F8.3, F8.4).

@@ -10,15 +10,19 @@ export interface TrafficColliderPool {
 }
 
 const PARKED: Vec3 = { x: 0, y: -1000, z: 0 };
-const NPC_HALF: Vec3 = { x: 0.9, y: 0.72, z: 2.25 };
-const NPC_CENTER_Y_OFFSET = 0.75;
+// Tall zero-friction box (bottom y-0.5, top y+2.2) matches corridor wall contact behavior so sloped hits never wedge or flip the car.
+const NPC_HALF: Vec3 = { x: 0.88, y: 1.35, z: 2.2 };
+const NPC_CENTER_Y_OFFSET = 0.85;
 const ACTIVE_RADIUS_SQ = 90 * 90;
+const DEEP_OVERLAP_SQ = 1.4 * 1.4;
 
 /** Allocates a fixed pool of `maxColliders` kinematic boxes so colliding with nearby NPCs blocks the player (D7). */
 export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12): TrafficColliderPool {
   const pool: KinematicBoxHandle[] = [];
+  const slotOwner: (number | null)[] = [];
   for (let i = 0; i < maxColliders; i++) {
-    pool.push(physics.addKinematicBox(PARKED, NPC_HALF, { friction: 0.05 }));
+    pool.push(physics.addKinematicBox(PARKED, NPC_HALF, { friction: 0 }));
+    slotOwner.push(null);
   }
   let active = 0;
 
@@ -29,23 +33,46 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
         const dx = v.position.x - playerPos.x;
         const dz = v.position.z - playerPos.z;
         const d2 = dx * dx + dz * dz;
-        if (d2 <= ACTIVE_RADIUS_SQ) near.push({ v, d2 });
+        if (d2 <= ACTIVE_RADIUS_SQ && d2 >= DEEP_OVERLAP_SQ) near.push({ v, d2 });
       }
       near.sort((a, b) => a.d2 - b.d2);
-      const count = Math.min(pool.length, near.length);
-      active = count;
-      for (let i = 0; i < count; i++) {
-        const npc = near[i].v;
-        pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+      const chosen = near.slice(0, pool.length);
+      const wanted = new Map<number, NpcVehicle>();
+      for (const item of chosen) wanted.set(item.v.id, item.v);
+
+      // Keep existing slots for NPCs that remain in the nearest set; free slots whose NPCs left.
+      const assigned = new Set<number>();
+      for (let i = 0; i < pool.length; i++) {
+        const id = slotOwner[i];
+        if (id !== null && wanted.has(id)) {
+          const npc = wanted.get(id)!;
+          pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+          assigned.add(id);
+        } else {
+          slotOwner[i] = null;
+        }
       }
-      for (let i = count; i < pool.length; i++) {
-        pool[i].setPose(PARKED, 0);
+
+      // Assign newly entered NPCs to free slots; park remaining unused slots.
+      const unassigned = chosen.filter((item) => !assigned.has(item.v.id));
+      let u = 0;
+      for (let i = 0; i < pool.length; i++) {
+        if (slotOwner[i] !== null) continue;
+        if (u < unassigned.length) {
+          const npc = unassigned[u++].v;
+          slotOwner[i] = npc.id;
+          pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+        } else {
+          pool[i].setPose(PARKED, 0);
+        }
       }
+      active = chosen.length;
     },
     activeCount: () => active,
     dispose() {
       for (const b of pool) b.remove();
       pool.length = 0;
+      slotOwner.length = 0;
       active = 0;
     },
   };

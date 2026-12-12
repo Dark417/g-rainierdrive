@@ -75,8 +75,8 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
       return {
         setPose(center, heading) {
           if (removed) return;
-          body.setNextKinematicTranslation(center);
-          body.setNextKinematicRotation({ x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) });
+          body.setTranslation(center, true);
+          body.setRotation({ x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) }, true);
         },
         remove() {
           if (removed) return;
