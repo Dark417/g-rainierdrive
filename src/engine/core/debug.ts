@@ -43,7 +43,11 @@ export interface DebugApi {
   /** Current chase camera zoom multiplier (1 = default, P3-1). */
   cameraZoom(): number;
   /** Current P3 UI overlay state (hide-UI, help overlay, teleport menu). */
-  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+  /** The player's chosen car (P5-4): catalog id, brand, model, body and paint `#rrggbb`. */
+  vehicle(): { id: string; brand: string; model: string; body: string; color: string };
+  /** Picks a catalog car and optionally a `#rrggbb` paint (default: the car's first colour). */
+  setVehicle(id: string, color?: string): void;
   /** Readable street/exit signs and landmark labels near the car (P3-4, P3-5). */
   signs(): { street: string[]; landmarks: string[] };
   /** Active NPC vehicle and pedestrian counts around the car (P4-4). */
@@ -168,7 +172,9 @@ export interface DebugDeps {
   /** Current chase camera zoom multiplier (P3-1). */
   cameraZoom?: () => number;
   /** Current P3 UI overlay state (P3-3). */
-  ui?: () => { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
+  ui?: () => { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+  vehicle?: () => { id: string; brand: string; model: string; body: string; color: string };
+  setVehicle?: (id: string, color?: string) => void;
 }
 
 /**
@@ -265,6 +271,14 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     },
     cameraZoom: () => deps.cameraZoom?.() ?? 1,
     ui: () => deps.ui?.() ?? { hidden: false, helpOpen: false, teleportOpen: false },
+    vehicle() {
+      if (!deps.vehicle) throw new Error('__rd.vehicle: this game has no car menu');
+      return deps.vehicle();
+    },
+    setVehicle(id, color) {
+      if (!deps.setVehicle) throw new Error('__rd.setVehicle: this game has no car menu');
+      deps.setVehicle(id, color);
+    },
     signs: () => scene.signs?.() ?? { street: [], landmarks: [] },
     trafficStats: () => scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 },
     setSeed() {

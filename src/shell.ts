@@ -19,7 +19,9 @@ export interface ShellExtras {
   createMap?(scene: Scene, game: GameDefinition): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
   /** Optional P3 UI overlays (controls help, hide UI, teleport menu). */
   createUi?(scene: Scene, game: GameDefinition, onAfterTeleport: () => void): {
-    state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
+    state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+    vehicle?(): { id: string; brand: string; model: string; body: string; color: string };
+    setVehicle?(id: string, color?: string): void;
     modalOpen(): boolean;
     ownsKey(code: string): boolean;
   } | null;
@@ -211,6 +213,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       projectWorld: (p) => view.project(p),
       cameraZoom: () => view.cameraZoom(),
       ui: ui ? () => ui.state() : undefined,
+      vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
+      setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

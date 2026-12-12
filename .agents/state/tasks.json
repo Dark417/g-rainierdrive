@@ -1002,9 +1002,9 @@
       ],
       "spec": "docs/Tasks.md#p5-4",
       "check": "npm run typecheck && npx playwright test tests/e2e/cars.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "car-menu.ts, C key, __rd.vehicle/setVehicle, localStorage persistence; UiState snapshot unchanged (P3 locked tests), carMenuOpen only on controls handle"
     },
     {
       "id": "P5-5",

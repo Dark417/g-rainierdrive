@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 09:15 · P5-4 · Antigravity on Cloud
+
+- Goal: P5, car & start menu (`C`, `#car-menu`: 6 cars, colour swatches, start spots, Drive), `__rd.vehicle()/setVehicle()`, localStorage persistence.
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-4) · `npm run typecheck && npx playwright test tests/e2e/cars.spec.ts tests/acceptance/P5` -> green (2/2).
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-5: docs sync, `browser.ts` PHASE='P5', full verify, regression (P2 drive, P4), playtest, eval, `READY: P5`.
+- Blocked: none.
+- Watch out: `UiSnapshot` stays 3 fields (locked P3 tests use toEqual); `carMenuOpen` is added only by `createUiControls().state()`.
+- For the user: none.
+
 ## 2026-12-12 09:12 · P5-3 · Antigravity on Cloud
 
 - Goal: P5, NPC traffic drawn from the 6 catalog models (`TrafficModel` option, `NpcVehicle.modelId/body/visualSize`, per-instance scaled `traffic-mesh`).

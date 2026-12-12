@@ -1,6 +1,7 @@
 // Tasks P3-3: Pure UI state + controls help overlay (#help-overlay), hide-UI toggle (U), and teleport menu wiring (T).
 import type { GameDefinition, Scene } from '../../engine/core';
 import { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
+import { createCarMenu, type CarSelection } from './car-menu';
 
 export interface UiSnapshot {
   hidden: boolean;
@@ -60,6 +61,7 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'Mouse wheel', action: 'Zoom camera in / out' },
   { key: 'R', action: 'Put car back on the road' },
   { key: 'T (1–4)', action: 'Teleport menu (Space Needle, Pike Place, Stadiums, SeaTac)' },
+  { key: 'C', action: 'Car & start menu (6 models, colours, start spot)' },
   { key: 'M / = / -', action: 'Big map / zoom minimap' },
   { key: 'H or ?', action: 'Show or hide this Controls help' },
   { key: 'U', action: 'Hide or show all UI' },
@@ -67,13 +69,15 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
 ];
 
 export interface UiControlsHandle {
-  state(): UiSnapshot;
+  state(): UiSnapshot & { carMenuOpen: boolean };
+  vehicle(): CarSelection;
+  setVehicle(id: string, color?: string): void;
   modalOpen(): boolean;
   ownsKey(code: string): boolean;
   dispose(): void;
 }
 
-const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'Escape', 'Slash']);
+const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'KeyC', 'Escape', 'Slash']);
 
 /** Mounts `#help-overlay`, `#ui-hint`, and `#teleport-menu` and wires `H`/`?`, `T`, `U`, `Esc` keys. */
 export function createUiControls(
@@ -85,7 +89,7 @@ export function createUiControls(
 
   const hint = document.createElement('div');
   hint.id = 'ui-hint';
-  hint.textContent = 'H: Keys · T: Teleport · U: Hide UI';
+  hint.textContent = 'H: Keys · T: Teleport · C: Car · U: Hide UI';
   hint.style.cssText =
     'position:fixed;right:12px;top:12px;padding:5px 9px;background:rgba(0,0,0,0.55);' +
     'color:rgba(255,255,255,0.86);font:12px monospace;border-radius:4px;z-index:5;pointer-events:none';
@@ -108,8 +112,11 @@ export function createUiControls(
     `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
   document.body.appendChild(help);
 
+  let carOpen = false;
   const syncDom = (): void => {
     const s = ctrl.snapshot();
+    if (s.hidden || s.helpOpen || s.teleportOpen) carOpen = false;
+    carMenu.setVisible(carOpen);
     document.body.classList.toggle('ui-hidden', s.hidden);
     help.hidden = !s.helpOpen;
     teleportMenu.setVisible(s.teleportOpen);
@@ -130,8 +137,28 @@ export function createUiControls(
     },
   });
 
+  const carMenu = createCarMenu({
+    scene,
+    onDrive(spot) {
+      if (spot && teleportToTarget(scene, spot, game.teleports)) onAfterTeleport();
+      carOpen = false;
+      syncDom();
+    },
+    onClose() {
+      carOpen = false;
+      syncDom();
+    },
+  });
+
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.code === 'KeyC') {
+      const next = !carOpen;
+      ctrl.closePanels();
+      carOpen = next;
+      syncDom();
+      return;
+    }
     if (e.code === 'KeyH' || e.key === '?') {
       ctrl.toggleHelp();
       syncDom();
@@ -149,7 +176,8 @@ export function createUiControls(
     }
     if (e.code === 'Escape') {
       const s = ctrl.snapshot();
-      if (s.helpOpen || s.teleportOpen) {
+      if (s.helpOpen || s.teleportOpen || carOpen) {
+        carOpen = false;
         ctrl.closePanels();
         syncDom();
       }
@@ -162,10 +190,12 @@ export function createUiControls(
   window.addEventListener('keydown', onKeyDown);
 
   return {
-    state: () => ctrl.snapshot(),
+    state: () => ({ ...ctrl.snapshot(), carMenuOpen: carOpen }),
+    vehicle: () => carMenu.selection(),
+    setVehicle: (id, color) => carMenu.select(id, color),
     modalOpen: () => {
       const s = ctrl.snapshot();
-      return s.helpOpen || s.teleportOpen;
+      return s.helpOpen || s.teleportOpen || carOpen;
     },
     ownsKey: (code) => PASSIVE_KEYS.has(code) || (ctrl.snapshot().teleportOpen && /^Digit[1-9]$/.test(code)),
     dispose() {
@@ -174,6 +204,7 @@ export function createUiControls(
       hint.remove();
       help.remove();
       teleportMenu.dispose();
+      carMenu.dispose();
     },
   };
 }
