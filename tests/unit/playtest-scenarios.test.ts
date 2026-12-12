@@ -3,9 +3,9 @@ import type { ControlInput, GameDefinition, Scene } from '../../src/engine/core'
 import { INVARIANTS, runHeadless } from '../../src/engine/testkit';
 import { createCar } from '../../src/engine/vehicle';
 import { createFlatScenery } from '../../src/engine/scenery';
-import { carPhysics, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
+import { carPhysics, cityWorld, createCityScene, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
 import { createArenaConstraint, SPAWN_POSE } from '../../src/games/rainier-drive/physics-scene';
-import { CORRIDOR, CORRIDOR_SCENARIOS, SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
+import { CITY, CITY_SCENARIOS, CORRIDOR, CORRIDOR_SCENARIOS, SCENARIOS, SCENE, runScenario } from '../../tools/playtest/scenarios';
 
 const TICKS = 2_100; // longer than every scenario's first pass through its script, so every assertion runs
 
@@ -153,4 +153,85 @@ describe('corridor scenarios (P1-9)', () => {
   it('a world with no walls is caught by wall-hits', async () => {
     expect(await caughtBy(noWalls)).toContain('wall-hits');
   }, 300_000);
+});
+
+describe('city scenarios (P2-6)', () => {
+  it('a missing bridge surface strip is caught by at least one city scenario', async () => {
+    const world = cityWorld();
+    const { enu, graph, corridor } = world;
+    const route = game.routes.loop.map((p) => enu.toLocal(p));
+    const start = enu.toLocal(game.teleports.i5);
+    // Find the nearest route index to the i5 teleport and pick the first long bridge edge driven over within 5 km.
+    let startIdx = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < route.length; i++) {
+      const d = Math.hypot(route[i].x - start.x, route[i].z - start.z);
+      if (d < bestD) { bestD = d; startIdx = i; }
+    }
+    let bridge = graph.edges.find((e) => e.bridge && e.length >= 40 && Math.hypot(e.points[0].x - start.x, e.points[0].z - start.z) < 5000);
+    let walked = 0;
+    for (let step = 0; step < route.length && walked < 5_000; step++) {
+      const p = route[(startIdx + step) % route.length];
+      if (step > 0) {
+        const prev = route[(startIdx + step - 1) % route.length];
+        walked += Math.hypot(p.x - prev.x, p.z - prev.z);
+      }
+      const { edge, dist } = graph.nearestEdge({ x: p.x, y: corridor.surfaceHeight(p) ?? 0, z: p.z });
+      if (edge.bridge && edge.length >= 40 && dist < 5) { bridge = edge; break; }
+    }
+    expect(bridge, 'could not find a bridge edge on the loop ahead of i5').toBeDefined();
+
+    // Remove every surface triangle whose centroid sits on that bridge edge's strip.
+    const stripBridge = (positions: Float32Array, indices: Uint32Array): { out: Uint32Array; removed: number } => {
+      const kept: number[] = [];
+      let removed = 0;
+      const pts = bridge!.points;
+      const half = bridge!.width / 2 + 1;
+      for (let t = 0; t < indices.length; t += 3) {
+        const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
+        const cx = (positions[a] + positions[b] + positions[c]) / 3;
+        const cy = (positions[a + 1] + positions[b + 1] + positions[c + 1]) / 3;
+        const cz = (positions[a + 2] + positions[b + 2] + positions[c + 2]) / 3;
+        let onBridge = false;
+        for (let k = 1; k < pts.length; k++) {
+          const p0 = pts[k - 1], p1 = pts[k];
+          const dx = p1.x - p0.x, dz = p1.z - p0.z, l2 = dx * dx + dz * dz;
+          const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((cx - p0.x) * dx + (cz - p0.z) * dz) / l2));
+          if (Math.hypot(cx - p0.x - u * dx, cz - p0.z - u * dz) <= half && Math.abs(cy - (p0.y + u * (p1.y - p0.y))) < 2) {
+            onBridge = true;
+            break;
+          }
+        }
+        if (onBridge) removed++; else kept.push(indices[t], indices[t + 1], indices[t + 2]);
+      }
+      return { out: new Uint32Array(kept), removed };
+    };
+
+    let removedCount = 0;
+    const holeyCorridor = {
+      ...corridor,
+      addColliders(physics: Parameters<typeof corridor.addColliders>[0]) {
+        corridor.addColliders({
+          ...physics,
+          addStaticTrimesh(positions, indices) {
+            const { out, removed } = stripBridge(positions, indices);
+            removedCount = removed;
+            return physics.addStaticTrimesh(positions, out);
+          },
+        });
+      },
+    };
+    const brokenCity: GameDefinition = {
+      ...game,
+      scenes: {
+        ...game.scenes,
+        [CITY]: (ctx) => createCityScene({ ...world, corridor: holeyCorridor }, game.teleports, game.routes.loop)(ctx),
+      },
+    };
+    const i5Loop = CITY_SCENARIOS.find((s) => s.name === 'city-loop-i5')!;
+    const r = await i5Loop.run(brokenCity);
+    expect(removedCount).toBeGreaterThan(0);
+    expect(r.ok).toBe(false);
+    expect(r.violations.length).toBeGreaterThan(0);
+  }, 120_000);
 });

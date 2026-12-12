@@ -2,9 +2,10 @@
 // ignores throttle, brake, steering or handbrake (or a scene without its test wall) fails (P0-14).
 import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
-import { INVARIANTS, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
+import { INVARIANTS, INVARIANTS_P2, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
 import type { VehicleState } from '../../src/engine/vehicle';
-import { roadWorld } from '../../src/games/rainier-drive';
+import type { RoadEdge, RoadGraph } from '../../src/engine/world';
+import { cityWorld, roadWorld } from '../../src/games/rainier-drive';
 import { TEST_WALLS } from '../../src/games/rainier-drive/physics-scene';
 
 export const SCENE = 'physics';
@@ -151,14 +152,14 @@ export interface CorridorScenario {
 const NONE = ctl(0, 0, 0);
 const yaw = (heading: number) => ({ x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) });
 
-/** The game's corridor scene, with the car moved to the named teleport's safe pose. */
-function startedAt(game: GameDefinition, place: string): GameDefinition {
+/** The game's scene, with the car moved to the named teleport's safe pose. */
+function startedAt(game: GameDefinition, sceneName: string, place: string): GameDefinition {
   return {
     ...game,
     scenes: {
       ...game.scenes,
-      [CORRIDOR]: async (ctx) => {
-        const scene = await game.scenes[CORRIDOR](ctx);
+      [sceneName]: async (ctx) => {
+        const scene = await game.scenes[sceneName](ctx);
         scene.active.spawn(scene.safePoses![place]);
         return scene;
       },
@@ -169,9 +170,13 @@ function startedAt(game: GameDefinition, place: string): GameDefinition {
 const violation = (id: string, tick: number, detail: string, state: VehicleState): Violation => ({ id, tick, detail, state });
 
 /** A hand-driven run: `body` steps the scene and returns its first violation (or null). */
-async function driven(game: GameDefinition, body: (scene: Scene, step: (i: ControlInput) => void) => Violation | null): Promise<RunResult> {
+async function driven(
+  game: GameDefinition,
+  body: (scene: Scene, step: (i: ControlInput) => void) => Violation | null,
+  sceneName = CORRIDOR,
+): Promise<RunResult> {
   const physics = await createPhysicsWorld();
-  const scene = await game.scenes[CORRIDOR]({ physics, view: null });
+  const scene = await game.scenes[sceneName]({ physics, view: null });
   try {
     const spawn = scene.active.state().pose;
     const inputs: ControlInput[] = [];
@@ -186,7 +191,7 @@ async function driven(game: GameDefinition, body: (scene: Scene, step: (i: Contr
       ticks++;
     };
     const v = body(scene, step);
-    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: CORRIDOR, spawn, inputs } };
+    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: sceneName, spawn, inputs } };
   } finally {
     scene.dispose();
     physics.dispose();
@@ -203,7 +208,7 @@ function loopScenario(place: (typeof LOOP_STARTS)[number]): CorridorScenario {
       const follow = followRoute(route, { start: enu.toLocal(game.teleports[place]) });
       let last: VehicleState | null = null;
       const bot: Bot = (s, t) => { last = s; return follow(s, t); };
-      const r = await runHeadless({ game: startedAt(game, place), scene: CORRIDOR, bot, ticks, seed: 0, invariants: INVARIANTS });
+      const r = await runHeadless({ game: startedAt(game, CORRIDOR, place), scene: CORRIDOR, bot, ticks, seed: 0, invariants: INVARIANTS });
       const min = MIN_LOOP_M * (ticks / TICKS);
       if (r.ticks === ticks && r.distanceM < min) {
         const detail = `followed the loop only ${r.distanceM.toFixed(0)} m in ${ticks} ticks, expected over ${min.toFixed(0)} m`;
@@ -337,4 +342,278 @@ export const CORRIDOR_SCENARIOS: CorridorScenario[] = [
   wallHits,
   junctionFullLock,
   reset,
+];
+
+// ---- P2-6: the city scenes (layered roads with real heights, INVARIANTS_P2, plus every qualifying underpass).
+
+export const CITY = 'city';
+const CITY_MONKEY_INVARIANTS = INVARIANTS_P2.filter((i) => i.id !== 'not-stuck');
+
+interface Crossing {
+  upper: RoadEdge;
+  lower: RoadEdge;
+  lowerSeg: number;
+  x: number;
+  z: number;
+  lowerY: number;
+}
+
+/** Every plan crossing between two edges of different layers that share no graph node. */
+function findCrossings(graph: RoadGraph): Crossing[] {
+  const CELL = 100;
+  type Seg = { e: RoadEdge; i: number };
+  const cells = new Map<string, Seg[]>();
+  for (const e of graph.edges) {
+    for (let i = 0; i + 1 < e.points.length; i++) {
+      const a = e.points[i], b = e.points[i + 1];
+      for (let cx = Math.floor(Math.min(a.x, b.x) / CELL); cx <= Math.floor(Math.max(a.x, b.x) / CELL); cx++) {
+        for (let cz = Math.floor(Math.min(a.z, b.z) / CELL); cz <= Math.floor(Math.max(a.z, b.z) / CELL); cz++) {
+          const k = `${cx},${cz}`;
+          const list = cells.get(k);
+          if (list) list.push({ e, i }); else cells.set(k, [{ e, i }]);
+        }
+      }
+    }
+  }
+  const out: Crossing[] = [];
+  const seen = new Set<string>();
+  for (const list of cells.values()) {
+    for (let p = 0; p < list.length; p++) for (let q = p + 1; q < list.length; q++) {
+      const s = list[p], t = list[q];
+      if (s.e.id === t.e.id || s.e.layer === t.e.layer) continue;
+      if (s.e.from === t.e.from || s.e.from === t.e.to || s.e.to === t.e.from || s.e.to === t.e.to) continue;
+      const key = s.e.id < t.e.id ? `${s.e.id}:${s.i}:${t.e.id}:${t.i}` : `${t.e.id}:${t.i}:${s.e.id}:${s.i}`;
+      if (seen.has(key)) continue;
+      const a = s.e.points[s.i], b = s.e.points[s.i + 1], c = t.e.points[t.i], d = t.e.points[t.i + 1];
+      const rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z;
+      const den = rx * sz - rz * sx;
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den;
+      const v = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+      if (u <= 0 || u >= 1 || v <= 0 || v >= 1) continue;
+      seen.add(key);
+      const sUp = s.e.layer > t.e.layer;
+      const loY = sUp ? c.y + (d.y - c.y) * v : a.y + (b.y - a.y) * u;
+      out.push({
+        upper: sUp ? s.e : t.e,
+        lower: sUp ? t.e : s.e,
+        lowerSeg: sUp ? t.i : s.i,
+        x: a.x + rx * u,
+        z: a.z + rz * u,
+        lowerY: loY,
+      });
+    }
+  }
+  out.sort((m, n) => m.upper.id - n.upper.id || m.lower.id - n.lower.id || m.lowerSeg - n.lowerSeg);
+  return out;
+}
+
+function cityLoopScenario(place: (typeof LOOP_STARTS)[number]): CorridorScenario {
+  return {
+    name: `city-loop-${place}`,
+    seed: 0,
+    async run(game, { ticks = TICKS } = {}) {
+      const { enu } = cityWorld();
+      const route = game.routes.loop.map((p) => enu.toLocal(p));
+      const follow = followRoute(route, { start: enu.toLocal(game.teleports[place]) });
+      let last: VehicleState | null = null;
+      const bot = Object.assign(
+        (s: VehicleState, t: number) => { last = s; return follow(s, t); },
+        { progress: follow.progress, routeLength: follow.routeLength },
+      );
+      const r = await runHeadless({ game: startedAt(game, CITY, place), scene: CITY, bot, ticks, seed: 0, invariants: INVARIANTS_P2 });
+      const min = MIN_LOOP_M * (ticks / TICKS);
+      if (r.ok && r.ticks === ticks && r.distanceM < min) {
+        const detail = `followed the city loop only ${r.distanceM.toFixed(0)} m in ${ticks} ticks, expected over ${min.toFixed(0)} m`;
+        return { ...r, ok: false, violations: [violation('stuck', ticks - 1, detail, last!)] };
+      }
+      return r;
+    },
+  };
+}
+
+const cityMonkeyScenario = (seed: number): CorridorScenario => ({
+  name: 'city-monkey',
+  seed,
+  async run(game, { ticks = TICKS } = {}) {
+    const inner = monkey(seed);
+    let last: VehicleState | null = null;
+    const bot: Bot = (s, t) => { last = s; return inner(s, t); };
+    // Random monkey blindly holds throttle into walls; drop `not-stuck` and keep the distance floor + all other P2 invariants.
+    const r = await runHeadless({ game, scene: CITY, bot, ticks, seed, invariants: CITY_MONKEY_INVARIANTS });
+    const min = MIN_MONKEY_M * (ticks / TICKS);
+    if (r.ok && r.ticks === ticks && r.distanceM < min) {
+      const detail = `explored city only ${r.distanceM.toFixed(0)} m in ${ticks} ticks, expected over ${min.toFixed(0)} m`;
+      return { ...r, ok: false, violations: [violation('stuck', ticks - 1, detail, last!)] };
+    }
+    return r;
+  },
+});
+
+/** 100 wall hits at 25 m/s in the layered city scene: car stays in its corridor/level and upright. */
+const cityWallHits: CorridorScenario = {
+  name: 'city-wall-hits',
+  seed: 20261211,
+  run: (game, { ticks = HITS * HIT_TICKS } = {}) => driven(game, (scene, step) => {
+    const { corridor } = cityWorld();
+    const car = scene.active;
+    const rng = createRng(20261211);
+    const walls = corridor.walls;
+    const wallY = corridor.wallY;
+    const count = walls.length / 4;
+    const hits = Math.min(HITS, Math.floor(ticks / HIT_TICKS));
+    for (let done = 0, guard = 0; done < hits; guard++) {
+      if (guard > 200_000) throw new Error('could not find usable city wall segments');
+      const n = Math.floor(rng() * count);
+      const k = n * 4;
+      const x1 = walls[k], z1 = walls[k + 1], x2 = walls[k + 2], z2 = walls[k + 3];
+      const y = (wallY[n * 2] + wallY[n * 2 + 1]) / 2;
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      if (len < 6) continue;
+      const tx = (x2 - x1) / len, tz = (z2 - z1) / len;
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      let nx = -tz, nz = tx;
+      if (!corridor.contains({ x: mx + nx * 7, y: y + 0.8, z: mz + nz * 7 }, 2)) { nx = -nx; nz = -nz; }
+      if (!corridor.contains({ x: mx + nx * 7, y: y + 0.8, z: mz + nz * 7 }, 2)) continue;
+      const h = corridor.surfaceHeight({ x: mx + nx * 7, y: y + 0.8, z: mz + nz * 7 });
+      if (h === null || Math.abs(h - y) > 1) continue;
+      const angle = (30 + rng() * 60) * (Math.PI / 180);
+      const sign = rng() < 0.5 ? 1 : -1;
+      const heading = Math.atan2(sign * tx * Math.cos(angle) - nx * Math.sin(angle), -(sign * tz * Math.cos(angle) - nz * Math.sin(angle)));
+      car.spawn({ position: { x: mx + nx * 7, y: h + 1, z: mz + nz * 7 }, rotation: yaw(heading) }, 25);
+      for (let i = 0; i < HIT_TICKS; i++) {
+        step(ctl(1, 0, 0));
+        const s = car.state();
+        const p = s.pose.position;
+        if (!scene.constraint!.contains(p)) {
+          return violation('in-corridor', done * HIT_TICKS + i, `hit ${done} (wall ${n}, ${(angle * 57.3).toFixed(0)} deg) left city corridor at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`, s);
+        }
+        if (s.upright < 0.3) {
+          return violation('upright', done * HIT_TICKS + i, `hit ${done} (wall ${n}, ${(angle * 57.3).toFixed(0)} deg) flipped in city (upright ${s.upright.toFixed(2)})`, s);
+        }
+      }
+      done++;
+    }
+    return null;
+  }, CITY),
+};
+
+/** Flipped car in city is restored upright, still, inside the corridor and on the road surface. */
+const cityReset: CorridorScenario = {
+  name: 'city-reset',
+  seed: 0,
+  run: (game) => driven(game, (scene, step) => {
+    const { corridor } = cityWorld();
+    const car = scene.active;
+    const p = car.state().pose.position;
+    car.spawn({ position: { x: p.x, y: p.y + 2, z: p.z }, rotation: { x: 0, y: 0, z: 1, w: 0 } }, 0);
+    for (let i = 0; i < 120; i++) step(NONE);
+    scene.reset!();
+    for (let i = 0; i < 120; i++) step(NONE);
+    const s = car.state();
+    if (s.upright < 0.95) return violation('assertion', 239, `after city reset the car is not upright (${s.upright.toFixed(2)})`, s);
+    if (Math.abs(s.speed) > 0.5) return violation('assertion', 239, `after city reset the car still moves at ${s.speed.toFixed(1)} m/s`, s);
+    if (!scene.constraint!.contains(s.pose.position, 1)) return violation('in-corridor', 239, 'after city reset the car is outside the corridor', s);
+    const h = corridor.surfaceHeight(s.pose.position);
+    if (h === null || s.pose.position.y - h < 0 || s.pose.position.y - h > 2.5) {
+      return violation('on-surface', 239, `after city reset ride height is ${h === null ? 'null' : (s.pose.position.y - h).toFixed(2)} m`, s);
+    }
+    return null;
+  }, CITY),
+};
+
+/** Drives underneath every qualifying grade-separated crossing (60 m before -> 60 m after), staying in-corridor on the lower deck. */
+const cityUnderpasses: CorridorScenario = {
+  name: 'city-underpasses',
+  seed: 0,
+  run: (game) => driven(game, (scene, step) => {
+    const { graph, corridor } = cityWorld();
+    const car = scene.active;
+    let totalTick = 0;
+    for (const c of findCrossings(graph)) {
+      const pts = c.lower.points;
+      let i = c.lowerSeg;
+      let at = { x: c.x, y: c.lowerY, z: c.z };
+      let left = 60;
+      while (i >= 0) {
+        const a = pts[i];
+        const d = Math.hypot(at.x - a.x, at.z - a.z);
+        if (d >= left) {
+          const t = left / d;
+          at = { x: at.x + (a.x - at.x) * t, y: at.y + (a.y - at.y) * t, z: at.z + (a.z - at.z) * t };
+          left = 0;
+          break;
+        }
+        left -= d;
+        at = a;
+        i--;
+      }
+      if (left > 0) continue;
+      let after = Math.hypot(pts[c.lowerSeg + 1].x - c.x, pts[c.lowerSeg + 1].z - c.z);
+      for (let j = c.lowerSeg + 1; j + 1 < pts.length; j++) {
+        after += Math.hypot(pts[j + 1].x - pts[j].x, pts[j + 1].z - pts[j].z);
+      }
+      if (after < 60) continue;
+      // Cut the route 60 m past the crossing (120 m total drive).
+      const route = [at];
+      for (let k = i + 1; k <= c.lowerSeg; k++) route.push(pts[k]);
+      route.push({ x: c.x, y: c.lowerY, z: c.z });
+      let rem = 60;
+      let prev = { x: c.x, y: c.lowerY, z: c.z };
+      for (let j = c.lowerSeg + 1; j < pts.length && rem > 0; j++) {
+        const b = pts[j];
+        const d = Math.hypot(b.x - prev.x, b.z - prev.z);
+        if (d >= rem) {
+          const t = rem / d;
+          route.push({ x: prev.x + (b.x - prev.x) * t, y: prev.y + (b.y - prev.y) * t, z: prev.z + (b.z - prev.z) * t });
+          rem = 0;
+        } else {
+          route.push(b);
+          rem -= d;
+          prev = b;
+        }
+      }
+      const heading = Math.atan2(route[1].x - route[0].x, -(route[1].z - route[0].z));
+      car.spawn({ position: { x: at.x, y: at.y + 1, z: at.z }, rotation: yaw(heading) }, 12);
+      const bot = followRoute(route, { cruise: 12 });
+      let passed = false;
+      let offSurface = 0;
+      for (let tick = 0; tick < 900; tick++, totalTick++) {
+        const s0 = car.state();
+        step(bot(s0, tick));
+        const s = car.state();
+        const p = s.pose.position;
+        if (!corridor.contains(p, -0.5)) {
+          return violation('in-corridor', totalTick, `under ${c.upper.id} on ${c.lower.id}: left corridor at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`, s);
+        }
+        if (s.upright <= 0.3) {
+          return violation('upright', totalTick, `under ${c.upper.id} on ${c.lower.id}: flipped (upright ${s.upright.toFixed(2)})`, s);
+        }
+        const h = corridor.surfaceHeight(p);
+        offSurface = h !== null && p.y - h >= 0 && p.y - h <= 2.5 ? 0 : offSurface + 1;
+        if (offSurface >= 30) {
+          return violation('on-surface', totalTick, `under ${c.upper.id} on ${c.lower.id}: off surface for 30 ticks`, s);
+        }
+        if (Math.hypot(p.x - c.x, p.z - c.z) < 4) {
+          passed = true;
+          if (Math.abs(p.y - 0.8 - c.lowerY) >= 1.5) {
+            return violation('on-surface', totalTick, `under ${c.upper.id} on ${c.lower.id}: wrong level (y ${p.y.toFixed(2)} vs lower ${c.lowerY.toFixed(2)})`, s);
+          }
+        }
+        if (passed && bot.progress() >= 0.99) break;
+      }
+      if (!passed) {
+        return violation('progress', totalTick, `under ${c.upper.id} on ${c.lower.id}: never reached crossing`, car.state());
+      }
+    }
+    return null;
+  }, CITY),
+};
+
+export const CITY_SCENARIOS: CorridorScenario[] = [
+  ...LOOP_STARTS.map(cityLoopScenario),
+  ...CORRIDOR_MONKEY_SEEDS.map(cityMonkeyScenario),
+  cityWallHits,
+  cityReset,
+  cityUnderpasses,
 ];

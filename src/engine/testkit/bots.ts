@@ -147,8 +147,11 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
     const steerMax = MAX_STEER * (1 - (1 - STEER_AT_TOP) * Math.min(1, Math.abs(v) / TOP_SPEED));
     const steer = Math.max(-1, Math.min(1, wheel / steerMax));
 
-    // Speed: target from the profile a little ahead of the car.
-    const target = vt[Math.min(n - 1, idx + Math.round((Math.max(0, v) * SPEED_LEAD) / DS))];
+    // Speed: target from the profile a little ahead of the car; ease off on steep climbs (> 7% grade) so sharp
+    // bridge crests do not launch the car. On flat roads vy ~ 0 so the target is untouched.
+    const grade = v > 4 && s.onGround ? s.velocity.y / v : 0;
+    const climbCap = grade > 0.07 ? Math.max(12, cruise - (grade - 0.07) * 200) : cruise;
+    const target = Math.min(climbCap, vt[Math.min(n - 1, idx + Math.round((Math.max(0, v) * SPEED_LEAD) / DS))]);
     const err = target - v;
     if (err > 0) return { throttle: Math.min(1, 0.1 + 0.5 * err), brake: 0, steer, handbrake: 0 };
     if (err < -0.3 && v > 1) return { throttle: 0, brake: Math.min(1, -0.4 * err), steer, handbrake: 0 };

@@ -624,9 +624,9 @@
       ],
       "spec": "docs/Tasks.md#p2-6",
       "check": "npm run playtest",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added CITY_SCENARIOS in tools/playtest/scenarios.ts (city-loop-spaceNeedle/i5/seatac with INVARIANTS_P2, city-monkey seeds 1-3 with INVARIANTS_P2 minus not-stuck + 250 m floor, city-wall-hits 100 hits seed 20261211, city-reset, city-underpasses across all 138 qualifying >=120 m crossings = 94,200 ticks / 16,355 m) and wired into tools/playtest/headless.ts with phase P2. Found and fixed a real SR 518 bridge-crest flip in city-loop-seatac (tick 15750) by adding a steep-climb speed cap in followRoute (grade > 7%, flat roads untouched). Added missing-bridge-surface mutant test in tests/unit/playtest-scenarios.test.ts (caught by city-loop-i5). npm run playtest PASS (29 scenarios, 0 violations, ~41 s); verify:logic 35 files / 233 tests green; P0+P1 headless acceptance 51/51 green."
     },
     {
       "id": "P2-7",

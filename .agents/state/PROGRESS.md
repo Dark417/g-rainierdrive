@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 21:19 · P2-6 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `npm run playtest` covers the `city` scene with `INVARIANTS_P2` and all underpasses (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-6) · `npm run playtest` → PASS (29 scenarios, 0 violations, phase P2, 138 underpasses); `npm run verify:logic` → green (35 files, 233 tests, incl. missing-bridge-surface mutant); P0+P1 headless acceptance → 51/51 green.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: `P2-a` group is done (playtester round for `P2-a` per Dev Loop step 3), then P2-7: `npm run fetch:scenery` (`docs/Tasks.md` section 4).
+- Blocked: none.
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 browser acceptance tests stay red until P2-8..P2-15; `P2/drive.acceptance.test.ts` test 1 takes ~4.3–4.8 s standalone and can exceed Vitest's 5 s default timeout under heavy parallel CPU load; in Git Bash use `cd /D/...` (uppercase); `setup/claude/settings.json` hooks are not yet installed into `.claude/`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 16:17 · P2-5 · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: `INVARIANTS_P2` and full 52 km loop headless in `city` (`docs/Roadmap.md` P2).
