@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-12 · Antigravity on Cloud · claude/p2-heights
+
+- Done: P2-15 (`defaultScene: 'city'`, `start.cmd` auto-fetch guard for `data\cache\manifest.json`, bottom-right `#attribution` overlay, synced `README.md`, `AGENTS.md`, `docs/Developer Guide.md`, `docs/Design Doc.md` 4.6–4.10, updated tests); fetched open-data scenery cache in cloud (301/301 terrain + 2849/2849 imagery + 2/15 building cells, Overpass cloud IP rate-limited remaining cells); ran full P2 playtest (`npm run playtest` 29 scenarios / 0 violations + cached `npm run playtest:browser` 7 real 3D shots); caught & fixed Playtest FB1 [S2] as P2-16 (`hasFineImagery` skipping out-of-fine-zone z17 siblings + `scenery-plugin.ts` returning HTTP 204 on cache miss + idempotent browser report re-merge → 0 console errors on rerun); visually verified Space Needle, Great Wheel, Elliott Bay, I-5 screenshots; wrote `reports/eval/P2.md` and `READY: P2` in `PROGRESS.md`.
+- Decisions: see `docs/decisions.md` (rows for P2-15, P2-16).
+- Next: Label PR #5 `needs-review` for PC `review-code` + GPU check, then branch `antigravity/p3-signs-3.1` from `claude/p2-heights` to plan and implement P3 (signs, landmark labels, teleport menu, camera zoom, help overlay, hide UI).
+
 ## 2026-12-11 · Antigravity on Cloud · claude/p2-heights
 
 - Done: repo-scoped `.agents/environment.json` (`npm ci && npx playwright install chromium`, verified idempotent twice); P2-11 (Space Needle 184 m, Great Wheel 53 m diameter, SeaTac ATC Tower 71 m via reusable `engine/scenery/parts.ts` + game-layer `landmarks.ts` + OSM building exclusion); P2-12 (occluded cyan car silhouette via `GreaterDepth` with 1.02× scale and marker render-pass ordering + 1.2 m bridge deck side fascia panels); P2-13 (`#loading` progress bar with `position: absolute`, 4 s `preloadFocus` look-ahead, game-layer `FINE_ZONES` + three detail levels + `?detail=`); P2-14 (`npm run playtest:browser` with `gpu-probe`, 7 checkpoint screenshots, 3 × 60 s autopilot drives, `Report.md` + `summary.json` merger, `playtester.md` update, verified exit 0 with 7 shots and 0 errors). Handing back to PC for cached `browser.acceptance`, hardware GPU `playtest:browser`, P2-15 (`verify:phase`), and `review-code`.

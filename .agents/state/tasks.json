@@ -763,6 +763,21 @@
       "passes": true,
       "status": "done",
       "notes": "2026-12-12: Changed game.defaultScene to 'city' (src/games/rainier-drive/index.ts); updated start.cmd (CRLF + ASCII) to check data\\cache\\manifest.json and run npm run fetch:scenery (~100 MB, 2-4 min, first run only); added bottom-right #attribution overlay in index.html (OSM ODbL, USGS, Mapzen / AWS Terrain Tiles) and raised F9 toast bottom to 34px in src/shell.ts; updated README.md (sections 2-4 + 3.3 credits), AGENTS.md section 4, docs/Developer Guide.md section 3, docs/Design Doc.md section 4.6-4.10; updated tests/unit/startcmd.test.ts and tests/e2e/corridor.spec.ts. Verified: verify:logic 41 files/252 tests PASS; e2e default-scene + smoke 3/3 PASS; P0+P1 vitest acceptance 6/6 (51 tests) PASS; P2 headless acceptance (60s timeout on 2-vCPU cloud VM) 2/2 (13 tests) PASS; fetched 301 terrain + 2849 imagery + 2 building cells (Overpass cloud IP rate-limited remaining cells); P2 browser acceptance 2/3 PASS (loading+terrain PASS, Rainier PASS; Downtown buildings=0 pending full PC Overpass cache)."
+    },
+    {
+      "id": "P2-16",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "Fix playtest FB1: 404 console errors on out-of-fine-zone z17 sibling tiles and idempotent browser report re-merge",
+      "tier": "normal",
+      "depends": [
+        "P2-15"
+      ],
+      "spec": "reports/playtest/261212-1503/Report.md#fb1",
+      "check": "npm run typecheck && npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/playtest-browser.test.ts",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Playtest FB1 [S2] caught 8 browser 404 console errors when z16 tiles bordering FINE_ZONES split into z17 siblings outside the cached fine zone. Pinned with failing regression test in tests/unit/scenery-tiles.test.ts; added hasFineImagery() in src/engine/scenery/tiles.ts (used in open-data.ts findAvailableImagery), returned HTTP 204 instead of 404 on missing cache files in tools/dev/scenery-plugin.ts (handled in open-data.ts), and made tools/playtest/browser-report.ts re-merge idempotent (strip stale FB findings + recompute headless verdict from scenarios). Verified: typecheck + scenery-tiles/playtest-browser/boundaries 11/11 PASS; rerun of playtest:browser produced 0 console errors, 0 foreign requests, 7/7 cached 3D shots, 3x60s drives clean."
     }
   ]
 }

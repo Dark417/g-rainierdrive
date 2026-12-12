@@ -104,5 +104,13 @@ describe('browser playtest report & helpers (P2-14)', () => {
     const withConsoleErr = cleanBrowser({ consoleErrors: ['Uncaught TypeError: boom'] });
     expect(mergeBrowserIntoSummary(null, withConsoleErr, meta).verdict).toBe('FAIL');
     expect(mergeBrowserIntoReport(null, withConsoleErr, meta)).toContain('Uncaught TypeError: boom');
+
+    // Re-merging a clean browser run over a previously failed browser merge restores PASS
+    const failedSummary = mergeBrowserIntoSummary(existingSummary, badGpu, meta);
+    const failedMd = mergeBrowserIntoReport(existingMd, badGpu, meta);
+    expect(mergeBrowserIntoSummary(failedSummary, cleanBrowser(), meta).verdict).toBe('PASS');
+    const recoveredMd = mergeBrowserIntoReport(failedMd, cleanBrowser(), meta);
+    expect(recoveredMd).toContain('## Verdict: PASS');
+    expect(recoveredMd).not.toContain('### FB1');
   });
 });

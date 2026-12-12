@@ -95,9 +95,10 @@ export function mergeBrowserIntoSummary(
     verdict: 'PASS',
     scenarios: [],
   };
+  const headlessOk = base.scenarios.length > 0 ? base.scenarios.every((s) => s.violations.length === 0) : base.verdict !== 'FAIL';
   return {
     ...base,
-    verdict: base.verdict === 'FAIL' || !browserOk ? 'FAIL' : 'PASS',
+    verdict: !headlessOk || !browserOk ? 'FAIL' : 'PASS',
     browser,
   };
 }
@@ -163,6 +164,8 @@ export function mergeBrowserIntoReport(
 
   if (existingMd) {
     let md = existingMd;
+    md = md.replace(/### FB\d+ \[S2\] Browser playtest failure\n[\s\S]*?(?=\n### |\n## )/g, '');
+    const hasHeadlessFindings = /^### F\d+/m.test(md);
     if (failures.length > 0) {
       md = md.replace(/^## Verdict: PASS$/m, '## Verdict: FAIL');
       const extraFindings = failures
@@ -173,6 +176,9 @@ export function mergeBrowserIntoReport(
       } else {
         md = md.replace(/^## Scenarios/m, `${extraFindings}\n## Scenarios`);
       }
+    } else if (!hasHeadlessFindings) {
+      md = md.replace(/^## Verdict: FAIL$/m, '## Verdict: PASS');
+      md = md.replace(/^## Findings\s*\n+(?=## Scenarios)/m, '## Findings\n\nNone.\n\n');
     }
     // Strip any old ## Browser and ## Not tested blocks before re-appending cleanly
     md = md.replace(/\n## Browser[\s\S]*?(?=\n## Not tested|$)/, '');

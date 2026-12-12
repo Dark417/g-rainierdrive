@@ -16,6 +16,7 @@ import { buildFarMountains, createSkyDome, createWaterPlane } from './far';
 import type { Scenery, SceneryStats } from './index';
 import {
   distToBox,
+  hasFineImagery,
   latLonToTile,
   selectQuadtreeTiles,
   terrariumHeight,
@@ -335,7 +336,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     const p = (async () => {
       try {
         const res = await fetch(`${baseUrl}/${rel}`);
-        if (!res.ok) return null;
+        if (!res.ok || res.status === 204) return null;
         const decoded = await decodeTerrariumBlob(await res.blob());
         demLoaded.set(key, decoded);
         return decoded;
@@ -360,7 +361,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     const p = (async () => {
       try {
         const res = await fetch(`${baseUrl}/${rel}`);
-        if (!res.ok) return null;
+        if (!res.ok || res.status === 204) return null;
         const bmp = await createImageBitmap(await res.blob());
         if (disposed) { bmp.close(); return null; }
         const tex = new Texture(bmp);
@@ -383,7 +384,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     let cur = id;
     while (cur.z >= 8) {
       const rel = `imagery/${cur.z}/${cur.x}/${cur.y}.jpg`;
-      if (cur.z <= maxImageryZoom && !missing.has(rel)) {
+      if (cur.z <= maxImageryZoom && hasFineImagery(cur, fineBoxes) && !missing.has(rel)) {
         const tex = await loadImagery(cur.z, cur.x, cur.y);
         if (tex) return { tex, srcId: cur };
       }
@@ -466,7 +467,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     (async () => {
       try {
         const res = await fetch(`${baseUrl}/${cell.file}`);
-        if (!res.ok) { cell.loaded = true; return; }
+        if (!res.ok || res.status === 204) { cell.loaded = true; return; }
         const raw = (await res.json()) as BuildingInput[];
         if (disposed) return;
         // Preload z14 DEM tiles covering this cell so every building sits accurately on terrain

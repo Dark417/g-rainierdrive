@@ -32,8 +32,9 @@ export function sceneryCachePlugin(): Plugin {
         res.end(JSON.stringify({ available: false }));
         return;
       }
-      res.statusCode = 404;
-      res.end('not found');
+      // Missing cache tile/cell: 204 tells open-data.ts to fall back without browser 404 console errors (FB1).
+      res.statusCode = 204;
+      res.end();
       return;
     }
     res.statusCode = 200;

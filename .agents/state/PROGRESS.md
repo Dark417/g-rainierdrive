@@ -16,6 +16,27 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:23 · P2-16 (P2 complete, READY: P2) · Antigravity on Cloud
+
+- Goal: P2 wrap-up — fixed Playtest FB1 [S2] (8 browser 404 console errors on z17 border siblings outside `FINE_ZONES`), verified cached 3D `playtest:browser` at 0 console errors & 7 real screenshots, wrote P2 phase evaluation (`reports/eval/P2.md`), and prepared P2 READY handoff before branching into P3.
+- Branch: claude/p2-heights · PR: #5 needs-review into main · Base: main@ab59669
+- Verified: this commit (P2-16) · `npm run typecheck && npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/playtest-browser.test.ts tests/unit/boundaries.test.ts` → green (11/11); `npm run playtest` → PASS (29 scenarios, 630,680 ticks, 96,159 m, 0 violations); cached `npm run playtest:browser` rerun → 0 console errors, 0 foreign requests, 7/7 cached 3D shots (`space-needle`, `pike-place`, `downtown-i5`, `stadiums`, `boeing-field-i5`, `seatac`, `alaskan-way`, visually verified Great Wheel + Space Needle + Elliott Bay + I-5), 3 × 60 s drives clean (`frameBudget=skipped` under SwiftShader); P2 headless acceptance (60 s timeout) → 13/13 green; P2 browser acceptance → 2/3 green (loading+terrain PASS, Rainier PASS; Downtown buildings=0 due to cloud Overpass IP rate-limit).
+- Review: needs-review (PC must run `review-code`, full cached `npm run verify:phase`, and hardware GPU `npm run playtest:browser` before merging PR #5).
+- Next: Cut branch `antigravity/p3-signs-3.1` from `claude/p2-heights` (keeping PR #5 cleanly scoped to P2) and run Dev Loop Step 1 & Step 2 for P3 (road signs, landmark labels, teleport menu, camera zoom, help overlay, hide UI).
+- Blocked: none.
+- Watch out: Do not merge PR #5 from cloud; PC `review-code` + hardware GPU `p95 <= 33 ms` + full Overpass Downtown `buildings > 300` remain to verify on PC. Minor S3 visual note: slight embankment terrain graze on left shoulder of I-5 near Boeing Field.
+- For the user: **READY: P2 (Seattle scenery and real heights)**
+  - **Start**: double-click `start.cmd` (first run downloads ~100 MB open scenery cache if missing, then opens `http://localhost:5173/` directly into the 3D `city` scene beside the Space Needle).
+  - **New**: real Seattle road heights and grade-separated bridges/tunnels (with 1.2 m bridge side fascia and cyan car silhouette under covered sections), open-data 3D terrain + USGS aerial imagery + OSM buildings + Space Needle / Great Wheel / SeaTac Tower landmarks, Mount Rainier on the southern horizon, `#loading` progress bar, 4 s velocity look-ahead preloading, 3 detail levels (`?detail=`), GTA-style minimap (`=`/`-`, `M` big map), bottom-right OSM/USGS/Mapzen attribution, and `npm run playtest:browser`.
+  - **Evidence**: `reports/eval/P2.md` (PASS, cloud), `reports/playtest/261212-1503/Report.md` (29 headless scenarios 0 violations + 7 real 3D shots + 0 browser errors after P2-16).
+  - **Questions (yes / no)**:
+    1. Does double-clicking `start.cmd` open straight into 3D Seattle at the Space Needle with the loading bar and smooth ~30 fps on your GPU?
+    2. Do Space Needle, Downtown + Pike Place, and SeaTac look recognizable enough as Seattle (hills, water, buildings, landmarks)?
+    3. On I-5 southbound, can you see Mount Rainier on the southern horizon?
+    4. When driving over bridges, through interchanges, and under covered sections (SR 99 / I-5), does the car stay cleanly on its level and stay visible via the cyan outline when occluded?
+    5. Are the minimap (`=`/`-`, `M`), HUD, and bottom-right data credits unobtrusive and helpful?
+  - (P0 and P1 READY questions remain open; continuing autonomously into P3 on `antigravity/p3-signs-3.1`.)
+
 ## 2026-12-12 07:03 · P2-15 · Antigravity on Cloud
 
 - Goal: P2, Seattle scenery and real heights: switch default scene to `city`, auto-fetch scenery cache in `start.cmd`, add OSM/USGS/Mapzen attribution in README and bottom-right corner, sync README/Developer Guide/Design Doc/AGENTS.md (`docs/Roadmap.md` P2).

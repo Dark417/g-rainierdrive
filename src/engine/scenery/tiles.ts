@@ -145,6 +145,13 @@ export function selectQuadtreeTiles(
   return leaves;
 }
 
+/** True when a tile's zoom is <= 16 or (for z17) the tile itself overlaps one of `fineBoxes` (FB1 regression fix). */
+export function hasFineImagery(id: TileId, fineBoxes: GeoBbox[]): boolean {
+  if (id.z < 17) return true;
+  const gbox = tileGeoBbox(id);
+  return fineBoxes.some((fb) => bboxesOverlap(gbox, fb));
+}
+
 /** Look-ahead horizon (s) used to shift scenery tile/building loading ahead of travel (Tasks P2-13). */
 export const PRELOAD_LOOKAHEAD_S = 4;
 

@@ -88,4 +88,28 @@ describe('open-data scenery tile quadtree (P2-8)', () => {
     const fineWithGameZones = selectQuadtreeTiles({ x: 0, z: 0 }, enu, { nearBbox: areas.near, fineBboxes: FINE_ZONES, detail: 'fine' });
     expect(fineWithGameZones.some((t) => t.z === 17)).toBe(true);
   });
+
+  it('FB1 regression: z17 tiles outside fine zones do not claim fine imagery, and missing cache tiles return 204 not 404', async () => {
+    const { hasFineImagery } = await import('../../src/engine/scenery');
+    const { sceneryCachePlugin } = await import('../../tools/dev/scenery-plugin');
+    // A z16 tile overlapping the edge of a fine zone has z17 children outside the fine zone
+    const seaTacFocus = enu.toLocal({ lat: 47.438, lon: -122.313 });
+    const leaves = selectQuadtreeTiles(seaTacFocus, enu, { nearBbox: areas.near, fineBboxes: FINE_ZONES, detail: 'fine' });
+    const z17 = leaves.filter((t) => t.z === 17);
+    expect(z17.length).toBeGreaterThan(0);
+    // Some z17 border siblings lie outside FINE_ZONES -> hasFineImagery must be false for them
+    expect(z17.some((t) => !hasFineImagery(t, FINE_ZONES))).toBe(true);
+    expect(z17.some((t) => hasFineImagery(t, FINE_ZONES))).toBe(true);
+
+    // Middleware must return 204 (not 404) for missing tile paths so Chromium emits 0 console errors
+    const plugin = sceneryCachePlugin();
+    let middleware: ((req: { url?: string }, res: { statusCode: number; setHeader: () => void; end: (b?: string) => void }, next: () => void) => void) | null = null;
+    (plugin.configureServer as (s: { middlewares: { use: (fn: unknown) => void } }) => void)({
+      middlewares: { use: (fn) => { middleware = fn as typeof middleware; } },
+    });
+    expect(middleware).not.toBeNull();
+    const res = { statusCode: 0, setHeader() {}, end() {} };
+    middleware!({ url: '/scenery/imagery/17/0/0.jpg' }, res, () => {});
+    expect(res.statusCode).toBe(204);
+  });
 });

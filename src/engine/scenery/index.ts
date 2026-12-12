@@ -43,6 +43,7 @@ export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, P
 export {
   PRELOAD_LOOKAHEAD_S,
   distToBox,
+  hasFineImagery,
   latLonToTile,
   preloadFocus,
   selectQuadtreeTiles,
