@@ -16,7 +16,7 @@ export interface ShellExtras {
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
-  createMap?(scene: Scene, game: GameDefinition): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
+  createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
   /** Optional P3 UI overlays (controls help, hide UI, teleport menu). */
   createUi?(scene: Scene, game: GameDefinition, onAfterTeleport: () => void): {
     state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
@@ -157,12 +157,13 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   else loading.show(scene.scenery.progress?.() ?? 0);
 
   const hud = extras.createHud();
-  const map = extras.createMap?.(scene, game) ?? null;
   let drawFrame: (dt: number) => void = () => {};
-  const ui = extras.createUi?.(scene, game, () => {
+  const afterTeleport = () => {
     view.snapCamera();
     drawFrame(0);
-  }) ?? null;
+  };
+  const map = extras.createMap?.(scene, game, afterTeleport) ?? null;
+  const ui = extras.createUi?.(scene, game, afterTeleport) ?? null;
   canvas.addEventListener('wheel', (e) => {
     if (map?.state().open || ui?.modalOpen()) return;
     if (e.deltaY === 0) return;

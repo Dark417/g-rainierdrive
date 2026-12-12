@@ -5,6 +5,7 @@ import type { LatLon, Scene } from '../../engine/core';
 import type { Vec3 } from '../../engine/sim';
 import type { VehicleState } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
+import { teleportToTarget } from './teleport-menu';
 
 /** A map window: the world point `(cx, cz)` sits in the middle of a `w` x `h` px area, `scale` px per metre, `heading` points up. */
 export interface MapView { cx: number; cz: number; scale: number; heading: number; w: number; h: number }
@@ -97,7 +98,22 @@ const STYLE: { color: string; width: number }[] = [
   { color: '#8a929d', width: 2 },
   { color: '#4d5560', width: 1.2 },
 ];
-const TELEPORT_NAMES: Record<string, string> = { spaceNeedle: 'Space Needle', i5: 'I-5', seatac: 'SeaTac' };
+const TELEPORT_NAMES: Record<string, string> = {
+  spaceNeedle: 'Space Needle',
+  pikePlace: 'Pike Place',
+  stadiums: 'Stadiums',
+  seatac: 'SeaTac',
+  i5: 'I-5',
+  paradise: 'Mt. Rainier Paradise',
+  tacoma: 'Tacoma',
+  bellevue: 'Bellevue',
+  olympia: 'Olympia',
+  spokane: 'Spokane',
+  bellingham: 'Bellingham',
+  leavenworth: 'Leavenworth',
+  mtBaker: 'Mt. Baker',
+  olympic: 'Olympic NP',
+};
 const ZOOM_KEY = 'rd.mapzoom';
 const DEFAULT_ZOOM = 3;
 
@@ -206,7 +222,11 @@ const KEYS_OUT = new Set(['Minus', 'NumpadSubtract']);
 const OWNED = new Set([...KEYS_IN, ...KEYS_OUT, 'KeyM', 'Escape']);
 
 /** The map widgets of a scene, or null when the scene has no road network (the physics scene). */
-export function createMap(scene: Pick<Scene, 'roads' | 'toLocal'>, game: { routes: Record<string, LatLon[]>; teleports: Record<string, LatLon> }): MapWidget | null {
+export function createMap(
+  scene: Scene,
+  game: { routes: Record<string, LatLon[]>; teleports: Record<string, LatLon> },
+  onAfterTeleport?: () => void,
+): MapWidget | null {
   const { roads, toLocal } = scene;
   if (!roads || !toLocal) return null;
   const index = buildMapIndex(roads);
@@ -223,18 +243,21 @@ export function createMap(scene: Pick<Scene, 'roads' | 'toLocal'>, game: { route
   } catch { /* storage may be blocked */ }
 
   // Each map is a host <div id=...> with its canvas in a closed shadow root: the page keeps exactly one <canvas> (the 3D view) for scripts and tests that look for it.
-  const layer = (id: string, css: string): { host: HTMLElement; canvas: HTMLCanvasElement } => {
+  // A <slot> lets light-DOM city teleport buttons render over the bigmap canvas.
+  const layer = (id: string, css: string, withSlot = false): { host: HTMLElement; canvas: HTMLCanvasElement } => {
     const host = document.createElement('div');
     host.id = id;
     host.style.cssText = css;
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;width:100%;height:100%';
-    host.attachShadow({ mode: 'closed' }).appendChild(canvas);
+    const root = host.attachShadow({ mode: 'closed' });
+    root.appendChild(canvas);
+    if (withSlot) root.appendChild(document.createElement('slot'));
     document.body.appendChild(host);
     return { host, canvas };
   };
   const { host: miniHost, canvas: mini } = layer('minimap', `position:fixed;left:12px;bottom:12px;width:${MINI_SIZE}px;height:${MINI_SIZE}px;z-index:5;pointer-events:none`);
-  const { host: bigHost, canvas: big } = layer('bigmap', 'position:fixed;left:4vw;top:56px;width:92vw;height:calc(100vh - 76px);z-index:8;display:none;cursor:grab;touch-action:none');
+  const { host: bigHost, canvas: big } = layer('bigmap', 'position:fixed;left:4vw;top:56px;width:92vw;height:calc(100vh - 76px);z-index:8;display:none;cursor:grab;touch-action:none', true);
 
   let open = false;
   // Big map view; north up. Opened fitted to the whole network.
@@ -262,6 +285,29 @@ export function createMap(scene: Pick<Scene, 'roads' | 'toLocal'>, game: { route
     bigHost.style.display = on ? 'block' : 'none';
     miniHost.style.display = on ? 'none' : 'block';
   };
+
+  // Statewide city teleport bar inside #bigmap (P7-4, F10.7)
+  const cityBar = document.createElement('div');
+  cityBar.style.cssText = 'position:absolute;left:14px;top:14px;right:64px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;pointer-events:auto';
+  for (const id of Object.keys(game.teleports)) {
+    if (id === 'i5') continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.mapCity = id;
+    btn.textContent = TELEPORT_NAMES[id] ?? id;
+    btn.style.cssText =
+      'padding:4px 9px;background:rgba(14,19,28,0.88);color:#f2f5f8;border:1px solid rgba(128,216,255,0.45);' +
+      'border-radius:5px;cursor:pointer;font:600 12px system-ui,sans-serif';
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (teleportToTarget(scene, id, game.teleports)) {
+        onAfterTeleport?.();
+      }
+      setOpen(false);
+    });
+    cityBar.appendChild(btn);
+  }
+  bigHost.appendChild(cityBar);
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || !OWNED.has(e.code)) return;

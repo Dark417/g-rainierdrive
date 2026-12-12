@@ -1168,9 +1168,9 @@
       ],
       "spec": "docs/Tasks.md#p7-4",
       "check": "npm run typecheck && npx vitest run tests/unit/minimap.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Statewide #bigmap city teleport bar ([data-map-city] via shadow slot) in minimap.ts, 14 WA destinations, shell.ts afterTeleport hook; minimap + boundaries 11/11 & browser acceptance + wa-map.spec.ts 2/2 PASS"
     },
     {
       "id": "P7-5",

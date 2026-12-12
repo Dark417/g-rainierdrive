@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 14:06 · P7-4 · Antigravity on Cloud
+
+- Goal: P7, statewide interactive `#bigmap` with clickable WA city/mountain teleport bar (`[data-map-city="<id>"]` rendered via shadow `<slot>`), 14 WA destinations, and `tests/e2e/wa-map.spec.ts`.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-4) · `npm run typecheck && npx vitest run tests/unit/minimap.test.ts tests/unit/boundaries.test.ts && npx playwright test tests/e2e/wa-map.spec.ts tests/acceptance/P7` -> green (11/11 unit, 2/2 browser, 0 errors).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-5: run `tests/acceptance/P7/wa.acceptance.test.ts` (LCC projection, 8 WA teleports, Spokane/Bellingham/Olympic routes, full Seattle -> Bellingham autopilot drive).
+- Blocked: none.
+- Watch out: `tests/unit/minimap.test.ts` stays green with the new shadow `<slot>` on `#bigmap`.
+- For the user: none.
+
 ## 2026-12-12 14:02 · P7-3 · Antigravity on Cloud
 
 - Goal: P7, Puget Sound ferries (`src/games/rainier-drive/ferries.ts`: Seattle Colman Dock <-> Bainbridge Island, Edmonds <-> Kingston; `F` key at dock + `__rd.ferry(id)`) + fixed statewide `grpCells` OOM in `corridor.ts` (per-edge rasterization instead of 500x250 km polygon bbox).
