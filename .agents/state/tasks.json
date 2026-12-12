@@ -670,9 +670,9 @@
       ],
       "spec": "docs/Tasks.md#p2-9",
       "check": "npx vitest run tests/unit/buildings.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added src/engine/scenery/buildings.ts (extrudeBuilding with outward wall normals & ShapeUtils flat roof, 2 m burial, deterministic muted palette, procedural window-grid texture for >25 m, 3-tier LOD merged meshes <=30 m / 30..80 m / >80 m culled at 2 km / 6 km / 25 km), wired into open-data.ts & city-scene.ts (corridor exclusion + z14 DEM ground height + ready() waits for cells within 1.5 km). tests/unit/buildings.test.ts 2/2, city.spec.ts 2/2 (11.2 s)."
     },
     {
       "id": "P2-10",

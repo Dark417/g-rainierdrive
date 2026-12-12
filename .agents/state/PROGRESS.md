@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 22:36 · P2-9 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: OSM extruded buildings with window texture and LOD culling (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-9) · `npx vitest run tests/unit/buildings.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx playwright test tests/e2e/city.spec.ts` → green (2/2, 17.6 s); `npm run typecheck` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-10: far mountains & Mount Rainier, earth curvature drop, sky gradient, water & fog (`src/engine/scenery/far.ts`, `tests/unit/far.test.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored; tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 22:33 · P2-8 · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: open-data 3D terrain quadtree and `city` scene in browser (`docs/Roadmap.md` P2).

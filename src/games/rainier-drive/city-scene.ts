@@ -98,7 +98,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     if (view) {
       if (!tilesOff) {
         const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
-        const open = createOpenDataScenery(enu, { roadHeight });
+        const excludeBuilding = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 0, z }) !== null;
+        const open = createOpenDataScenery(enu, { roadHeight, excludeBuilding, toLatLon: (p) => enu.toLatLon(p) });
         scenery = open;
         view.attach(open.object3d);
         view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);

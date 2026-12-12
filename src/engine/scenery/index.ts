@@ -35,6 +35,8 @@ export function createFlatScenery(): Scenery {
 
 export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
+export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
+export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './buildings';
 export {
   distToBox,
   latLonToTile,

@@ -11,8 +11,11 @@ import {
   Texture,
 } from 'three';
 import type { Vec3 } from '../sim';
+import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
 import type { Scenery, SceneryStats } from './index';
 import {
+  distToBox,
+  latLonToTile,
   selectQuadtreeTiles,
   terrariumHeight,
   tileToLatLon,
@@ -37,6 +40,10 @@ export interface OpenDataSceneryOptions {
   baseUrl?: string;
   /** Optional road-flattening query supplied by the game layer (scenery never imports world). */
   roadHeight?: (x: number, z: number) => RoadHeightSample | null;
+  /** Returns true when a building footprint centre should be skipped (e.g. inside the road corridor or a landmark). */
+  excludeBuilding?: (x: number, z: number) => boolean;
+  /** Converts local metres to WGS84 lat/lon (used to sample DEM elevation for buildings and far terrain). */
+  toLatLon?: (p: Vec3) => { lat: number; lon: number };
   /** Initial detail level; default 'medium'. */
   detail?: DetailZone;
   /** Radius (m) around focus point that must be loaded for `ready()` to return true; default 1500. */
@@ -222,7 +229,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const readyRadius = opts.readyRadiusM ?? 1500;
   const root = new Group();
   const terrainGroup = new Group();
+  const buildingsGroup = new Group();
   root.add(terrainGroup);
+  root.add(buildingsGroup);
 
   let detail: DetailZone = opts.detail ?? 'medium';
   let manifest: Manifest | null = null;
@@ -235,6 +244,16 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
 
   let buildingCount = 0;
   let landmarkCount = 0;
+
+  interface BuildingCellState {
+    file: string;
+    bounds: TileBoundsLocal;
+    chunk: BuildingCellChunk | null;
+    loading: boolean;
+    loaded: boolean;
+  }
+  let buildingCells: BuildingCellState[] = [];
+  const demLoaded = new Map<string, DecodedDem>();
 
   const demCache = new Map<string, Promise<DecodedDem | null>>();
   const texCache = new Map<string, Promise<Texture | null>>();
@@ -258,6 +277,15 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       fineBoxes = Object.values(m.areas.fine ?? {});
       if (m.terrain?.zooms?.length) maxTerrainZoom = Math.max(...m.terrain.zooms);
       if (m.imagery?.zooms?.length) maxImageryZoom = Math.max(...m.imagery.zooms);
+      buildingCells = (m.buildings?.files ?? [])
+        .filter((f) => f.count > 0 && !missing.has(f.file))
+        .map((f) => ({
+          file: f.file,
+          bounds: { minX: f.bounds[0], maxX: f.bounds[1], minZ: f.bounds[2], maxZ: f.bounds[3] },
+          chunk: null,
+          loading: false,
+          loaded: false,
+        }));
       return m;
     } catch {
       return null;
@@ -280,7 +308,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       try {
         const res = await fetch(`${baseUrl}/${rel}`);
         if (!res.ok) return null;
-        return await decodeTerrariumBlob(await res.blob());
+        const decoded = await decodeTerrariumBlob(await res.blob());
+        demLoaded.set(key, decoded);
+        return decoded;
       } catch {
         return null;
       }
@@ -391,6 +421,89 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     }
   };
 
+  const sampleDemLocal = (x: number, z: number): number => {
+    if (opts.toLatLon) {
+      const ll = opts.toLatLon({ x, y: 0, z });
+      const tc = latLonToTile(ll.lat, ll.lon, maxTerrainZoom);
+      const tx = Math.floor(tc.x), ty = Math.floor(tc.y);
+      const dem = demLoaded.get(`${maxTerrainZoom}/${tx}/${ty}`);
+      if (dem) return Math.max(0, sampleBilinear(dem, tc.x - tx, tc.y - ty));
+    }
+    return heightAt(x, z) ?? 0;
+  };
+
+  const loadBuildingCell = (cell: BuildingCellState): void => {
+    if (cell.loading || cell.loaded) return;
+    cell.loading = true;
+    (async () => {
+      try {
+        const res = await fetch(`${baseUrl}/${cell.file}`);
+        if (!res.ok) { cell.loaded = true; return; }
+        const raw = (await res.json()) as BuildingInput[];
+        if (disposed) return;
+        // Preload z14 DEM tiles covering this cell so every building sits accurately on terrain
+        if (opts.toLatLon) {
+          const corners = [
+            opts.toLatLon({ x: cell.bounds.minX, y: 0, z: cell.bounds.minZ }),
+            opts.toLatLon({ x: cell.bounds.maxX, y: 0, z: cell.bounds.maxZ }),
+          ];
+          const t0 = latLonToTile(Math.max(corners[0].lat, corners[1].lat), Math.min(corners[0].lon, corners[1].lon), maxTerrainZoom);
+          const t1 = latLonToTile(Math.min(corners[0].lat, corners[1].lat), Math.max(corners[0].lon, corners[1].lon), maxTerrainZoom);
+          const dems: Promise<DecodedDem | null>[] = [];
+          for (let tx = Math.floor(t0.x); tx <= Math.floor(t1.x); tx++) {
+            for (let ty = Math.floor(t0.y); ty <= Math.floor(t1.y); ty++) dems.push(loadDem(maxTerrainZoom, tx, ty));
+          }
+          await Promise.all(dems);
+        }
+        if (disposed) return;
+        const filtered = opts.excludeBuilding
+          ? raw.filter((b) => {
+            let cx = 0, cz = 0;
+            const n = b.ring.length / 2;
+            for (let i = 0; i < b.ring.length; i += 2) { cx += b.ring[i]; cz += b.ring[i + 1]; }
+            return !opts.excludeBuilding!(cx / n, cz / n);
+          })
+          : raw;
+        const baseYOf = (b: BuildingInput): number => {
+          let minY = Infinity;
+          for (let i = 0; i < b.ring.length; i += 2) {
+            const y = sampleDemLocal(b.ring[i], b.ring[i + 1]);
+            if (y < minY) minY = y;
+          }
+          return Number.isFinite(minY) ? minY : 0;
+        };
+        const chunk = createBuildingCellChunk(filtered, baseYOf);
+        buildingsGroup.add(chunk.group);
+        cell.chunk = chunk;
+        cell.loaded = true;
+      } catch {
+        cell.loaded = true;
+      } finally {
+        cell.loading = false;
+      }
+    })();
+  };
+
+  const updateBuildings = (cameraPos: Vec3): void => {
+    const scale = detail === 'coarse' ? 0.5 : 1;
+    const lowDist = 2000 * scale;
+    const midDist = 6000 * scale;
+    const loadDist = 8000 * scale;
+    let visible = 0;
+    for (const cell of buildingCells) {
+      const d = distToBox(cameraPos.x, cameraPos.z, cell.bounds);
+      if (d <= loadDist && !cell.loaded && !cell.loading) loadBuildingCell(cell);
+      if (!cell.chunk) continue;
+      const showLow = d <= lowDist;
+      const showMid = d <= midDist;
+      const showHigh = d <= 25_000;
+      if (cell.chunk.low.mesh) { cell.chunk.low.mesh.visible = showLow; if (showLow) visible += cell.chunk.low.count; }
+      if (cell.chunk.mid.mesh) { cell.chunk.mid.mesh.visible = showMid; if (showMid) visible += cell.chunk.mid.count; }
+      if (cell.chunk.high.mesh) { cell.chunk.high.mesh.visible = showHigh; if (showHigh) visible += cell.chunk.high.count; }
+    }
+    buildingCount = visible;
+  };
+
   const update = (cameraPos: Vec3): void => {
     lastFocus = cameraPos;
     if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
@@ -417,14 +530,13 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     // Build at most MAX_BUILD_PER_FRAME tiles per frame
     flushBuilds();
 
-    // Evict tiles no longer in the desired set (keep parent/child briefly only while desired replacements are still pending?
-    // Simple: evict once not desired and not overlapping an unloaded ready tile, or evict immediately when no longer desired)
     for (const [k, tile] of activeTiles) {
       if (!desiredKeys.has(k)) {
         disposeTile(tile);
         activeTiles.delete(k);
       }
     }
+    updateBuildings(cameraPos);
   };
 
   const heightAt = (x: number, z: number): number | null => {
@@ -451,10 +563,13 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const progress = (): number => {
     if (!manifestLoaded) return 0;
     if (!cacheAvailable) return 1;
-    if (readyKeys.size === 0) return 0;
+    const nearBld = buildingCells.filter((c) => distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius);
+    const total = readyKeys.size + nearBld.length;
+    if (total === 0) return 0;
     let loaded = 0;
     for (const k of readyKeys) if (activeTiles.has(k)) loaded++;
-    return loaded / readyKeys.size;
+    for (const c of nearBld) if (c.loaded) loaded++;
+    return loaded / total;
   };
 
   const ready = (): boolean => {
@@ -462,6 +577,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     if (!cacheAvailable) return true;
     if (readyKeys.size === 0) return false;
     for (const k of readyKeys) if (!activeTiles.has(k)) return false;
+    for (const c of buildingCells) {
+      if (distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius && !c.loaded) return false;
+    }
     return true;
   };
 
@@ -502,6 +620,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       for (const tile of activeTiles.values()) disposeTile(tile);
       activeTiles.clear();
       pendingBuild.clear();
+      for (const cell of buildingCells) { cell.chunk?.dispose(); cell.chunk = null; }
     },
   };
 }
