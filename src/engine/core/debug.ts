@@ -36,6 +36,10 @@ export interface DebugApi {
   scene(): string;
   /** The minimap widget's state: the big map is open, zoom level of the minimap (0 without a map). */
   map(): { open: boolean; zoom: number };
+  /** Counts of what the scenery is drawing now; `ready` = everything near the car is loaded. */
+  sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
+  /** Screen position (CSS pixels) of a point given by lat, lon and altitude in metres. */
+  project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -151,6 +155,8 @@ export interface DebugDeps {
   routes?: Record<string, LatLon[]>;
   /** The autopilot's bot (core may not import testkit: the shell passes testkit's followRoute). */
   followRoute?: (route: Vec3[], opts: { start: Vec3 }) => (s: VehicleState, tick: number) => ControlInput;
+  /** Projects a world-space point to screen CSS pixels (for `project()`). */
+  projectWorld?: (p: Vec3) => { x: number; y: number; visible: boolean };
 }
 
 /**
@@ -239,6 +245,12 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       keyboard.setOverride(() => bot(scene.active.state(), tick++));
     },
     map: () => deps.map?.() ?? { open: false, zoom: 0 },
+    sceneryStats: () => scene.scenery.stats?.() ?? { ready: scene.scenery.ready(), tiles: 0, buildings: 0, landmarks: 0 },
+    project(p) {
+      if (!scene.toLocal || !deps.projectWorld) return { x: 0, y: 0, visible: false };
+      const local = scene.toLocal({ lat: p.lat, lon: p.lon });
+      return deps.projectWorld({ x: local.x, y: p.alt, z: local.z });
+    },
     setSeed() {
       throw notYet('setSeed');
     },

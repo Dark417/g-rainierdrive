@@ -2,26 +2,76 @@
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import type { EngineContext, LatLon, Scene } from '../../engine/core';
 import type { Pose, Vec3 } from '../../engine/sim';
-import { createFlatScenery } from '../../engine/scenery';
+import { createFlatScenery, createOpenDataScenery, type RoadHeightSample, type Scenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
+import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { carPhysics } from './car-physics';
 import { poseOnRoute } from './corridor-scene';
 import { SPAWN_POSE } from './physics-scene';
 import type { RoadWorld } from './roads';
 import { roadLabel } from './hud';
 
-const FOG_NEAR = 300; // m; the camera's far plane is 2000 m
-const FOG_FAR = 1500;
+const FOG_NEAR_OFF = 300;
+const FOG_FAR_OFF = 1500;
+const FOG_NEAR_CITY = 25_000;
+const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
+
+/** Fast spatial query for flattening terrain under non-bridge, non-tunnel, non-covered roads (Tasks P2-8). */
+function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => number | null): (x: number, z: number) => RoadHeightSample | null {
+  const CELL = 60;
+  const MAX_DIST = 60;
+  const segs: { ax: number; az: number; ay: number; dx: number; dz: number; dy: number; invL2: number; half: number }[] = [];
+  const grid = new Map<string, number[]>();
+  for (const e of graph.edges as RoadEdge[]) {
+    if (e.bridge || e.tunnel || e.covered) continue;
+    const half = e.width / 2;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+      const idx = segs.length;
+      segs.push({ ax: a.x, az: a.z, ay: a.y, dx, dz, dy: b.y - a.y, invL2: l2 === 0 ? 0 : 1 / l2, half });
+      const r = half + MAX_DIST;
+      for (let cx = Math.floor((Math.min(a.x, b.x) - r) / CELL); cx <= Math.floor((Math.max(a.x, b.x) + r) / CELL); cx++) {
+        for (let cz = Math.floor((Math.min(a.z, b.z) - r) / CELL); cz <= Math.floor((Math.max(a.z, b.z) + r) / CELL); cz++) {
+          const key = `${cx},${cz}`;
+          const list = grid.get(key);
+          if (list) list.push(idx); else grid.set(key, [idx]);
+        }
+      }
+    }
+  }
+  return (x, z) => {
+    const list = grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
+    if (!list) return null;
+    let bestD = Infinity;
+    let bestH = 0;
+    let bestHalf = 3.5;
+    for (let i = 0; i < list.length; i++) {
+      const s = segs[list[i]];
+      const raw = s.invL2 === 0 ? 0 : ((x - s.ax) * s.dx + (z - s.az) * s.dz) * s.invL2;
+      const u = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      const d = Math.hypot(x - s.ax - u * s.dx, z - s.az - u * s.dz);
+      if (d < bestD) {
+        bestD = d;
+        bestH = s.ay + u * s.dy;
+        bestHalf = s.half;
+      }
+    }
+    if (bestD > bestHalf + MAX_DIST) return null;
+    const sh = surfaceHeight({ x, y: bestH + 0.5, z });
+    return { h: sh ?? bestH, dist: bestD, halfWidth: bestHalf };
+  };
+}
 
 /**
  * Scene factory: like `createCorridorScene`, on a world built with heights and `layered: true` (`cityWorld()`). Poses
  * on the route take the road surface height there. The road surface (a trimesh) and the walls are the only colliders.
  */
 export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
-  return async ({ physics, view }) => {
+  return async ({ physics, view, tilesOff }) => {
     const { enu, graph, corridor } = world;
     corridor.addColliders(physics);
     physics.step(); // colliders become visible to the car's wheel rays only after a step
@@ -43,8 +93,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const safePoses: Record<string, Pose> = {};
     for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
 
+    let scenery: Scenery = createFlatScenery();
     let carBox: { setPose(pose: Pose): void } | null = null;
     if (view) {
+      if (!tilesOff) {
+        const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
+        const open = createOpenDataScenery(enu, { roadHeight });
+        scenery = open;
+        view.attach(open.object3d);
+        view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);
+      } else {
+        view.setFog(FOG_NEAR_OFF, FOG_FAR_OFF);
+      }
       // Grey road surface and white edge lines at their heights; the walls themselves stay invisible.
       const s = corridor.surface();
       view.addMesh(s.positions, s.indices, { color: 0x6e6e6e });
@@ -54,7 +114,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         lines.set([w[k * 4], wy[k * 2] + LINE_LIFT, w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1] + LINE_LIFT, w[k * 4 + 3]], k * 6);
       }
       view.addLines3d(lines, { color: 0xffffff });
-      view.setFog(FOG_NEAR, FOG_FAR);
       carBox = view.addBox({ center: start.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
     }
 
@@ -73,7 +132,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         scene.active = next;
       },
       constraint: corridor,
-      scenery: createFlatScenery(),
+      scenery,
       safePoses,
       toLocal: (p) => enu.toLocal(p),
       roads: graph,
@@ -99,6 +158,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       dispose() {
         // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.
+        scenery.dispose?.();
         car.dispose();
       },
     };

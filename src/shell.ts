@@ -98,7 +98,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   });
 
   const physics = await createPhysicsWorld();
-  const scene = await makeScene({ physics, view });
+  const scene = await makeScene({ physics, view, tilesOff: options.tiles === 'off' });
   // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
   // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
   for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
@@ -113,6 +113,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
+    scene.scenery.update(view.cameraPos());
     view.render();
     hud.update(s.speed, scene.roadName?.());
     map?.update(s);
@@ -141,6 +142,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
       routes: game.routes, followRoute, map: map ? () => map.state() : undefined, passiveKey: map ? (c) => map.ownsKey(c) : undefined,
+      projectWorld: (p) => view.project(p),
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

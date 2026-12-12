@@ -12,7 +12,7 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
   zoom(delta: number): void;
   readonly camera: unknown;
 } {
-  const camera = new PerspectiveCamera(60, 1, 0.1, 2000);
+  const camera = new PerspectiveCamera(60, 1, 0.2, 220_000);
   const state = createChaseState();
   return {
     update(target, dt) {

@@ -9,10 +9,11 @@ import type { RoadGraph, WorldConstraint } from '../world';
 
 export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon, WorldConstraint };
 
-/** `view: null` means headless (Node). */
+/** `view: null` means headless (Node). `tilesOff` disables open-data scenery (`?tiles=off`). */
 export interface EngineContext {
   physics: PhysicsWorld;
   view: SceneView | null;
+  tilesOff?: boolean;
 }
 
 /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 22:33 · P2-8 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: open-data 3D terrain quadtree and `city` scene in browser (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-8) · `npx playwright test tests/e2e/city.spec.ts` → green (2/2, 17.7 s); `npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts` → green (10/10); `npm run typecheck` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-9: OSM buildings (`src/engine/scenery/buildings.ts`, `tests/unit/buildings.test.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored; tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 22:28 · P2-7 · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: `npm run fetch:scenery` downloads open-data terrain, imagery, and OSM buildings into `data/cache/` (`docs/Roadmap.md` P2).

@@ -655,9 +655,9 @@
       ],
       "spec": "docs/Tasks.md#p2-8",
       "check": "npx playwright test tests/e2e/city.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added tools/dev/scenery-plugin.ts (/scenery/* -> data/cache/*), src/engine/scenery/tiles.ts (pure quadtree + terrarium), src/engine/scenery/open-data.ts (33x33 meshes + 25 m skirts + road flattening + <=2 builds/frame + heightAt + stats/progress/ready), 220 km camera far + logarithmicDepthBuffer + View.cameraPos/project, __rd.sceneryStats/project, city-scene roadHeight grid + ?tiles=off fallback. tests/unit/scenery-tiles.test.ts 2/2, city-scene.test.ts 5/5, boundaries.test.ts 3/3, tests/e2e/city.spec.ts 2/2 (tiles=off 4.6 s, cached terrain 10.9 s, 0 console errors, localhost only)."
     },
     {
       "id": "P2-9",

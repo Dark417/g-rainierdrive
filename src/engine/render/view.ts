@@ -21,6 +21,7 @@ import {
   Object3D,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import type { Vec3, Pose } from '../sim';
@@ -67,6 +68,10 @@ export interface View extends SceneView {
   orbit(deltaYaw: number, deltaPitch?: number): void;
   /** The camera jumps behind the car on the next follow() instead of gliding from the old place. */
   snapCamera(): void;
+  /** Current world-space position of the camera. */
+  cameraPos(): Vec3;
+  /** Projects a world-space point (m) to CSS canvas pixels; `visible` = in front of camera and inside viewport. */
+  project(worldPos: Vec3): { x: number; y: number; visible: boolean };
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -93,8 +98,8 @@ export function createRoadMaterial(color: number): MeshLambertMaterial {
 }
 
 export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
-  // preserveDrawingBuffer: the F9 report reads the canvas back.
-  const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+  // preserveDrawingBuffer: the F9 report reads the canvas back; logarithmicDepthBuffer avoids z-fighting across 0.2 m..220 km.
+  const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio());
   const scene = new Scene();
@@ -208,6 +213,20 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     snapCamera() {
       chase.snap();
+    },
+    cameraPos() {
+      const p = camera.position;
+      return { x: p.x, y: p.y, z: p.z };
+    },
+    project(worldPos) {
+      camera.updateMatrixWorld();
+      const v = new Vector3(worldPos.x, worldPos.y, worldPos.z).project(camera);
+      const w = canvas.clientWidth || renderer.domElement.width;
+      const h = canvas.clientHeight || renderer.domElement.height;
+      const x = ((v.x + 1) / 2) * w;
+      const y = ((1 - v.y) / 2) * h;
+      const visible = v.z >= -1 && v.z <= 1 && x >= 0 && x <= w && y >= 0 && y <= h;
+      return { x, y, visible };
     },
     render() {
       renderer.render(scene, camera);

@@ -1,5 +1,12 @@
-// Background (Design Doc 4.6). P0 ships only the flat ground; it needs no three.js, so it also runs headless.
+// Background scenery (Design Doc 4.6). Flat ground needs no three.js (runs headless); open-data loads data/cache/.
 import type { Vec3 } from '../sim';
+
+export interface SceneryStats {
+  ready: boolean;
+  tiles: number;
+  buildings: number;
+  landmarks: number;
+}
 
 export interface Scenery {
   readonly object3d: unknown; // three.Object3D; null for the flat ground (the game draws it as a box)
@@ -7,6 +14,11 @@ export interface Scenery {
   heightAt(x: number, z: number): number | null; // null while tiles are not loaded
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
+  /** Fraction 0..1 of nearby scenery loaded (P2-13 progress bar). */
+  progress?(): number;
+  /** Live counts for `__rd.sceneryStats()` (P2-8..P2-11). */
+  stats?(): SceneryStats;
+  dispose?(): void;
 }
 
 export function createFlatScenery(): Scenery {
@@ -16,5 +28,20 @@ export function createFlatScenery(): Scenery {
     heightAt: () => 0,
     setDetail() {},
     ready: () => true,
+    progress: () => 1,
+    stats: () => ({ ready: true, tiles: 0, buildings: 0, landmarks: 0 }),
   };
 }
+
+export { createOpenDataScenery } from './open-data';
+export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
+export {
+  distToBox,
+  latLonToTile,
+  selectQuadtreeTiles,
+  terrariumHeight,
+  tileGeoBbox,
+  tileLocalBounds,
+  tileToLatLon,
+} from './tiles';
+export type { DetailZone, GeoBbox, QuadtreeOptions, TileBoundsLocal, TileId, TileProjector } from './tiles';
