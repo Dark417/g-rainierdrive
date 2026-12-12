@@ -36,6 +36,13 @@ export const TELEPORTS: Record<'spaceNeedle' | 'seatac' | 'i5', LatLon> = {
   i5: { lat: 47.5364, lon: -122.2982 },
 };
 
+/** Three fine-detail rectangles [south, west, north, east] (Seattle Center, Downtown + Pike Place, SeaTac; Tasks P2-13). */
+export const FINE_ZONES: [number, number, number, number][] = [
+  [47.615, -122.358, 47.626, -122.341], // Seattle Center
+  [47.598, -122.346, 47.615, -122.326], // Downtown + Pike Place
+  [47.438, -122.313, 47.454, -122.295], // SeaTac
+];
+
 /** Graph and corridor of `data`, origin at the Space Needle; corridor poses at the car's spawn height. */
 export function createRoadWorld(data: LoopRoadsJson): RoadWorld {
   const enu = createEnu(ORIGIN);

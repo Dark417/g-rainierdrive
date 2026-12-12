@@ -4,6 +4,7 @@
 import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition, type Scene } from './engine/core';
 import type { VehicleState } from './engine/vehicle';
 import { createView, type ChaseCameraConfig } from './engine/render';
+import { preloadFocus, type DetailZone } from './engine/scenery';
 import { createPhysicsWorld } from './engine/sim';
 import { followRoute } from './engine/testkit';
 
@@ -22,7 +23,10 @@ const params = new URLSearchParams(location.search);
 const options = {
   tiles: params.get('tiles'),
   fps: params.get('fps'),
+  detail: params.get('detail'),
 };
+
+const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
 
 const DEFAULT_FPS = 30;
 const SETTLE_STEPS = 120;
@@ -61,6 +65,32 @@ function toast(text: string): void {
   setTimeout(() => el.remove(), 6000);
 }
 
+function createLoadingBar(): { show(fraction: number): void; hide(): void; visible(): boolean } {
+  const el = document.getElementById('loading');
+  const text = document.getElementById('loading-text');
+  const bar = document.getElementById('loading-bar');
+  return {
+    show(fraction) {
+      if (!el) return;
+      const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+      el.hidden = false;
+      const label = `Loading ${pct}%`;
+      if (text) {
+        if (text.textContent !== label) text.textContent = label;
+      } else if (el.textContent !== label) {
+        el.textContent = label;
+      }
+      if (bar) bar.style.width = `${pct}%`;
+    },
+    hide() {
+      if (el) el.hidden = true;
+    },
+    visible() {
+      return !!el && !el.hidden;
+    },
+  };
+}
+
 export async function startShell(game: GameDefinition, extras: ShellExtras): Promise<void> {
   const sceneName = params.get('scene') ?? game.defaultScene;
   const makeScene = Object.hasOwn(game.scenes, sceneName) ? game.scenes[sceneName] : undefined;
@@ -69,6 +99,9 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (el) el.textContent = `Unknown scene: ${sceneName}`;
     return;
   }
+  const loading = createLoadingBar();
+  if (options.tiles !== 'off') loading.show(0);
+
   const canvas = document.createElement('canvas');
   document.body.appendChild(canvas);
   const view = createView(canvas, extras.cameraConfig);
@@ -99,6 +132,9 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
 
   const physics = await createPhysicsWorld();
   const scene = await makeScene({ physics, view, tilesOff: options.tiles === 'off' });
+  if (options.detail && DETAIL_ZONES.has(options.detail as DetailZone)) {
+    scene.scenery.setDetail(options.detail as DetailZone);
+  }
   // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
   // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
   for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
@@ -107,13 +143,25 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const frameStats = createFrameStats();
   let lastRender = performance.now();
 
+  let initialLoaded = scene.scenery.ready();
+  if (initialLoaded) loading.hide();
+  else loading.show(scene.scenery.progress?.() ?? 0);
+
   const hud = extras.createHud();
   const map = extras.createMap?.(scene, game) ?? null;
   const drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
-    scene.scenery.update(view.cameraPos());
+    scene.scenery.update(preloadFocus(view.cameraPos(), s.heading, s.speed));
+    if (!initialLoaded) {
+      if (scene.scenery.ready()) {
+        initialLoaded = true;
+        loading.hide();
+      } else {
+        loading.show(scene.scenery.progress?.() ?? 0);
+      }
+    }
     view.render();
     hud.update(s.speed, scene.roadName?.());
     map?.update(s);

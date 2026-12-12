@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
-import { selectQuadtreeTiles, terrariumHeight, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery';
+import { PRELOAD_LOOKAHEAD_S, preloadFocus, selectQuadtreeTiles, terrariumHeight, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery';
+import { FINE_ZONES } from '../../src/games/rainier-drive';
 
 const areas = JSON.parse(readFileSync(resolve(__dirname, '../../data/scenery-areas.json'), 'utf8')) as {
   origin: [number, number];
@@ -66,5 +67,25 @@ describe('open-data scenery tile quadtree (P2-8)', () => {
     const fine = selectQuadtreeTiles(cam, enu, { nearBbox: areas.near, fineBboxes: Object.values(areas.fine), detail: 'fine' });
     expect(coarse.length).toBeLessThan(tiles.length);
     expect(fine.some((t) => t.z === 17)).toBe(true);
+  });
+
+  it('shifts preload focus ahead of travel by speed * 4 s and uses 3 game-layer fine zones (P2-13)', () => {
+    expect(PRELOAD_LOOKAHEAD_S).toBe(4);
+    const cam = { x: 100, y: 20, z: 200 };
+    // Stationary -> unchanged
+    expect(preloadFocus(cam, 0, 0)).toEqual(cam);
+    // North (heading = 0 -> -z) at 30 m/s -> 120 m north
+    const north = preloadFocus(cam, 0, 30);
+    expect(north.x).toBeCloseTo(100, 6);
+    expect(north.z).toBeCloseTo(80, 6);
+    expect(north.y).toBe(20);
+    // East (heading = pi/2 -> +x) at 25 m/s -> 100 m east
+    const east = preloadFocus(cam, Math.PI / 2, 25);
+    expect(east.x).toBeCloseTo(200, 6);
+    expect(east.z).toBeCloseTo(200, 6);
+    // Game layer supplies 3 fine-detail zones matching scenery-areas.json
+    expect(FINE_ZONES).toHaveLength(3);
+    const fineWithGameZones = selectQuadtreeTiles({ x: 0, z: 0 }, enu, { nearBbox: areas.near, fineBboxes: FINE_ZONES, detail: 'fine' });
+    expect(fineWithGameZones.some((t) => t.z === 17)).toBe(true);
   });
 });

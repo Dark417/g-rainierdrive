@@ -9,7 +9,7 @@ import { carPhysics } from './car-physics';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, isInsideLandmark } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
-import type { RoadWorld } from './roads';
+import { FINE_ZONES, type RoadWorld } from './roads';
 import { roadLabel } from './hud';
 
 const FOG_NEAR_OFF = 300;
@@ -137,7 +137,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
         const excludeBuilding = (x: number, z: number): boolean =>
           corridor.surfaceHeight({ x, y: 0, z }) !== null || isInsideLandmark(landmarks, x, z);
-        const open = createOpenDataScenery(enu, { roadHeight, excludeBuilding, toLatLon: (p) => enu.toLatLon(p) });
+        const open = createOpenDataScenery(enu, {
+          roadHeight,
+          excludeBuilding,
+          toLatLon: (p) => enu.toLatLon(p),
+          fineZones: FINE_ZONES,
+          detail: 'fine',
+        });
         const lm = buildLandmarksGroup(landmarks);
         open.addLayer(lm.group, { landmarks: landmarks.length });
         disposeLandmarks = lm.dispose;

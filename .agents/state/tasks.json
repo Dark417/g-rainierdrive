@@ -730,9 +730,9 @@
       ],
       "spec": "docs/Tasks.md#p2-13",
       "check": "npx playwright test tests/e2e/city.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added #loading progress bar overlay in index.html (position:absolute so offsetParent is non-null when visible) wired in src/shell.ts (shows 0..100% during initial load and hides once scenery.ready() is true); added preloadFocus(cameraPos, heading, speed, 4) in src/engine/scenery/tiles.ts & src/shell.ts; passed game-layer FINE_ZONES (3 rectangles in roads.ts) and detail:'fine' into createOpenDataScenery (plus immediate setDetail refresh and ?detail= URL override). Verified: typecheck, scenery-tiles.test.ts + boundaries.test.ts (6/6), city.spec.ts -g loading|silhouette (2/2)."
     },
     {
       "id": "P2-14",

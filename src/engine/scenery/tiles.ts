@@ -144,3 +144,21 @@ export function selectQuadtreeTiles(
   leaves.sort((a, b) => a.dist - b.dist || a.z - b.z || a.x - b.x || a.y - b.y);
   return leaves;
 }
+
+/** Look-ahead horizon (s) used to shift scenery tile/building loading ahead of travel (Tasks P2-13). */
+export const PRELOAD_LOOKAHEAD_S = 4;
+
+/** Shifts `cameraPos` horizontally along `heading` (0 = north = -z, clockwise positive) by `speed * lookAheadSec` metres. */
+export function preloadFocus(
+  cameraPos: Vec3,
+  heading: number,
+  speed: number,
+  lookAheadSec = PRELOAD_LOOKAHEAD_S,
+): Vec3 {
+  const shift = speed * lookAheadSec;
+  return {
+    x: cameraPos.x + Math.sin(heading) * shift,
+    y: cameraPos.y,
+    z: cameraPos.z - Math.cos(heading) * shift,
+  };
+}

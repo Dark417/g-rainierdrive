@@ -41,8 +41,10 @@ export { EARTH_RADIUS_M, RAINIER_SUMMIT, curvatureDrop, elevationAngle, farPoint
 export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export {
+  PRELOAD_LOOKAHEAD_S,
   distToBox,
   latLonToTile,
+  preloadFocus,
   selectQuadtreeTiles,
   terrariumHeight,
   tileGeoBbox,

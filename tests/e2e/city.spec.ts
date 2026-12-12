@@ -115,3 +115,29 @@ test('car silhouette appears when occluded on a tunnel/covered section and stays
   expect(occludedPixels, `expected cyan silhouette pixels under tunnel roof, got ${occludedPixels}`).toBeGreaterThan(30);
 });
 
+test('#loading progress bar shows a percentage during load and hides when scenery is ready (P2-13)', async ({ page }) => {
+  test.setTimeout(60_000);
+  // Delay manifest.json slightly so the loading overlay stays observable even when data/cache is absent
+  await page.route('**/scenery/manifest.json', async (route) => {
+    await new Promise((r) => setTimeout(r, 350));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const win = window as unknown as { __sawLoading?: string };
+    const look = () => {
+      const el = document.getElementById('loading');
+      if (el && el.offsetParent !== null && /%/.test(el.textContent ?? '')) win.__sawLoading = el.textContent ?? '';
+    };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
+  });
+
+  await page.goto('/?scene=city');
+  await page.waitForFunction(() => (window as unknown as { __rd?: CityRd }).__rd?.scene() === 'city', undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as { __rd: CityRd }).__rd.sceneryStats().ready, undefined, { timeout: 120_000 });
+
+  const saw = await page.evaluate(() => (window as unknown as { __sawLoading?: string }).__sawLoading ?? '');
+  expect(saw, 'expected visible #loading with percentage during load').toMatch(/\d+\s*%/);
+  await expect(page.locator('#loading')).toBeHidden();
+});
+
+

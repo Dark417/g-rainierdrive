@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 21:09 · P2-13 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: `#loading` progress bar overlay, 4 s velocity look-ahead scenery preloading, and game-layer three detail levels (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-13) · `npm run typecheck` → green; `npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/boundaries.test.ts` → green (6/6); `npx playwright test tests/e2e/city.spec.ts -g "loading|silhouette"` → green (2/2, 43.2 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-14: `npm run playtest:browser` (checkpoint screenshots, autopilot runs, frame-time p50/p95, `gpu-probe`, report merge helper + unit test, `setup/claude/agents/playtester.md`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached `browser.acceptance.spec.ts` (including `#loading` with real tile cache) needs to be run on PC. `#loading` uses `position: absolute` (not `fixed`) so `el.offsetParent !== null` holds in Chromium.
+- For the user: P2-11, P2-12, and P2-13 done and pushed on `claude/p2-heights`; continuing P2-14 next.
+
 ## 2026-12-11 21:06 · P2-12 · Antigravity on Cloud
 
 - Goal: P2, Seattle scenery and real heights: occluded car silhouette (`GreaterDepth`) on covered/tunnel/underpass sections and 1.2 m bridge deck side fascia panels (`docs/Roadmap.md` P2).

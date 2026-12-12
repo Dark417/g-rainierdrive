@@ -8,7 +8,7 @@ import { LOOP_VIA, TELEPORTS, buildLoopRoute, cityWorld, roadWorld } from './roa
 export { carPhysics } from './car-physics';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
-export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
+export { FINE_ZONES, LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { BRIDGE_SIDE_DEPTH, CAR_SILHOUETTE_COLOR, buildBridgeSides, createCityScene } from './city-scene';

@@ -82,6 +82,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?scene=` (URL) | `corridor` (default, flat road loop), `city` (roads with heights, P2), `physics` (flat arena) | any other URL parameter; an unknown name shows "Unknown scene" |
 | `?fps=` (URL) | `30` (default), `60`, `0` = uncapped | any; physics always runs at 60 Hz |
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
+| `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 
 - **Not valid**: `npm run verify:phase` in the middle of a phase (the current phase's acceptance tests are red by design); two servers on one port.

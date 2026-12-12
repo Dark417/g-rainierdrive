@@ -47,6 +47,8 @@ export interface OpenDataSceneryOptions {
   toLatLon?: (p: Vec3) => { lat: number; lon: number };
   /** Initial detail level; default 'medium'. */
   detail?: DetailZone;
+  /** Game-layer fine-detail rectangles (z17 allowed when detail is 'fine'); falls back to manifest.areas.fine. */
+  fineZones?: GeoBbox[];
   /** Radius (m) around focus point that must be loaded for `ready()` to return true; default 1500. */
   readyRadiusM?: number;
 }
@@ -248,7 +250,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let manifestLoaded = false;
   let cacheAvailable = false;
   let missing = new Set<string>();
-  let fineBoxes: GeoBbox[] = [];
+  let fineBoxes: GeoBbox[] = opts.fineZones ? [...opts.fineZones] : [];
   let maxTerrainZoom = MAX_TERRAIN_ZOOM;
   let maxImageryZoom = 16;
 
@@ -284,7 +286,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       manifest = m;
       cacheAvailable = true;
       missing = new Set(m.missing ?? []);
-      fineBoxes = Object.values(m.areas.fine ?? {});
+      if (fineBoxes.length === 0) fineBoxes = Object.values(m.areas.fine ?? {});
       if (m.terrain?.zooms?.length) maxTerrainZoom = Math.max(...m.terrain.zooms);
       if (m.imagery?.zooms?.length) maxImageryZoom = Math.max(...m.imagery.zooms);
       buildingCells = (m.buildings?.files ?? [])
@@ -626,7 +628,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     update,
     heightAt,
     setDetail(zone) {
+      if (detail === zone) return;
       detail = zone;
+      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus);
     },
     ready,
     progress,
