@@ -5,7 +5,7 @@ import type { ControlInput, Scene } from '../../src/engine/core';
 import { createEnu } from '../../src/engine/geo';
 import { createPhysicsWorld, type PhysicsWorld, type Pose } from '../../src/engine/sim';
 import type { LoopHeightsJson, LoopRoadsJson } from '../../src/engine/world';
-import { ORIGIN, TELEPORTS, cityWorld, createCityScene, createCityWorld, game, type RoadWorld } from '../../src/games/rainier-drive';
+import { BRIDGE_SIDE_DEPTH, ORIGIN, TELEPORTS, buildBridgeSides, cityWorld, createCityScene, createCityWorld, game, type RoadWorld } from '../../src/games/rainier-drive';
 
 const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 const FULL: ControlInput = { ...NONE, throttle: 1 };
@@ -160,4 +160,19 @@ describe('city scene on synthetic roads (P2-4)', () => {
     expect(atCrossing - deck).toBeGreaterThan(0.3);
     expect(atCrossing - deck).toBeLessThan(1.5);
   }, 60_000);
+
+  it('builds 1.2 m vertical side panels on both edges of bridge roads only (P2-12)', () => {
+    const world = overpass();
+    const bridgeEdges = world.graph.edges.filter((e) => e.bridge);
+    const totalSegs = bridgeEdges.reduce((n, e) => n + Math.max(0, e.points.length - 1), 0);
+    const sides = buildBridgeSides(world.graph);
+    expect(totalSegs).toBeGreaterThan(0);
+    expect(sides.positions.length / 3).toBe(totalSegs * 8);
+    expect(sides.indices.length / 3).toBe(totalSegs * 4);
+    for (let q = 0; q < totalSegs * 2; q++) {
+      const topA = sides.positions[(q * 4) * 3 + 1];
+      const botA = sides.positions[(q * 4 + 3) * 3 + 1];
+      expect(topA - botA).toBeCloseTo(BRIDGE_SIDE_DEPTH, 4);
+    }
+  });
 });

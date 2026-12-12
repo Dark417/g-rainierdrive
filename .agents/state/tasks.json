@@ -715,9 +715,9 @@
       ],
       "spec": "docs/Tasks.md#p2-12",
       "check": "npx playwright test tests/e2e/city.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added BoxSpec.occludedSilhouette (GreaterDepth, 1.02x scale, renderOrder 20, nose marker moved to transparent pass renderOrder 21 to avoid self-occlusion under logarithmicDepthBuffer) in src/engine/render/view.ts; added buildBridgeSides (1.2 m vertical side fascia on both edges of every bridge road) and cyan silhouette wiring in src/games/rainier-drive/city-scene.ts. Verified: npm run typecheck, tests/unit/city-scene.test.ts (bridge sides unit test), and tests/e2e/city.spec.ts -g silhouette PASS (0 false pixels on open road, >16k cyan silhouette pixels in SR 99 tunnel)."
     },
     {
       "id": "P2-13",

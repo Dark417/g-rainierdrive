@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   DoubleSide,
   Fog,
+  GreaterDepth,
   LineBasicMaterial,
   LineSegments,
   ShapeUtils,
@@ -37,6 +38,8 @@ export interface BoxSpec {
   grid?: boolean;
   /** Colour of a block on the nose (-z face); lets you see which way a box faces. */
   marker?: number;
+  /** Second pass with inverted depth test (GreaterDepth) so the box stays visible as a silhouette when occluded (P2-12). */
+  occludedSilhouette?: { color: number; opacity?: number };
 }
 
 export interface BoxHandle {
@@ -113,7 +116,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const camera = chase.camera as PerspectiveCamera;
 
   return {
-    addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker }) {
+    addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker, occludedSilhouette }) {
       const root = new Object3D();
       root.position.set(center.x, center.y, center.z);
       root.rotation.y = rotationY;
@@ -121,6 +124,21 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       const geo = new BoxGeometry(h.x * 2, h.y * 2, h.z * 2);
       root.add(new Mesh(geo, mat));
       const extra: { dispose(): void }[] = [geo, mat];
+      if (occludedSilhouette) {
+        const sm = new MeshBasicMaterial({
+          color: occludedSilhouette.color,
+          transparent: true,
+          opacity: occludedSilhouette.opacity ?? 0.75,
+          depthTest: true,
+          depthFunc: GreaterDepth,
+          depthWrite: false,
+        });
+        const sil = new Mesh(geo, sm);
+        sil.scale.setScalar(1.02);
+        sil.renderOrder = 20;
+        root.add(sil);
+        extra.push(sm);
+      }
       if (grid) {
         // A textured plane rather than GridHelper: long line segments crossing the camera are dropped by some software rasterisers.
         const cells = Math.max(1, Math.round((h.x * 2) / 2));
@@ -135,9 +153,12 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       }
       if (marker !== undefined) {
         const mg = new BoxGeometry(h.x * 1.2, h.y * 0.5, h.z * 0.3);
-        const mm = new MeshLambertMaterial({ color: marker });
+        const mm = new MeshLambertMaterial(
+          occludedSilhouette ? { color: marker, transparent: true, opacity: 1, depthWrite: false } : { color: marker },
+        );
         const m = new Mesh(mg, mm);
         m.position.set(0, h.y * 0.8, -h.z * 0.85);
+        m.renderOrder = 21;
         root.add(m);
         extra.push(mg, mm);
       }

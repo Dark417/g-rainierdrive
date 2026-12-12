@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 21:06 · P2-12 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: occluded car silhouette (`GreaterDepth`) on covered/tunnel/underpass sections and 1.2 m bridge deck side fascia panels (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-12) · `npm run typecheck` → green; `npx vitest run tests/unit/city-scene.test.ts -t bridge` → green (3/3); `npx playwright test tests/e2e/city.spec.ts -g silhouette` → green (1/1, 22.0 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-13: `#loading` progress bar, velocity-based 4 s look-ahead scenery preload, and three detail levels (`src/shell.ts`, `index.html`, `src/engine/scenery/*`, `tests/e2e/city.spec.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached browser acceptance + PC `< 10 s` cold load test in `city.spec.ts` must be verified on PC.
+- For the user: P2-11 and P2-12 done and pushed on `claude/p2-heights`; continuing P2-13 and P2-14.
+
 ## 2026-12-11 21:00 · P2-11 · Antigravity on Cloud
 
 - Goal: P2, Seattle scenery and real heights: Seattle landmarks — Space Needle (184 m), Great Wheel (53 m diameter), SeaTac ATC Tower (71 m) with OSM building exclusion (`docs/Roadmap.md` P2).

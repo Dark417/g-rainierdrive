@@ -20,6 +20,40 @@ const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 
+/** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
+export const CAR_SILHOUETTE_COLOR = 0x00e5ff;
+/** Vertical thickness (m) of side fascia panels added along both edges of every bridge (Tasks P2-12). */
+export const BRIDGE_SIDE_DEPTH = 1.2;
+
+/** Builds vertical side fascia quads extending `depth` m downward along both edges of every `bridge` road edge (Tasks P2-12). */
+export function buildBridgeSides(graph: RoadGraph, depth = BRIDGE_SIDE_DEPTH): { positions: Float32Array; indices: Uint32Array } {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const e of graph.edges as RoadEdge[]) {
+    if (!e.bridge || e.points.length < 2) continue;
+    const hw = e.width / 2;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-4) continue;
+      const nx = -dz / len, nz = dx / len;
+      for (const side of [-1, 1]) {
+        const ox = side * nx * hw, oz = side * nz * hw;
+        const base = pos.length / 3;
+        pos.push(
+          a.x + ox, a.y, a.z + oz,
+          b.x + ox, b.y, b.z + oz,
+          b.x + ox, b.y - depth, b.z + oz,
+          a.x + ox, a.y - depth, a.z + oz,
+        );
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+    }
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
+
 /** Fast spatial query for flattening terrain under non-bridge, non-tunnel, non-covered roads (Tasks P2-8). */
 function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => number | null): (x: number, z: number) => RoadHeightSample | null {
   const CELL = 60;
@@ -113,16 +147,24 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       } else {
         view.setFog(FOG_NEAR_OFF, FOG_FAR_OFF);
       }
-      // Grey road surface and white edge lines at their heights; the walls themselves stay invisible.
+      // Grey road surface, bridge side fascia panels, and white edge lines at their heights; walls stay invisible.
       const s = corridor.surface();
       view.addMesh(s.positions, s.indices, { color: 0x6e6e6e });
+      const bridgeSides = buildBridgeSides(graph);
+      if (bridgeSides.indices.length > 0) view.addMesh(bridgeSides.positions, bridgeSides.indices, { color: 0x8a8a8a });
       const w = corridor.walls, wy = corridor.wallY;
       const lines = new Float32Array((w.length / 4) * 6);
       for (let k = 0; k < w.length / 4; k++) {
         lines.set([w[k * 4], wy[k * 2] + LINE_LIFT, w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1] + LINE_LIFT, w[k * 4 + 3]], k * 6);
       }
       view.addLines3d(lines, { color: 0xffffff });
-      carBox = view.addBox({ center: start.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
+      carBox = view.addBox({
+        center: start.position,
+        halfExtents: carPhysics.halfExtents,
+        color: 0x1f3a93,
+        marker: 0xf2e6b0,
+        occludedSilhouette: { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 },
+      });
     }
 
     let road = roadLabel(graph.nearestEdge(start.position).edge);

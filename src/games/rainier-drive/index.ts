@@ -11,7 +11,7 @@ export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
 export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
-export { createCityScene } from './city-scene';
+export { BRIDGE_SIDE_DEPTH, CAR_SILHOUETTE_COLOR, buildBridgeSides, createCityScene } from './city-scene';
 export { LANDMARK_LOCATIONS, createLandmarks, greatWheelParts, isInsideLandmark, seatacTowerParts, spaceNeedleParts } from './landmarks';
 export { createHud } from './hud';
 export { createMap } from './minimap';

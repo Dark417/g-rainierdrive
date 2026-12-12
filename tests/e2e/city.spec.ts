@@ -74,3 +74,44 @@ test('?scene=city with cached scenery renders markedly more colours than ?tiles=
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
 });
+
+/** Counts pixels matching the cyan occluded car silhouette (0x00e5ff blended over occluder). */
+async function countSilhouettePixels(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const src = document.querySelector('canvas')!;
+    const c = document.createElement('canvas');
+    c.width = src.clientWidth;
+    c.height = src.clientHeight;
+    const g = c.getContext('2d')!;
+    g.drawImage(src, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let count = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gr = d[i + 1], b = d[i + 2];
+      // Blended 0x00e5ff over grey road / terrain yields high G & B with low R
+      if (gr >= 145 && b >= 165 && gr - r >= 70 && b - r >= 85) count++;
+    }
+    return count;
+  });
+}
+
+test('car silhouette appears when occluded on a tunnel/covered section and stays hidden on open road (P2-12)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/?scene=city&tiles=off');
+  await page.waitForFunction(() => (window as unknown as { __rd?: CityRd }).__rd?.scene() === 'city', undefined, { timeout: 30_000 });
+  await page.waitForTimeout(300);
+
+  // On open road next to Space Needle, the GreaterDepth silhouette must not paint over the unoccluded car
+  const openPixels = await countSilhouettePixels(page);
+  expect(openPixels).toBeLessThan(10);
+
+  // Teleport onto SR 99 tunnel (layer -4, lowH ~0.4 m) directly beneath the upper surface road (~5.1 m)
+  await page.evaluate(() => {
+    (window as unknown as { __rd: { teleport(p: { lat: number; lon: number }): void } }).__rd.teleport({ lat: 47.594116, lon: -122.335405 });
+  });
+  await page.waitForTimeout(400);
+
+  const occludedPixels = await countSilhouettePixels(page);
+  expect(occludedPixels, `expected cyan silhouette pixels under tunnel roof, got ${occludedPixels}`).toBeGreaterThan(30);
+});
+
