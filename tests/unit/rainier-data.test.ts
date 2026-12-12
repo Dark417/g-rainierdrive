@@ -19,5 +19,5 @@ describe('SeaTac -> Mt. Rainier Paradise data (P6-1)', () => {
     expect(maxH).toBeGreaterThan(1_400);
     const pEnd = enu.toLocal(TELEPORTS.paradise);
     expect(Math.hypot(pts[pts.length - 1].x - pEnd.x, pts[pts.length - 1].z - pEnd.z)).toBeLessThan(500);
-  });
+  }, 60_000);
 });

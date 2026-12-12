@@ -553,6 +553,8 @@ interface RdDebug {
   setVehicle(id: string, color?: string): void;   // P5-4：选车（未知 id 或坏颜色抛错）
   signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
   trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
+  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：2 km 分块与 floating origin 状态
+  timeScale(): number; // P6-5：当前时间倍率（正常 1，按住 Shift 为 4）
 }
 ```
 
@@ -583,6 +585,7 @@ export interface Scene {
   roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
   signs?(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：车附近可读街牌与地标名
   trafficStats?(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
+  chunkStats?(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：活跃分块与 floating origin 统计
   setVehicleAppearance?(a: VehicleAppearance): void;         // P5-2：只换玩家车的外观（车身/尺寸/颜色），物理不变
   vehicleAppearance?(): VehicleAppearance | null;
   step(input: ControlInput): void;

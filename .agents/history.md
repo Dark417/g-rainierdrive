@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-12 · Antigravity on Cloud · antigravity/p6-rainier-6.1
+
+- Done: Planned & implemented P6 (`P6-0..P6-6`): real 144.9 km SeaTac -> Mt. Rainier Paradise road & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`, 7.2..1651.9 m) merged into `cityWorld()` with `TELEPORTS.paradise` & lazy `game.routes.rainier`; 2 km road chunking (`src/engine/world/chunks.ts`, `Corridor.wallBoxes()`); D6 floating origin (`src/engine/world/floating-origin.ts`, `PhysicsWorld.shiftOrigin`, `view.ts` `setOrigin` / `worldGroup` / removable chunk meshes, `worldCar` f64 proxy, `__rd.chunks()`); rural NPC density scaling & queue deadlock dissolution; `Shift` 4x time-speed gear (`engine/core/loop.ts`, `shell.ts`, HUD `4x` badge, `__rd.timeScale()`); Paradise in `#teleport-menu` (`5`) & `#car-menu`; `open-data.ts` `ready()` fix outside Seattle cache bbox; docs sync & full verification (51/51 unit files, P6 4/4 full 145 km climb 0 violations, P2/P4/P5 12/12, P3-P6 browser 6/6, `playtest:browser` 8/8 shots incl. `paradise.png` PASS). Wrote `reports/eval/P6.md` and `READY: P6`.
+- Decisions: Partitioned pre-built `Corridor` triangles/wallBoxes/lines into 2 km chunks (zero border seams); `worldCar` proxy keeps upper-layer logic in f64 world coordinates while Rapier & Three.js stay within +-5 km of origin; scaled rural NPC density by local road count.
+- Next: Branch `antigravity/p7-wa-highways-7.1` from `antigravity/p6-rainier-6.1` and start P7 (WA statewide highway network, Lambert conformal conic projection, statewide map, WA teleports, ferries).
+
 ## 2026-12-12 · Antigravity on Cloud · antigravity/p5-cars-5.1
 
 - Done: Planned & implemented P5 (`P5-0..P5-5`): 6-model car catalog (`data/cars.json`, `src/games/rainier-drive/cars.ts`), compound low-poly car mesh (`src/engine/render/car-mesh.ts`, `SceneView.addCar`) with single outer occluded silhouette hull and `Scene.setVehicleAppearance`, 6-model NPC traffic with per-instance `traffic-mesh.ts` scaling, `#car-menu` (`C`, colour swatches, start spots, localStorage persistence), `__rd.vehicle()/setVehicle()`, docs sync, and full verification (`verify:logic` 48/48 272 tests, P2/P4/P5 headless acceptance 12/12, P3/P4/P5 browser acceptance + `cars.spec.ts` 5/5, `playtest:browser` PASS). Wrote `reports/eval/P5.md` and `READY: P5`.

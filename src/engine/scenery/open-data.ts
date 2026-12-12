@@ -275,6 +275,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const inFlight = new Set<string>();
   let desiredKeys = new Set<string>();
   let readyKeys = new Set<string>();
+  let hasUpdated = false;
   let lastFocus: Vec3 = { x: 0, y: 0, z: 0 };
   let disposed = false;
 
@@ -553,6 +554,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     }
     desiredKeys = nextDesired;
     readyKeys = nextReady;
+    hasUpdated = true;
 
     // Queue missing tiles (nearest first, since leaves are sorted by dist)
     for (const leaf of leaves) requestTile(leaf, leaf.bounds);
@@ -595,7 +597,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     if (!cacheAvailable) return 1;
     const nearBld = buildingCells.filter((c) => distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius);
     const total = readyKeys.size + nearBld.length + 1;
-    if (total <= 1) return 0;
+    if (total <= 1) return farReady && hasUpdated ? 1 : 0;
     let loaded = farReady ? 1 : 0;
     for (const k of readyKeys) if (activeTiles.has(k)) loaded++;
     for (const c of nearBld) if (c.loaded) loaded++;
@@ -605,7 +607,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const ready = (): boolean => {
     if (!manifestLoaded) return false;
     if (!cacheAvailable) return true;
-    if (!farReady || readyKeys.size === 0) return false;
+    if (!farReady || !hasUpdated) return false;
     for (const k of readyKeys) if (!activeTiles.has(k)) return false;
     for (const c of buildingCells) {
       if (distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius && !c.loaded) return false;

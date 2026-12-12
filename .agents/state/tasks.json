@@ -1108,9 +1108,9 @@
       ],
       "spec": "docs/Tasks.md#p6-6",
       "check": "npm run verify:logic && npx vitest run --testTimeout=600000 tests/acceptance/P6 && npx playwright test tests/acceptance/P6",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "51/51 unit tests (276 tests), P6 headless acceptance 4/4 (145 km SeaTac -> Paradise 0 violations), P2/P4/P5 headless regressions 12/12, P3-P6 browser acceptance + rainier e2e 6/6, playtest:browser Verdict PASS (8/8 shots incl. paradise.png), reports/eval/P6.md PASS"
     }
   ]
 }

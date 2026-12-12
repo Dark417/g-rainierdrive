@@ -72,7 +72,7 @@ g-rainierdrive/
 
 ## 3. Run And Test
 
-Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor), P2 (3D Seattle city with heights, open-data terrain/imagery/buildings, landmarks, Mount Rainier, minimap), P3 (street/exit signs, overhead landmark labels, `T` teleport menu, wheel zoom, `H` controls help, `U` hide UI), P4 (NPC traffic & sidewalk pedestrians), and P5 (6-model car selection & colour menu `C`) are playable: the default scene is `city` (Space Needle <-> SeaTac loop in 3D); `corridor` (`?scene=corridor`) and `physics` (`?scene=physics`) remain available.
+Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor), P2 (3D Seattle city with heights, open-data terrain/imagery/buildings, landmarks, Mount Rainier, minimap), P3 (street/exit signs, overhead landmark labels, `T` teleport menu, wheel zoom, `H` controls help, `U` hide UI), P4 (NPC traffic & sidewalk pedestrians), P5 (6-model car selection & colour menu `C`), and P6 (continuous 145 km SeaTac -> Mt. Rainier Paradise highway with 2 km road chunks, D6 floating origin, `Shift` 4× fast-forward, and Paradise teleport) are playable: the default scene is `city` (Space Needle <-> SeaTac loop in 3D); `corridor` (`?scene=corridor`) and `physics` (`?scene=physics`) remain available.
 
 ### 3.1 Run
 

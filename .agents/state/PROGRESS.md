@@ -16,6 +16,20 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:50 · P6-6 · Antigravity on Cloud
+
+- Goal: P6 complete — continuous 145 km SeaTac -> Mt. Rainier Paradise highway (`data/rainier-roads.json` + `data/rainier-heights.json`), 2 km spatial road chunking (`engine/world/chunks.ts`), D6 floating origin (`engine/world/floating-origin.ts`, `PhysicsWorld.shiftOrigin`, `view.ts` `setOrigin`/`worldGroup`), rural NPC density scaling, `Shift` 4x time-speed gear, Paradise teleport/car menu, docs sync, full verify & eval (`READY: P6`).
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-6) · 51/51 unit test files (276 tests), `tests/acceptance/P6/rainier.acceptance.test.ts` (4/4, 145 km climb 0 violations), `tests/acceptance/P2/drive` + `P4` + `P5` (12/12), `playwright tests/acceptance/P3..P6` + `tests/e2e/rainier.spec.ts` (6/6), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, 8/8 shots incl. `paradise.png`, `reports/playtest/261212-2141/Report.md`) -> green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p7-wa-highways-7.1` from `antigravity/p6-rainier-6.1` and start P7 (Washington state highways, conformal projection, statewide map, WA cities/mountains teleports, ferries, regional traffic density).
+- Blocked: none.
+- Watch out: `open-data.ts` `ready()` now uses `hasUpdated` so areas outside Seattle's cached `nearBbox` do not hang; keep `data/loop-roads.json` untouched.
+- For the user:
+  READY: P6
+  - All P6 tasks done (`done 74 / total 74`), `reports/eval/P6.md` PASS.
+  - Continuing autonomously into P7 (`antigravity/p7-wa-highways-7.1`).
+
 ## 2026-12-12 13:23 · P6-4 · Antigravity on Cloud
 
 - Goal: P6, mountain road & rural highway tuning (`vehicles.ts` local road-count density cap + 45 m rural clearance + 15 m / 1.5 s queue deadlock dissolution) and full 145 km SeaTac -> Mt. Rainier Paradise autopilot drive green.

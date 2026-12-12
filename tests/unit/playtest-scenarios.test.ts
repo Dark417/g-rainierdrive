@@ -210,15 +210,11 @@ describe('city scenarios (P2-6)', () => {
     let removedCount = 0;
     const holeyCorridor = {
       ...corridor,
-      addColliders(physics: Parameters<typeof corridor.addColliders>[0]) {
-        corridor.addColliders({
-          ...physics,
-          addStaticTrimesh(positions, indices) {
-            const { out, removed } = stripBridge(positions, indices);
-            removedCount = removed;
-            return physics.addStaticTrimesh(positions, out);
-          },
-        });
+      surface() {
+        const s = corridor.surface();
+        const { out, removed } = stripBridge(s.positions, s.indices);
+        removedCount = removed;
+        return { ...s, indices: out };
       },
     };
     const brokenCity: GameDefinition = {
