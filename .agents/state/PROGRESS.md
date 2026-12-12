@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:55 · P4-1 · Antigravity on Cloud
+
+- Goal: P4, pure RoadGraph NPC vehicle traffic (`src/engine/traffic/vehicles.ts` + `index.ts`, F8.1, F8.2, F8.4).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-1) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts` → green (4/4).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-2: `engine/sim` kinematic box colliders + `engine/traffic/colliders.ts` D7 pool for nearest NPCs (F8.5).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked.
+- For the user: P4-1 complete (`done 59 / total 63`); continuing autonomously into P4-2.
+
 ## 2026-12-12 07:53 · P4-0 (P4 planning & acceptance tests) · Antigravity on Cloud
 
 - Goal: P4, road traffic (NPC vehicles along road graph with car-following & kinematic collision boxes + urban sidewalk pedestrians, `docs/Roadmap.md` P4): planned `P4-1`..`P4-5` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P4/`.

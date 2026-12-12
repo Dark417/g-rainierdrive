@@ -880,9 +880,9 @@
       ],
       "spec": "docs/Tasks.md#p4-1",
       "check": "npx vitest run tests/unit/traffic.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added pure RoadGraph NPC vehicle traffic simulation in src/engine/traffic/vehicles.ts & index.ts (spatial 150 m grid spawning inside 320 m ring, despawn > 380 m, lane offsets strictly inside corridor, heading-weighted intersection turns respecting oneway, car-following deceleration with 5.4 m hard spacing clamp & short-edge queue cleanup, player-ahead yielding) and tests/unit/traffic.test.ts. Verified: typecheck + traffic.test.ts + boundaries (4/4) PASS."
     },
     {
       "id": "P4-2",
