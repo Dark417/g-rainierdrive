@@ -67,3 +67,28 @@ describe('engine/traffic NPC vehicles (P4-1, F8.1, F8.2, F8.4)', () => {
     }
   }, 60_000);
 });
+
+describe('engine/traffic car models (P5-3)', () => {
+  const models = [
+    { id: 'a', body: 'sedan' as const, visualSize: [1.8, 1.45, 4.7] as [number, number, number], colors: ['#ff0000', 0x00ff00] },
+    { id: 'b', body: 'suv' as const, visualSize: [1.85, 1.7, 4.6] as [number, number, number], colors: ['#0000ff'] },
+    { id: 'c', body: 'wagon' as const, visualSize: [1.9, 1.5, 4.9] as [number, number, number], colors: ['#ffffff'] },
+  ];
+  it('draws NPCs from the given models and palettes, deterministically', () => {
+    const { graph } = cityWorld();
+    const run = () => {
+      const t = createTrafficSystem(graph, { seed: 5, maxVehicles: 30, models });
+      for (let i = 0; i < 600; i++) t.step(SIM_DT, { x: 0, y: 40, z: 0 }, 0);
+      return t.vehicles().map((v) => `${v.modelId}:${v.color}`);
+    };
+    const a = run();
+    expect(a.length).toBeGreaterThan(5);
+    expect(new Set(a.map((s) => s.split(':')[0])).size).toBeGreaterThanOrEqual(2);
+    for (const s of a) {
+      const [id, c] = s.split(':');
+      const m = models.find((x) => x.id === id)!;
+      expect(m.colors.map((x) => (typeof x === 'string' ? parseInt(x.slice(1), 16) : x))).toContain(Number(c));
+    }
+    expect(run()).toEqual(a);
+  }, 60_000);
+});

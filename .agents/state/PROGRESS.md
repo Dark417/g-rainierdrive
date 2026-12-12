@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 09:12 · P5-3 · Antigravity on Cloud
+
+- Goal: P5, NPC traffic drawn from the 6 catalog models (`TrafficModel` option, `NpcVehicle.modelId/body/visualSize`, per-instance scaled `traffic-mesh`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-3) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/boundaries.test.ts` and `npx vitest run --testTimeout=60000 tests/acceptance/P5/cars.acceptance.test.ts` -> green.
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-4: car menu (`C`, `#car-menu`, swatches, start spots), `__rd.vehicle()/setVehicle()`, `tests/e2e/cars.spec.ts`, browser acceptance.
+- Blocked: none.
+- Watch out: NPC collider box is still the fixed `NPC_HALF`; rerun P2 drive + P4 acceptance in P5-5.
+- For the user: none.
+
 ## 2026-12-12 09:10 · P5-2 · Antigravity on Cloud
 
 - Goal: P5, compound low-poly car mesh (`src/engine/render/car-mesh.ts`, `SceneView.addCar`) + `Scene.setVehicleAppearance` hot-swap in city/corridor/physics scenes via `games/rainier-drive/car-visual.ts` (visual only).

@@ -5,7 +5,7 @@ import { createPedestrianTraffic, type Pedestrian, type PedestrianOptions } from
 import { createVehicleTraffic, type NpcVehicle, type VehicleTrafficOptions } from './vehicles';
 
 export { createVehicleTraffic } from './vehicles';
-export type { NpcVehicle, VehicleTrafficHandle, VehicleTrafficOptions } from './vehicles';
+export type { NpcVehicle, TrafficModel, VehicleTrafficHandle, VehicleTrafficOptions } from './vehicles';
 export { createTrafficColliders } from './colliders';
 export type { TrafficColliderPool } from './colliders';
 export { createPedestrianTraffic } from './pedestrians';

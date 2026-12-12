@@ -15,7 +15,7 @@ describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
 
       const npc: NpcVehicle = {
         id: 1, edgeId: 0, dir: 1, lane: 0,
-        position: { x: 0, y: 0, z: -15 }, heading: 0, speed: 0, color: 0xcc3333,
+        position: { x: 0, y: 0, z: -15 }, heading: 0, speed: 0, color: 0xcc3333, modelId: 'generic', body: 'sedan' as const, visualSize: [1.85, 1.45, 4.5] as [number, number, number],
       };
       car.spawn({ position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, 0);
       pool.sync([npc], { x: 0, y: 1, z: 0 });
@@ -59,11 +59,11 @@ describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
 
       const farNpc: NpcVehicle = {
         id: 1, edgeId: 0, dir: 1, lane: 0,
-        position: { x: 0, y: 0, z: -80 }, heading: 0, speed: 0, color: 0x3366cc,
+        position: { x: 0, y: 0, z: -80 }, heading: 0, speed: 0, color: 0x3366cc, modelId: 'generic', body: 'sedan' as const, visualSize: [1.85, 1.45, 4.5] as [number, number, number],
       };
       const nearNpc: NpcVehicle = {
         id: 2, edgeId: 0, dir: 1, lane: 0,
-        position: { x: 0, y: 0, z: -6 }, heading: 0, speed: 0, color: 0xcc3333,
+        position: { x: 0, y: 0, z: -6 }, heading: 0, speed: 0, color: 0xcc3333, modelId: 'generic', body: 'sedan' as const, visualSize: [1.85, 1.45, 4.5] as [number, number, number],
       };
       car.spawn({ position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, 15);
       pool.sync([farNpc], car.state().pose.position);

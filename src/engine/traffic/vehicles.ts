@@ -15,9 +15,24 @@ export interface NpcVehicle {
   heading: number;
   speed: number;
   color: number;
+  /** Catalog model (P5-3); 'generic' when the game gave no models. */
+  modelId: string;
+  body: 'sedan' | 'suv' | 'wagon';
+  /** Width, height, length in metres. */
+  visualSize: [number, number, number];
+}
+
+export interface TrafficModel {
+  id: string;
+  body: 'sedan' | 'suv' | 'wagon';
+  visualSize: [number, number, number];
+  /** Paint palette: 0xRRGGBB numbers or '#rrggbb' strings. */
+  colors: (number | string)[];
 }
 
 export interface VehicleTrafficOptions {
+  /** Car models NPCs are drawn from; absent = one generic sedan in the default palette. */
+  models?: TrafficModel[];
   seed?: number;
   maxVehicles?: number;
   spawnRadiusM?: number;
@@ -175,6 +190,7 @@ export interface VehicleTrafficHandle {
 export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptions = {}): VehicleTrafficHandle {
   const rng = createRng(opts.seed ?? 20261212);
   const maxVehicles = opts.maxVehicles ?? 36;
+  const models = opts.models && opts.models.length > 0 ? opts.models : null;
   const spawnRadius = opts.spawnRadiusM ?? 320;
   const minSpawnDist = opts.minSpawnDistM ?? 45;
   const despawnRadius = opts.despawnRadiusM ?? 380;
@@ -242,7 +258,20 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       if (dist < minD || dist > spawnRadius) continue;
 
       const cruise = baseCruiseSpeed(g.edge.highway) * (0.9 + rng() * 0.2);
-      const color = CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)];
+      let color: number;
+      let modelId = 'generic';
+      let body: NpcVehicle['body'] = 'sedan';
+      let visualSize: [number, number, number] = [1.85, 1.45, 4.5];
+      if (models) {
+        const m = models[Math.floor(rng() * models.length)];
+        const c = m.colors.length > 0 ? m.colors[Math.floor(rng() * m.colors.length)] : 0xd8dde3;
+        color = typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c;
+        modelId = m.id;
+        body = m.body;
+        visualSize = [m.visualSize[0], m.visualSize[1], m.visualSize[2]];
+      } else {
+        color = CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)];
+      }
       list.push({
         id: nextId++,
         edgeId,
@@ -255,6 +284,9 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         heading: sample.heading,
         speed: cruise * 0.75,
         color,
+        modelId,
+        body,
+        visualSize,
         blockedSec: 0,
       });
       return true;

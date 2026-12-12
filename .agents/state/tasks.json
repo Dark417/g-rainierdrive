@@ -986,9 +986,9 @@
       ],
       "spec": "docs/Tasks.md#p5-3",
       "check": "npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "TrafficModel option, NpcVehicle modelId/body/visualSize, per-instance scaled traffic-mesh"
     },
     {
       "id": "P5-4",
