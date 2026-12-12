@@ -30,6 +30,8 @@ export interface Corridor extends WorldConstraint {
   readonly edgeGroup: number[];
   /** Road surface triangles (a strip per edge, a fan per node and group), facing +y; `groups` = group of each triangle. */
   surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array };
+  /** Layered wall collider boxes in world coordinates (cached); used by chunked road loading (P6-2). */
+  wallBoxes?(): StaticBox[];
   /**
    * Surface height at (p.x, p.z) of the group nearest p.y among those whose polygon holds it (one height per group);
    * null outside the corridor. With `group`: that group's height there (null where none of its surface reaches).
@@ -922,9 +924,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    * Thin places and the 0.5 m run past a vertex where the next wall turns toward the road follow the flat rules; the
    * road a box must stay out of is its own group's, and any other group whose surface there lies in the box's height.
    */
-  function layeredColliders(world: PhysicsWorld): void {
-    const s = surface();
-    world.addStaticTrimesh(s.positions, s.indices);
+  let cachedWallBoxes: StaticBox[] | null = null;
+  function layeredWallBoxes(): StaticBox[] {
+    if (cachedWallBoxes) return cachedWallBoxes;
     const n = walls.length / 4;
     const wy = wallYOf();
     // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
@@ -1032,7 +1034,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
       });
     }
-    world.addStaticBoxes(boxes, { friction: 0 });
+    cachedWallBoxes = boxes;
+    return boxes;
+  }
+
+  function layeredColliders(world: PhysicsWorld): void {
+    const s = surface();
+    world.addStaticTrimesh(s.positions, s.indices);
+    world.addStaticBoxes(layeredWallBoxes(), { friction: 0 });
   }
 
   return {
@@ -1043,6 +1052,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     walls,
     get wallY() { return wallYOf(); },
     surface,
+    wallBoxes: layered ? layeredWallBoxes : undefined,
     surfaceHeight,
     contains,
     nearestValidPose,

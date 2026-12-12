@@ -3,3 +3,5 @@ export { buildRoadGraph } from './roadgraph';
 export type { LoopHeightsJson, LoopRoadsJson, RoadEdge, RoadGraph } from './roadgraph';
 export { buildCorridor } from './corridor';
 export type { Corridor, WorldConstraint } from './corridor';
+export { DEFAULT_CHUNK_SIZE, chunkKey, createRoadChunkManager, partitionCorridorChunks } from './chunks';
+export type { ChunkRenderHooks, RoadChunkData, RoadChunkIndex, RoadChunkManager, RoadChunkManagerOptions } from './chunks';

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:08 · P6-2 · Antigravity on Cloud
+
+- Goal: P6, 2 km spatial road chunking & on-demand load/unload manager (`src/engine/world/chunks.ts`) + `Corridor.wallBoxes()` with floating-origin `rebase()` support.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-2) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/chunks.test.ts tests/unit/boundaries.test.ts` -> green (4/4).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-3: Floating origin (D6) — `PhysicsWorld.shiftOrigin`, `engine/world/floating-origin.ts`, `SceneView` removable chunk meshes & render origin offset, wired into `city-scene.ts`, `scene.chunkStats()`, `__rd.chunks()`.
+- Blocked: none.
+- Watch out: Keep f64 world coordinates on `scene.active.state()` and all upper-layer queries (`corridor`, `followRoute`, `traffic`, `minimap`, `__rd.state()`); only Rapier physics and Three.js render coordinates use `worldPos - origin`.
+- For the user: none.
+
 ## 2026-12-12 13:06 · P6-1 · Antigravity on Cloud
 
 - Goal: P6, real SeaTac -> Mt. Rainier Paradise road geometry & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`), merged seamlessly into `cityWorld()` with `TELEPORTS.paradise` and lazy `game.routes.rainier`.

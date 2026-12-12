@@ -1047,9 +1047,9 @@
       ],
       "spec": "docs/Tasks.md#p6-2",
       "check": "npm run typecheck && npx vitest run tests/unit/chunks.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "src/engine/world/chunks.ts (partitionCorridorChunks + createRoadChunkManager, 2 km cells, loadRadius=2/unloadRadius=3, rebase), Corridor.wallBoxes(), tests/unit/chunks.test.ts PASS"
     },
     {
       "id": "P6-3",
