@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 08:36 · P5-1 · Antigravity on Cloud
+
+- Goal: P5, 6-model car catalog in `data/cars.json` (Toyota Camry/RAV4, Subaru Outback/Forester, Tesla Model 3/Model Y) + `src/games/rainier-drive/cars.ts` wired into `game.vehicles` (`docs/Tasks.md#p5-1`, F9.1, F9.2).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-1) · `npm run typecheck && npx vitest run tests/unit/cars.test.ts tests/unit/boundaries.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-2: compound low-poly car mesh (`src/engine/render/car-mesh.ts`) supporting `sedan`/`suv`/`wagon` silhouettes, real `visualSize`, live recolor, occluded cyan silhouette, and scene hot-swap + replay parity tests.
+- Blocked: none.
+- Watch out: `tests/acceptance/P5/` is locked; keep Rapier collision box and `carPhysics` untouched across all visual car swaps.
+- For the user: P5-1 complete (`done 64 / total 68`); continuing autonomously into P5-2.
+
 ## 2026-12-12 08:35 · P5-0 · Antigravity on Cloud
 
 - Goal: P5 (选车) planning & locked acceptance tests (`docs/Tasks.md` section 8, `.agents/state/tasks.json` P5-1..P5-5, `tests/acceptance/P5/cars.acceptance.test.ts` + `browser.acceptance.spec.ts`).

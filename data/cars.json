@@ -15,5 +15,61 @@
     "topSpeed": 30,
     "drag": 0.4,
     "rollingResistance": 700
-  }
+  },
+  "cars": [
+    {
+      "id": "toyota-camry",
+      "brand": "Toyota",
+      "model": "Camry",
+      "body": "sedan",
+      "visualSize": [1.84, 1.45, 4.88],
+      "model3d": null,
+      "colors": ["#1f3a93", "#c8cdd2", "#f4f6f8", "#8f1d21", "#2b3038", "#3b5e4c"]
+    },
+    {
+      "id": "toyota-rav4",
+      "brand": "Toyota",
+      "model": "RAV4",
+      "body": "suv",
+      "visualSize": [1.86, 1.70, 4.60],
+      "model3d": null,
+      "colors": ["#355d73", "#e8ecef", "#46584b", "#8a2222", "#262b33", "#b8bec4"]
+    },
+    {
+      "id": "subaru-outback",
+      "brand": "Subaru",
+      "model": "Outback",
+      "body": "wagon",
+      "visualSize": [1.88, 1.68, 4.87],
+      "model3d": null,
+      "colors": ["#2e5339", "#4f6d8a", "#d6d9dc", "#7a3b2e", "#2d3238", "#c2b399"]
+    },
+    {
+      "id": "subaru-forester",
+      "brand": "Subaru",
+      "model": "Forester",
+      "body": "suv",
+      "visualSize": [1.82, 1.73, 4.64],
+      "model3d": null,
+      "colors": ["#3d6647", "#2c4c70", "#eceff1", "#782b2b", "#454c54", "#9e8b74"]
+    },
+    {
+      "id": "tesla-model-3",
+      "brand": "Tesla",
+      "model": "Model 3",
+      "body": "sedan",
+      "visualSize": [1.85, 1.44, 4.72],
+      "model3d": null,
+      "colors": ["#f2f4f7", "#a61c24", "#24478f", "#3a404a", "#1c1f24", "#adb5bd"]
+    },
+    {
+      "id": "tesla-model-y",
+      "brand": "Tesla",
+      "model": "Model Y",
+      "body": "suv",
+      "visualSize": [1.92, 1.62, 4.75],
+      "model3d": null,
+      "colors": ["#24478f", "#f2f4f7", "#a61c24", "#454b54", "#1c1f24", "#b0b8c1"]
+    }
+  ]
 }

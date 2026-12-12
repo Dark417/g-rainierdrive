@@ -1,11 +1,13 @@
 import type { GameDefinition } from '../../engine/core';
 import { bindings } from './bindings';
+import { CAR_CATALOG } from './cars';
 import { createPhysicsScene } from './physics-scene';
 import { createCorridorScene } from './corridor-scene';
 import { createCityScene } from './city-scene';
 import { LOOP_VIA, TELEPORTS, buildLoopRoute, cityWorld, roadWorld } from './roads';
 
 export { carPhysics } from './car-physics';
+export { CAR_CATALOG, DEFAULT_CAR_ID, findCar, hexToColorInt, resolveCarSelection } from './cars';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
 export { FINE_ZONES, LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
@@ -47,18 +49,7 @@ export const game: GameDefinition = {
     corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx),
     city: (ctx) => createCityScene(cityWorld(), TELEPORTS, loop)(ctx),
   },
-  // One placeholder car; the real catalogue arrives with P5 (data/cars.json "cars").
-  vehicles: [
-    {
-      id: 'placeholder',
-      brand: 'Generic',
-      model: 'Box',
-      body: 'sedan',
-      visualSize: [1.8, 1.5, 4.6],
-      model3d: null,
-      colors: ['#1f3a93'],
-    },
-  ],
+  vehicles: [...CAR_CATALOG],
   bindings,
   routes: { loop },
   teleports: TELEPORTS,

@@ -956,9 +956,9 @@
       ],
       "spec": "docs/Tasks.md#p5-1",
       "check": "npm run typecheck && npx vitest run tests/unit/cars.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Populated data/cars.json with all 6 Toyota/Subaru/Tesla models (Camry, RAV4, Outback, Forester, Model 3, Model Y), real public dimensions, and 6 paint colors each; added src/games/rainier-drive/cars.ts (CAR_CATALOG, findCar, resolveCarSelection, hexToColorInt) wired into game.vehicles; verified typecheck + cars.test.ts (2/2) + boundaries.test.ts (3/3) PASS."
     },
     {
       "id": "P5-2",
