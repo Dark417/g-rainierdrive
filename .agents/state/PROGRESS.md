@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:58 · P7-2 · Antigravity on Cloud
+
+- Goal: P7, WA statewide highway backbone & z12 Terrarium DEM elevation (`tools/fetch-wa.ts`, `data/wa-roads.json`, `data/wa-heights.json`) merged into `cityWorld()`, 8 WA teleports (`tacoma`, `bellevue`, `olympia`, `spokane`, `bellingham`, `leavenworth`, `mtBaker`, `olympic`), and lazy `game.routes.{bellingham,spokane,olympic}`.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-2) · `npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/wa-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-3: Puget Sound ferries (`src/games/rainier-drive/ferries.ts`: Seattle <-> Bainbridge, Edmonds <-> Kingston, Mukilteo <-> Clinton; `F` key at dock + `__rd.ferry(id)`).
+- Blocked: none.
+- Watch out: `cityWorld()` now spans ~1,700 km (Seattle loop + Rainier + WA highways) and builds in ~16 s; unit tests touching `cityWorld()` should use 60–90 s timeouts.
+- For the user: none.
+
 ## 2026-12-12 13:55 · P7-1 · Antigravity on Cloud
 
 - Goal: P7, Lambert Conformal Conic conformal projection (`src/engine/geo/enu.ts`, standard parallels 44.5°N / 47.5°N) covering WA & OR with <0.3% distance error and <1 cm round-trip.

@@ -1138,9 +1138,9 @@
       ],
       "spec": "docs/Tasks.md#p7-2",
       "check": "npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/wa-data.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "tools/fetch-wa.ts -> data/wa-roads.json (838 KB, 493 ways) + data/wa-heights.json (347 KB, 20 m step, -7.7..1291.7 m); merged into cityWorld(), 8 WA teleports, lazy game.routes.{bellingham,spokane,olympic}; wa-data + P2 world acceptance 11/11 PASS"
     },
     {
       "id": "P7-3",

@@ -8,6 +8,8 @@ import roads from '../../../data/loop-roads.json';
 import heights from '../../../data/loop-heights.json';
 import rainierRoads from '../../../data/rainier-roads.json';
 import rainierHeights from '../../../data/rainier-heights.json';
+import waRoads from '../../../data/wa-roads.json';
+import waHeights from '../../../data/wa-heights.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -32,7 +34,30 @@ export const LOOP_VIA: LatLon[] = [
   { lat: 47.6032, lon: -122.3376 }, // Alaskan Way northbound
 ];
 
-export type TeleportId = 'spaceNeedle' | 'pikePlace' | 'stadiums' | 'seatac' | 'i5' | 'paradise';
+/** Olympic Peninsula US-101 loop via points (P7-2). */
+export const OLYMPIC_VIA: LatLon[] = [
+  { lat: 47.0379, lon: -122.9007 }, // Olympia
+  { lat: 47.805, lon: -122.885 }, // Quilcene
+  { lat: 48.1181, lon: -123.4307 }, // Port Angeles (Olympic NP)
+  { lat: 47.9504, lon: -124.3855 }, // Forks
+  { lat: 46.9754, lon: -123.8157 }, // Aberdeen
+];
+
+export type TeleportId =
+  | 'spaceNeedle'
+  | 'pikePlace'
+  | 'stadiums'
+  | 'seatac'
+  | 'i5'
+  | 'paradise'
+  | 'tacoma'
+  | 'bellevue'
+  | 'olympia'
+  | 'spokane'
+  | 'bellingham'
+  | 'leavenworth'
+  | 'mtBaker'
+  | 'olympic';
 
 export const TELEPORTS: Record<TeleportId, LatLon> = {
   spaceNeedle: ORIGIN,
@@ -41,6 +66,14 @@ export const TELEPORTS: Record<TeleportId, LatLon> = {
   seatac: { lat: 47.444, lon: -122.301 },
   i5: { lat: 47.5364, lon: -122.2982 },
   paradise: { lat: 46.7865, lon: -121.7366 },
+  tacoma: { lat: 47.2529, lon: -122.4443 },
+  bellevue: { lat: 47.6101, lon: -122.2015 },
+  olympia: { lat: 47.0379, lon: -122.9007 },
+  spokane: { lat: 47.6588, lon: -117.426 },
+  bellingham: { lat: 48.7519, lon: -122.4787 },
+  leavenworth: { lat: 47.5962, lon: -120.6615 },
+  mtBaker: { lat: 48.8619, lon: -121.6789 },
+  olympic: { lat: 48.1181, lon: -123.4307 },
 };
 
 /** Three fine-detail rectangles [south, west, north, east] (Seattle Center, Downtown + Pike Place, SeaTac; Tasks P2-13). */
@@ -70,27 +103,36 @@ export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson): RoadWo
   return { enu, graph, corridor };
 }
 
-function mergeRoads(a: LoopRoadsJson, b: LoopRoadsJson): LoopRoadsJson {
-  return {
-    meta: a.meta,
-    nodes: { ...a.nodes, ...b.nodes },
-    ways: [...a.ways, ...b.ways],
-  };
+function mergeRoads(...parts: LoopRoadsJson[]): LoopRoadsJson {
+  const nodes: Record<string, [number, number]> = {};
+  const ways: LoopRoadsJson['ways'] = [];
+  for (const p of parts) {
+    Object.assign(nodes, p.nodes);
+    ways.push(...p.ways);
+  }
+  return { meta: parts[0].meta, nodes, ways };
 }
 
-function mergeHeights(a: LoopHeightsJson, b: LoopHeightsJson): LoopHeightsJson {
-  return {
-    meta: a.meta,
-    ways: { ...a.ways, ...b.ways },
-  };
+function mergeHeights(...parts: LoopHeightsJson[]): LoopHeightsJson {
+  const ways: Record<string, number[]> = {};
+  for (const p of parts) Object.assign(ways, p.ways);
+  return { meta: parts[0].meta, ways };
 }
 
 let city: RoadWorld | null = null;
-/** The city + Mt. Rainier world (Seattle loop + SeaTac -> Paradise highway, built once). */
+/** The WA statewide road world (Seattle loop + SeaTac->Rainier + WA highways, built once). */
 export const cityWorld = (): RoadWorld =>
   (city ??= createCityWorld(
-    mergeRoads(roads as unknown as LoopRoadsJson, rainierRoads as unknown as LoopRoadsJson),
-    mergeHeights(heights as unknown as LoopHeightsJson, rainierHeights as unknown as LoopHeightsJson),
+    mergeRoads(
+      roads as unknown as LoopRoadsJson,
+      rainierRoads as unknown as LoopRoadsJson,
+      waRoads as unknown as LoopRoadsJson,
+    ),
+    mergeHeights(
+      heights as unknown as LoopHeightsJson,
+      rainierHeights as unknown as LoopHeightsJson,
+      waHeights as unknown as LoopHeightsJson,
+    ),
   ));
 
 /** Points of the shortest drivable edge a -> b, in driving order (oneway edges only forward). */
