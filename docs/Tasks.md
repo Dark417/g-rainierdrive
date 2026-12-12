@@ -1,7 +1,7 @@
-# Rainier Drive Tasks：P0 到 P2
+# Rainier Drive Tasks：P0 到 P3
 
-> 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
-> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3 起到时再拆。
+> 把 Design Doc 的 P0（物理试验场）、P1（道路走廊）、P2（西雅图景色）和 P3（路牌、地标、传送与界面）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
+> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3 拆于 2026-12-12（第 6 节）。
 > 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09）；它的表只列 P0-1 到 P0-12，返工任务 P0-13 到 P0-17 只有详细小节，P0-18 的说明在 `reports/eval/P0.md`，状态都以 `.agents/state/tasks.json` 为准。第 3 节（P1）已按 v2 重拆（2026-12-10）。第 0、1、4 节已对齐 v2（2026-12-10）；仍有冲突时以第 3 节「P1 通用约定」为准。
 
 ## Index
@@ -12,6 +12,7 @@
 - [3. P1 道路走廊](#3-p1-道路走廊)
 - [4. P2 西雅图景色](#4-p2-西雅图景色)
 - [5. 给实现者的风险清单](#5-给实现者的风险清单)
+- [6. P3 路牌、地标、传送与界面](#6-p3-路牌地标传送与界面)
 
 ---
 
@@ -929,3 +930,55 @@
 | R11 | SwiftShader 下帧率很低 | e2e 里 30 秒开不出 200 m | sim 按步数推进，不受帧率影响；必要时 e2e 等待改成按 `state().step` 判断 |
 | R12 | Playwright 浏览器下载 | `npx playwright install` 失败 | 走 npm 的代理设置；不行就用系统 Chromium，`executablePath` 指过去 |
 | R13 | 整圈测试太慢 | `tests/acceptance/P1/drive.acceptance.test.ts` 的整圈用例超过 10 分钟 | 只把车 300 m 内的墙段加进世界（按需增删） |
+
+---
+
+## 6. P3 路牌、地标、传送与界面
+
+> 2026-12-12 拆。目标：景色里有可读的街名牌、高速出口牌和地标名，能滚轮拉近拉远，按 `T` 传送到 4 个核心地标，按 `H` 看按键说明，按 `U` 一键隐藏全部界面。（小地图和 `M` 大地图已提前在 P2-M 完成。）
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P3-1 | 镜头滚轮缩放（近景到 ~30 m 城市全景，F3.4） | P2-16 | Sonnet | P3-a |
+| P3-2 | 4 处传送点（Space Needle、Pike Place、Stadiums、SeaTac）与 `T` 传送菜单（F7.1、F7.2） | P3-1 | Sonnet | P3-a |
+| P3-3 | 按键说明面板（`H` / `?`）与一键隐藏界面（`U`）（F1.5、F6.6） | P3-2 | Sonnet | P3-a |
+| P3-4 | 路口街名牌与高速出口牌（200 m 内 canvas 贴图渲染，F6.4） | P3-3 | Sonnet | P3-b |
+| P3-5 | 地标头顶名字（F6.5）与 Pike Place / Stadiums 地标模型（F4.5） | P3-4 | Sonnet | P3-b |
+| P3-6 | P3 试玩扩展、文档同步、P3 验收全过 | P3-5 | Sonnet | P3-b |
+
+### P3-1
+
+- **目标**：滚轮拉近看车、拉远看城市全景（约 30 m 高），大地图或菜单打开时滚轮不缩放镜头（F3.4）。
+- **文件**：`src/engine/render/chase-math.ts`、`src/engine/render/chase-camera.ts`、`src/engine/render/view.ts`、`src/engine/core/debug.ts`、`src/shell.ts`、`tests/unit/camera.test.ts`。
+- **做什么**：`ChaseState` 加 `zoom`（默认 1，范围 `0.5..3.75`，对应 ~4 m 到 ~30 m 高）；`applyZoom(state, delta)`；`createChaseCamera.zoom(delta)` 与 `View.zoom(delta)`、`View.cameraZoom()`；`shell.ts` 监听 `wheel` 缩放（大地图/面板打开时忽略）；`window.__rd.cameraZoom()`。
+
+### P3-2
+
+- **目标**：按 `T` 打开传送菜单，选 Space Needle / Pike Place / Stadiums / SeaTac 立刻落到当地安全路面并刷新镜头（F7.1、F7.2）。
+- **文件**：`src/games/rainier-drive/roads.ts`、`src/games/rainier-drive/teleport-menu.ts`、`src/games/rainier-drive/index.ts`、`src/shell.ts`、`tests/unit/teleport.test.ts`。
+- **做什么**：`TELEPORTS` 补齐 `pikePlace` 和 `stadiums`；导出 `TeleportId`、`TELEPORT_MENU_ITEMS`；UI 浮层 `#teleport-menu`（带 `data-teleport="<id>"` 按钮、数字键 1–4 快捷选择、`Esc`/`T` 关闭）。
+
+### P3-3
+
+- **目标**：按 `H`/`?` 随时查看按键说明，按 `U` 一键隐藏/恢复全部界面（F1.5、F6.6）。
+- **文件**：`src/games/rainier-drive/ui-controls.ts`、`src/games/rainier-drive/index.ts`、`index.html`、`src/shell.ts`、`src/engine/core/debug.ts`、`tests/unit/ui-controls.test.ts`、`tests/e2e/p3-ui.spec.ts`。
+- **做什么**：纯状态 `createUiState()` 统一管理 `{ hidden, helpOpen, teleportOpen }`；DOM 面板 `#help-overlay` 和底部轻量提示；`body.ui-hidden` 隐藏全部 UI（`#hud`、`#minimap`、`#attribution`、`#help-overlay`、`#teleport-menu`、`#bigmap`、`#ui-hint`）；暴露 `window.__rd.ui()`。
+
+### P3-4
+
+- **目标**：路口显示绿底白字街名牌，高速出口显示出口牌，200 m 内可见且字可读（F6.4）。
+- **文件**：`src/games/rainier-drive/signs.ts`、`src/engine/scenery/signs.ts`、`src/engine/scenery/index.ts`、`src/games/rainier-drive/city-scene.ts`、`src/engine/core/game.ts`、`src/engine/core/debug.ts`、`tests/unit/signs.test.ts`。
+- **做什么**：纯函数 `extractRoadSigns(graph)` 提取路口双路名街牌与高速 `motorway_link`/`trunk_link` 出口牌；`nearbySigns(signs, pos, radius)`；`src/engine/scenery/signs.ts` 用 2D canvas 生成可读文字贴图并按 200 m 视距动态显示；`Scene.signs?()` 与 `window.__rd.signs()` 返回当前可见路牌与地标名。
+
+### P3-5
+
+- **目标**：靠近地标时头顶出现清晰名字（F6.5），并补齐 Pike Place Market、Lumen Field、T-Mobile Park 的识别特征（F4.5）。
+- **文件**：`src/games/rainier-drive/landmarks.ts`、`src/engine/scenery/labels.ts`、`src/engine/scenery/index.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/unit/landmarks.test.ts`。
+- **做什么**：导出 `LANDMARK_LABELS`（Space Needle、Seattle Great Wheel、SeaTac Airport、Pike Place Market、Lumen Field、T-Mobile Park）；`createLandmarkLabels` 在 800 m 内按高度显示头顶文字牌；为 Pike Place 和体育场补组合几何模型；将附近可见地标名接入 `Scene.signs()` / `window.__rd.signs()`。
+
+### P3-6
+
+- **目标**：扩展浏览器试玩检查 4 处传送点的可读路牌与 UI，同步文档，跑通 P3 全部验收测试。
+- **文件**：`tools/playtest/browser.ts`、`README.md`、`AGENTS.md`、`docs/Developer Guide.md`、`docs/Design Doc.md`、`docs/Roadmap.md`。
+- **验收**：`npm run verify:logic && npx vitest run tests/acceptance/P3 && npx playwright test tests/acceptance/P3` 全绿。
+

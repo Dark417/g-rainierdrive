@@ -778,6 +778,96 @@
       "passes": true,
       "status": "done",
       "notes": "2026-12-12: Playtest FB1 [S2] caught 8 browser 404 console errors when z16 tiles bordering FINE_ZONES split into z17 siblings outside the cached fine zone. Pinned with failing regression test in tests/unit/scenery-tiles.test.ts; added hasFineImagery() in src/engine/scenery/tiles.ts (used in open-data.ts findAvailableImagery), returned HTTP 204 instead of 404 on missing cache files in tools/dev/scenery-plugin.ts (handled in open-data.ts), and made tools/playtest/browser-report.ts re-merge idempotent (strip stale FB findings + recompute headless verdict from scenarios). Verified: typecheck + scenery-tiles/playtest-browser/boundaries 11/11 PASS; rerun of playtest:browser produced 0 console errors, 0 foreign requests, 7/7 cached 3D shots, 3x60s drives clean."
+    },
+    {
+      "id": "P3-1",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Camera wheel zoom (close-up to 30 m city overview, F3.4)",
+      "tier": "normal",
+      "depends": [
+        "P2-16"
+      ],
+      "spec": "docs/Tasks.md#p3-1",
+      "check": "npx vitest run tests/unit/camera.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-2",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and T menu (F7.1, F7.2)",
+      "tier": "normal",
+      "depends": [
+        "P3-1"
+      ],
+      "spec": "docs/Tasks.md#p3-2",
+      "check": "npx vitest run tests/unit/teleport.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-3",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Controls help overlay (H/?) and one-key hide UI toggle (U) (F1.5, F6.6)",
+      "tier": "normal",
+      "depends": [
+        "P3-2"
+      ],
+      "spec": "docs/Tasks.md#p3-3",
+      "check": "npx vitest run tests/unit/ui-controls.test.ts && npx playwright test tests/e2e/p3-ui.spec.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-4",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "Intersection street signs and highway exit signs within 200 m (F6.4)",
+      "tier": "normal",
+      "depends": [
+        "P3-3"
+      ],
+      "spec": "docs/Tasks.md#p3-4",
+      "check": "npx vitest run tests/unit/signs.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-5",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "Overhead landmark labels (F6.5) and Pike Place / Stadiums fine landmarks (F4.5)",
+      "tier": "normal",
+      "depends": [
+        "P3-4"
+      ],
+      "spec": "docs/Tasks.md#p3-5",
+      "check": "npx vitest run tests/unit/landmarks.test.ts tests/unit/signs.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-6",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "P3 browser playtest extension, docs sync, and P3 acceptance verification",
+      "tier": "normal",
+      "depends": [
+        "P3-5"
+      ],
+      "spec": "docs/Tasks.md#p3-6",
+      "check": "npm run verify:logic && npx vitest run tests/acceptance/P3 && npx playwright test tests/acceptance/P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

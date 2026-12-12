@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:25 · P3-0 (P3 planning & acceptance tests) · Antigravity on Cloud
+
+- Goal: P3, road signs, overhead landmark labels, teleport menu, camera wheel zoom, controls help, and one-key hide UI (`docs/Roadmap.md` P3): planned `P3-1`..`P3-6` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P3/`.
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-0) · `npx vitest run tests/acceptance/P3` → expected red (fails before P3 implementation).
+- Review: n.a. (planning commit).
+- Next: P3-1: camera wheel zoom (close-up to ~30 m city overview, F3.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is now locked for implementers; keep PR #5 cleanly on `claude/p2-heights` and build P3 on `antigravity/p3-signs-3.1`.
+- For the user: P2 READY block is immediately below; proceeding autonomously through P3-1..P3-6.
+
 ## 2026-12-12 07:23 · P2-16 (P2 complete, READY: P2) · Antigravity on Cloud
 
 - Goal: P2 wrap-up — fixed Playtest FB1 [S2] (8 browser 404 console errors on z17 border siblings outside `FINE_ZONES`), verified cached 3D `playtest:browser` at 0 console errors & 7 real screenshots, wrote P2 phase evaluation (`reports/eval/P2.md`), and prepared P2 READY handoff before branching into P3.
