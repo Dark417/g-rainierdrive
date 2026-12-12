@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-12 · Antigravity on Cloud · antigravity/p3-signs-3.1
+
+- Done: Planned and completed all of P3 (`P3-0`..`P3-6`): P3-1 camera wheel zoom (0.5×–3.75×, ~4 m to ~30 m high, `__rd.cameraZoom()`); P3-2 4 launch teleport spots (`spaceNeedle`, `pikePlace`, `stadiums`, `seatac`) + `#teleport-menu` (`T`, `1`–`4`); P3-3 `H`/`?` `#help-overlay`, `U` `body.ui-hidden`, `#ui-hint`, `__rd.ui()`, `tests/e2e/p3-ui.spec.ts`; P3-4 pure street & highway exit sign extraction (`signs.ts`) + 2D-canvas 3D `createSignLayer` (`engine/scenery/signs.ts`) + `__rd.signs()`; P3-5 overhead landmark billboard labels (`engine/scenery/labels.ts`) for 6 Seattle landmarks + Pike Place / Lumen Field / T-Mobile Park compound models; P3-6 docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md`, `Roadmap.md`), P3 `playtest:browser` (Verdict: PASS, 7/7 cached 3D shots, 0 console errors), `reports/eval/P3.md` (PASS), and `READY: P3` in `PROGRESS.md`. Verified `verify:logic` 44 files / 262 tests PASS, P3 acceptance 5/5 headless + 2/2 browser PASS.
+- Decisions: see `docs/decisions.md` (P3 row).
+- Next: Branch `antigravity/p4-traffic-4.1` from `antigravity/p3-signs-3.1` and start P4 (`engine/traffic`: NPC vehicles + pedestrians).
+
 ## 2026-12-12 · Antigravity on Cloud · claude/p2-heights
 
 - Done: P2-15 (`defaultScene: 'city'`, `start.cmd` auto-fetch guard for `data\cache\manifest.json`, bottom-right `#attribution` overlay, synced `README.md`, `AGENTS.md`, `docs/Developer Guide.md`, `docs/Design Doc.md` 4.6–4.10, updated tests); fetched open-data scenery cache in cloud (301/301 terrain + 2849/2849 imagery + 2/15 building cells, Overpass cloud IP rate-limited remaining cells); ran full P2 playtest (`npm run playtest` 29 scenarios / 0 violations + cached `npm run playtest:browser` 7 real 3D shots); caught & fixed Playtest FB1 [S2] as P2-16 (`hasFineImagery` skipping out-of-fine-zone z17 siblings + `scenery-plugin.ts` returning HTTP 204 on cache miss + idempotent browser report re-merge → 0 console errors on rerun); visually verified Space Needle, Great Wheel, Elliott Bay, I-5 screenshots; wrote `reports/eval/P2.md` and `READY: P2` in `PROGRESS.md`.

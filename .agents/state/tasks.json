@@ -865,9 +865,9 @@
       ],
       "spec": "docs/Tasks.md#p3-6",
       "check": "npm run verify:logic && npx vitest run tests/acceptance/P3 && npx playwright test tests/acceptance/P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Updated tools/playtest/browser.ts for P3 (PHASE='P3', named pikePlace/stadiums checkpoints); synced README.md, docs/Developer Guide.md, docs/Design Doc.md section 4.6-4.10, docs/Roadmap.md; wrote reports/eval/P3.md (PASS) and READY: P3 in PROGRESS.md. Verified: npm run verify:logic 44 files/262 tests PASS; P3 headless acceptance 5/5 PASS; P3 browser acceptance 2/2 PASS; RD_BROWSER_DRIVE_S=15 npm run playtest:browser Verdict: PASS (7/7 cached 3D shots, landmarks=6, 0 console errors, 0 foreign requests; visually verified green street signs and Seattle Great Wheel / Pike Place Market overhead labels)."
     }
   ]
 }

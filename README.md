@@ -27,17 +27,17 @@ Dallas is flat, and Rainier is 2,000 miles away.
 
 ## 2. What You Can Do Today
 
-The Space Needle to SeaTac loop now sits inside 3D Seattle.
+The Space Needle to SeaTac loop sits inside 3D Seattle with street signs, landmark labels, and quick teleports.
 
 - Drive through the real road network with hills, overpasses, bridges, and tunnels.
-- Around the road: real terrain, aerial photos on the ground, downtown buildings, and recognizable landmarks (Space Needle, Great Wheel, SeaTac tower).
+- Around the road: real terrain, aerial photos on the ground, downtown buildings, and recognizable landmarks (Space Needle, Great Wheel, Pike Place Market, Lumen Field, T-Mobile Park, SeaTac tower) with overhead name labels when you get close.
+- Street signs at intersections and highway exit signs appear as you approach them.
 - Look south on a clear road and Mount Rainier sits on the horizon.
-- The car starts beside the Space Needle, pointing along the road.
+- The car starts beside the Space Needle, pointing along the road. Press `T` anytime to jump straight to Space Needle, Pike Place, Stadiums, or SeaTac.
 - You cannot leave the road: the edge is a wall, and you slide along it. When you pass under an overpass or inside a covered section, a bright outline keeps your car visible.
+- Look around with the mouse, scroll the wheel to zoom from close-up to a city overview, press `H` for controls, and press `U` to hide all UI for clean scenery views.
 - The screen shows your speed in mph, the road name, a minimap in the bottom-left corner, and a full-screen map on `M`.
-- Look around with the mouse; the camera follows the car.
-- Press `R` to put the car back on the road, facing along it.
-- Press `F9` to save a snapshot when something looks wrong.
+- Press `R` to put the car back on the road, facing along it, or `F9` to save a snapshot when something looks wrong.
 
 ## 3. Play
 
@@ -60,10 +60,14 @@ Two steps, then drive.
 | `A` / `D` | steer left / right |
 | `Space` | handbrake |
 | Hold left mouse and drag | look around; the view drifts back behind the car |
+| Mouse wheel | zoom the camera closer to the car or out to a city overview |
 | `R` | put the car back on the road, facing along it |
+| `T` (`1`–`4`) | open the teleport menu (Space Needle, Pike Place, Stadiums, SeaTac) |
 | `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
 | `M` | open or close the big map (north up); `Esc` also closes it |
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
+| `H` or `?` | show or hide the controls help panel |
+| `U` | hide or show all on-screen UI |
 | `F9` | save a snapshot of the moment, to report a problem |
 
 ### 3.3 Map and Scenery Credits
@@ -80,9 +84,9 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | 3D Seattle loop: Space Needle, I-5, SeaTac, waterfront, buildings, hills, landmarks, Mount Rainier on the horizon, and a mini-map |
-| Next | Road signs, landmark names, quick teleport menu |
-| Then | Other cars and pedestrians, then a choice of cars |
+| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, quick teleport menu (`T`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
+| Next | Other cars on the roads and pedestrians on city sidewalks |
+| Then | A choice of cars (Toyota, Subaru, Tesla) and body colors |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |
 | One day | Walk to the car, and fly a paraglider off the mountain |

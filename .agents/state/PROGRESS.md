@@ -16,6 +16,27 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:51 · P3-6 (P3 complete, READY: P3) · Antigravity on Cloud
+
+- Goal: P3 complete — road signs, highway exit signs, overhead landmark labels, Pike Place / Stadiums models, `T` teleport menu, camera wheel zoom, `H`/`?` controls help, `U` hide UI, docs sync, browser playtest & eval (`docs/Roadmap.md` P3).
+- Branch: antigravity/p3-signs-3.1 · PR: none yet (stacked on claude/p2-heights PR #5 needs-review; open PR after #5 merges) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-6) · `npm run verify:logic` → green (44 files / 262 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P3` → green (5/5); `npx playwright test tests/acceptance/P3` → green (2/2, 48.1 s, 0 errors); `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` → Verdict: PASS (7/7 cached 3D shots in `reports/playtest/261212-1546/shots/`, `landmarks=6`, 0 console errors, 0 foreign requests; visually verified green street signs and `Seattle Great Wheel` / `Pike Place Market` overhead labels).
+- Review: needs-review (run `review-code` and GPU check on PC after PR #5 merges).
+- Next: Cut branch `antigravity/p4-traffic-4.1` from `antigravity/p3-signs-3.1` and execute Dev Loop Step 1 & Step 2 for P4 (`engine/traffic`: NPC vehicles on roads with car-following deceleration + kinematic collision boxes + city pedestrians on sidewalks).
+- Blocked: none.
+- Watch out: P3 sits on `antigravity/p3-signs-3.1` stacked atop `claude/p2-heights`; merge PR #5 first on PC, then review/merge P3.
+- For the user: **READY: P3 (Road signs, landmark labels, teleport menu, zoom, help & hide UI)**
+  - **Start**: `git switch antigravity/p3-signs-3.1`, double-click `start.cmd` (or `npm run dev -- --open`).
+  - **New**: green street intersection signs & highway exit signs within ~250 m (`engine/scenery/signs.ts`), distance-scaled overhead name badges above 6 Seattle landmarks (`Space Needle`, `Seattle Great Wheel`, `Pike Place Market`, `Lumen Field`, `T-Mobile Park`, `SeaTac Airport`) + Pike Place Market & Stadiums models, `T` (`1`–`4`) quick teleport menu, mouse wheel camera zoom (close-up to ~30 m city overview), `H`/`?` controls help overlay, and `U` one-key hide/restore all UI.
+  - **Evidence**: `reports/eval/P3.md` (PASS), `reports/playtest/261212-1546/Report.md` (PASS, 7/7 cached 3D shots, 0 errors), `tests/acceptance/P3/` (5/5 headless + 2/2 browser PASS).
+  - **Questions (yes / no)**:
+    1. Are the green street signs and highway exit signs readable as you approach intersections and ramps?
+    2. Do the overhead landmark names (`Space Needle`, `Seattle Great Wheel`, `Pike Place Market`, `Lumen Field`, `T-Mobile Park`, `SeaTac Airport`) appear at a comfortable size and distance?
+    3. Does the `T` teleport menu (`1`–`4`) smoothly drop you at Space Needle, Pike Place, Stadiums, and SeaTac?
+    4. Does mouse wheel zoom feel smooth from close-up to city overview, without interfering when the big map (`M`) or a menu is open?
+    5. Do `H` (controls help) and `U` (hide all UI) work cleanly and keep the view clutter-free?
+  - (Continuing autonomously into P4 on `antigravity/p4-traffic-4.1`.)
+
 ## 2026-12-12 07:38 · P3-5 · Antigravity on Cloud
 
 - Goal: P3, overhead landmark billboard labels (6 Seattle landmarks) and Pike Place / Lumen Field / T-Mobile Park compound models (`docs/Tasks.md#p3-5`, F4.5, F6.5).

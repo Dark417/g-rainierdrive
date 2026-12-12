@@ -17,7 +17,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P2';
+const PHASE = 'P3';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 
@@ -29,9 +29,9 @@ interface CheckpointDef {
 
 export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle' },
-  { id: 'pike-place', label: 'Pike Place', target: { lat: 47.6097, lon: -122.3422 } },
+  { id: 'pike-place', label: 'Pike Place', target: 'pikePlace' },
   { id: 'downtown-i5', label: 'Downtown I-5', target: { lat: 47.6085, lon: -122.3302 } },
-  { id: 'stadiums', label: 'Stadiums', target: { lat: 47.5933, lon: -122.3322 } },
+  { id: 'stadiums', label: 'Stadiums', target: 'stadiums' },
   { id: 'boeing-field-i5', label: 'I-5 at Boeing Field', target: 'i5' },
   { id: 'seatac', label: 'SeaTac', target: 'seatac' },
   { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },

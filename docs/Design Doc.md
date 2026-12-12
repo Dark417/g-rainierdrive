@@ -436,6 +436,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;         
   - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
   - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
   - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
+  - P3 路牌与地标名：`createSignLayer(signs, radius)`（`signs.ts`，2D canvas 生成绿底白字街名牌与高速出口牌，200–250 m 空间索引按需挂载）；`createLandmarkLabelLayer(items)`（`labels.ts`，靠近地标 800–1000 m 内按距离缩放显示头顶地标名）。
 - `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。
 - **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
 - **不做**：不参与碰撞，也不给物理提供高度。路面的高度来自路网文件里每个节点的 `ele`（D3）；`heightAt` 只用来画地形和摆楼。
@@ -448,7 +449,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;         
 
 ```ts
 export interface ChaseCameraConfig {
-  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高（P3）
+  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮缩放 0.5x..3.75x（~4 m 到 ~30 m 高，P3-1）
   positionLag: number;                    // 秒
   recenterDelay: number; recenterTime: number;
   minPitch?: number; maxPitch?: number;   // 镜头仰角范围，默认 5° 和 80°
@@ -456,7 +457,8 @@ export interface ChaseCameraConfig {
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
   orbit(deltaYaw: number, deltaPitch?: number): void;   // 鼠标拖动；deltaPitch 默认 0
-  zoom(delta: number): void;              // 滚轮；现在是空实现，P3 才做
+  zoom(delta: number): void;              // 滚轮缩放（P3-1 实现，范围 MIN_ZOOM=0.5..MAX_ZOOM=3.75）
+  getZoom(): number;                      // 当前缩放倍率（默认 1）
   readonly camera: unknown;               // three.PerspectiveCamera
 };
 ```
@@ -473,7 +475,7 @@ export interface SceneView {
   addLines3d(segments: Float32Array, opts: { color: number }): void;   // x1, y1, z1, x2, y2, z2 …，一个 LineSegments
   attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
-export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose、snapCamera、cameraPos、project（P2-10 世界坐标投影到 CSS 像素）
+export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、zoom、cameraZoom、render、resize、dispose、snapCamera、cameraPos、project
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -535,6 +537,9 @@ interface RdDebug {
   map(): { open: boolean; zoom: number };         // P2-M：小地图和大地图状态
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number }; // P2-8..11
   project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean }; // P2-10
+  cameraZoom(): number;                           // P3-1：当前镜头缩放倍率（0.5..3.75）
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean }; // P3-3：界面显隐与面板状态
+  signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
 }
 ```
 
@@ -563,20 +568,21 @@ export interface Scene {
   safePoses?: Record<string, Pose>;         // `__rd.teleport(name)` 能用的名字，每个都要能安全落车
   toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用
   roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
+  signs?(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：车附近可读街牌与地标名
   step(input: ControlInput): void;
   reset?(): void;                           // 把当前的车摆回 constraint.nearestValidPose，摆正、速度清零
   dispose(): void;
 }
 ```
 
-- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`createLandmarks`、`isInsideLandmark`、`spaceNeedleParts`、`greatWheelParts`、`seatacTowerParts`。
-- `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`seatac`、`i5`。
-- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`：OSM ODbL、USGS、Mapzen / AWS Terrain Tiles）。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
-- HUD：左上角车速取整的 mph（内部一律 m/s）和路名；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 开关北朝上大地图）；右下角数据署名。
+- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`createUiControls` / `createUiState` / `CONTROLS_HELP`（P3-3）、`createTeleportMenu` / `TELEPORT_MENU_ITEMS` / `teleportToTarget`（P3-2）、`extractRoadSigns` / `nearbySigns`（P3-4）、`RESET_KEY`、`ORIGIN`、`TELEPORTS`（`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`）、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`LANDMARK_LABELS`、`createLandmarks`、`createP3Landmarks`、`resolveLandmarkLabels`、`nearbyLandmarkLabels`、`isInsideLandmark`。
+- `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`。
+- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, createUi, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、P3 浮层（`T` `#teleport-menu`、`H`/`?` `#help-overlay`、`U` `body.ui-hidden`、右上角 `#ui-hint`）、鼠标滚轮缩放、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`）。
+- HUD：左上角车速与路名；右上角快捷键提示；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 大地图）；右下角数据署名；按 `U` 一键隐藏全部 UI。
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。
-  - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
-  - `city`：P2 默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、3 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 有盖/遮挡路段车辆青色剪影；出生、传送、`reset`、路名规则同 `corridor`，车掉到路面以下 5 m 自动 `reset`。
+  - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开。
+  - `city`：默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、6 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 遮挡路段车辆青色剪影 + 路口街名牌/高速出口牌 + 地标头顶名字。
 
 ## 5. 帧率和步长
 

@@ -72,7 +72,7 @@ g-rainierdrive/
 
 ## 3. Run And Test
 
-Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor), and P2 (3D Seattle city with heights, open-data terrain/imagery/buildings, landmarks, Mount Rainier, minimap) are playable: the default scene is `city` (Space Needle <-> SeaTac loop in 3D); `corridor` (`?scene=corridor`) and `physics` (`?scene=physics`) remain available.
+Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor), P2 (3D Seattle city with heights, open-data terrain/imagery/buildings, landmarks, Mount Rainier, minimap), and P3 (street/exit signs, overhead landmark labels, `T` teleport menu, wheel zoom, `H` controls help, `U` hide UI) are playable: the default scene is `city` (Space Needle <-> SeaTac loop in 3D); `corridor` (`?scene=corridor`) and `physics` (`?scene=physics`) remain available.
 
 ### 3.1 Run
 
@@ -87,9 +87,13 @@ Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor),
 | `A` / `D` | steer |
 | `Space` | handbrake |
 | `R` | `city` / `corridor`: put the car back on the nearest road, level, speed zero |
+| `T` (`1`–`4`) | open/close the teleport menu (Space Needle, Pike Place, Stadiums, SeaTac) |
 | `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
 | `M` | open or close the big map (north up); `Esc` also closes it |
+| `H` / `?` | open or close the controls help overlay |
+| `U` | hide or restore all on-screen UI |
 | Left mouse drag | orbit the camera; it returns behind the car 2 s after you let go |
+| Mouse wheel | zoom the chase camera (close-up to ~30 m city overview; ignored when big map or a modal is open) |
 | `F9` | save a bug report to `debug/<date-time>/`: screenshot, state, replay, note |
 
 | URL parameter | Meaning |
