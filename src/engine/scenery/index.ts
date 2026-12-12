@@ -40,6 +40,8 @@ export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './b
 export { EARTH_RADIUS_M, RAINIER_SUMMIT, curvatureDrop, elevationAngle, farPoint } from './far';
 export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
+export { createSignLayer } from './signs';
+export type { SignLayerHandle, SignSpec } from './signs';
 export {
   PRELOAD_LOOKAHEAD_S,
   distToBox,

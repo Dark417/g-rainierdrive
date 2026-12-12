@@ -44,6 +44,8 @@ export interface DebugApi {
   cameraZoom(): number;
   /** Current P3 UI overlay state (hide-UI, help overlay, teleport menu). */
   ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
+  /** Readable street/exit signs and landmark labels near the car (P3-4, P3-5). */
+  signs(): { street: string[]; landmarks: string[] };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -261,6 +263,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
     },
     cameraZoom: () => deps.cameraZoom?.() ?? 1,
     ui: () => deps.ui?.() ?? { hidden: false, helpOpen: false, teleportOpen: false },
+    signs: () => scene.signs?.() ?? { street: [], landmarks: [] },
     setSeed() {
       throw notYet('setSeed');
     },

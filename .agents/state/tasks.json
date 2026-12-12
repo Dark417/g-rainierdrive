@@ -835,9 +835,9 @@
       ],
       "spec": "docs/Tasks.md#p3-4",
       "check": "npx vitest run tests/unit/signs.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added pure intersection street & highway exit sign extraction in src/games/rainier-drive/signs.ts (extractRoadSigns, nearbySigns), 3D canvas-textured sign post & sprite layer in src/engine/scenery/signs.ts (createSignLayer, spatial-indexed 250 m visibility with 48-sign cap), Scene.signs() and window.__rd.signs() in core/game.ts + debug.ts, wired in city-scene.ts, and added tests/unit/signs.test.ts. Verified: typecheck + signs.test.ts (2/2) + boundaries (3/3) PASS."
     },
     {
       "id": "P3-5",

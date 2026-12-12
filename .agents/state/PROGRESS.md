@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:35 · P3-4 · Antigravity on Cloud
+
+- Goal: P3, intersection street signs and highway exit signs within ~200–250 m with canvas-textured 3D sign boards and `window.__rd.signs()` (`docs/Tasks.md#p3-4`, F6.4).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-4) · `npm run typecheck && npx vitest run tests/unit/signs.test.ts tests/unit/boundaries.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-5: overhead landmark labels (F6.5) and Pike Place Market / Lumen Field / T-Mobile Park landmarks (F4.5).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-4 complete (`done 56 / total 58`); continuing autonomously into P3-5.
+
 ## 2026-12-12 07:33 · P3-3 · Antigravity on Cloud
 
 - Goal: P3, controls help overlay (`H`/`?`), one-key hide UI (`U`), `#teleport-menu` (`T`) shell integration, and `window.__rd.ui()` (`docs/Tasks.md#p3-3`, F1.5, F6.6).

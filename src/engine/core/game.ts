@@ -40,6 +40,8 @@ export interface Scene {
   roads?: RoadGraph;
   /** Label of the road under the active vehicle, refreshed by the scene every few steps; HUD and `__rd.state()` show it. */
   roadName?(): string;
+  /** Readable street/exit signs and landmark labels near the active vehicle (P3-4, P3-5). */
+  signs?(): { street: string[]; landmarks: string[] };
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

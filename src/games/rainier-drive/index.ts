@@ -19,6 +19,8 @@ export { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './tel
 export type { TeleportMenuHandle, TeleportMenuItem } from './teleport-menu';
 export { CONTROLS_HELP, createUiControls, createUiState } from './ui-controls';
 export type { UiControlsHandle, UiSnapshot, UiStateController } from './ui-controls';
+export { extractRoadSigns, nearbySigns } from './signs';
+export type { RoadSignSpec } from './signs';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
