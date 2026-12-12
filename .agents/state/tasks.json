@@ -910,9 +910,9 @@
       ],
       "spec": "docs/Tasks.md#p4-3",
       "check": "npx vitest run tests/unit/traffic.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added urban sidewalk pedestrian traffic in src/engine/traffic/pedestrians.ts (excludes motorway, motorway_link, trunk, trunk_link, bridges, tunnels; walks on sidewalk offset width/2 + 1.05 m; spawns <= 220 m, despawns > 260 m, capped count), wired into createTrafficSystem in src/engine/traffic/index.ts, and added pedestrian tests in tests/unit/traffic.test.ts. Verified: typecheck + traffic.test.ts + boundaries (5/5) + all P4 headless acceptance (3/3, including 18,000-step 5-min Seattle run with 0 off-corridor & 0 rear-end overlaps) PASS."
     },
     {
       "id": "P4-4",

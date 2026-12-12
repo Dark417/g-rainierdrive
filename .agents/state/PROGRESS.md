@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:58 · P4-3 · Antigravity on Cloud
+
+- Goal: P4, urban sidewalk pedestrians in `engine/traffic/pedestrians.ts` (city streets only, strictly zero on highways, `docs/Tasks.md#p4-3`, F8.3, F8.4).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-3) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx vitest run --testTimeout=60000 tests/acceptance/P4/traffic.acceptance.test.ts` → green (3/3, 5-min 18,000-step run: 0 off-corridor, 0 rear-end overlaps).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-4: `engine/render/traffic-mesh.ts` (`InstancedMesh` single-draw-call NPC vehicles & pedestrians) + `city-scene.ts` wiring + `window.__rd.trafficStats()` + `tests/e2e/traffic.spec.ts`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked; verify P2 headless loop still passes with live traffic enabled in `city-scene.ts`.
+- For the user: P4-3 complete (`done 61 / total 63`); continuing autonomously into P4-4.
+
 ## 2026-12-12 07:56 · P4-2 · Antigravity on Cloud
 
 - Goal: P4, Rapier kinematic box colliders (`engine/sim`) and D7 collider pool (`engine/traffic/colliders.ts`) so colliding with nearby NPCs blocks the player car (`docs/Tasks.md#p4-2`, F8.5).

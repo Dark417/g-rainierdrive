@@ -51,4 +51,19 @@ describe('engine/traffic NPC vehicles (P4-1, F8.1, F8.2, F8.4)', () => {
       expect(Math.hypot(c.position.x - seatac.x, c.position.z - seatac.z)).toBeLessThanOrEqual(390);
     }
   }, 60_000);
+
+  it('spawns pedestrians on urban sidewalks only and never on highways (P4-3, F8.3)', () => {
+    const { enu, graph, corridor } = cityWorld();
+    const highwayTypes = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
+    const traffic = createTrafficSystem(graph, { seed: 77, maxVehicles: 16, maxPedestrians: 36 });
+
+    const downtown = corridor.nearestValidPose(enu.toLocal(TELEPORTS.pikePlace)).position;
+    for (let i = 0; i < 120; i++) traffic.step(SIM_DT, downtown, 0);
+    const peds = traffic.pedestrians();
+    expect(peds.length).toBeGreaterThan(5);
+    expect(peds.length).toBeLessThanOrEqual(36);
+    for (const p of peds) {
+      expect(highwayTypes.has(graph.edges[p.edgeId].highway)).toBe(false);
+    }
+  }, 60_000);
 });
