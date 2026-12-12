@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:38 · P3-5 · Antigravity on Cloud
+
+- Goal: P3, overhead landmark billboard labels (6 Seattle landmarks) and Pike Place / Lumen Field / T-Mobile Park compound models (`docs/Tasks.md#p3-5`, F4.5, F6.5).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-5) · `npm run typecheck && npx vitest run tests/unit/landmarks.test.ts tests/unit/signs.test.ts tests/unit/boundaries.test.ts` → green (10/10); `npx vitest run --testTimeout=60000 tests/acceptance/P3/p3.acceptance.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-6: browser acceptance verification, P3 playtest extension, docs sync (`README.md`, `AGENTS.md`, `Developer Guide`, `Design Doc`, `Roadmap`), P3 eval & READY block.
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-5 complete (`done 57 / total 58`); continuing autonomously into P3-6.
+
 ## 2026-12-12 07:35 · P3-4 · Antigravity on Cloud
 
 - Goal: P3, intersection street signs and highway exit signs within ~200–250 m with canvas-textured 3D sign boards and `window.__rd.signs()` (`docs/Tasks.md#p3-4`, F6.4).

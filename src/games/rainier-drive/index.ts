@@ -12,7 +12,21 @@ export { FINE_ZONES, LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, cre
 export type { RoadWorld, TeleportId } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { BRIDGE_SIDE_DEPTH, CAR_SILHOUETTE_COLOR, buildBridgeSides, createCityScene } from './city-scene';
-export { LANDMARK_LOCATIONS, createLandmarks, greatWheelParts, isInsideLandmark, seatacTowerParts, spaceNeedleParts } from './landmarks';
+export {
+  LANDMARK_LABELS,
+  LANDMARK_LOCATIONS,
+  createLandmarks,
+  createP3Landmarks,
+  greatWheelParts,
+  isInsideLandmark,
+  nearbyLandmarkLabels,
+  pikePlaceParts,
+  resolveLandmarkLabels,
+  seatacTowerParts,
+  spaceNeedleParts,
+  stadiumParts,
+} from './landmarks';
+export type { LandmarkLabelSpec, ResolvedLandmarkLabel } from './landmarks';
 export { createHud } from './hud';
 export { createMap } from './minimap';
 export { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';

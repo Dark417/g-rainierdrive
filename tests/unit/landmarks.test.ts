@@ -65,4 +65,20 @@ describe('Seattle landmarks (P2-11)', () => {
     }
     built.dispose();
   });
+
+  it('resolves P3 overhead landmark labels and P3 fine-zone models near all launch spots (P3-5, F4.5, F6.5)', async () => {
+    const { TELEPORTS, createP3Landmarks, nearbyLandmarkLabels, resolveLandmarkLabels } = await import('../../src/games/rainier-drive');
+    const resolved = resolveLandmarkLabels(enu, corridor);
+    expect(resolved.length).toBeGreaterThanOrEqual(6);
+    expect(nearbyLandmarkLabels(resolved, enu.toLocal(TELEPORTS.spaceNeedle))).toContain('Space Needle');
+    expect(nearbyLandmarkLabels(resolved, enu.toLocal(TELEPORTS.pikePlace))).toContain('Pike Place Market');
+    expect(nearbyLandmarkLabels(resolved, enu.toLocal(TELEPORTS.stadiums))).toContain('Lumen Field');
+    expect(nearbyLandmarkLabels(resolved, enu.toLocal(TELEPORTS.seatac))).toContain('SeaTac Airport');
+
+    const p3 = createP3Landmarks(enu, corridor);
+    expect(p3.map((l) => l.id)).toEqual(['pike-place', 'lumen-field', 'tmobile-park']);
+    const built = buildLandmarksGroup(p3);
+    expect(built.group.children).toHaveLength(3);
+    built.dispose();
+  });
 });

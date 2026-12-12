@@ -192,3 +192,102 @@ export function isInsideLandmark(landmarks: readonly CompoundModelSpec[], x: num
   }
   return false;
 }
+
+export interface LandmarkLabelSpec {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** Height (m) above local road/ground elevation where the overhead name sits. */
+  labelHeightM: number;
+  /** Horizontal distance (m) within which the overhead label is shown. */
+  radiusM: number;
+}
+
+/** Overhead landmark names shown when driving near Seattle landmarks (Tasks P3-5, F6.5). */
+export const LANDMARK_LABELS: readonly LandmarkLabelSpec[] = [
+  { id: 'space-needle', name: 'Space Needle', lat: ORIGIN.lat, lon: ORIGIN.lon, labelHeightM: 196, radiusM: 900 },
+  { id: 'great-wheel', name: 'Seattle Great Wheel', lat: 47.6062, lon: -122.3425, labelHeightM: 68, radiusM: 900 },
+  { id: 'pike-place', name: 'Pike Place Market', lat: 47.6095, lon: -122.3422, labelHeightM: 28, radiusM: 800 },
+  { id: 'lumen-field', name: 'Lumen Field', lat: 47.5952, lon: -122.3316, labelHeightM: 68, radiusM: 900 },
+  { id: 'tmobile-park', name: 'T-Mobile Park', lat: 47.5914, lon: -122.3325, labelHeightM: 62, radiusM: 900 },
+  { id: 'seatac-airport', name: 'SeaTac Airport', lat: 47.448, lon: -122.303, labelHeightM: 84, radiusM: 1000 },
+];
+
+export interface ResolvedLandmarkLabel {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  radiusM: number;
+}
+
+/** Resolves `LANDMARK_LABELS` into local world coordinates above local road/ground elevation. */
+export function resolveLandmarkLabels(enu: Enu, corridor?: Corridor, spawnY = 1): ResolvedLandmarkLabel[] {
+  return LANDMARK_LABELS.map((l) => {
+    const p = enu.toLocal({ lat: l.lat, lon: l.lon });
+    const baseY = l.id === 'great-wheel' ? 2 : (corridor ? corridor.nearestValidPose(p).position.y - spawnY : 0);
+    return { id: l.id, name: l.name, x: p.x, y: baseY + l.labelHeightM, z: p.z, radiusM: l.radiusM };
+  });
+}
+
+/** Names of landmarks whose overhead label is visible from `pos`, sorted nearest first. */
+export function nearbyLandmarkLabels(labels: readonly ResolvedLandmarkLabel[], pos: { x: number; z: number }): string[] {
+  const hits: { name: string; d2: number }[] = [];
+  for (const l of labels) {
+    const dx = l.x - pos.x, dz = l.z - pos.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 <= l.radiusM * l.radiusM) hits.push({ name: l.name, d2 });
+  }
+  hits.sort((a, b) => a.d2 - b.d2);
+  return hits.map((h) => h.name);
+}
+
+/** Pike Place Market iconic red clock & public market marquee + market hall roof (Tasks P3-5, F4.5). */
+export function pikePlaceParts(): PartSpec[] {
+  return [
+    { kind: 'box', size: [26, 9, 14], pos: [0, 4.5, 0], color: 0xb99d82 },
+    { kind: 'box', size: [28, 1.5, 16], pos: [0, 9.75, 0], color: 0x7c3e32 },
+    // Iconic red "PUBLIC MARKET" sign board & clock mast
+    { kind: 'box', size: [14, 2.8, 0.9], pos: [0, 12.6, 0], color: 0xc92a2a },
+    { kind: 'cylinder', rTop: 1.5, rBottom: 1.5, height: 0.7, segments: 16, pos: [0, 15.6, 0], rot: [Math.PI / 2, 0, 0], color: 0xf5f5f0 },
+  ];
+}
+
+/** Stadium bowl with twin roof canopies (Lumen Field / T-Mobile Park, Tasks P3-5, F4.5). */
+export function stadiumParts(roofColor: number): PartSpec[] {
+  return [
+    // Field turf floor
+    { kind: 'box', size: [74, 2, 110], pos: [0, 1, 0], color: 0x2e7d32 },
+    // East & west grandstands
+    { kind: 'box', size: [22, 26, 118], pos: [-46, 13, 0], color: 0xb0b8c2 },
+    { kind: 'box', size: [22, 26, 118], pos: [46, 13, 0], color: 0xb0b8c2 },
+    // North & south end bowls
+    { kind: 'box', size: [92, 18, 18], pos: [0, 9, -62], color: 0xa2aab4 },
+    { kind: 'box', size: [92, 18, 18], pos: [0, 9, 62], color: 0xa2aab4 },
+    // Signature elevated roof canopies
+    { kind: 'box', size: [28, 3, 122], pos: [-44, 34, 0], color: roofColor },
+    { kind: 'box', size: [28, 3, 122], pos: [44, 34, 0], color: roofColor },
+  ];
+}
+
+/** Additional P3 fine-zone landmarks (Pike Place Market, Lumen Field, T-Mobile Park; F4.5). */
+export function createP3Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): CompoundModelSpec[] {
+  const specs: { id: string; name: string; latLon: LatLon; excludeRadius: number; parts: PartSpec[] }[] = [
+    { id: 'pike-place', name: 'Pike Place Market', latLon: { lat: 47.6095, lon: -122.3422 }, excludeRadius: 20, parts: pikePlaceParts() },
+    { id: 'lumen-field', name: 'Lumen Field', latLon: { lat: 47.5952, lon: -122.3316 }, excludeRadius: 72, parts: stadiumParts(0xeef2f6) },
+    { id: 'tmobile-park', name: 'T-Mobile Park', latLon: { lat: 47.5914, lon: -122.3325 }, excludeRadius: 70, parts: stadiumParts(0xdbe3ea) },
+  ];
+  return specs.map((s) => {
+    const p = enu.toLocal(s.latLon);
+    const baseY = corridor ? corridor.nearestValidPose(p).position.y - spawnY : 0;
+    return {
+      id: s.id,
+      name: s.name,
+      position: { x: p.x, y: baseY, z: p.z },
+      excludeRadius: s.excludeRadius,
+      parts: s.parts,
+    };
+  });
+}

@@ -2,12 +2,22 @@
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import type { EngineContext, LatLon, Scene } from '../../engine/core';
 import type { Pose, Vec3 } from '../../engine/sim';
-import { buildLandmarksGroup, createFlatScenery, createOpenDataScenery, createSignLayer, type RoadHeightSample, type Scenery, type SignLayerHandle } from '../../engine/scenery';
+import {
+  buildLandmarksGroup,
+  createFlatScenery,
+  createLandmarkLabelLayer,
+  createOpenDataScenery,
+  createSignLayer,
+  type LandmarkLabelLayer,
+  type RoadHeightSample,
+  type Scenery,
+  type SignLayerHandle,
+} from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { carPhysics } from './car-physics';
 import { poseOnRoute } from './corridor-scene';
-import { createLandmarks, isInsideLandmark } from './landmarks';
+import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
@@ -130,13 +140,15 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
 
     const roadSigns = extractRoadSigns(graph);
+    const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
     let signLayer: SignLayerHandle | null = null;
+    let labelLayer: LandmarkLabelLayer | null = null;
     let carBox: { setPose(pose: Pose): void } | null = null;
     if (view) {
       if (!tilesOff) {
-        const landmarks = createLandmarks(enu, corridor, spawnY);
+        const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
         const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
         const excludeBuilding = (x: number, z: number): boolean =>
           corridor.surfaceHeight({ x, y: 0, z }) !== null || isInsideLandmark(landmarks, x, z);
@@ -170,6 +182,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       signLayer = createSignLayer(roadSigns, 250);
       signLayer.update(start.position);
       view.attach(signLayer.group);
+      labelLayer = createLandmarkLabelLayer(landmarkLabels);
+      labelLayer.update(start.position);
+      view.attach(labelLayer.group);
       carBox = view.addBox({
         center: start.position,
         halfExtents: carPhysics.halfExtents,
@@ -203,7 +218,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const pos = scene.active.state().pose.position;
         return {
           street: nearbySigns(roadSigns, pos, 250).map((s) => (s.subtext ? `${s.text} & ${s.subtext}` : s.text)),
-          landmarks: [],
+          landmarks: nearbyLandmarkLabels(landmarkLabels, pos),
         };
       },
       step(input) {
@@ -217,6 +232,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
           signLayer?.update(pose.position);
+          labelLayer?.update(pose.position);
         }
       },
       refresh() {
@@ -224,6 +240,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         carBox?.setPose(pose);
         road = roadLabel(graph.nearestEdge(pose.position).edge);
         signLayer?.update(pose.position);
+        labelLayer?.update(pose.position);
       },
       reset() {
         const v = scene.active;
@@ -232,6 +249,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       dispose() {
         // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.
+        labelLayer?.dispose();
         signLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();

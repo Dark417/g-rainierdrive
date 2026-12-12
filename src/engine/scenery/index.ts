@@ -42,6 +42,8 @@ export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export { createSignLayer } from './signs';
 export type { SignLayerHandle, SignSpec } from './signs';
+export { createLandmarkLabelLayer } from './labels';
+export type { LandmarkLabelItem, LandmarkLabelLayer } from './labels';
 export {
   PRELOAD_LOOKAHEAD_S,
   distToBox,

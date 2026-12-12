@@ -850,9 +850,9 @@
       ],
       "spec": "docs/Tasks.md#p3-5",
       "check": "npx vitest run tests/unit/landmarks.test.ts tests/unit/signs.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added LANDMARK_LABELS (6 Seattle landmarks: Space Needle, Seattle Great Wheel, Pike Place Market, Lumen Field, T-Mobile Park, SeaTac Airport), resolveLandmarkLabels/nearbyLandmarkLabels, and createP3Landmarks (Pike Place Market marquee/clock + Lumen Field & T-Mobile Park stadium bowls) in src/games/rainier-drive/landmarks.ts; added 3D distance-scaled canvas billboard layer in src/engine/scenery/labels.ts (createLandmarkLabelLayer); wired labels + P3 landmarks + scene.signs().landmarks in city-scene.ts; updated tests/unit/landmarks.test.ts. Verified: typecheck + landmarks/signs/boundaries (10/10) + P3 headless acceptance (5/5) PASS."
     },
     {
       "id": "P3-6",
