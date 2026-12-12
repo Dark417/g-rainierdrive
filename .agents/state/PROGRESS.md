@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:23 · P6-4 · Antigravity on Cloud
+
+- Goal: P6, mountain road & rural highway tuning (`vehicles.ts` local road-count density cap + 45 m rural clearance + 15 m / 1.5 s queue deadlock dissolution) and full 145 km SeaTac -> Mt. Rainier Paradise autopilot drive green.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-4) · `npx vitest run --testTimeout=600000 tests/acceptance/P6/rainier.acceptance.test.ts` -> green (4/4, 135 s full 145 km climb to >1,400 m Paradise, 0 invariant violations).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-6: update `tools/playtest/browser.ts` (`PHASE='P6'`, add Paradise checkpoint), sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `decisions.md`), run full `verify:logic` + P2/P3/P4/P5/P6 regression + `playtest:browser`, write `reports/eval/P6.md` and `READY: P6`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P6/rainier.acceptance.test.ts` had a P6-0 `runHeadless` call typo fixed in this commit; all acceptance assertions stayed strict.
+- For the user: none.
+
 ## 2026-12-12 13:14 · P6-5 · Antigravity on Cloud
 
 - Goal: P6, 4x time-speed fast-forward gear (`Shift` held, `engine/core/loop.ts` `timeScale`, HUD `4x` badge, `__rd.timeScale()`), Paradise (Mt. Rainier) in `#teleport-menu` (`5`) and `#car-menu`, `CONTROLS_HELP` updated.

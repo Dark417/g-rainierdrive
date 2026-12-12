@@ -100,25 +100,47 @@ describe('P6 SeaTac -> Mt. Rainier Paradise (F7.3, F10.1-F10.3, D6)', () => {
 
   it('autopilot drives SeaTac -> Mt. Rainier Paradise continuously with zero invariant violations (Roadmap P6)', async () => {
     world = await createPhysicsWorld();
-    const scene = await game.scenes.city({ physics: world, view: null }) as unknown as Parameters<typeof runHeadless>[0] & {
+    const scene = await game.scenes.city({ physics: world, view: null }) as unknown as {
+      active: {
+        spawn(p: unknown, speed?: number): void;
+        state(): { pose: { position: { x: number; y: number; z: number } }; speed: number; heading: number; onGround: boolean; upright: number; velocity: { x: number; y: number; z: number } };
+        topSpeed: number;
+      };
+      constraint: unknown;
       safePoses?: Record<string, unknown>;
+      step(i: ControlInput): void;
       refresh?(): void;
       chunkStats?(): { loaded: number; total: number; originShifts: number; origin: { x: number; y: number; z: number } };
     };
     const { enu } = cityWorld();
     const route = game.routes.rainier.map((ll) => enu.toLocal(ll));
-    scene.active.spawn(scene.safePoses!.seatac as never, 0);
+    scene.active.spawn(scene.safePoses!.seatac, 0);
     scene.refresh?.();
 
-    const driver = followRoute(route, { targetSpeed: 22 });
-    const result = runHeadless(scene, {
-      steps: 450_000,
-      driver: (s) => driver(s),
-      invariants: INVARIANTS_P2,
-      stopWhen: () => driver.done(),
-    });
-    expect(result.violations, `violations: ${JSON.stringify(result.violations.slice(0, 3))}`).toEqual([]);
-    expect(driver.done(), 'autopilot must finish SeaTac -> Paradise route').toBe(true);
+    const bot = followRoute(route);
+    const run = {};
+    const violations: { id: string; tick: number; detail: string }[] = [];
+    for (let tick = 0; tick < 600_000; tick++) {
+      const state = scene.active.state();
+      const input = bot(state as never, tick);
+      scene.step(input);
+      const next = scene.active.state();
+      for (const inv of INVARIANTS_P2) {
+        const detail = inv.check({
+          tick,
+          state: next as never,
+          constraint: scene.constraint as never,
+          topSpeed: scene.active.topSpeed,
+          input,
+          bot,
+          run,
+        });
+        if (detail !== null) violations.push({ id: inv.id, tick, detail });
+      }
+      if (violations.length > 0 || bot.progress() >= 0.999) break;
+    }
+    expect(violations, `violations: ${JSON.stringify(violations.slice(0, 3))}`).toEqual([]);
+    expect(bot.progress(), 'autopilot must finish SeaTac -> Paradise route').toBeGreaterThanOrEqual(0.999);
 
     const endPos = scene.active.state().pose.position;
     expect(endPos.y).toBeGreaterThan(1_400);

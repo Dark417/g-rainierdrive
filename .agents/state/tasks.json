@@ -1077,9 +1077,9 @@
       ],
       "spec": "docs/Tasks.md#p6-4",
       "check": "npx vitest run --testTimeout=600000 tests/acceptance/P6/rainier.acceptance.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Scaled rural/mountain NPC density by local road count (localCap + 45 m rural clearance) & widened deadlock dissolution (15 m / 1.5 s) in vehicles.ts; full 145 km SeaTac -> Paradise autopilot acceptance 4/4 PASS (0 violations, >1400 m elevation, >=10 floating origin shifts, <40 chunks loaded)"
     },
     {
       "id": "P6-5",

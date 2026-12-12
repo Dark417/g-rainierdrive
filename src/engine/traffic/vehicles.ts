@@ -241,8 +241,12 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       }
     }
     if (candidates.length === 0) return false;
+    // Scale density on sparse rural/mountain highways (few roads in spawn ring) so 36 cars never pack onto one 2-lane road.
+    const localCap = Math.min(maxVehicles, Math.max(4, candidates.length * 4));
+    if (list.length >= localCap) return false;
 
     const minD = allowInner ? minSpawnDist : Math.max(minSpawnDist, 100);
+    const clearance = candidates.length <= 3 ? 45 : 16;
     for (let attempt = 0; attempt < 16; attempt++) {
       const edgeId = candidates[Math.floor(rng() * candidates.length)];
       const g = geoms[edgeId];
@@ -251,7 +255,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       const laneChoice = g.edge.oneway && g.edge.lanes >= 2 && g.edge.width >= 7 ? (rng() < 0.5 ? 0 : 1) : 0;
       const { offset } = laneCountAndOffset(g.edge, laneChoice);
       const s = 4 + rng() * Math.max(1, g.edge.length - 8);
-      if (!hasClearanceOnLane(edgeId, dir, laneChoice, s, 16)) continue;
+      if (!hasClearanceOnLane(edgeId, dir, laneChoice, s, clearance)) continue;
 
       const sample = sampleEdge(g, dir, s, offset);
       const dist = Math.hypot(sample.position.x - playerPos.x, sample.position.z - playerPos.z);
@@ -388,10 +392,10 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
           if (c.speed < targetSpeed) c.speed = Math.min(targetSpeed, c.speed + ACCEL * dt);
           else c.speed = Math.max(targetSpeed, c.speed - BRAKE * dt);
 
-          // Dissolve prolonged nose-to-nose deadlock right next to the player (> 1.8 s)
-          if (c.speed < 0.5 && pdy < 3 && pdx * pdx + pdz * pdz < 100) {
+          // Dissolve prolonged deadlock/queue right next to the player (> 1.5 s within 15 m)
+          if (c.speed < 0.8 && pdy < 3 && pdx * pdx + pdz * pdz < 225) {
             c.blockedSec += dt;
-            if (c.blockedSec > 1.8) {
+            if (c.blockedSec > 1.5) {
               toRemove.add(c.id);
               continue;
             }
