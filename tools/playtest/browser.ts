@@ -17,7 +17,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P4';
+const PHASE = 'P5';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 

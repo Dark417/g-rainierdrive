@@ -1017,9 +1017,9 @@
       ],
       "spec": "docs/Tasks.md#p5-5",
       "check": "npm run verify:logic && npx vitest run tests/acceptance/P5 && npx playwright test tests/acceptance/P5",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify:logic 48/48 (272 tests), P2/P4/P5 headless acceptance 12/12, P3/P4/P5 browser acceptance 4/4, cars e2e 1/1, playtest:browser Verdict PASS (261212-2048), reports/eval/P5.md PASS"
     }
   ]
 }

@@ -477,7 +477,8 @@ export interface SceneView {
   attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
 export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、zoom、cameraZoom、render、resize、dispose、snapCamera、cameraPos、project
-export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：4 个 InstancedMesh 批量绘制 NPC 车与行人
+export function createCarMesh(spec: CarMeshSpec): CarMesh; // P5-2：车身+车厢+4 轮+车头标记，sedan/suv/wagon，setAppearance 换外观；SceneView.addCar 包装它
+export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：4 个 InstancedMesh 批量绘制 NPC 车与行人；P5-3 按每辆车的 visualSize/body 缩放
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -547,7 +548,9 @@ interface RdDebug {
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number }; // P2-8..11
   project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean }; // P2-10
   cameraZoom(): number;                           // P3-1：当前镜头缩放倍率（0.5..3.75）
-  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean }; // P3-3：界面显隐与面板状态
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean }; // P3-3：界面显隐与面板状态；P5-4 加 carMenuOpen
+  vehicle(): { id: string; brand: string; model: string; body: string; color: string }; // P5-4：当前选的车与颜色(#rrggbb)
+  setVehicle(id: string, color?: string): void;   // P5-4：选车（未知 id 或坏颜色抛错）
   signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
   trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
 }
@@ -580,6 +583,8 @@ export interface Scene {
   roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
   signs?(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：车附近可读街牌与地标名
   trafficStats?(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
+  setVehicleAppearance?(a: VehicleAppearance): void;         // P5-2：只换玩家车的外观（车身/尺寸/颜色），物理不变
+  vehicleAppearance?(): VehicleAppearance | null;
   step(input: ControlInput): void;
   reset?(): void;                           // 把当前的车摆回 constraint.nearestValidPose，摆正、速度清零
   dispose(): void;

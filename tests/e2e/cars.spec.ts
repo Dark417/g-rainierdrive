@@ -1,14 +1,6 @@
 // P5-4: car menu basics on the city scene (headless Chromium, tiles off).
 import { expect, test } from '@playwright/test';
 
-type Rd = {
-  scene(): string;
-  vehicle(): { id: string; brand: string; model: string; body: string; color: string };
-  setVehicle(id: string, color?: string): void;
-  ui(): { carMenuOpen?: boolean; helpOpen: boolean };
-};
-declare global { interface Window { __rd: Rd } }
-
 test('C toggles the car menu, Esc closes it, setVehicle and persistence work', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];

@@ -16,6 +16,20 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:00 · P5-5 · Antigravity on Cloud
+
+- Goal: P5 complete — 6-model car catalog, compound low-poly car mesh with live recolor, 6-model NPC traffic, `#car-menu` (`C`), `__rd.vehicle()/setVehicle()`, docs sync, full verify & eval (`READY: P5`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-5) · `npm run verify:logic` (48/48, 272 tests), `tests/acceptance/P5` + `P4` + `P2/drive` (12/12), `playwright tests/acceptance/P3..P5` + `tests/e2e/cars.spec.ts` (5/5), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, `reports/playtest/261212-2048/Report.md`) → green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p6-rainier-6.1` from `antigravity/p5-cars-5.1` and start P6 (SeaTac -> Rainier Paradise: chunked roads, floating origin, mountain grades, 4x time-speed key, Paradise teleport).
+- Blocked: none.
+- Watch out: P6 needs SeaTac -> Mt. Rainier Paradise road + elevation data (check Overpass/OSRM/Terrarium reachability in cloud; if rate-limited, design clean chunked pipeline + fallback or check available open sources).
+- For the user:
+  READY: P5
+  - All P5 tasks done (`done 68 / total 68`), `reports/eval/P5.md` PASS.
+  - Continuing autonomously into P6 (`antigravity/p6-rainier-6.1`).
+
 ## 2026-12-12 09:15 · P5-4 · Antigravity on Cloud
 
 - Goal: P5, car & start menu (`C`, `#car-menu`: 6 cars, colour swatches, start spots, Drive), `__rd.vehicle()/setVehicle()`, localStorage persistence.

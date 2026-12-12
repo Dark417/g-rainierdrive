@@ -31,6 +31,7 @@ The Space Needle to SeaTac loop sits inside a living 3D Seattle with street sign
 
 - Drive through the real road network with hills, overpasses, bridges, and tunnels.
 - Around the road: real terrain, aerial photos on the ground, downtown buildings, and recognizable landmarks (Space Needle, Great Wheel, Pike Place Market, Lumen Field, T-Mobile Park, SeaTac tower) with overhead name labels when you get close.
+- Other cars on the road are a mix of the same six models and colours.
 - Other cars cruise the lanes around you, turn at intersections, slow down behind traffic, and block you if you bump into them; pedestrians walk along city sidewalks (never on freeways).
 - Street signs at intersections and highway exit signs appear as you approach them.
 - Look south on a clear road and Mount Rainier sits on the horizon.
@@ -67,6 +68,7 @@ Two steps, then drive.
 | `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
 | `M` | open or close the big map (north up); `Esc` also closes it |
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
+| `C` | open the car menu: pick one of 6 cars (Camry, RAV4, Outback, Forester, Model 3, Model Y), change colour, choose a start spot, press Drive |
 | `H` or `?` | show or hide the controls help panel |
 | `U` | hide or show all on-screen UI |
 | `F9` | save a snapshot of the moment, to report a problem |
@@ -85,7 +87,7 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
+| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
 | Next | A choice of cars (Toyota, Subaru, Tesla) and body colors |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |

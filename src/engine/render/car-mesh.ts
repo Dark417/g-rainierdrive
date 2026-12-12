@@ -75,22 +75,27 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     const bodyH = Math.max(0.3, h * s.bodyFrac);
     const bodyY = bottom + CLEARANCE + bodyH / 2;
     const cabinH = Math.max(0.2, bottom + h - (bodyY + bodyH / 2));
-    const add = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, sil = false, order = 0): void => {
+    const add = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, order = 0): void => {
       geos.push(geo);
       const m = new Mesh(geo, mat);
       m.position.set(x, y, z);
       m.renderOrder = order;
       parts!.add(m);
-      if (sil && silMat) {
-        const sm = new Mesh(geo, silMat);
-        sm.position.copy(m.position);
-        sm.scale.setScalar(1.02);
-        sm.renderOrder = 20;
-        parts!.add(sm);
-      }
     };
-    add(new BoxGeometry(w, bodyH, l), bodyMat, 0, bodyY, 0, true);
-    add(new BoxGeometry(w * 0.9, cabinH, l * s.cabinLen), bodyMat, 0, bodyY + bodyH / 2 + cabinH / 2, l * s.cabinZ, true);
+    add(new BoxGeometry(w, bodyH, l), bodyMat, 0, bodyY, 0);
+    add(new BoxGeometry(w * 0.9, cabinH, l * s.cabinLen), bodyMat, 0, bodyY + bodyH / 2 + cabinH / 2, l * s.cabinZ);
+    // One hull for the see-through pass: per-part shells would show the body's hidden top through the cabin.
+    if (silMat) {
+      const top = bottom + h;
+      const hullH = top - (bottom + CLEARANCE);
+      const hg = new BoxGeometry(w, hullH, l);
+      geos.push(hg);
+      const sm = new Mesh(hg, silMat);
+      sm.position.set(0, bottom + CLEARANCE + hullH / 2, 0);
+      sm.scale.setScalar(1.02);
+      sm.renderOrder = 20;
+      parts.add(sm);
+    }
     const wheelGeo = new CylinderGeometry(WHEEL_R, WHEEL_R, 0.22, 10);
     wheelGeo.rotateZ(Math.PI / 2);
     geos.push(wheelGeo);
@@ -101,7 +106,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
         parts.add(wm);
       }
     }
-    add(new BoxGeometry(w * 0.8, bodyH * 0.35, 0.12), markMat, 0, bodyY + bodyH * 0.1, -l / 2 - 0.02, false, 21);
+    add(new BoxGeometry(w * 0.8, bodyH * 0.35, 0.12), markMat, 0, bodyY + bodyH * 0.1, -l / 2 - 0.02, 21);
     root.add(parts);
   };
   build(spec);
