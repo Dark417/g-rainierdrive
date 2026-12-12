@@ -745,9 +745,9 @@
       ],
       "spec": "docs/Tasks.md#p2-14",
       "check": "npm run playtest:browser",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added pure browser playtest report merger & GPU/percentile helpers (tools/playtest/browser-report.ts), headless Playwright runner (tools/playtest/browser.ts: gpu-probe hardware-first with SwiftShader fallback, 7 checkpoint screenshots into reports/playtest/<run>/shots/, 3 x 60 s autopilot drives from spaceNeedle/i5/seatac, merges into Report.md + summary.json), package.json script playtest:browser, AGENTS.md Commands entry, setup/claude/agents/playtester.md update, and tests/unit/playtest-browser.test.ts. Verified: playtest-browser.test.ts (4/4) PASS; npm run playtest:browser exited 0 (7 shots, 3x60s drives: 878/1156/1038 m, 0 console errors, 0 foreign requests, frameBudget=skipped under SwiftShader)."
     },
     {
       "id": "P2-15",

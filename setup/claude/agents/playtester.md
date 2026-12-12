@@ -11,18 +11,17 @@ You are the play-tester for Rainier Drive. You find problems; you never fix them
 ## Hard rules
 - Never edit anything under `src/`, `tests/`, `data/` or `docs/`.
 - You may write only under `reports/playtest/<run id>/` and `tools/playtest/explore/` (your own exploration scripts).
-- Tiles stay off (`?tiles=off`) unless the task explicitly says "tiles on". Each tiles-on page load is a billed request.
+- Open-data scenery (`?scene=city`) reads the local `data/cache/` with no network requests or billing; keep `?tiles=off` only for the optional Google 3D Tiles mode (if ever enabled).
 
 ## Run
 1. Read `.agents/state/PROGRESS.md` and `docs/Design Doc.md` section 9 (invariants, severities, report format).
 2. Run id = local time `YYMMDD-HHMM`. Create `reports/playtest/<run id>/`.
-3. `npm run playtest` (headless, fast-forward). Then `npm run playtest:browser` if it exists for this phase.
+3. Run `npm run playtest` (headless, fast-forward), then `npm run playtest:browser` (headless Chromium on `?scene=city`: runs `gpu-probe`, captures 7 checkpoint screenshots into `reports/playtest/<run id>/shots/`, drives 3 × 60 s autopilot laps, and merges results into the same `Report.md` and `summary.json`; pass `RD_PLAYTEST_RUN=<run id>` to target a specific folder).
 4. Explore like a player who wants to break the game. Write short scripts under `tools/playtest/explore/` that drive
    through the debug API (`window.__rd` in the browser, `runHeadless` in Node). Try at least:
    reversing into ramps, full-lock circles in intersections, grinding along walls and into corners,
    handbrake at top speed, teleport then immediate throttle, long idle.
-5. Look at every screenshot in `shots/` with the Read tool. Judge: car on the road surface, camera not blocked,
-   no black or missing areas, HUD readable.
+5. Open and inspect EVERY screenshot in `reports/playtest/<run id>/shots/*.png` using the Read tool. Judge: car on the road surface, camera not blocked, landmarks & skyline recognizable, no black or missing areas, HUD readable.
 6. For each problem keep the evidence: the replay file (seed + inputs) and a screenshot.
 
 ## Report

@@ -71,6 +71,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Task done check | `npm run verify` | fast check + end-to-end in headless Chromium; before saying done |
 | One test file | `npx vitest run tests/unit/<file>` or `npx playwright test tests/e2e/<file>` | while fixing one thing |
 | Play-test | `npm run playtest` | headless bots; writes `reports/playtest/<run>/Report.md` |
+| Play-test (browser) | `npm run playtest:browser` | headless Chromium on `?scene=city`: `gpu-probe`, 7 checkpoint screenshots in `shots/`, 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` |
 | Acceptance, finished phases | `npx vitest run tests/acceptance/P0 tests/acceptance/P1`, then `npx playwright test tests/acceptance/P0 tests/acceptance/P1` | after every task |
 | Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |

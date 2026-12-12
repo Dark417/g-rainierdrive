@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 21:17 · P2-14 (handoff to PC) · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: `npm run playtest:browser` (GPU probe, 7 checkpoint screenshots, 3 × 60 s autopilot drives, Report.md + summary.json merger) and cloud-to-PC handoff (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-14) · `npm run typecheck` → green; `npx vitest run tests/unit/landmarks.test.ts tests/unit/scenery-tiles.test.ts tests/unit/playtest-browser.test.ts tests/unit/boundaries.test.ts tests/unit/city-scene.test.ts tests/unit/far.test.ts tests/unit/buildings.test.ts` → green; `npm run playtest:browser` → exit 0 (7 shots in `reports/playtest/261212-0512/shots/`, 3 × 60 s autopilot drives 878/1156/1038 m, 0 console errors, 0 foreign requests, `frameBudget=skipped` under SwiftShader).
+- Review: needs-review (cloud session cannot run PC `review-code`; run `review-code` on PC before merging #5).
+- Next: Return to PC (with 97.7 MB `data/cache/` and real GPU): run cached `tests/acceptance/P2/browser.acceptance.spec.ts` + `npm run playtest:browser` (verify hardware GPU p95 <= 33 ms and inspect cached screenshots), then P2-15 (default scene `city`, `start.cmd` auto-fetch, docs & attribution, `npm run verify:phase`), then `review-code` and merge PR #5.
+- Blocked: none (P2-15 `verify:phase` requires PC `data/cache/`).
+- Watch out: `data/cache/` is git-ignored and absent in cloud VM, so cached terrain/building tiles and hardware GPU frame budget were not tested in cloud. Also note `setup/claude/agents/playtester.md` was updated; reinstall Claude config on PC (`setup/install-claude-config.cmd`) if using Claude Code agents.
+- For the user: Cloud session finished `.agents/environment.json` + P2-11, P2-12, P2-13, P2-14 and pushed all commits to `claude/p2-heights` (PR #5). Next step on PC: pull `claude/p2-heights`, run cached browser acceptance + GPU `playtest:browser`, finish P2-15 (`verify:phase`), and run `review-code`. P0 and P1 READY questions are still unanswered.
+
 ## 2026-12-11 21:09 · P2-13 · Antigravity on Cloud
 
 - Goal: P2, Seattle scenery and real heights: `#loading` progress bar overlay, 4 s velocity look-ahead scenery preloading, and game-layer three detail levels (`docs/Roadmap.md` P2).

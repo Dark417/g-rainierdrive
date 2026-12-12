@@ -1,0 +1,108 @@
+// Tasks P2-14: unit tests for browser playtest report merging, GPU software detection, and frame-time percentiles.
+import { describe, expect, it } from 'vitest';
+import { buildReport, buildSummary, type ReportMeta, type ScenarioOutcome } from '../../tools/playtest/report';
+import {
+  FRAME_BUDGET_MS,
+  browserFailures,
+  isSoftwareRenderer,
+  mergeBrowserIntoReport,
+  mergeBrowserIntoSummary,
+  percentiles,
+  type BrowserPlaytestData,
+  type CheckpointShot,
+} from '../../tools/playtest/browser-report';
+
+const meta: ReportMeta = { run: '261211-2110', phase: 'P2', commit: 'abc1234', startedAt: '2026-12-11T21:10:00Z', durationS: 185.4 };
+const headlessOutcome: ScenarioOutcome = { name: 'city-loop-spaceNeedle', seed: 0, result: { ticks: 5000, distanceM: 52000, violations: [] } };
+
+const makeShots = (count = 7): CheckpointShot[] =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `cp-${i}`,
+    label: `Checkpoint ${i}`,
+    file: `shots/cp-${i}.png`,
+    roadName: 'I-5',
+    inConstraint: true,
+    tiles: 24,
+    buildings: 400,
+    landmarks: 3,
+    bytes: 85_000,
+  }));
+
+const cleanBrowser = (overrides: Partial<BrowserPlaytestData> = {}): BrowserPlaytestData => ({
+  renderer: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)',
+  softwareRenderer: true,
+  frameBudgetStatus: 'skipped',
+  checkpoints: makeShots(7),
+  drives: [
+    { start: 'spaceNeedle', durationS: 60, frames: 900, frameMsP50: null, frameMsP95: null, frameBudgetStatus: 'skipped', distanceM: 950, consoleErrors: [] },
+    { start: 'i5', durationS: 60, frames: 900, frameMsP50: null, frameMsP95: null, frameBudgetStatus: 'skipped', distanceM: 1200, consoleErrors: [] },
+    { start: 'seatac', durationS: 60, frames: 900, frameMsP50: null, frameMsP95: null, frameBudgetStatus: 'skipped', distanceM: 880, consoleErrors: [] },
+  ],
+  consoleErrors: [],
+  foreignRequests: [],
+  durationS: 185.4,
+  ...overrides,
+});
+
+describe('browser playtest report & helpers (P2-14)', () => {
+  it('detects software renderers and hardware GPUs accurately', () => {
+    expect(isSoftwareRenderer('Google SwiftShader')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3 (SwiftShader Device))')).toBe(true);
+    expect(isSoftwareRenderer('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(isSoftwareRenderer('Microsoft Basic Render Driver')).toBe(true);
+    expect(isSoftwareRenderer('')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0)')).toBe(false);
+    expect(isSoftwareRenderer('Apple M3 Pro')).toBe(false);
+  });
+
+  it('computes p50 and p95 frame-time percentiles cleanly', () => {
+    const samples = Array.from({ length: 100 }, (_, i) => i + 1);
+    const p = percentiles(samples);
+    expect(p.p50).toBe(50);
+    expect(p.p95).toBe(95);
+    expect(percentiles([])).toEqual({ p50: 0, p95: 0 });
+  });
+
+  it('merges browser screenshots and drives into an existing headless Report.md and summary.json', () => {
+    const existingMd = buildReport([headlessOutcome], meta);
+    const existingSummary = buildSummary([headlessOutcome], meta);
+    const browser = cleanBrowser();
+
+    const mergedSummary = mergeBrowserIntoSummary(existingSummary, browser, meta);
+    expect(mergedSummary.verdict).toBe('PASS');
+    expect(mergedSummary.scenarios).toHaveLength(1);
+    expect(mergedSummary.browser?.checkpoints).toHaveLength(7);
+
+    const mergedMd = mergeBrowserIntoReport(existingMd, browser, meta);
+    expect(mergedMd).toContain('## Verdict: PASS');
+    expect(mergedMd).toContain('city-loop-spaceNeedle');
+    expect(mergedMd).toContain('## Browser');
+    expect(mergedMd).toContain('shots/cp-0.png');
+    expect(mergedMd).toContain('skipped');
+    expect(mergedMd).toContain('## Not tested');
+    expect(mergedMd).toContain('software');
+  });
+
+  it('fails the merged verdict when console errors occur or hardware GPU exceeds frame budget', () => {
+    const existingSummary = buildSummary([headlessOutcome], meta);
+    const existingMd = buildReport([headlessOutcome], meta);
+
+    const badGpu = cleanBrowser({
+      renderer: 'NVIDIA GeForce RTX 4070',
+      softwareRenderer: false,
+      frameBudgetStatus: 'fail',
+      drives: [
+        { start: 'spaceNeedle', durationS: 60, frames: 1200, frameMsP50: 28, frameMsP95: FRAME_BUDGET_MS + 12, frameBudgetStatus: 'fail', distanceM: 1100, consoleErrors: [] },
+      ],
+    });
+    expect(browserFailures(badGpu).length).toBeGreaterThan(0);
+    expect(mergeBrowserIntoSummary(existingSummary, badGpu, meta).verdict).toBe('FAIL');
+    const md = mergeBrowserIntoReport(existingMd, badGpu, meta);
+    expect(md).toContain('## Verdict: FAIL');
+    expect(md).toContain('frame-budget exceeded');
+
+    const withConsoleErr = cleanBrowser({ consoleErrors: ['Uncaught TypeError: boom'] });
+    expect(mergeBrowserIntoSummary(null, withConsoleErr, meta).verdict).toBe('FAIL');
+    expect(mergeBrowserIntoReport(null, withConsoleErr, meta)).toContain('Uncaught TypeError: boom');
+  });
+});

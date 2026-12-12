@@ -1,0 +1,334 @@
+// `npm run playtest:browser`: headless Playwright browser playtest for `city` (Tasks P2-14).
+// Probes GPU renderer, captures 7 checkpoint screenshots, runs 3 x 60 s autopilot drives, and merges into Report.md + summary.json.
+import { execSync, spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, type Browser, type Page } from '@playwright/test';
+import type { Summary } from './report';
+import {
+  FRAME_BUDGET_MS,
+  isSoftwareRenderer,
+  mergeBrowserIntoReport,
+  mergeBrowserIntoSummary,
+  percentiles,
+  type BrowserDriveResult,
+  type BrowserPlaytestData,
+  type CheckpointShot,
+} from './browser-report';
+
+const PHASE = 'P2';
+const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
+const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
+
+interface CheckpointDef {
+  id: string;
+  label: string;
+  target: string | { lat: number; lon: number };
+}
+
+export const CHECKPOINTS: readonly CheckpointDef[] = [
+  { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle' },
+  { id: 'pike-place', label: 'Pike Place', target: { lat: 47.6097, lon: -122.3422 } },
+  { id: 'downtown-i5', label: 'Downtown I-5', target: { lat: 47.6085, lon: -122.3302 } },
+  { id: 'stadiums', label: 'Stadiums', target: { lat: 47.5933, lon: -122.3322 } },
+  { id: 'boeing-field-i5', label: 'I-5 at Boeing Field', target: 'i5' },
+  { id: 'seatac', label: 'SeaTac', target: 'seatac' },
+  { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },
+];
+
+const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const formatRunId = (d: Date) =>
+  `${pad(d.getFullYear() % 100)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+
+/** Reuses `RD_PLAYTEST_RUN` or a recent (<15 min) headless run directory if present so browser merges into the same report. */
+function resolveRunDir(root: string, started: Date): { runId: string; dir: string } {
+  const base = join(root, 'reports/playtest');
+  const explicit = process.env.RD_PLAYTEST_RUN?.trim();
+  if (explicit) return { runId: explicit, dir: join(base, explicit) };
+
+  if (existsSync(base)) {
+    const recent = readdirSync(base)
+      .filter((name) => /^\d{6}-\d{4}$/.test(name))
+      .sort()
+      .reverse()[0];
+    if (recent) {
+      const candidate = join(base, recent);
+      const reportPath = join(candidate, 'Report.md');
+      const shotsDir = join(candidate, 'shots');
+      if (existsSync(reportPath) && !existsSync(shotsDir)) {
+        const ageMs = started.getTime() - statSync(reportPath).mtimeMs;
+        if (ageMs >= 0 && ageMs < 15 * 60_000) return { runId: recent, dir: candidate };
+      }
+    }
+  }
+  const runId = formatRunId(started);
+  return { runId, dir: join(base, runId) };
+}
+
+async function waitForServer(url: string, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return true;
+    } catch { /* retry */ }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return false;
+}
+
+async function ensureDevServer(root: string, port: number): Promise<{ url: string; stop(): void }> {
+  const url = `http://localhost:${port}`;
+  if (await waitForServer(url, 600)) return { url, stop() {} };
+
+  const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  const child: ChildProcess = spawn(npxCmd, ['vite', '--port', String(port), '--strictPort', '--bypass-lock'], {
+    cwd: root,
+    stdio: 'ignore',
+    detached: process.platform !== 'win32',
+  });
+  const ok = await waitForServer(url, 30_000);
+  if (!ok) {
+    stopChild(child);
+    throw new Error(`Dev server failed to start on ${url}`);
+  }
+  return { url, stop: () => stopChild(child) };
+}
+
+function stopChild(child: ChildProcess): void {
+  if (!child.pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: 'ignore' });
+    } else {
+      process.kill(-child.pid, 'SIGTERM');
+    }
+  } catch {
+    try { child.kill('SIGKILL'); } catch { /* already dead */ }
+  }
+}
+
+async function probeWebGL(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const c = document.createElement('canvas');
+    const gl = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return '';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    if (ext) {
+      const unmasked = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+      if (typeof unmasked === 'string' && unmasked.trim()) return unmasked.trim();
+    }
+    const r = gl.getParameter(gl.RENDERER);
+    return typeof r === 'string' ? r.trim() : '';
+  });
+}
+
+/** Launches headless Chromium, trying hardware WebGL first and falling back to SwiftShader cleanly. */
+async function launchBrowser(): Promise<{ browser: Browser; renderer: string }> {
+  const hwArgs = process.platform === 'win32'
+    ? ['--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist']
+    : ['--enable-webgl', '--ignore-gpu-blocklist'];
+  const swArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+
+  for (const args of [hwArgs, swArgs]) {
+    let browser: Browser | null = null;
+    try {
+      browser = await chromium.launch({ headless: true, args });
+      const page = await browser.newPage();
+      const renderer = await probeWebGL(page);
+      await page.close();
+      if (renderer) return { browser, renderer };
+      await browser.close();
+    } catch {
+      if (browser) await browser.close().catch(() => {});
+    }
+  }
+  const browser = await chromium.launch({ headless: true, args: swArgs });
+  return { browser, renderer: 'SwiftShader (fallback)' };
+}
+
+type BrowserRd = {
+  scene(): string;
+  state(): { speed: number; inConstraint: boolean; roadName: string; pose: { position: { x: number; y: number; z: number } } };
+  sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
+  teleport(p: string | { lat: number; lon: number }): void;
+  autopilot(route: string | null): void;
+};
+
+async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> {
+  await page.waitForFunction(
+    () => (window as unknown as { __rd?: BrowserRd }).__rd?.sceneryStats().ready === true,
+    undefined,
+    { timeout: timeoutMs },
+  );
+  await page.waitForTimeout(400);
+}
+
+async function runAutopilotDrive(
+  page: Page,
+  start: string,
+  durationS: number,
+  softwareRenderer: boolean,
+  pageErrors: string[],
+): Promise<BrowserDriveResult> {
+  const errBefore = pageErrors.length;
+  await page.evaluate((s) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(s), start);
+  await waitSceneryReady(page);
+
+  await page.evaluate(`(() => {
+    const win = window;
+    win.__ptFrames = [];
+    win.__ptDist = 0;
+    win.__ptStop = false;
+    let prevPos = win.__rd.state().pose.position;
+    let prevT = performance.now();
+    win.__rd.autopilot('loop');
+    function tick(now) {
+      if (win.__ptStop) return;
+      const dt = now - prevT;
+      prevT = now;
+      if (dt > 0 && dt < 2000) win.__ptFrames.push(dt);
+      const pos = win.__rd.state().pose.position;
+      win.__ptDist += Math.hypot(pos.x - prevPos.x, pos.z - prevPos.z);
+      prevPos = pos;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })()`);
+
+  const t0 = Date.now();
+  await page.waitForTimeout(durationS * 1000);
+  const elapsedS = (Date.now() - t0) / 1000;
+
+  const res = await page.evaluate(() => {
+    const win = window as unknown as {
+      __rd: BrowserRd;
+      __ptFrames?: number[];
+      __ptDist?: number;
+      __ptStop?: boolean;
+    };
+    win.__ptStop = true;
+    win.__rd.autopilot(null);
+    return { frames: win.__ptFrames ?? [], distanceM: win.__ptDist ?? 0 };
+  });
+
+  const stats = percentiles(res.frames);
+  const driveErrors = pageErrors.slice(errBefore);
+  const frameBudgetStatus: BrowserDriveResult['frameBudgetStatus'] = softwareRenderer
+    ? 'skipped'
+    : stats.p95 <= FRAME_BUDGET_MS
+      ? 'pass'
+      : 'fail';
+
+  return {
+    start,
+    durationS: elapsedS,
+    frames: res.frames.length,
+    frameMsP50: softwareRenderer ? null : stats.p50,
+    frameMsP95: softwareRenderer ? null : stats.p95,
+    frameBudgetStatus,
+    distanceM: res.distanceM,
+    consoleErrors: driveErrors,
+  };
+}
+
+async function main(): Promise<void> {
+  const started = new Date();
+  const root = resolve(fileURLToPath(import.meta.url), '../../..');
+  const { runId, dir } = resolveRunDir(root, started);
+  const shotsDir = join(dir, 'shots');
+  mkdirSync(shotsDir, { recursive: true });
+
+  const server = await ensureDevServer(root, PORT);
+  let browser: Browser | null = null;
+  try {
+    const launched = await launchBrowser();
+    browser = launched.browser;
+    const renderer = launched.renderer;
+    const softwareRenderer = isSoftwareRenderer(renderer);
+    console.log(`gpu-probe: renderer="${renderer}" (${softwareRenderer ? 'software -> frame-budget skipped' : 'hardware GPU'})`);
+
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const consoleErrors: string[] = [];
+    const foreignRequests: string[] = [];
+    page.on('pageerror', (e) => consoleErrors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('request', (r) => { if (!/^(http:\/\/localhost|data:|blob:)/.test(r.url())) foreignRequests.push(r.url()); });
+
+    await page.goto(`${server.url}/?scene=city`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(
+      () => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city',
+      undefined,
+      { timeout: 120_000 },
+    );
+    await waitSceneryReady(page);
+
+    const checkpoints: CheckpointShot[] = [];
+    for (const cp of CHECKPOINTS) {
+      await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
+      await waitSceneryReady(page);
+      const relFile = `shots/${cp.id}.png`;
+      const absFile = join(dir, relFile);
+      const buf = await page.screenshot({ path: absFile });
+      const info = await page.evaluate(() => {
+        const rd = (window as unknown as { __rd: BrowserRd }).__rd;
+        const st = rd.state();
+        const sc = rd.sceneryStats();
+        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks };
+      });
+      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, ...info, bytes: buf.length });
+      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks} (${buf.length} B)`);
+    }
+
+    const drives: BrowserDriveResult[] = [];
+    for (const start of AUTOPILOT_STARTS) {
+      const d = await runAutopilotDrive(page, start, DRIVE_SECONDS, softwareRenderer, consoleErrors);
+      drives.push(d);
+      console.log(`drive ${start}: ${d.durationS.toFixed(1)} s, ${Math.round(d.distanceM)} m, ${d.frames} frames, frameBudget=${d.frameBudgetStatus}`);
+    }
+
+    const frameBudgetStatus: BrowserPlaytestData['frameBudgetStatus'] = softwareRenderer
+      ? 'skipped'
+      : drives.every((d) => d.frameBudgetStatus === 'pass')
+        ? 'pass'
+        : 'fail';
+
+    const browserData: BrowserPlaytestData = {
+      renderer,
+      softwareRenderer,
+      frameBudgetStatus,
+      checkpoints,
+      drives,
+      consoleErrors,
+      foreignRequests,
+      durationS: (Date.now() - started.getTime()) / 1000,
+    };
+
+    let commit = 'unknown';
+    try { commit = execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* ignore */ }
+    const meta = { run: runId, phase: PHASE, commit, startedAt: started.toISOString(), durationS: browserData.durationS };
+
+    const reportPath = join(dir, 'Report.md');
+    const summaryPath = join(dir, 'summary.json');
+    const existingMd = existsSync(reportPath) ? readFileSync(reportPath, 'utf8') : null;
+    const existingSummary = existsSync(summaryPath) ? (JSON.parse(readFileSync(summaryPath, 'utf8')) as Summary) : null;
+
+    const mergedSummary = mergeBrowserIntoSummary(existingSummary, browserData, meta);
+    const mergedMd = mergeBrowserIntoReport(existingMd, browserData, meta);
+
+    writeFileSync(reportPath, mergedMd);
+    writeFileSync(summaryPath, JSON.stringify(mergedSummary, null, 2));
+    console.log(`Verdict: ${mergedSummary.verdict}. Shots: ${checkpoints.length}. Report: ${reportPath}`);
+    process.exitCode = mergedSummary.verdict === 'PASS' ? 0 : 1;
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.stop();
+  }
+}
+
+if (resolve(process.argv[1] ?? '') === resolve(fileURLToPath(import.meta.url))) {
+  main().catch((e) => { console.error(e); process.exitCode = 2; });
+}

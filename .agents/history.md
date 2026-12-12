@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-11 · Antigravity on Cloud · claude/p2-heights
+
+- Done: repo-scoped `.agents/environment.json` (`npm ci && npx playwright install chromium`, verified idempotent twice); P2-11 (Space Needle 184 m, Great Wheel 53 m diameter, SeaTac ATC Tower 71 m via reusable `engine/scenery/parts.ts` + game-layer `landmarks.ts` + OSM building exclusion); P2-12 (occluded cyan car silhouette via `GreaterDepth` with 1.02× scale and marker render-pass ordering + 1.2 m bridge deck side fascia panels); P2-13 (`#loading` progress bar with `position: absolute`, 4 s `preloadFocus` look-ahead, game-layer `FINE_ZONES` + three detail levels + `?detail=`); P2-14 (`npm run playtest:browser` with `gpu-probe`, 7 checkpoint screenshots, 3 × 60 s autopilot drives, `Report.md` + `summary.json` merger, `playtester.md` update, verified exit 0 with 7 shots and 0 errors). Handing back to PC for cached `browser.acceptance`, hardware GPU `playtest:browser`, P2-15 (`verify:phase`), and `review-code`.
+- Decisions: see `docs/decisions.md` (rows for P2-11, P2-12, P2-13, P2-14).
+- Next: PC cached browser acceptance + P2-15 (`defaultScene: 'city'`, `start.cmd`, docs/attribution, `npm run verify:phase`) + `review-code` before merging PR #5.
+
 ## 2026-12-11 · Antigravity on PC · claude/p2-heights
 
 - Done: P2-5 (`INVARIANTS_P2`, corridor surfaceGroups/surfaceHeight/layeredColliders fixes, full 52 km loop verified); P2-6 (`CITY_SCENARIOS` playtest + SR 518 steep-climb speed cap, 29 scenarios green); P2-7 (`npm run fetch:scenery` + downloaded 97.7 MB cache: 301 terrain, 2842 imagery, 53,298 buildings into git-ignored `data/cache/`); P2-8 (open-data terrain quadtree, `/scenery/*` Vite plugin, 220 km logarithmicDepthBuffer view, `city` browser scene); P2-9 (OSM extruded buildings with window texture & 3-tier LOD); P2-10 (far mountains + Mount Rainier with curvature drop, sky dome, water plane, chase-camera look-ahead; P2 Rainier browser acceptance test green). Handing off to cloud Antigravity session for P2-11..P2-14.
