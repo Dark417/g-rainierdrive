@@ -35,7 +35,7 @@ g-rainierdrive/
   .claude/             Claude Code settings, hooks, agents (installed from setup/claude/)
   setup/               prepared Claude Code config + installer
   scripts/             autorun.ps1: unattended task loop
-  src/engine/          reusable engine: core, sim, vehicle, scenery, render, geo, world, testkit
+  src/engine/          reusable engine: core, sim, vehicle, scenery, render, geo, world, traffic, testkit
   src/games/           rainier-drive game layer
   src/shell.ts         browser shell startShell(game, extras); src/main.ts calls it with the real game
   data/ tools/ tests/  inputs, scripts, tests (Playwright output goes to tests/test-results/, git-ignored)

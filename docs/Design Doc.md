@@ -254,6 +254,7 @@ export interface PhysicsWorld {
   addStaticBox(center: Vec3, halfExtents: Vec3, rotationY?: number): ColliderHandle;
   addStaticBoxes(boxes: readonly StaticBox[], opts?: { friction?: number }): ColliderHandle;   // 许多盒子合成一个复合碰撞体
   addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
+  addKinematicBox(center: Vec3, halfExtents: Vec3, opts?: { friction?: number }): KinematicBoxHandle; // P4-2：NPC 运动学碰撞盒（setPose / remove）
   remove(handle: ColliderHandle): void;
   raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
   step(): void;                                  // 固定 SIM_DT
@@ -476,6 +477,7 @@ export interface SceneView {
   attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
 export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、zoom、cameraZoom、render、resize、dispose、snapCamera、cameraPos、project
+export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：4 个 InstancedMesh 批量绘制 NPC 车与行人
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -483,9 +485,16 @@ export function createView(canvas, cameraConfig): View;   // View = SceneView + 
 ### 4.8 `engine/traffic`（P4）
 
 - **职责**：NPC 车和行人。只沿道路图移动，不走物理引擎。
-- **规则**：在玩家 300 m 环上生成；出圈删除；前车太近就减速；总数有上限。
-- **碰撞**（D7）：NPC 自己沿道路图移动，不由物理引擎推；离玩家最近的若干辆各带一个运动学碰撞盒，所以玩家撞上去会被挡住。
-- 接口到 P4 拆任务时再定。
+- **规则**：在玩家 320 m 环上生成、380 m 外删除；按车道偏移、路口加权转弯、同车道跟车减速（硬间隔 5.4 m）与 1.8 s 迎面死锁疏散；行人仅生成在非高速城区道路人行道（排除 `motorway`/`trunk`/桥/隧道）；总数有上限（默认 36 车 / 44 行人）。
+- **碰撞**（D7）：离玩家最近的 12 辆车共享 `createTrafficColliders(physics, 12)` 运动学碰撞盒池（槽位按 NPC `id` 稳定绑定，高盒零摩擦且用 `setTranslation`/`setRotation` 避免槽位切换产生速度脉冲）。
+- **接口**
+
+```ts
+export function createVehicleTraffic(graph: RoadGraph, opts?: VehicleTrafficOptions): VehicleTrafficHandle;
+export function createPedestrianTraffic(graph: RoadGraph, opts?: PedestrianOptions): PedestrianTrafficHandle;
+export function createTrafficSystem(graph: RoadGraph, opts?: TrafficOptions): TrafficSystem; // step / vehicles / pedestrians / stats / reset
+export function createTrafficColliders(physics: PhysicsWorld, maxColliders?: number): TrafficColliderPool; // sync / activeCount / dispose
+```
 
 ### 4.9 `engine/testkit`
 
@@ -540,6 +549,7 @@ interface RdDebug {
   cameraZoom(): number;                           // P3-1：当前镜头缩放倍率（0.5..3.75）
   ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean }; // P3-3：界面显隐与面板状态
   signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
+  trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
 }
 ```
 
@@ -569,6 +579,7 @@ export interface Scene {
   toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用
   roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
   signs?(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：车附近可读街牌与地标名
+  trafficStats?(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
   step(input: ControlInput): void;
   reset?(): void;                           // 把当前的车摆回 constraint.nearestValidPose，摆正、速度清零
   dispose(): void;
@@ -582,7 +593,7 @@ export interface Scene {
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。
   - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开。
-  - `city`：默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、6 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 遮挡路段车辆青色剪影 + 路口街名牌/高速出口牌 + 地标头顶名字。
+  - `city`：默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、6 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 遮挡路段车辆青色剪影 + 路口街名牌/高速出口牌 + 地标头顶名字 + 活跃 NPC 车流（近距运动学碰撞池）与城区人行道行人。
 
 ## 5. 帧率和步长
 

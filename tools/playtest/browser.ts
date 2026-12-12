@@ -17,7 +17,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P3';
+const PHASE = 'P4';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 
@@ -274,13 +274,14 @@ async function main(): Promise<void> {
       const absFile = join(dir, relFile);
       const buf = await page.screenshot({ path: absFile });
       const info = await page.evaluate(() => {
-        const rd = (window as unknown as { __rd: BrowserRd }).__rd;
+        const rd = (window as unknown as { __rd: BrowserRd & { trafficStats?: () => { vehicles: number; pedestrians: number } } }).__rd;
         const st = rd.state();
         const sc = rd.sceneryStats();
-        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks };
+        const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
+        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians };
       });
-      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, ...info, bytes: buf.length });
-      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks} (${buf.length} B)`);
+      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings, landmarks: info.landmarks, bytes: buf.length });
+      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
     }
 
     const drives: BrowserDriveResult[] = [];

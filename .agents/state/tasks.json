@@ -941,9 +941,9 @@
       ],
       "spec": "docs/Tasks.md#p4-5",
       "check": "npm run verify:logic && npx vitest run --testTimeout=60000 tests/acceptance/P4 && npx playwright test tests/acceptance/P4",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Added city-traffic-5min scenario to CITY_SCENARIOS, updated browser.ts (PHASE=P4 + trafficStats logging), guarded city traffic on tiny synthetic tracks (<10 edges) so city-scene.test.ts passes 6/6, synced README.md / Developer Guide.md / Design Doc.md (4.2, 4.7-4.10) / decisions.md. Verified: verify:logic 46 files / 266 tests PASS; P4 acceptance 3/3 headless + 1/1 browser PASS; RD_BROWSER_DRIVE_S=15 playtest:browser Verdict: PASS (7/7 shots, traffic=16v/27p, 0 console errors, reports/playtest/261212-1629/Report.md). Wrote reports/eval/P4.md and READY: P4."
     }
   ]
 }

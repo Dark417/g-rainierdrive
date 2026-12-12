@@ -610,10 +610,47 @@ const cityUnderpasses: CorridorScenario = {
   }, CITY),
 };
 
+/** P4-5: 5-minute (18,000-tick) traffic stability run on the city loop — verifies bounded NPC counts and zero car invariant violations. */
+const cityTraffic5Min: CorridorScenario = {
+  name: 'city-traffic-5min',
+  seed: 42,
+  async run(game, { ticks = 18_000 } = {}) {
+    return driven(game, (scene, step) => {
+      const { enu } = cityWorld();
+      const route = game.routes.loop.map((p) => enu.toLocal(p));
+      const bot = followRoute(route, { start: enu.toLocal(game.teleports.spaceNeedle) });
+      let sawTraffic = false;
+      for (let tick = 0; tick < ticks; tick++) {
+        const st = scene.active.state();
+        step(bot(st, tick));
+        if (tick >= 180 && tick % 60 === 0) {
+          const stats = scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
+          if (stats.vehicles > 0) sawTraffic = true;
+          if (stats.vehicles > 45 || stats.pedestrians > 60) {
+            return violation('traffic-cap', tick, `traffic exceeded cap: vehicles=${stats.vehicles}, pedestrians=${stats.pedestrians}`, scene.active.state());
+          }
+        }
+        const after = scene.active.state();
+        if (!Number.isFinite(after.pose.position.x) || !Number.isFinite(after.pose.position.y) || !Number.isFinite(after.pose.position.z)) {
+          return violation('nan', tick, 'non-finite car position during traffic run', after);
+        }
+        if (after.upright <= 0.3) {
+          return violation('upright', tick, `flipped during traffic run (upright ${after.upright.toFixed(2)})`, after);
+        }
+      }
+      if (ticks >= 180 && !sawTraffic) {
+        return violation('traffic-empty', ticks - 1, 'no NPC vehicles spawned during 5-minute city traffic run', scene.active.state());
+      }
+      return null;
+    }, CITY);
+  },
+};
+
 export const CITY_SCENARIOS: CorridorScenario[] = [
   ...LOOP_STARTS.map(cityLoopScenario),
   ...CORRIDOR_MONKEY_SEEDS.map(cityMonkeyScenario),
   cityWallHits,
   cityReset,
   cityUnderpasses,
+  cityTraffic5Min,
 ];

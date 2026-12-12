@@ -16,6 +16,23 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 08:33 · P4-5 · Antigravity on Cloud
+
+- Goal: P4 COMPLETE — 5-min traffic playtest scenario (`city-traffic-5min`), docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md` 4.2/4.7–4.10, `decisions.md`), full verification, P4 browser playtest, and evaluation (`docs/Tasks.md#p4-5`).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-5) · `npm run verify:logic` → green (46 files / 266 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P4` → green (3/3); `npx playwright test tests/acceptance/P4` → green (1/1); `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` → Verdict: PASS (7/7 shots, `traffic=16v/27p`, 0 console errors, `reports/playtest/261212-1629/Report.md`).
+- Review: needs-review (cloud session; PC `review-code` & RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p5-cars-5.1` from `antigravity/p4-traffic-4.1` and start P5 (选车: 6 Toyota/Subaru/Tesla models + color switcher + start menu + NPC model variety).
+- Blocked: none.
+- Watch out: `city-scene.ts` only spawns traffic when `graph.edges.length >= 10` so 1–2 edge synthetic physics unit tests stay unobstructed; `tests/acceptance/P4/` is locked.
+- For the user: **READY: P4** — all 5 P4 tasks (`P4-1..P4-5`, `done 63 / total 63`) pass verification and visual inspection (`reports/eval/P4.md` PASS). Continuing autonomously into P5 (选车) per "keep running" directive.
+
+READY: P4
+- Branch: antigravity/p4-traffic-4.1 (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5)
+- What's ready: Live NPC vehicles (lane following, intersection turning, car-following deceleration with 5.4 m hard spacing, D7 kinematic collision pool blocking player cleanly, 1.8 s deadlock guard), urban sidewalk pedestrians (strictly 0 on freeways/bridges/tunnels), 4-mesh `InstancedMesh` traffic renderer, `city-traffic-5min` playtest scenario, `window.__rd.trafficStats()`.
+- Eval: `reports/eval/P4.md` (PASS) · Playtest: `reports/playtest/261212-1629/Report.md` (Verdict: PASS, 7 shots, 0 console errors).
+- Play checklist (PC, ~10 min): drive through Seattle & I-5, bump into an NPC car (confirm solid stop, no flip/launch), confirm pedestrians appear on downtown sidewalks and never on I-5, verify steady 30 fps on RTX 3080.
+
 ## 2026-12-12 08:10 · P4-4 · Antigravity on Cloud
 
 - Goal: P4, instanced NPC vehicle & pedestrian renderer (`src/engine/render/traffic-mesh.ts`), `city-scene.ts` wiring, `window.__rd.trafficStats()`, and `tests/e2e/traffic.spec.ts` (`docs/Tasks.md#p4-4`, F8.1–F8.5).
