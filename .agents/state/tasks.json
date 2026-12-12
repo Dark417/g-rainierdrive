@@ -895,9 +895,9 @@
       ],
       "spec": "docs/Tasks.md#p4-2",
       "check": "npx vitest run tests/unit/traffic-collision.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added KinematicBoxHandle and PhysicsWorld.addKinematicBox() in src/engine/sim/world.ts & index.ts; created fixed-pool D7 collider manager in src/engine/traffic/colliders.ts (createTrafficColliders, syncs nearest NPCs within 90 m and parks unused slots at y=-1000) and tests/unit/traffic-collision.test.ts. Verified: typecheck + traffic-collision + boundaries (4/4) PASS."
     },
     {
       "id": "P4-3",

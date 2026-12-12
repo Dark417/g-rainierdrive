@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:56 · P4-2 · Antigravity on Cloud
+
+- Goal: P4, Rapier kinematic box colliders (`engine/sim`) and D7 collider pool (`engine/traffic/colliders.ts`) so colliding with nearby NPCs blocks the player car (`docs/Tasks.md#p4-2`, F8.5).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-2) · `npm run typecheck && npx vitest run tests/unit/traffic-collision.test.ts tests/unit/boundaries.test.ts` → green (4/4).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-3: urban sidewalk pedestrians in `engine/traffic/pedestrians.ts` (city streets only, strictly zero on highways, F8.3, F8.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked.
+- For the user: P4-2 complete (`done 60 / total 63`); continuing autonomously into P4-3.
+
 ## 2026-12-12 07:55 · P4-1 · Antigravity on Cloud
 
 - Goal: P4, pure RoadGraph NPC vehicle traffic (`src/engine/traffic/vehicles.ts` + `index.ts`, F8.1, F8.2, F8.4).

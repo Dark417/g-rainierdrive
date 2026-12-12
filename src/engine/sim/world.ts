@@ -9,6 +9,12 @@ export type ColliderHandle = number;
 /** `rotation` (a full rotation, Tasks P2-4: walls tilted along a slope) wins over `rotationY`. */
 export interface StaticBox { center: Vec3; halfExtents: Vec3; rotationY?: number; rotation?: Quat }
 
+export interface KinematicBoxHandle {
+  /** Sets the kinematic box's next-step target position and heading (radians clockwise from -z). */
+  setPose(center: Vec3, heading: number): void;
+  remove(): void;
+}
+
 export interface PhysicsWorld {
   /** The Rapier `World`; only the vehicle module (and tests) may touch it. */
   readonly raw: unknown;
@@ -20,6 +26,8 @@ export interface PhysicsWorld {
    */
   addStaticBoxes(boxes: readonly StaticBox[], opts?: { friction?: number }): ColliderHandle;
   addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
+  /** Position-based kinematic box collider for moving obstacles like nearby NPC vehicles (Design Doc D7, P4-2). */
+  addKinematicBox(center: Vec3, halfExtents: Vec3, opts?: { friction?: number }): KinematicBoxHandle;
   remove(handle: ColliderHandle): void;
   /** Rapier updates its query structures in `step()`: added/removed colliders are visible to rays after the next step. */
   raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
@@ -57,6 +65,25 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
     },
     addStaticTrimesh(vertices, indices) {
       return world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices)).handle;
+    },
+    addKinematicBox(c, h, opts = {}) {
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(c.x, c.y, c.z));
+      const desc = RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z);
+      if (opts.friction !== undefined) desc.setFriction(opts.friction).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+      world.createCollider(desc, body);
+      let removed = false;
+      return {
+        setPose(center, heading) {
+          if (removed) return;
+          body.setNextKinematicTranslation(center);
+          body.setNextKinematicRotation({ x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) });
+        },
+        remove() {
+          if (removed) return;
+          removed = true;
+          world.removeRigidBody(body);
+        },
+      };
     },
     remove(handle) {
       const collider = world.getCollider(handle);

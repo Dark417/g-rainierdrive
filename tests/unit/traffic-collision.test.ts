@@ -1,0 +1,52 @@
+// Tasks P4-2: unit tests for kinematic NPC collision blocking (Design Doc D7, F8.5).
+import { describe, expect, it } from 'vitest';
+import { createPhysicsWorld } from '../../src/engine/sim';
+import { createTrafficColliders, type NpcVehicle } from '../../src/engine/traffic';
+import { createCar } from '../../src/engine/vehicle';
+import { carPhysics } from '../../src/games/rainier-drive';
+
+describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
+  it('blocks the player car on impact with a nearby NPC and releases when the NPC clears', async () => {
+    const physics = await createPhysicsWorld();
+    try {
+      physics.addStaticBox({ x: 0, y: -0.5, z: 0 }, { x: 100, y: 0.5, z: 100 });
+      const car = createCar(physics, carPhysics);
+      const pool = createTrafficColliders(physics, 4);
+
+      const npc: NpcVehicle = {
+        id: 1, edgeId: 0, dir: 1, lane: 0,
+        position: { x: 0, y: 0, z: -15 }, heading: 0, speed: 0, color: 0xcc3333,
+      };
+      car.spawn({ position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, 0);
+      pool.sync([npc], { x: 0, y: 1, z: 0 });
+      expect(pool.activeCount()).toBe(1);
+      physics.step();
+
+      let minZ = 0;
+      for (let i = 0; i < 150; i++) {
+        pool.sync([npc], car.state().pose.position);
+        car.applyInput({ throttle: 1, brake: 0, steer: 0, handbrake: 0 });
+        physics.step();
+        car.postStep();
+        minZ = Math.min(minZ, car.state().pose.position.z);
+      }
+      expect(minZ).toBeGreaterThan(-19);
+      expect(minZ).toBeLessThan(-9);
+
+      // Move NPC out of range -> pool parks collider and car can drive through freely
+      pool.sync([], car.state().pose.position);
+      expect(pool.activeCount()).toBe(0);
+      for (let i = 0; i < 120; i++) {
+        car.applyInput({ throttle: 1, brake: 0, steer: 0, handbrake: 0 });
+        physics.step();
+        car.postStep();
+      }
+      expect(car.state().pose.position.z).toBeLessThan(-25);
+
+      pool.dispose();
+      car.dispose();
+    } finally {
+      physics.dispose();
+    }
+  });
+});
