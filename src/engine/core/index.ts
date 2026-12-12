@@ -13,6 +13,7 @@ export type {
   WorldConstraint,
   Scenery,
   SceneView,
+  VehicleAppearance,
   LatLon,
 } from './game';
 export { createDebugApi, createFrameStats, createStepRecorder, REPORT_STEPS } from './debug';

@@ -27,6 +27,14 @@ export interface VehicleCatalogEntry {
   colors: string[];
 }
 
+/** Visual-only look of the player's car (P5-2); physics never changes. */
+export interface VehicleAppearance {
+  id: string;
+  body: 'sedan' | 'suv' | 'wagon';
+  visualSize: [number, number, number];
+  color: number;
+}
+
 export interface Scene {
   active: Vehicle;
   possess(next: Vehicle): void;
@@ -44,6 +52,10 @@ export interface Scene {
   signs?(): { street: string[]; landmarks: string[] };
   /** Active NPC vehicle and pedestrian counts around the player (P4-4). */
   trafficStats?(): { vehicles: number; pedestrians: number };
+  /** Swaps the drawn player car (shape, size, colour); never touches physics (P5-2). */
+  setVehicleAppearance?(a: VehicleAppearance): void;
+  /** The last appearance set, or null before any. */
+  vehicleAppearance?(): VehicleAppearance | null;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

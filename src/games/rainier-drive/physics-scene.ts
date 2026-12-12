@@ -4,6 +4,7 @@ import type { EngineContext, Scene, WorldConstraint } from '../../engine/core';
 import { createFlatScenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import { carPhysics } from './car-physics';
+import { createCarVisual } from './car-visual';
 
 export const ARENA_HALF = 250; // m, the arena is 500 m square
 export const WALL_HEIGHT = 2; // m
@@ -62,15 +63,17 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
   const car = createCar(physics, carPhysics);
   car.spawn(SPAWN_POSE);
 
-  let carBox: { setPose(pose: Pose): void } | null = null;
+  const carBox = createCarVisual(view);
+  carBox.setPose(SPAWN_POSE);
   if (view) {
     view.addBox({ ...GROUND, color: 0x6b8f5e, grid: true });
     for (const w of PERIMETER) view.addBox({ ...w, color: 0x888888 });
     for (const w of TEST_WALLS) view.addBox({ ...w, color: 0xc0504d });
-    carBox = view.addBox({ center: SPAWN_POSE.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
   }
 
   const scene: Scene = {
+    setVehicleAppearance: (a) => carBox.setAppearance(a),
+    vehicleAppearance: () => carBox.appearance(),
     active: car as Vehicle,
     possess(next) {
       scene.active = next;
@@ -83,7 +86,7 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
       v.applyInput(input);
       physics.step();
       v.postStep();
-      carBox?.setPose(v.state().pose);
+      carBox.setPose(v.state().pose);
     },
     dispose() {
       for (const h of handles) physics.remove(h);

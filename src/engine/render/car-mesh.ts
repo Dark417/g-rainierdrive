@@ -1,0 +1,124 @@
+// A compound low-poly car (body + cabin + wheels + nose marker) whose look can be swapped at run time (P5-2).
+// Visual only: the physics box is not touched; the car's bottom sits at `-halfHeight` of the physics box.
+import {
+  BoxGeometry,
+  BufferGeometry,
+  CylinderGeometry,
+  GreaterDepth,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Object3D,
+} from 'three';
+import type { Pose } from '../sim';
+
+export type CarBody = 'sedan' | 'suv' | 'wagon';
+
+export interface CarAppearance {
+  body: CarBody;
+  /** Real-world-scaled width, height, length in metres. */
+  visualSize: [number, number, number];
+  color: number;
+}
+
+export interface CarMeshSpec extends CarAppearance {
+  /** Half height of the physics box: the car's wheels touch the ground at -this. */
+  physicsHalfHeight: number;
+  silhouette?: { color: number; opacity?: number };
+}
+
+export interface CarMesh {
+  root: Object3D;
+  setAppearance(a: CarAppearance): void;
+  setPose(pose: Pose): void;
+  dispose(): void;
+}
+
+const WHEEL_R = 0.33;
+const CLEARANCE = 0.28;
+const SHAPE = {
+  sedan: { cabinLen: 0.48, cabinZ: 0.08, bodyFrac: 0.5 },
+  suv: { cabinLen: 0.68, cabinZ: 0.1, bodyFrac: 0.48 },
+  wagon: { cabinLen: 0.76, cabinZ: 0.12, bodyFrac: 0.5 },
+} as const;
+
+export function createCarMesh(spec: CarMeshSpec): CarMesh {
+  const root = new Object3D();
+  const bodyMat = new MeshLambertMaterial({ color: spec.color });
+  const wheelMat = new MeshLambertMaterial({ color: 0x1a1a1a });
+  const markMat = new MeshLambertMaterial(
+    spec.silhouette ? { color: 0xf2e6b0, transparent: true, opacity: 1, depthWrite: false } : { color: 0xf2e6b0 },
+  );
+  const silMat = spec.silhouette
+    ? new MeshBasicMaterial({
+        color: spec.silhouette.color,
+        transparent: true,
+        opacity: spec.silhouette.opacity ?? 0.75,
+        depthFunc: GreaterDepth,
+        depthWrite: false,
+      })
+    : null;
+  let parts: Object3D | null = null;
+  let geos: BufferGeometry[] = [];
+  const mats: Material[] = [bodyMat, wheelMat, markMat];
+  if (silMat) mats.push(silMat);
+
+  const build = (a: CarAppearance): void => {
+    if (parts) root.remove(parts);
+    for (const g of geos) g.dispose();
+    geos = [];
+    parts = new Object3D();
+    const [w, h, l] = a.visualSize;
+    const s = SHAPE[a.body];
+    const bottom = -spec.physicsHalfHeight;
+    const bodyH = Math.max(0.3, h * s.bodyFrac);
+    const bodyY = bottom + CLEARANCE + bodyH / 2;
+    const cabinH = Math.max(0.2, bottom + h - (bodyY + bodyH / 2));
+    const add = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, sil = false, order = 0): void => {
+      geos.push(geo);
+      const m = new Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.renderOrder = order;
+      parts!.add(m);
+      if (sil && silMat) {
+        const sm = new Mesh(geo, silMat);
+        sm.position.copy(m.position);
+        sm.scale.setScalar(1.02);
+        sm.renderOrder = 20;
+        parts!.add(sm);
+      }
+    };
+    add(new BoxGeometry(w, bodyH, l), bodyMat, 0, bodyY, 0, true);
+    add(new BoxGeometry(w * 0.9, cabinH, l * s.cabinLen), bodyMat, 0, bodyY + bodyH / 2 + cabinH / 2, l * s.cabinZ, true);
+    const wheelGeo = new CylinderGeometry(WHEEL_R, WHEEL_R, 0.22, 10);
+    wheelGeo.rotateZ(Math.PI / 2);
+    geos.push(wheelGeo);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const wm = new Mesh(wheelGeo, wheelMat);
+        wm.position.set(sx * (w / 2 - 0.05), bottom + WHEEL_R, sz * l * 0.32);
+        parts.add(wm);
+      }
+    }
+    add(new BoxGeometry(w * 0.8, bodyH * 0.35, 0.12), markMat, 0, bodyY + bodyH * 0.1, -l / 2 - 0.02, false, 21);
+    root.add(parts);
+  };
+  build(spec);
+
+  return {
+    root,
+    setAppearance(a) {
+      bodyMat.color.setHex(a.color);
+      build(a);
+    },
+    setPose(pose) {
+      root.position.set(pose.position.x, pose.position.y, pose.position.z);
+      root.quaternion.set(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
+    },
+    dispose() {
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+    },
+  };
+}

@@ -27,6 +27,7 @@ import {
 } from 'three';
 import type { Vec3, Pose } from '../sim';
 import type { VehicleState } from '../vehicle';
+import { createCarMesh, type CarAppearance, type CarMeshSpec } from './car-mesh';
 import { createChaseCamera, type ChaseCameraConfig } from './chase-camera';
 
 export interface BoxSpec {
@@ -42,6 +43,12 @@ export interface BoxSpec {
   occludedSilhouette?: { color: number; opacity?: number };
 }
 
+export interface CarHandle {
+  setPose(pose: Pose): void;
+  setAppearance(a: CarAppearance): void;
+  remove(): void;
+}
+
 export interface BoxHandle {
   setPose(pose: Pose): void;
   remove(): void;
@@ -50,6 +57,8 @@ export interface BoxHandle {
 /** What a scene may ask of the picture. The game layer sees only this, never three. */
 export interface SceneView {
   addBox(spec: BoxSpec): BoxHandle;
+  /** A compound low-poly car whose body, size and colour can be swapped (P5-2). */
+  addCar(spec: CarMeshSpec): CarHandle;
   /** Flat filled polygons at height `y`, as ONE mesh. Each polygon = [outer ring, ...holes]; points use x and z. */
   addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;
   /** Line segments `x1, z1, x2, z2, ...` at height `y`, as ONE LineSegments. */
@@ -175,6 +184,18 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         remove() {
           scene.remove(root);
           for (const e of extra) e.dispose();
+        },
+      };
+    },
+    addCar(spec) {
+      const car = createCarMesh(spec);
+      scene.add(car.root);
+      return {
+        setPose: car.setPose,
+        setAppearance: car.setAppearance,
+        remove() {
+          scene.remove(car.root);
+          car.dispose();
         },
       };
     },

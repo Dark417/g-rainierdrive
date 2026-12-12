@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 09:10 · P5-2 · Antigravity on Cloud
+
+- Goal: P5, compound low-poly car mesh (`src/engine/render/car-mesh.ts`, `SceneView.addCar`) + `Scene.setVehicleAppearance` hot-swap in city/corridor/physics scenes via `games/rainier-drive/car-visual.ts` (visual only).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-2) · `npm run typecheck && npx vitest run tests/unit/car-mesh.test.ts tests/unit/boundaries.test.ts tests/unit/city-scene.test.ts tests/unit/physics-scene.test.ts` -> green.
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-3: NPC traffic uses the 6 catalog models (`models` option, `modelId`, per-NPC visualSize/colors, traffic-mesh scaling).
+- Blocked: none.
+- Watch out: `physics-scene.test.ts` mock view now needs `addCar`; player car no longer uses `addBox`; rerun P2 drive + P4 acceptance after P5-3.
+- For the user: none.
+
 ## 2026-12-12 08:36 · P5-1 · Antigravity on Cloud
 
 - Goal: P5, 6-model car catalog in `data/cars.json` (Toyota Camry/RAV4, Subaru Outback/Forester, Tesla Model 3/Model Y) + `src/games/rainier-drive/cars.ts` wired into `game.vehicles` (`docs/Tasks.md#p5-1`, F9.1, F9.2).

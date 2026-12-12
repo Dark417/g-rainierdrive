@@ -971,9 +971,9 @@
       ],
       "spec": "docs/Tasks.md#p5-2",
       "check": "npm run typecheck && npx vitest run tests/unit/car-mesh.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "car-mesh.ts + car-visual.ts + Scene.setVehicleAppearance; SceneView.addCar; replay parity unit test"
     },
     {
       "id": "P5-3",

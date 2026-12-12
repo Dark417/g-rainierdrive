@@ -18,6 +18,7 @@ import { createTrafficColliders, createTrafficSystem } from '../../engine/traffi
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { carPhysics } from './car-physics';
+import { createCarVisual } from './car-visual';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
@@ -151,7 +152,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let signLayer: SignLayerHandle | null = null;
     let labelLayer: LandmarkLabelLayer | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
-    let carBox: { setPose(pose: Pose): void } | null = null;
+    const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
     if (view) {
       if (!tilesOff) {
         const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
@@ -193,13 +194,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(labelLayer.group);
       trafficMesh = createTrafficMesh(44, 56);
       view.attach(trafficMesh.object3d);
-      carBox = view.addBox({
-        center: start.position,
-        halfExtents: carPhysics.halfExtents,
-        color: 0x1f3a93,
-        marker: 0xf2e6b0,
-        occludedSilhouette: { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 },
-      });
+      carBox.setPose(start);
     }
 
     let road = roadLabel(graph.nearestEdge(start.position).edge);
@@ -229,6 +224,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           landmarks: nearbyLandmarkLabels(landmarkLabels, pos),
         };
       },
+      setVehicleAppearance: (a) => carBox.setAppearance(a),
+      vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
       step(input) {
         const v = scene.active;
@@ -242,7 +239,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         v.postStep();
         if (fallen(v.state().pose.position)) scene.reset!();
         const pose = v.state().pose;
-        carBox?.setPose(pose);
+        carBox.setPose(pose);
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
@@ -252,7 +249,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       refresh() {
         const { pose } = scene.active.state();
-        carBox?.setPose(pose);
+        carBox.setPose(pose);
         if (traffic) {
           trafficColliders?.sync(traffic.vehicles(), pose.position);
           trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
