@@ -805,9 +805,9 @@
       ],
       "spec": "docs/Tasks.md#p3-2",
       "check": "npx vitest run tests/unit/teleport.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added TeleportId and pikePlace/stadiums to TELEPORTS in src/games/rainier-drive/roads.ts; created src/games/rainier-drive/teleport-menu.ts (TELEPORT_MENU_ITEMS, pure teleportToTarget, #teleport-menu overlay with 1-4 shortcuts & data-teleport buttons); exported from index.ts; added tests/unit/teleport.test.ts. Verified: typecheck + teleport.test.ts (3/3) + boundaries (3/3) PASS."
     },
     {
       "id": "P3-3",

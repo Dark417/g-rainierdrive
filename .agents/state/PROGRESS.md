@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:30 · P3-2 · Antigravity on Cloud
+
+- Goal: P3, launch teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and `#teleport-menu` overlay (`docs/Tasks.md#p3-2`, F7.1, F7.2).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-2) · `npm run typecheck && npx vitest run tests/unit/teleport.test.ts tests/unit/boundaries.test.ts` → green (6/6).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-3: controls help overlay (`H`/`?`), one-key hide UI (`U`), shell wiring for `T`/`H`/`U`, `window.__rd.ui()`, unit & e2e tests (F1.5, F6.6).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked; shell wiring of `#teleport-menu` arrives in P3-3 together with `createUiState`.
+- For the user: P3-2 complete (`done 54 / total 58`); continuing autonomously into P3-3.
+
 ## 2026-12-12 07:28 · P3-1 · Antigravity on Cloud
 
 - Goal: P3, camera wheel zoom from close-up (~4 m high) to city overview (~30 m high) (`docs/Tasks.md#p3-1`, F3.4).

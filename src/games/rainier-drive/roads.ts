@@ -30,8 +30,12 @@ export const LOOP_VIA: LatLon[] = [
   { lat: 47.6032, lon: -122.3376 }, // Alaskan Way northbound
 ];
 
-export const TELEPORTS: Record<'spaceNeedle' | 'seatac' | 'i5', LatLon> = {
+export type TeleportId = 'spaceNeedle' | 'pikePlace' | 'stadiums' | 'seatac' | 'i5';
+
+export const TELEPORTS: Record<TeleportId, LatLon> = {
   spaceNeedle: ORIGIN,
+  pikePlace: { lat: 47.6097, lon: -122.3422 },
+  stadiums: { lat: 47.5933, lon: -122.3322 },
   seatac: { lat: 47.444, lon: -122.301 },
   i5: { lat: 47.5364, lon: -122.2982 },
 };
