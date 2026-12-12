@@ -2,11 +2,12 @@
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import type { EngineContext, LatLon, Scene } from '../../engine/core';
 import type { Pose, Vec3 } from '../../engine/sim';
-import { createFlatScenery, createOpenDataScenery, type RoadHeightSample, type Scenery } from '../../engine/scenery';
+import { buildLandmarksGroup, createFlatScenery, createOpenDataScenery, type RoadHeightSample, type Scenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { carPhysics } from './car-physics';
 import { poseOnRoute } from './corridor-scene';
+import { createLandmarks, isInsideLandmark } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
 import type { RoadWorld } from './roads';
 import { roadLabel } from './hud';
@@ -94,12 +95,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
 
     let scenery: Scenery = createFlatScenery();
+    let disposeLandmarks: (() => void) | null = null;
     let carBox: { setPose(pose: Pose): void } | null = null;
     if (view) {
       if (!tilesOff) {
+        const landmarks = createLandmarks(enu, corridor, spawnY);
         const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
-        const excludeBuilding = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 0, z }) !== null;
+        const excludeBuilding = (x: number, z: number): boolean =>
+          corridor.surfaceHeight({ x, y: 0, z }) !== null || isInsideLandmark(landmarks, x, z);
         const open = createOpenDataScenery(enu, { roadHeight, excludeBuilding, toLatLon: (p) => enu.toLatLon(p) });
+        const lm = buildLandmarksGroup(landmarks);
+        open.addLayer(lm.group, { landmarks: landmarks.length });
+        disposeLandmarks = lm.dispose;
         scenery = open;
         view.attach(open.object3d);
         view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);
@@ -159,6 +166,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       dispose() {
         // Corridor colliders stay in `physics` (addColliders returns no handles); the owner disposes the world.
+        disposeLandmarks?.();
         scenery.dispose?.();
         car.dispose();
       },

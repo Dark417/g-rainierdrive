@@ -38,6 +38,8 @@ export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from '
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
 export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './buildings';
 export { EARTH_RADIUS_M, RAINIER_SUMMIT, curvatureDrop, elevationAngle, farPoint } from './far';
+export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
+export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export {
   distToBox,
   latLonToTile,

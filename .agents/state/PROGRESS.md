@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 21:00 · P2-11 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: Seattle landmarks — Space Needle (184 m), Great Wheel (53 m diameter), SeaTac ATC Tower (71 m) with OSM building exclusion (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-11) · `npm run typecheck && npx vitest run tests/unit/landmarks.test.ts tests/unit/boundaries.test.ts` → green (7/7).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-12: car silhouette on covered/tunnel sections + bridge deck sides (`src/engine/render/view.ts`, `src/games/rainier-drive/city-scene.ts`, `tests/e2e/city.spec.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached browser acceptance (`browser.acceptance.spec.ts` Space Needle/Downtown/Rainier checks) needs to be re-verified on PC. On 2-vCPU cloud VM `cityWorld()` takes ~14 s (vs <10 s on PC).
+- For the user: Repo-scoped `.agents/environment.json` committed (`9959d3f`); P2-11 done and pushed on `claude/p2-heights`; continuing P2-12..P2-14.
+
 ## 2026-12-11 22:42 · P2-10 (handoff to cloud) · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: far mountains & Mount Rainier (with earth curvature drop), sky gradient dome, water plane, and horizon-friendly chase-camera look-ahead (`docs/Roadmap.md` P2).

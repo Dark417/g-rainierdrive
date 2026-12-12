@@ -12,6 +12,7 @@ export { LOOP_VIA, ORIGIN, TELEPORTS, buildLoopRoute, cityWorld, createCityWorld
 export type { RoadWorld } from './roads';
 export { createCorridorScene } from './corridor-scene';
 export { createCityScene } from './city-scene';
+export { LANDMARK_LOCATIONS, createLandmarks, greatWheelParts, isInsideLandmark, seatacTowerParts, spaceNeedleParts } from './landmarks';
 export { createHud } from './hud';
 export { createMap } from './minimap';
 export { RESET_KEY } from './bindings';

@@ -700,9 +700,9 @@
       ],
       "spec": "docs/Tasks.md#p2-11",
       "check": "npx vitest run tests/unit/landmarks.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added reusable primitive compound-model builder & pure bounds helper in src/engine/scenery/parts.ts (re-exported from index.ts), game-layer Seattle landmark definitions in src/games/rainier-drive/landmarks.ts (Space Needle 184 m at ORIGIN, Great Wheel 53 m diameter at Pier 57, SeaTac ATC Tower 71 m), wired into city-scene.ts with OSM building exclusion (isInsideLandmark) and sceneryStats().landmarks = 3. Verified: npm run typecheck + tests/unit/landmarks.test.ts + boundaries.test.ts green (7/7)."
     },
     {
       "id": "P2-12",
