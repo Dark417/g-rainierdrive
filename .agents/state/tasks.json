@@ -685,9 +685,9 @@
       ],
       "spec": "docs/Tasks.md#p2-10",
       "check": "npx vitest run tests/unit/far.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-11: Added src/engine/scenery/far.ts (curvatureDrop, farPoint, elevationAngle, createSkyDome 205 km, createWaterPlane 320 km, buildFarMountains from z10 cached DEM+imagery with curvature drop, -45 m nearBbox recess, atmospheric snow/haze vertex colors, fog: false), wired into open-data.ts & index.ts; updated chase-camera.ts lookAt to 18*cos(pitch) m ahead of car (p.y+2.5) so horizon and Rainier sit in upper viewport while camera.position stays unchanged. Verified: verify:logic 39/39 (241 tests), P0+P1 acceptance (headless + browser), e2e 39/39, P2 browser.acceptance Rainier test PASS (13.3 s)."
     },
     {
       "id": "P2-11",

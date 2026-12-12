@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-11 · Antigravity on PC · claude/p2-heights
+
+- Done: P2-5 (`INVARIANTS_P2`, corridor surfaceGroups/surfaceHeight/layeredColliders fixes, full 52 km loop verified); P2-6 (`CITY_SCENARIOS` playtest + SR 518 steep-climb speed cap, 29 scenarios green); P2-7 (`npm run fetch:scenery` + downloaded 97.7 MB cache: 301 terrain, 2842 imagery, 53,298 buildings into git-ignored `data/cache/`); P2-8 (open-data terrain quadtree, `/scenery/*` Vite plugin, 220 km logarithmicDepthBuffer view, `city` browser scene); P2-9 (OSM extruded buildings with window texture & 3-tier LOD); P2-10 (far mountains + Mount Rainier with curvature drop, sky dome, water plane, chase-camera look-ahead; P2 Rainier browser acceptance test green). Handing off to cloud Antigravity session for P2-11..P2-14.
+- Decisions: see `docs/decisions.md` (rows for P2-5, P2-6, P2-8, P2-10).
+- Next: P2-11 (Space Needle, Great Wheel, SeaTac tower).
+
 ## 2026-12-11 · Claude chat on PC · claude/p2-heights
 
 - Done: handoff format from the base template: Progress is now a stack of state snapshots (top entry only), decisions moved to `docs/decisions.md` (17 rows), chat log committed, AGENTS.md section 9 rewritten (trunk-based, session branches, review before merge), `scripts/session-start.sh` and the push-check hook added; draft PR #5 opened.

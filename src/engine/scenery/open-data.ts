@@ -12,6 +12,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { buildFarMountains, createSkyDome, createWaterPlane } from './far';
 import type { Scenery, SceneryStats } from './index';
 import {
   distToBox,
@@ -228,10 +229,19 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const baseUrl = (opts.baseUrl ?? '/scenery').replace(/\/$/, '');
   const readyRadius = opts.readyRadiusM ?? 1500;
   const root = new Group();
+  const skyDome = createSkyDome();
+  const waterPlane = createWaterPlane();
+  const farGroup = new Group();
   const terrainGroup = new Group();
   const buildingsGroup = new Group();
+  root.add(skyDome);
+  root.add(waterPlane);
+  root.add(farGroup);
   root.add(terrainGroup);
   root.add(buildingsGroup);
+
+  let farReady = false;
+  let farDispose: (() => void) | null = null;
 
   let detail: DetailZone = opts.detail ?? 'medium';
   let manifest: Manifest | null = null;
@@ -286,6 +296,22 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           loading: false,
           loaded: false,
         }));
+      if (m.areas.far) {
+        const farZ = m.terrain?.zooms?.includes(10) ? 10 : Math.min(...(m.terrain?.zooms ?? [10]));
+        buildFarMountains(
+          enu, m.areas.far, m.areas.near,
+          (z, x, y) => loadDem(z, x, y),
+          (z, x, y) => loadImagery(z, x, y),
+          farZ,
+        ).then((res) => {
+          if (disposed) { res.dispose(); return; }
+          farGroup.add(res.group);
+          farDispose = res.dispose;
+          farReady = true;
+        }, () => { farReady = true; });
+      } else {
+        farReady = true;
+      }
       return m;
     } catch {
       return null;
@@ -506,6 +532,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
 
   const update = (cameraPos: Vec3): void => {
     lastFocus = cameraPos;
+    skyDome.position.set(cameraPos.x, 0, cameraPos.z);
     if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
     const leaves = selectQuadtreeTiles(cameraPos, enu, {
       nearBbox: manifest.areas.near,
@@ -564,9 +591,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     if (!manifestLoaded) return 0;
     if (!cacheAvailable) return 1;
     const nearBld = buildingCells.filter((c) => distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius);
-    const total = readyKeys.size + nearBld.length;
-    if (total === 0) return 0;
-    let loaded = 0;
+    const total = readyKeys.size + nearBld.length + 1;
+    if (total <= 1) return 0;
+    let loaded = farReady ? 1 : 0;
     for (const k of readyKeys) if (activeTiles.has(k)) loaded++;
     for (const c of nearBld) if (c.loaded) loaded++;
     return loaded / total;
@@ -575,7 +602,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const ready = (): boolean => {
     if (!manifestLoaded) return false;
     if (!cacheAvailable) return true;
-    if (readyKeys.size === 0) return false;
+    if (!farReady || readyKeys.size === 0) return false;
     for (const k of readyKeys) if (!activeTiles.has(k)) return false;
     for (const c of buildingCells) {
       if (distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius && !c.loaded) return false;
@@ -617,6 +644,11 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     loadImagery,
     dispose() {
       disposed = true;
+      farDispose?.();
+      skyDome.geometry.dispose();
+      (skyDome.material as MeshLambertMaterial).dispose();
+      waterPlane.geometry.dispose();
+      (waterPlane.material as MeshLambertMaterial).dispose();
       for (const tile of activeTiles.values()) disposeTile(tile);
       activeTiles.clear();
       pendingBuild.clear();

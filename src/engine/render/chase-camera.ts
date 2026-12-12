@@ -20,7 +20,15 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
       stepChase(state, cfg, { x: p.x, y: p.y, z: p.z, heading: target.heading }, dt);
       const c = chasePosition(state, cfg);
       camera.position.set(c.x, c.y, c.z);
-      camera.lookAt(p.x, p.y + 1, p.z);
+      const dx = p.x - c.x;
+      const dz = p.z - c.z;
+      const h = Math.hypot(dx, dz);
+      const lookAhead = 18 * Math.max(0, Math.cos(state.pitch));
+      if (h > 1e-3 && lookAhead > 0.1) {
+        camera.lookAt(p.x + (dx / h) * lookAhead, p.y + 2.5, p.z + (dz / h) * lookAhead);
+      } else {
+        camera.lookAt(p.x, p.y + 1, p.z);
+      }
     },
     snap() {
       state.initialised = false;

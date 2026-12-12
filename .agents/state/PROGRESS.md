@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-11 22:42 · P2-10 (handoff to cloud) · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: far mountains & Mount Rainier (with earth curvature drop), sky gradient dome, water plane, and horizon-friendly chase-camera look-ahead (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-10) · `npm run verify:logic` → green (39 files, 241 tests); `npx playwright test tests/e2e tests/acceptance/P0 tests/acceptance/P1` → green (51/51); `npx playwright test tests/acceptance/P2/browser.acceptance.spec.ts -g "Rainier"` → green (1/1, 13.3 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-11: Landmarks — Space Needle, Great Wheel, SeaTac tower (`src/games/rainier-drive/landmarks.ts`, `tests/unit/landmarks.test.ts`), then P2-12, P2-13, P2-14 (code & unit tests in cloud), then return to PC for cached browser acceptance + P2-15 + `verify:phase` + `review-code`.
+- Blocked: none.
+- Watch out: `data/cache/` (97.7 MB) is git-ignored and only populated on the PC. In a cloud session without `data/cache/`, run unit tests + `?tiles=off` e2e tests (`tests/e2e/city.spec.ts` cached-scenery test and `tests/acceptance/P2/browser.acceptance.spec.ts` need `data/cache/` or `npm run fetch:scenery` with network). Tests use port 5183 (`RD_TEST_PORT`); in Git Bash on Windows use `cd /D/...`.
+- For the user: Handoff ready on `claude/p2-heights` (PR #5). Cloud Antigravity session can pick up from P2-11 (`continue`); P0 and P1 READY questions are still unanswered (older entry below).
+
 ## 2026-12-11 22:36 · P2-9 · Antigravity on PC
 
 - Goal: P2, Seattle scenery and real heights: OSM extruded buildings with window texture and LOD culling (`docs/Roadmap.md` P2).
