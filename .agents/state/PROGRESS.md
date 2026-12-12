@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 13:55 · P7-1 · Antigravity on Cloud
+
+- Goal: P7, Lambert Conformal Conic conformal projection (`src/engine/geo/enu.ts`, standard parallels 44.5°N / 47.5°N) covering WA & OR with <0.3% distance error and <1 cm round-trip.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-1) · `npm run typecheck && npx vitest run tests/unit/geo.test.ts tests/unit/boundaries.test.ts tests/unit/far.test.ts tests/unit/scenery-tiles.test.ts` -> green (13/13).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-2: `tools/fetch-wa.ts` -> `data/wa-roads.json` + `data/wa-heights.json` (I-90 Spokane, I-5 Bellingham/Mt Baker, US-2 Bellevue/Leavenworth, I-5 Tacoma/Olympia, US-101 Olympic Peninsula loop, ferry docks) merged into `cityWorld()` + 8 WA teleports + `game.routes.{bellingham,spokane,olympic}`.
+- Blocked: none.
+- Watch out: Keep `data/loop-roads.json` and `data/rainier-roads.json` untouched; ensure merged `cityWorld()` has zero crossing conflicts with Seattle loop.
+- For the user: none.
+
 ## 2026-12-12 13:52 · P7-0 · Antigravity on Cloud
 
 - Goal: P7 planning — broke down WA statewide highways (`P7-1..P7-6`) in `docs/Tasks.md` section 10 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P7/`.

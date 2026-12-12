@@ -25,4 +25,27 @@ describe('engine/geo', () => {
     expect(Math.abs(p.z + 1000)).toBeLessThan(10);
     expect(p.x).toBeCloseTo(0, 6);
   });
+
+  it('Lambert Conformal Conic stays < 1 cm round-trip and < 0.3% scale error across WA & OR (P7-1)', () => {
+    const R = 6_371_008.8;
+    const haversine = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+      const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+      const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    };
+    for (const ll of [
+      { lat: 47.6588, lon: -117.426 }, // Spokane
+      { lat: 48.7519, lon: -122.4787 }, // Bellingham
+      { lat: 45.5152, lon: -122.6784 }, // Portland
+      { lat: 42.9446, lon: -122.109 }, // Crater Lake
+    ]) {
+      const p = enu.toLocal(ll);
+      const back = enu.toLocal(enu.toLatLon(p));
+      expect(Math.hypot(p.x - back.x, p.z - back.z)).toBeLessThan(0.01);
+      const dProj = Math.hypot(p.x, p.z);
+      const dTrue = haversine(NEEDLE, ll);
+      expect(Math.abs(dProj - dTrue) / dTrue).toBeLessThan(0.003);
+    }
+  });
 });

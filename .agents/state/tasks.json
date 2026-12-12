@@ -1123,9 +1123,9 @@
       ],
       "spec": "docs/Tasks.md#p7-1",
       "check": "npm run typecheck && npx vitest run tests/unit/geo.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Upgraded engine/geo/enu.ts to 2-standard-parallel (44.5/47.5N) spherical Lambert Conformal Conic; geo/far/scenery-tiles/boundaries 13/13 PASS"
     },
     {
       "id": "P7-2",
