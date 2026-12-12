@@ -18,6 +18,9 @@ export interface ChaseCameraConfig {
 
 export const DEFAULT_MIN_PITCH = (5 * Math.PI) / 180;
 export const DEFAULT_MAX_PITCH = (80 * Math.PI) / 180;
+/** Camera zoom multiplier bounds: 0.5 (close-up ~4 m high) to 3.75 (city overview ~30 m high). */
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 3.75;
 
 /** Elevation angle implied by the config distance and height, radians above the ground plane. */
 export function defaultElevation(cfg: ChaseCameraConfig): number {
@@ -42,6 +45,8 @@ export interface ChaseState {
   yaw: number;
   /** Mouse orbit elevation offset from the default elevation, radians (positive = higher). */
   pitch: number;
+  /** Distance multiplier applied to the chase radius (1 = default, P3-1). */
+  zoom: number;
   /** Seconds since the last orbit() call. */
   idle: number;
   /** Seconds spent recentring; 0 when not recentring. */
@@ -60,7 +65,7 @@ export interface ChaseTarget {
 }
 
 export function createChaseState(): ChaseState {
-  return { initialised: false, x: 0, y: 0, z: 0, heading: 0, yaw: 0, pitch: 0, idle: 0, recentred: 0, recentreFrom: 0, recentrePitchFrom: 0 };
+  return { initialised: false, x: 0, y: 0, z: 0, heading: 0, yaw: 0, pitch: 0, zoom: 1, idle: 0, recentred: 0, recentreFrom: 0, recentrePitchFrom: 0 };
 }
 
 const TAU = Math.PI * 2;
@@ -81,6 +86,13 @@ export function applyOrbit(s: ChaseState, deltaYaw: number, deltaPitch = 0, cfg?
   }
   s.idle = 0;
   s.recentred = 0;
+}
+
+/** `delta` > 0 zooms out toward city overview; `delta` < 0 zooms closer to the car. Clamped to [MIN_ZOOM, MAX_ZOOM]. */
+export function applyZoom(s: ChaseState, delta: number): number {
+  if (!Number.isFinite(delta)) return s.zoom;
+  s.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.zoom * Math.exp(delta)));
+  return s.zoom;
 }
 
 export function stepChase(s: ChaseState, cfg: ChaseCameraConfig, t: ChaseTarget, dt: number): void {
@@ -113,10 +125,10 @@ export function stepChase(s: ChaseState, cfg: ChaseCameraConfig, t: ChaseTarget,
   }
 }
 
-/** Where the camera sits for the current state: on a sphere round the car, radius = hypot(distance, height). */
+/** Where the camera sits for the current state: on a sphere round the car, radius = hypot(distance, height) * zoom. */
 export function chasePosition(s: ChaseState, cfg: ChaseCameraConfig): { x: number; y: number; z: number } {
   const a = s.heading + s.yaw;
-  const radius = Math.hypot(cfg.distance, cfg.height);
+  const radius = Math.hypot(cfg.distance, cfg.height) * s.zoom;
   const e = defaultElevation(cfg) + s.pitch;
   const flat = radius * Math.cos(e);
   // Forward is (sin a, -cos a); the camera sits behind it.

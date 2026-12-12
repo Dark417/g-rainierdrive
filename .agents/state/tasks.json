@@ -790,9 +790,9 @@
       ],
       "spec": "docs/Tasks.md#p3-1",
       "check": "npx vitest run tests/unit/camera.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added ChaseState.zoom (1, clamped MIN_ZOOM=0.5..MAX_ZOOM=3.75) and applyZoom() in src/engine/render/chase-math.ts, wired zoom(delta)/getZoom() in chase-camera.ts and view.ts, wired canvas wheel zoom in src/shell.ts (ignored when big map open), exposed window.__rd.cameraZoom() in debug.ts, and added tests in tests/unit/camera.test.ts. Verified: typecheck + camera.test.ts (15/15) + boundaries (3/3) + P3 acceptance camera zoom PASS."
     },
     {
       "id": "P3-2",

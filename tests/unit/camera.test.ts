@@ -200,4 +200,33 @@ describe('chase camera', () => {
       expect(pos().y).toBeCloseTo(y, 6);
     });
   });
+
+  describe('wheel zoom (P3-1, F3.4)', () => {
+    const t = target(0, 0, 0);
+    it('scales distance and height from close-up (~4 m high) to overview (~30 m high), clamped and reversible', () => {
+      const { cam, pos, settle } = make();
+      settle(t, 5);
+      const baseDist = Math.hypot(pos().x, pos().z);
+      const baseDy = pos().y - t.pose.position.y;
+      expect(cam.getZoom()).toBe(1);
+
+      cam.zoom(0.3);
+      cam.zoom(-0.3);
+      expect(cam.getZoom()).toBeCloseTo(1, 6);
+
+      cam.zoom(Number.NaN);
+      expect(cam.getZoom()).toBeCloseTo(1, 6);
+
+      for (let i = 0; i < 20; i++) cam.zoom(-0.3);
+      settle(t, 1);
+      expect(cam.getZoom()).toBeCloseTo(0.5, 6);
+      expect(pos().y - t.pose.position.y).toBeCloseTo(baseDy * 0.5, 2);
+      expect(Math.hypot(pos().x, pos().z)).toBeCloseTo(baseDist * 0.5, 2);
+
+      for (let i = 0; i < 40; i++) cam.zoom(0.3);
+      settle(t, 1);
+      expect(cam.getZoom()).toBeCloseTo(3.75, 6);
+      expect(pos().y - t.pose.position.y).toBeCloseTo(baseDy * 3.75, 1);
+    });
+  });
 });

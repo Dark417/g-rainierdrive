@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:28 · P3-1 · Antigravity on Cloud
+
+- Goal: P3, camera wheel zoom from close-up (~4 m high) to city overview (~30 m high) (`docs/Tasks.md#p3-1`, F3.4).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-1) · `npm run typecheck && npx vitest run tests/unit/camera.test.ts tests/unit/boundaries.test.ts` → green (18/18); `npx vitest run tests/acceptance/P3/p3.acceptance.test.ts -t "camera zoom"` → green (1/1).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-2: teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and `T` teleport menu (F7.1, F7.2).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked; wheel zoom ignores events when big map is open.
+- For the user: P3-1 complete (`done 53 / total 58`); continuing autonomously into P3-2.
+
 ## 2026-12-12 07:25 · P3-0 (P3 planning & acceptance tests) · Antigravity on Cloud
 
 - Goal: P3, road signs, overhead landmark labels, teleport menu, camera wheel zoom, controls help, and one-key hide UI (`docs/Roadmap.md` P3): planned `P3-1`..`P3-6` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P3/`.

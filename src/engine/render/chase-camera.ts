@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import type { VehicleState } from '../vehicle';
-import { applyOrbit, chasePosition, createChaseState, stepChase, type ChaseCameraConfig } from './chase-math';
+import { applyOrbit, applyZoom, chasePosition, createChaseState, stepChase, type ChaseCameraConfig } from './chase-math';
 
 export type { ChaseCameraConfig } from './chase-math';
 
@@ -10,6 +10,7 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
   snap(): void;
   orbit(deltaYaw: number, deltaPitch?: number): void;
   zoom(delta: number): void;
+  getZoom(): number;
   readonly camera: unknown;
 } {
   const camera = new PerspectiveCamera(60, 1, 0.2, 220_000);
@@ -36,8 +37,11 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
     orbit(deltaYaw, deltaPitch = 0) {
       applyOrbit(state, deltaYaw, deltaPitch, cfg);
     },
-    zoom() {
-      // P3 (F3.4).
+    zoom(delta) {
+      applyZoom(state, delta);
+    },
+    getZoom() {
+      return state.zoom;
     },
     camera,
   };

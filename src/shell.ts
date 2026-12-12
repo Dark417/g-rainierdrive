@@ -149,6 +149,12 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
 
   const hud = extras.createHud();
   const map = extras.createMap?.(scene, game) ?? null;
+  canvas.addEventListener('wheel', (e) => {
+    if (map?.state().open) return;
+    if (e.deltaY === 0) return;
+    e.preventDefault();
+    view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));
+  }, { passive: false });
   const drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
@@ -191,6 +197,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
       routes: game.routes, followRoute, map: map ? () => map.state() : undefined, passiveKey: map ? (c) => map.ownsKey(c) : undefined,
       projectWorld: (p) => view.project(p),
+      cameraZoom: () => view.cameraZoom(),
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

@@ -40,6 +40,8 @@ export interface DebugApi {
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
   /** Screen position (CSS pixels) of a point given by lat, lon and altitude in metres. */
   project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean };
+  /** Current chase camera zoom multiplier (1 = default, P3-1). */
+  cameraZoom(): number;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -157,6 +159,8 @@ export interface DebugDeps {
   followRoute?: (route: Vec3[], opts: { start: Vec3 }) => (s: VehicleState, tick: number) => ControlInput;
   /** Projects a world-space point to screen CSS pixels (for `project()`). */
   projectWorld?: (p: Vec3) => { x: number; y: number; visible: boolean };
+  /** Current chase camera zoom multiplier (P3-1). */
+  cameraZoom?: () => number;
 }
 
 /**
@@ -251,6 +255,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       const local = scene.toLocal({ lat: p.lat, lon: p.lon });
       return deps.projectWorld({ x: local.x, y: p.alt, z: local.z });
     },
+    cameraZoom: () => deps.cameraZoom?.() ?? 1,
     setSeed() {
       throw notYet('setSeed');
     },

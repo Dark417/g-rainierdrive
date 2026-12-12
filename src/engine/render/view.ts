@@ -69,6 +69,10 @@ export interface View extends SceneView {
   follow(target: VehicleState, dt: number): void;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
   orbit(deltaYaw: number, deltaPitch?: number): void;
+  /** Wheel zoom: positive zooms out toward city overview, negative zooms closer to the car (P3-1). */
+  zoom(delta: number): void;
+  /** Current chase camera zoom multiplier (1 = default). */
+  cameraZoom(): number;
   /** The camera jumps behind the car on the next follow() instead of gliding from the old place. */
   snapCamera(): void;
   /** Current world-space position of the camera. */
@@ -231,6 +235,12 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);
+    },
+    zoom(delta) {
+      chase.zoom(delta);
+    },
+    cameraZoom() {
+      return chase.getZoom();
     },
     snapCamera() {
       chase.snap();
