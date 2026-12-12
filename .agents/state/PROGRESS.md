@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 07:33 · P3-3 · Antigravity on Cloud
+
+- Goal: P3, controls help overlay (`H`/`?`), one-key hide UI (`U`), `#teleport-menu` (`T`) shell integration, and `window.__rd.ui()` (`docs/Tasks.md#p3-3`, F1.5, F6.6).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-3) · `npm run typecheck && npx vitest run tests/unit/ui-controls.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx playwright test tests/e2e/p3-ui.spec.ts` → green (1/1, 7.5 s).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-4: intersection street signs & highway exit signs within 200 m (canvas-textured 3D signs + `window.__rd.signs()`, F6.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-3 complete (`done 55 / total 58`); continuing autonomously into P3-4.
+
 ## 2026-12-12 07:30 · P3-2 · Antigravity on Cloud
 
 - Goal: P3, launch teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and `#teleport-menu` overlay (`docs/Tasks.md#p3-2`, F7.1, F7.2).

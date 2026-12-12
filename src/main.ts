@@ -1,5 +1,5 @@
 // The real page: the browser shell around Rainier Drive.
 import { startShell } from './shell';
-import { RESET_KEY, chaseCameraConfig, createHud, createMap, game } from './games/rainier-drive';
+import { RESET_KEY, chaseCameraConfig, createHud, createMap, createUiControls, game } from './games/rainier-drive';
 
-void startShell(game, { cameraConfig: chaseCameraConfig, createHud, resetKey: RESET_KEY, createMap });
+void startShell(game, { cameraConfig: chaseCameraConfig, createHud, resetKey: RESET_KEY, createMap, createUi: createUiControls });

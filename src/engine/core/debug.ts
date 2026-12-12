@@ -42,6 +42,8 @@ export interface DebugApi {
   project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean };
   /** Current chase camera zoom multiplier (1 = default, P3-1). */
   cameraZoom(): number;
+  /** Current P3 UI overlay state (hide-UI, help overlay, teleport menu). */
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -161,6 +163,8 @@ export interface DebugDeps {
   projectWorld?: (p: Vec3) => { x: number; y: number; visible: boolean };
   /** Current chase camera zoom multiplier (P3-1). */
   cameraZoom?: () => number;
+  /** Current P3 UI overlay state (P3-3). */
+  ui?: () => { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
 }
 
 /**
@@ -256,6 +260,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       return deps.projectWorld({ x: local.x, y: p.alt, z: local.z });
     },
     cameraZoom: () => deps.cameraZoom?.() ?? 1,
+    ui: () => deps.ui?.() ?? { hidden: false, helpOpen: false, teleportOpen: false },
     setSeed() {
       throw notYet('setSeed');
     },

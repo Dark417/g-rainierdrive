@@ -820,9 +820,9 @@
       ],
       "spec": "docs/Tasks.md#p3-3",
       "check": "npx vitest run tests/unit/ui-controls.test.ts && npx playwright test tests/e2e/p3-ui.spec.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-12: Added src/games/rainier-drive/ui-controls.ts (pure createUiState(), CONTROLS_HELP, DOM #help-overlay, #ui-hint, #teleport-menu wiring, H/?, T, U, Esc keys), body.ui-hidden CSS in index.html, ShellExtras.createUi + modal wheel-zoom guard + passiveKey wiring in src/shell.ts, createUiControls in src/main.ts, window.__rd.ui() in debug.ts, tests/unit/ui-controls.test.ts and tests/e2e/p3-ui.spec.ts. Verified: typecheck + ui-controls/boundaries (5/5) + p3-ui.spec.ts (1/1, 7.5 s) PASS."
     },
     {
       "id": "P3-4",

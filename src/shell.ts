@@ -17,6 +17,12 @@ export interface ShellExtras {
   resetKey: string;
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
   createMap?(scene: Scene, game: GameDefinition): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
+  /** Optional P3 UI overlays (controls help, hide UI, teleport menu). */
+  createUi?(scene: Scene, game: GameDefinition, onAfterTeleport: () => void): {
+    state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean };
+    modalOpen(): boolean;
+    ownsKey(code: string): boolean;
+  } | null;
 }
 
 const params = new URLSearchParams(location.search);
@@ -149,13 +155,18 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
 
   const hud = extras.createHud();
   const map = extras.createMap?.(scene, game) ?? null;
+  let drawFrame: (dt: number) => void = () => {};
+  const ui = extras.createUi?.(scene, game, () => {
+    view.snapCamera();
+    drawFrame(0);
+  }) ?? null;
   canvas.addEventListener('wheel', (e) => {
-    if (map?.state().open) return;
+    if (map?.state().open || ui?.modalOpen()) return;
     if (e.deltaY === 0) return;
     e.preventDefault();
     view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));
   }, { passive: false });
-  const drawFrame = (dt: number) => {
+  drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
@@ -195,9 +206,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   if (import.meta.env.DEV) {
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
-      routes: game.routes, followRoute, map: map ? () => map.state() : undefined, passiveKey: map ? (c) => map.ownsKey(c) : undefined,
+      routes: game.routes, followRoute, map: map ? () => map.state() : undefined,
+      passiveKey: (c) => (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
       projectWorld: (p) => view.project(p),
       cameraZoom: () => view.cameraZoom(),
+      ui: ui ? () => ui.state() : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

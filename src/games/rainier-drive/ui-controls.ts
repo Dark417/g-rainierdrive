@@ -1,0 +1,179 @@
+// Tasks P3-3: Pure UI state + controls help overlay (#help-overlay), hide-UI toggle (U), and teleport menu wiring (T).
+import type { GameDefinition, Scene } from '../../engine/core';
+import { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
+
+export interface UiSnapshot {
+  hidden: boolean;
+  helpOpen: boolean;
+  teleportOpen: boolean;
+}
+
+export interface UiStateController {
+  snapshot(): UiSnapshot;
+  toggleHelp(): UiSnapshot;
+  toggleTeleport(): UiSnapshot;
+  toggleHidden(): UiSnapshot;
+  closePanels(): UiSnapshot;
+}
+
+/** Pure state machine for P3 overlays (F1.5 help, F6.6 hide UI, F7.1 teleport menu). */
+export function createUiState(): UiStateController {
+  let hidden = false;
+  let helpOpen = false;
+  let teleportOpen = false;
+  const snapshot = (): UiSnapshot => ({ hidden, helpOpen, teleportOpen });
+  return {
+    snapshot,
+    toggleHelp() {
+      hidden = false;
+      helpOpen = !helpOpen;
+      if (helpOpen) teleportOpen = false;
+      return snapshot();
+    },
+    toggleTeleport() {
+      hidden = false;
+      teleportOpen = !teleportOpen;
+      if (teleportOpen) helpOpen = false;
+      return snapshot();
+    },
+    toggleHidden() {
+      hidden = !hidden;
+      if (hidden) {
+        helpOpen = false;
+        teleportOpen = false;
+      }
+      return snapshot();
+    },
+    closePanels() {
+      helpOpen = false;
+      teleportOpen = false;
+      return snapshot();
+    },
+  };
+}
+
+export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
+  { key: 'W / S', action: 'Go / brake & reverse' },
+  { key: 'A / D', action: 'Steer left / right' },
+  { key: 'Space', action: 'Handbrake' },
+  { key: 'Left mouse drag', action: 'Look around (recentres after 2 s)' },
+  { key: 'Mouse wheel', action: 'Zoom camera in / out' },
+  { key: 'R', action: 'Put car back on the road' },
+  { key: 'T (1–4)', action: 'Teleport menu (Space Needle, Pike Place, Stadiums, SeaTac)' },
+  { key: 'M / = / -', action: 'Big map / zoom minimap' },
+  { key: 'H or ?', action: 'Show or hide this Controls help' },
+  { key: 'U', action: 'Hide or show all UI' },
+  { key: 'F9', action: 'Save a snapshot report' },
+];
+
+export interface UiControlsHandle {
+  state(): UiSnapshot;
+  modalOpen(): boolean;
+  ownsKey(code: string): boolean;
+  dispose(): void;
+}
+
+const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'Escape', 'Slash']);
+
+/** Mounts `#help-overlay`, `#ui-hint`, and `#teleport-menu` and wires `H`/`?`, `T`, `U`, `Esc` keys. */
+export function createUiControls(
+  scene: Scene,
+  game: GameDefinition,
+  onAfterTeleport: () => void,
+): UiControlsHandle {
+  const ctrl = createUiState();
+
+  const hint = document.createElement('div');
+  hint.id = 'ui-hint';
+  hint.textContent = 'H: Keys · T: Teleport · U: Hide UI';
+  hint.style.cssText =
+    'position:fixed;right:12px;top:12px;padding:5px 9px;background:rgba(0,0,0,0.55);' +
+    'color:rgba(255,255,255,0.86);font:12px monospace;border-radius:4px;z-index:5;pointer-events:none';
+  document.body.appendChild(hint);
+
+  const help = document.createElement('div');
+  help.id = 'help-overlay';
+  help.hidden = true;
+  help.style.cssText =
+    'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);min-width:340px;max-width:90vw;padding:16px 20px;' +
+    'background:rgba(14,19,28,0.93);color:#f2f5f8;border:1px solid rgba(255,255,255,0.18);' +
+    'border-radius:10px;font:13px/1.5 sans-serif;z-index:25;box-shadow:0 12px 32px rgba(0,0,0,0.45)';
+  const rows = CONTROLS_HELP.map(
+    (c) =>
+      `<tr><td style="padding:3px 12px 3px 0;font:12px monospace;color:#80d8ff;white-space:nowrap">${c.key}</td>` +
+      `<td style="padding:3px 0">${c.action}</td></tr>`,
+  ).join('');
+  help.innerHTML =
+    `<div style="font:600 15px sans-serif;margin-bottom:8px;color:#80d8ff">Controls (H or Esc to close)</div>` +
+    `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
+  document.body.appendChild(help);
+
+  const syncDom = (): void => {
+    const s = ctrl.snapshot();
+    document.body.classList.toggle('ui-hidden', s.hidden);
+    help.hidden = !s.helpOpen;
+    teleportMenu.setVisible(s.teleportOpen);
+  };
+
+  const teleportMenu = createTeleportMenu({
+    items: TELEPORT_MENU_ITEMS,
+    onSelect(id) {
+      if (teleportToTarget(scene, id, game.teleports)) {
+        onAfterTeleport();
+      }
+      ctrl.closePanels();
+      syncDom();
+    },
+    onClose() {
+      ctrl.closePanels();
+      syncDom();
+    },
+  });
+
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.code === 'KeyH' || e.key === '?') {
+      ctrl.toggleHelp();
+      syncDom();
+      return;
+    }
+    if (e.code === 'KeyT') {
+      ctrl.toggleTeleport();
+      syncDom();
+      return;
+    }
+    if (e.code === 'KeyU') {
+      ctrl.toggleHidden();
+      syncDom();
+      return;
+    }
+    if (e.code === 'Escape') {
+      const s = ctrl.snapshot();
+      if (s.helpOpen || s.teleportOpen) {
+        ctrl.closePanels();
+        syncDom();
+      }
+      return;
+    }
+    if (ctrl.snapshot().teleportOpen) {
+      teleportMenu.handleKey(e.code);
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+
+  return {
+    state: () => ctrl.snapshot(),
+    modalOpen: () => {
+      const s = ctrl.snapshot();
+      return s.helpOpen || s.teleportOpen;
+    },
+    ownsKey: (code) => PASSIVE_KEYS.has(code) || (ctrl.snapshot().teleportOpen && /^Digit[1-9]$/.test(code)),
+    dispose() {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.classList.remove('ui-hidden');
+      hint.remove();
+      help.remove();
+      teleportMenu.dispose();
+    },
+  };
+}

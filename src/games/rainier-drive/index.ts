@@ -17,6 +17,8 @@ export { createHud } from './hud';
 export { createMap } from './minimap';
 export { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
 export type { TeleportMenuHandle, TeleportMenuItem } from './teleport-menu';
+export { CONTROLS_HELP, createUiControls, createUiState } from './ui-controls';
+export type { UiControlsHandle, UiSnapshot, UiStateController } from './ui-controls';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
