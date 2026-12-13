@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:04 · Fix #12 P9 P1 Leavenworth teleport · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `corridor.nearestValidPose` keeps a pose 6 m inside a dead-end edge (`DEAD_END_INSET_M`), so the Leavenworth teleport is on the road surface again.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/city-scene.test.ts tests/unit/teleport.test.ts tests/unit/corridor-scene.test.ts tests/unit/walls.test.ts tests/unit/corridor.test.ts` (26/26) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: Spokane and Olympic autopilot routes (P7), then the P2 list top-down.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. The road outline at the US 2 dead end (Leavenworth) has a 1-4 m notch at the tip; cause not found.
+- For the user: none
+
 ## 2026-12-13 02:00 · Fix #12 decision cards: city start time, P9 endurance harness · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: verified three P1 findings that need the user (city start time x2, locked P9 endurance test) and wrote decision cards in the report; no code change.

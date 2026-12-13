@@ -41,6 +41,8 @@ export interface Corridor extends WorldConstraint {
 
 /** A pose this close (m) to a dead-end tip faces away from it. */
 const DEAD_END_TIP_M = 8;
+/** A pose asked for at a dead-end tip is placed this far inside the edge. */
+const DEAD_END_INSET_M = 6;
 const BAND = 20;
 const MIN_HOLE_AREA = 20;
 const JUNCTION_SIDES = 12;
@@ -936,7 +938,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   function nearestValidPose(p: Vec3): Pose {
     const { edge, t } = graph.nearestEdge(p);
     const pts = edge.points;
+    // The tip of a dead end lies on the corridor's outline, where contains() and surfaceHeight() are undecided:
+    // keep the pose DEAD_END_INSET_M inside it (the outline can be notched a few metres at the tip; also clears the end wall).
+    const inset = Math.min(DEAD_END_INSET_M, edge.length / 2);
     let left = t * edge.length;
+    if ((degree.get(edge.from) ?? 0) === 1) left = Math.max(left, inset);
+    if ((degree.get(edge.to) ?? 0) === 1) left = Math.min(left, edge.length - inset);
     let k = 1;
     for (; k < pts.length - 1; k++) {
       const seg = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);

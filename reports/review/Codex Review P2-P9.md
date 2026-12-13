@@ -258,6 +258,7 @@
 
 
 - [P1] 恢复 Leavenworth 传送点的可驾驶路面 — src/games/rainier-drive/roads.ts:149-149
+  **Status: ✅ fixed — commit "Fix #12: place dead-end poses 6 m inside the edge (Leavenworth)". Reproduced: the teleport snaps to the tip of dead-end edge US 2 (node 9100008157); the corridor outline is notched there (centre line missing 1-4 m from the tip), so `contains()` was false and `surfaceHeight()` null. `nearestValidPose` now keeps poses 6 m inside a dead end; `tests/unit/city-scene.test.ts` is green again. Not explained: why the outline at the tip changed when the local roads were merged (the notch itself is still there).**
   合入 `localRoads` 后，Leavenworth 的预设传送点坐标不变，但该位置的 `surfaceHeight()` 从 `356.5` 变成 `null`，`corridor.contains()` 也从 `true` 变成 `false`。这让现有的 `city-scene.test.ts` 失败，也让旧传送点不能再安全落车。请排查合并后的 corridor 为什么丢失了这段 US 2 路面，并保留现有传送点的有效性（[Design Doc.md:584](docs/Design%20Doc.md#L584)）。
 
 - [P1] 用有序道路折线构建耐力测试路线 — tests/acceptance/P9/all-roads.acceptance.test.ts:87-88
