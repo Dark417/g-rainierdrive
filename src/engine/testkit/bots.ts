@@ -10,6 +10,8 @@ export interface Recording {
   seed: number;
   scene: string;
   spawn: Pose;
+  /** Forward speed at `spawn`, m/s; absent = 0. Same field `__rd.replay` reads. */
+  speed?: number;
   inputs: ControlInput[];
 }
 

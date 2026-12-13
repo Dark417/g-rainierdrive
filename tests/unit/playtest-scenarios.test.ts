@@ -153,6 +153,13 @@ describe('corridor scenarios (P1-9)', () => {
   it('a world with no walls is caught by wall-hits', async () => {
     expect(await caughtBy(noWalls)).toContain('wall-hits');
   }, 300_000);
+
+  it('the wall-hits recording starts at the hit it spawned: real pose and 25 m/s, not the scene start (review P2)', async () => {
+    const r = await CORRIDOR_SCENARIOS.find((c) => c.name === 'wall-hits')!.run(game, { ticks: 360 });
+    expect(r.recording.speed).toBe(25);
+    expect(r.recording.inputs.length).toBe(180);
+    expect(r.recording.spawn.position.y).toBe(1); // every hit spawns at y = 1; the scene start does not
+  }, 120_000);
 });
 
 describe('city scenarios (P2-6)', () => {

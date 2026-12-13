@@ -79,6 +79,7 @@
   当一个 OSM building relation 的外环或内环由多条 member way 拼成时，下载器把每段当作独立闭合轮廓，还只保留第一个 outer。这样会画出沿错误对角线封口的建筑、丢掉部分楼体，或把不完整的内环当成庭院。请先按端点连接出完整环，再把内环分配给对应的外环，保留每个外环（[docs/Tasks.md:811](docs/Tasks.md#L811)）。
 
 - [P2] 为 city 违规录下实际出生点和初速度 — tools/playtest/scenarios.ts:193-194
+  **Status: ✅ fixed — commit "Fix #12: hand-driven scenario replays start at the real spawn pose and speed". Verified in code: `driven()` recorded the scene default pose before `body` ran. Now a `spawn()` or `reset()` inside the scenario restarts the recording there (pose, `speed`, inputs), so the replay holds the failing sub-run only; `Recording.speed` is the field `__rd.replay` already reads. Violation ticks stay counted from the start of the whole scenario.**
   新加的 city 撞墙、桥下行驶及复位场景会在 `driven` 开始录制后调用 `spawn`，有的还会调用 `reset`。返回的 replay 却只有场景默认出生点和输入；例如一次 25 m/s 的撞墙失败会从 Space Needle 静止重播，无法重现原问题。请从失败子场景的实际 pose 和初速度起录，并记录之后影响回放的复位事件（[docs/Design Doc.md:784–798](docs/Design%20Doc.md#L784-L798)）。
 
 - [P2] 要求桥下试驾走完交叉点之后的路段 — tools/playtest/scenarios.ts:603-607

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:33 · Fix #12 P2-P2 scenario replay start · Claude Code on Cloud
+
+- Goal: Replays of hand-driven scenarios reproduce the failing sub-run
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest playtest-scenarios -t 'wall-hits recording' 1/1; the full playtest-scenarios file is not rerun yet
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Work the open P2 findings left in the report: NPC replay state, sign readability, label framing, Paradise terrain datum, Portland start, scenery cache (subagent), Spokane/Olympic routes (subagent)
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 02:33 · Fix #12 P9-P2 Interstate refs · Claude Code on Cloud
 
 - Goal: Interstate ways are trunk so the pedestrian system excludes them

@@ -178,8 +178,27 @@ async function driven(
   const physics = await createPhysicsWorld();
   const scene = await game.scenes[sceneName]({ physics, view: null });
   try {
-    const spawn = scene.active.state().pose;
-    const inputs: ControlInput[] = [];
+    let spawn = scene.active.state().pose;
+    let speed = 0;
+    let inputs: ControlInput[] = [];
+    // The replay must start where the failing run did: a spawn() or reset() inside `body` restarts the recording there.
+    const car = scene.active;
+    const carSpawn = car.spawn.bind(car);
+    car.spawn = (pose, forwardSpeed = 0) => {
+      carSpawn(pose, forwardSpeed);
+      spawn = pose;
+      speed = forwardSpeed;
+      inputs = [];
+    };
+    if (scene.reset) {
+      const sceneReset = scene.reset.bind(scene);
+      scene.reset = () => {
+        sceneReset();
+        spawn = car.state().pose;
+        speed = 0;
+        inputs = [];
+      };
+    }
     let ticks = 0;
     let distanceM = 0;
     const step = (i: ControlInput) => {
@@ -191,7 +210,7 @@ async function driven(
       ticks++;
     };
     const v = body(scene, step);
-    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: sceneName, spawn, inputs } };
+    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: sceneName, spawn, speed, inputs } };
   } finally {
     scene.dispose();
     physics.dispose();
