@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:22 · Fix #12 P7 P2 bridge resampling round-off · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `buildRoadGraph` no longer splits a 200 m span into 11 pieces because of 4e-11 m of projection round-off, so the crossing stays a sample point and the bridge ends stay at ground height.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/profile.test.ts tests/unit/roadgraph.test.ts` (23/23) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: replay start points (test running), origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`), migrated replay start points (`playtest-regression-p1.test.ts`).
+- For the user: none
+
 ## 2026-12-13 02:21 · Fix #12 P4 P2 NPCs blend into the next edge instead of jumping · Claude Code on Cloud
 
 - Goal: PR #12 review fixes (P4 traffic): on entering the next edge an NPC fades the pose difference out over 8 m, so there is no single-tick jump at a junction.

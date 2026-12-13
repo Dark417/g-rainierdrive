@@ -208,6 +208,7 @@
   新增验收只完整驾驶 Bellingham；Spokane 和 Olympic 只检查路线长度。用同一套 headless bot 和 invariant 检查，Spokane 从 Space Needle 出发后在 Seattle 的 5th Avenue 触发 `upright` 违规，Olympic 即使沿起始路线摆正车辆，也在 Quilcene 附近、约 22% 进度时触发 `not-stuck` 违规。请修复两条路线并补上端到端驾驶检查；P7 的完成条件明确要求三条都跑通。[docs/Roadmap.md:158](docs/Roadmap.md#L158)
 
 - [P2] 让桥面净空计算不受投影采样差异影响 — src/engine/geo/enu.ts:44-50
+  **Status: ✅ fixed — commit "Fix #12: bridge resampling ignores projection round-off". Reproduced (`profile.test.ts` red at HEAD: bridge end 10.055 m). The 200 m span is 200 m + 4e-11 m after the projection round trip, and `Math.ceil` made 11 pieces; the piece count now tolerates 1e-9. `tests/unit/profile.test.ts` + `roadgraph.test.ts` 23/23.**
   新投影的往返误差把合成 test 中的 200 m 桥跨推到略大于 200 m，导致 `buildRoadGraph` 从 10 段变成 11 段。交叉点不再是采样点，净空抬升传播到了桥头：`profile.test.ts:95` 实测桥头高程为 10.055 m，而不是原地面的 10 m；base 的同一 test 通过。请让交叉点附近的采样或净空计算对这类差异稳定，同时保留桥头高度和净空检查。[docs/Tasks.md:735](docs/Tasks.md#L735)
 
 - [P2] 迁移 P1 回归 replay 使用的旧投影坐标 — src/engine/geo/enu.ts:46-49

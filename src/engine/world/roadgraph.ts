@@ -244,7 +244,8 @@ export function buildRoadGraph(
         const a = pts[k];
         const b = pts[k + 1];
         const L = cum[k + 1] - cum[k];
-        const n = Math.max(1, Math.ceil(L / HEIGHT_STEP));
+        // 1e-9: a span that is 200 m but for projection round-off (about 4e-11 m) stays 10 pieces, not 11.
+        const n = Math.max(1, Math.ceil(L / HEIGHT_STEP - 1e-9));
         for (let j = 1; j <= n; j++) {
           if (j === n) points.push(k + 1 === end ? nodeVec.get(e.to)! : { x: b.x, y: 0, z: b.z });
           else points.push({ x: a.x + ((b.x - a.x) * j) / n, y: 0, z: a.z + ((b.z - a.z) * j) / n });
