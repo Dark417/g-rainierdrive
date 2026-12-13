@@ -15,7 +15,11 @@ if not exist node_modules (
     exit /b 1
   )
 )
-if not exist data\cache\manifest.json (
+set NEED_SCENERY=0
+if not exist data\cache\manifest.json set NEED_SCENERY=1
+rem A failed download leaves incomplete.txt next to its manifest: fetch again, it resumes.
+if exist data\cache\incomplete.txt set NEED_SCENERY=1
+if "%NEED_SCENERY%"=="1" (
   echo Downloading Seattle 3D scenery data: about 100 MB, 2-4 minutes, first run only...
   call npm run fetch:scenery
   if errorlevel 1 (

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:09 · Fix #12 P2 start.cmd resume · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: a scenery download that fails the 2 % threshold leaves `data/cache/incomplete.txt`; `start.cmd` runs `fetch:scenery` again while that marker exists.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; `start.cmd` and the download not run here (Windows, network)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport planar lookup (tests running), then INVARIANTS_P2 card, playtest frame sampling.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: double-click `start.cmd` once on the PC to confirm it still starts (batch file changed, not runnable in the cloud).
+
 ## 2026-12-13 02:07 · Fix #12 P2 underpass scenario · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `city-underpasses` in `tools/playtest/scenarios.ts` fails when the car reaches the crossing but does not finish the route.

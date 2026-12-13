@@ -45,6 +45,7 @@
   有缓存时，地形网格用 `1 - v` 把北边映射到纹理顶部，但 Three.js 不会对 `ImageBitmap` 应用默认的 `Texture.flipY`。结果是每块航拍图都南北倒置，街道和海岸线对不上地形，父瓦片裁剪也会选错南北象限。创建 imagery bitmap 时显式指定 `imageOrientation: 'flipY'`，并用一张南北颜色不同的瓦片验证方向和裁剪（[docs/Tasks.md:821–825](docs/Tasks.md#L821-L825)）。
 
 - [P2] 让启动器真正续传失败的景色下载 — start.cmd:18-23
+  **Status: ✅ fixed — commit "Fix #12: start.cmd resumes a failed scenery download". Confirmed in code (the manifest is written before the failing exit; `start.cmd` only checked for the manifest). `fetch-scenery.ts` now leaves `data/cache/incomplete.txt` on a failed run and removes it on success; `start.cmd` fetches again while it exists. Not run on Windows or against the network here.**
   首次下载缺失超过 2% 时，下载器先写 `manifest.json` 再退出失败。`start.cmd` 虽然提示重新运行可以续传，第二次却看到 manifest 就直接启动，缺失资源完全没有重试。请区分可供诊断的部分 manifest 和已达到可用阈值的缓存，让失败后重启确实续传（[docs/Tasks.md:812–813](docs/Tasks.md#L812-L813)）。
 
 - [P2] 经纬度传送不要把未知海拔当作 0 米 — src/engine/world/roadgraph.ts:303-305

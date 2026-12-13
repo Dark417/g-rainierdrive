@@ -1,6 +1,6 @@
 // Download open-data scenery (terrain terrarium PNGs, USGS imagery JPEGs, OSM buildings) into data/cache/.
 // Run: npm run fetch:scenery (PC only, resumable). See docs/Tasks.md P2-7.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEnu } from '../src/engine/geo';
@@ -264,10 +264,14 @@ async function main(): Promise<void> {
   writeFileSync(resolve(CACHE_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2));
   const elapsedS = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(`Done in ${elapsedS} s: ${manifest.terrain.count} terrain, ${manifest.imagery.count} imagery, ${totalBuildings} buildings (${(totalBytes / 1024 / 1024).toFixed(1)} MB), missing ${missing.length}/${totalPlanned}`);
+  // start.cmd downloads again while this marker exists: the manifest alone does not say the cache is usable.
+  const incomplete = resolve(CACHE_DIR, 'incomplete.txt');
   if (missing.length / Math.max(1, totalPlanned) > 0.02) {
+    writeFileSync(incomplete, `${missing.length}/${totalPlanned} files missing at ${manifest.fetchedAt}; run npm run fetch:scenery again to resume\n`);
     console.error(`Too many missing tiles (${missing.length}/${totalPlanned} > 2%)`);
     process.exit(1);
   }
+  rmSync(incomplete, { force: true });
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
