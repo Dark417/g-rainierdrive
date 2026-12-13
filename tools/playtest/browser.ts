@@ -17,7 +17,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P7';
+const PHASE = 'P8';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 
@@ -37,6 +37,8 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },
   { id: 'paradise', label: 'Mt. Rainier Paradise', target: 'paradise' },
   { id: 'spokane', label: 'Spokane', target: 'spokane' },
+  { id: 'cannon-beach', label: 'Cannon Beach (US-101)', target: 'cannonBeach' },
+  { id: 'crater-lake', label: 'Crater Lake', target: 'craterLake' },
 ];
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:59 · P8-4 · Antigravity on Cloud
+
+- Goal: P8 complete (`READY: P8`): Oregon statewide highways stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, 1 mm quantized hierarchical `unionRings`, visual verification of Cannon Beach (US-101) & Crater Lake, docs synced, and `reports/eval/P8.md` PASS.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-4) · `npm run typecheck` + `npx playwright test tests/acceptance/P3..P8` (7/7 PASS, 6.1 m) + `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict PASS, 11/11 shots incl. `cannon-beach.png` & `crater-lake.png`, `261213-0254`) + `tests/acceptance/P8/oregon.acceptance.test.ts` (2/2 PASS, 0 violations) -> green.
+- Review: needs-review (cloud session; PC `review-code` & RTX 3080 `frame-budget` pending before merge).
+- Next: Branch `antigravity/p9-all-roads-9.1` from `antigravity/p8-oregon-8.1` and start P9 (two-state all roads, Portland/Tacoma/Spokane street grids & urban pedestrians, place-name search & teleport, full-map health check script, endurance/memory stability).
+- Blocked: none.
+- Watch out: `corridor.ts` `unionRings` uses 1 mm quantized hierarchical merge; keep all height JSONs at `step: 20` m.
+- For the user: `READY: P8` — P8 (Oregon statewide highways + two-state map + US-101 coast & Crater Lake) is complete and verified on `antigravity/p8-oregon-8.1`. Continuing autonomously into P9.
+
 ## 2026-12-12 18:45 · P8-3 · Antigravity on Cloud
 
 - Goal: P8, WA -> OR Columbia River autopilot acceptance green (`tests/acceptance/P8/oregon.acceptance.test.ts` 2/2 PASS: all 7 OR teleports, Crater Lake >1,700 m, Mt. Hood >1,100 m, US-101 >450 km, and continuous WA -> OR drive across Columbia River bridge with 0 invariant violations).

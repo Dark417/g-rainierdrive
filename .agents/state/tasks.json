@@ -1261,8 +1261,10 @@
       "spec": "docs/Tasks.md#p8-4",
       "check": "npm run typecheck && npx playwright test tests/acceptance/P3 tests/acceptance/P4 tests/acceptance/P5 tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8",
       "passes": false,
-      "status": "todo",
-      "notes": ""
+      "status": "done",
+      "notes": "Docs synced (README, Developer Guide, decisions); P3-P8 browser acceptance 7/7 PASS; playtest:browser Verdict PASS (11/11 shots incl. cannon-beach.png & crater-lake.png, 261213-0254); reports/eval/P8.md PASS."
     }
-  ]
+  ],
+  "done": 84,
+  "total": 84
 }

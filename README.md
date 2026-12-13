@@ -89,7 +89,7 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), `Shift` 4× fast-forward, Washington State highway backbone (Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula US-101 loop), clickable statewide map (`M`), and Puget Sound ferries (`F`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
+| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), `Shift` 4× fast-forward, two-state WA + OR highway backbone (Seattle, Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula, Portland, Mt. Hood, Columbia Gorge, Cannon Beach, Bend, Crater Lake, Eugene, and US-101 coast across Columbia River bridges), clickable two-state map (`M`), and Puget Sound ferries (`F`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
 | Next | A choice of cars (Toyota, Subaru, Tesla) and body colors |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |
