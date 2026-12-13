@@ -555,6 +555,7 @@ interface RdDebug {
   trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
   chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：2 km 分块与 floating origin 状态
   timeScale(): number; // P6-5：当前时间倍率（正常 1，按住 Shift 为 4）
+  ferry(id: string): { from: string; to: string }; // P7-3：Puget Sound 渡轮跨海传送
 }
 ```
 

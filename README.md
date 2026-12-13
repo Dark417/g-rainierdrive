@@ -66,6 +66,7 @@ Two steps, then drive.
 | `R` | put the car back on the road, facing along it |
 | `Shift` (hold) | 4× time speed (long-distance fast-forward) |
 | `T` (`1`–`5`) | open the teleport menu (Space Needle, Pike Place, Stadiums, SeaTac, Mt. Rainier Paradise) |
+| `F` | board a nearby Puget Sound ferry (Seattle ↔ Bainbridge, Edmonds ↔ Kingston) |
 | `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
 | `M` | open or close the big map (north up); `Esc` also closes it |
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
@@ -88,7 +89,7 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), and `Shift` 4× fast-forward, zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
+| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), `Shift` 4× fast-forward, Washington State highway backbone (Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula US-101 loop), clickable statewide map (`M`), and Puget Sound ferries (`F`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
 | Next | A choice of cars (Toyota, Subaru, Tesla) and body colors |
 | Later | The drive from SeaTac up to Paradise on Mount Rainier |
 | Later | All of Washington and Oregon |

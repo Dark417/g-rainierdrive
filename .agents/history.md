@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-12 · Antigravity on Cloud · antigravity/p7-wa-highways-7.1
+
+- Done: Planned & implemented P7 (`P7-0..P7-6`): upgraded `engine/geo/enu.ts` to 2-standard-parallel (`44.5°N / 47.5°N`) spherical Lambert Conformal Conic (<0.3% error across 600+ km WA & OR); fetched WA statewide highway network & z12 Terrarium DEM (`tools/fetch-wa.ts` -> `data/wa-roads.json` 842 KB / 493 ways, `data/wa-heights.json` 347 KB, `-7.7..1291.7 m`) covering Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula US-101 loop & Bainbridge ferry; fixed 50M-cell statewide OOM in `corridor.ts` `grpCells`; added Puget Sound ferries (`ferries.ts`, `F` key, `__rd.ferry()`) & clickable statewide WA city bar (`[data-map-city]`) inside `#bigmap`; verified P7 headless acceptance (3/3, 145 km Seattle -> Bellingham 0 violations), P3-P7 browser acceptance + `wa-map.spec.ts` (7/7), and `playtest:browser` (9/9 shots incl. `spokane.png`, PASS). Wrote `reports/eval/P7.md` and `READY: P7`.
+- Decisions: Spherical LCC projection inside `createEnu` keeps all modules aligned; per-edge `grpCells` rasterization avoids multi-state OOM; WA corridors attach only to ground-level (`layer: 0`) Seattle perimeter nodes.
+- Next: Branch `antigravity/p8-oregon-8.1` from `antigravity/p7-wa-highways-7.1` and start P8 (Oregon statewide highways connected across Columbia River bridges + 7 OR teleports + two-state map).
+
 ## 2026-12-12 · Antigravity on Cloud · antigravity/p6-rainier-6.1
 
 - Done: Planned & implemented P6 (`P6-0..P6-6`): real 144.9 km SeaTac -> Mt. Rainier Paradise road & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`, 7.2..1651.9 m) merged into `cityWorld()` with `TELEPORTS.paradise` & lazy `game.routes.rainier`; 2 km road chunking (`src/engine/world/chunks.ts`, `Corridor.wallBoxes()`); D6 floating origin (`src/engine/world/floating-origin.ts`, `PhysicsWorld.shiftOrigin`, `view.ts` `setOrigin` / `worldGroup` / removable chunk meshes, `worldCar` f64 proxy, `__rd.chunks()`); rural NPC density scaling & queue deadlock dissolution; `Shift` 4x time-speed gear (`engine/core/loop.ts`, `shell.ts`, HUD `4x` badge, `__rd.timeScale()`); Paradise in `#teleport-menu` (`5`) & `#car-menu`; `open-data.ts` `ready()` fix outside Seattle cache bbox; docs sync & full verification (51/51 unit files, P6 4/4 full 145 km climb 0 violations, P2/P4/P5 12/12, P3-P6 browser 6/6, `playtest:browser` 8/8 shots incl. `paradise.png` PASS). Wrote `reports/eval/P6.md` and `READY: P6`.

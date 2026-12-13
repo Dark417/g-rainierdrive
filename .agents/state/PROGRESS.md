@@ -16,6 +16,20 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:20 · P7-6 · Antigravity on Cloud
+
+- Goal: P7 complete — WA statewide highway backbone (`data/wa-roads.json` + `data/wa-heights.json`), Lambert Conformal Conic projection (`engine/geo/enu.ts`), statewide clickable `#bigmap` (`[data-map-city]`), 8 WA city/mountain teleports, Puget Sound ferries (`F` key + `__rd.ferry()`), statewide `grpCells` OOM fix, docs sync, verification & eval (`READY: P7`).
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-6) · core unit tests (7/7, 20 tests), `P2/world.acceptance` (7/7), `P7/wa.acceptance` (3/3, 145 km Seattle -> Bellingham 0 violations), `playwright P3..P7 + wa-map.spec.ts` (7/7), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, 9/9 shots incl. `spokane.png`, `reports/playtest/261213-0215/Report.md`) -> green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p8-oregon-8.1` from `antigravity/p7-wa-highways-7.1` and start P8 (Oregon statewide highway network connected across Columbia River bridges: Portland, Mt Hood, Columbia Gorge, Cannon Beach, Bend, Crater Lake, Eugene, US-101 coast).
+- Blocked: none.
+- Watch out: `corridor.ts` `grpCells` now rasterizes per-edge segments (scales cleanly to WA+OR); `cityWorld()` builds in ~17 s.
+- For the user:
+  READY: P7
+  - All P7 tasks done (`done 80 / total 80`), `reports/eval/P7.md` PASS.
+  - Continuing autonomously into P8 (`antigravity/p8-oregon-8.1`).
+
 ## 2026-12-12 18:09 · P7-5 · Antigravity on Cloud
 
 - Goal: P7, WA statewide autopilot verification — routed Seattle -> Bellingham cleanly via John St -> Aurora Ave N (SR-99) -> Northgate I-5 N; `tests/acceptance/P7/wa.acceptance.test.ts` (3/3, 145 km 0 violations) and `tests/acceptance/P7/browser.acceptance.spec.ts` + `tests/e2e/wa-map.spec.ts` (2/2) green.

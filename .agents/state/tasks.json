@@ -1199,9 +1199,9 @@
       ],
       "spec": "docs/Tasks.md#p7-6",
       "check": "npm run verify:logic && npx vitest run --testTimeout=600000 tests/acceptance/P7 && npx playwright test tests/acceptance/P7",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Core unit tests 7/7 (20 tests), P2 world acceptance 7/7, P7 headless acceptance 3/3 (145 km Seattle -> Bellingham 0 violations), P3-P7 browser acceptance + wa-map.spec.ts 7/7, playtest:browser Verdict PASS (9/9 shots incl. spokane.png), reports/eval/P7.md PASS"
     }
   ]
 }
