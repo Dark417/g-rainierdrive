@@ -12,6 +12,7 @@ import {
   mergeBrowserIntoReport,
   mergeBrowserIntoSummary,
   percentiles,
+  sameBuild,
   type BrowserDriveResult,
   type BrowserPlaytestData,
   type CheckpointShot,
@@ -48,10 +49,24 @@ const formatRunId = (d: Date) =>
   `${pad(d.getFullYear() % 100)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 
 /** Reuses `RD_PLAYTEST_RUN` or a recent (<15 min) headless run directory if present so browser merges into the same report. */
-function resolveRunDir(root: string, started: Date): { runId: string; dir: string } {
+function resolveRunDir(root: string, started: Date, commit: string): { runId: string; dir: string } {
   const base = join(root, 'reports/playtest');
+  /** The run in `dir` has no summary yet, or one of this commit: results of another build are never mixed. */
+  const mergeable = (dir: string): boolean => {
+    const summaryPath = join(dir, 'summary.json');
+    if (!existsSync(summaryPath)) return true;
+    try {
+      return sameBuild(JSON.parse(readFileSync(summaryPath, 'utf8')) as Summary, { commit });
+    } catch {
+      return false;
+    }
+  };
   const explicit = process.env.RD_PLAYTEST_RUN?.trim();
-  if (explicit) return { runId: explicit, dir: join(base, explicit) };
+  if (explicit) {
+    const dir = join(base, explicit);
+    if (!mergeable(dir)) throw new Error(`RD_PLAYTEST_RUN=${explicit} holds results of another commit (now ${commit}); pick another run id`);
+    return { runId: explicit, dir };
+  }
 
   if (existsSync(base)) {
     const recent = readdirSync(base)
@@ -64,7 +79,7 @@ function resolveRunDir(root: string, started: Date): { runId: string; dir: strin
       const shotsDir = join(candidate, 'shots');
       if (existsSync(reportPath) && !existsSync(shotsDir)) {
         const ageMs = started.getTime() - statSync(reportPath).mtimeMs;
-        if (ageMs >= 0 && ageMs < 15 * 60_000) return { runId: recent, dir: candidate };
+        if (ageMs >= 0 && ageMs < 15 * 60_000 && mergeable(candidate)) return { runId: recent, dir: candidate };
       }
     }
   }
@@ -243,7 +258,9 @@ async function runAutopilotDrive(
 async function main(): Promise<void> {
   const started = new Date();
   const root = resolve(fileURLToPath(import.meta.url), '../../..');
-  const { runId, dir } = resolveRunDir(root, started);
+  let commit = 'unknown';
+  try { commit = execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* ignore */ }
+  const { runId, dir } = resolveRunDir(root, started, commit);
   const shotsDir = join(dir, 'shots');
   mkdirSync(shotsDir, { recursive: true });
 
@@ -313,8 +330,6 @@ async function main(): Promise<void> {
       durationS: (Date.now() - started.getTime()) / 1000,
     };
 
-    let commit = 'unknown';
-    try { commit = execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* ignore */ }
     const meta = { run: runId, phase: PHASE, commit, startedAt: started.toISOString(), durationS: browserData.durationS };
 
     const reportPath = join(dir, 'Report.md');

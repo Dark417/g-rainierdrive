@@ -80,6 +80,14 @@ export function browserFailures(browser: BrowserPlaytestData): string[] {
   return reasons;
 }
 
+/**
+ * True when `existing` is a result of the same commit, so new browser results may be merged into it. The phase is
+ * not compared: the headless and the browser tool label their runs with different phase constants.
+ */
+export function sameBuild(existing: Pick<Summary, 'commit'> | null, meta: Pick<ReportMeta, 'commit'>): boolean {
+  return existing !== null && existing.commit === meta.commit;
+}
+
 /** Merges browser playtest data into an existing headless summary (or creates a standalone browser summary). */
 export function mergeBrowserIntoSummary(
   existing: Summary | null,
@@ -88,7 +96,10 @@ export function mergeBrowserIntoSummary(
 ): MergedSummary {
   const failures = browserFailures(browser);
   const browserOk = failures.length === 0;
-  const base: Summary = existing ?? {
+  // A summary without scenarios that carries a `browser` block came from a browser-only run: it holds no headless
+  // result, so its old verdict must not count as a headless failure.
+  const browserOnly = existing !== null && existing.scenarios.length === 0 && (existing as MergedSummary).browser !== undefined;
+  const base: Summary = (browserOnly ? null : existing) ?? {
     run: meta.run,
     phase: meta.phase,
     commit: meta.commit,
@@ -98,6 +109,9 @@ export function mergeBrowserIntoSummary(
   const headlessOk = base.scenarios.length > 0 ? base.scenarios.every((s) => s.violations.length === 0) : base.verdict !== 'FAIL';
   return {
     ...base,
+    run: meta.run,
+    phase: meta.phase,
+    commit: meta.commit,
     verdict: !headlessOk || !browserOk ? 'FAIL' : 'PASS',
     browser,
   };
@@ -160,9 +174,10 @@ export function mergeBrowserIntoReport(
 ): string {
   const failures = browserFailures(browser);
   const browserSection = buildBrowserSection(browser);
-  const notTested = buildNotTestedSection(browser, existingMd !== null);
+  const notTested = buildNotTestedSection(browser, existingMd !== null && !/^Phase .*, browser, started /m.test(existingMd));
 
-  if (existingMd) {
+  // A report written by a browser-only run (see the header below) has no headless part to keep: write it afresh.
+  if (existingMd && !/^Phase .*, browser, started /m.test(existingMd)) {
     let md = existingMd;
     md = md.replace(/### FB\d+ \[S2\] Browser playtest failure\n[\s\S]*?(?=\n### |\n## )/g, '');
     const hasHeadlessFindings = /^### F\d+/m.test(md);

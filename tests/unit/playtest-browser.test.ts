@@ -8,6 +8,7 @@ import {
   mergeBrowserIntoReport,
   mergeBrowserIntoSummary,
   percentiles,
+  sameBuild,
   type BrowserPlaytestData,
   type CheckpointShot,
 } from '../../tools/playtest/browser-report';
@@ -112,5 +113,24 @@ describe('browser playtest report & helpers (P2-14)', () => {
     const recoveredMd = mergeBrowserIntoReport(failedMd, cleanBrowser(), meta);
     expect(recoveredMd).toContain('## Verdict: PASS');
     expect(recoveredMd).not.toContain('### FB1');
+  });
+  // PR #12 review (P2): a failed browser-only run is not a headless failure, and builds are never mixed.
+  it('a clean rerun over a failed browser-only run is PASS in both files', () => {
+    const bad = cleanBrowser({ consoleErrors: ['Uncaught TypeError: boom'] });
+    const failedSummary = mergeBrowserIntoSummary(null, bad, meta);
+    const failedMd = mergeBrowserIntoReport(null, bad, meta);
+    expect(failedSummary.verdict).toBe('FAIL');
+    expect(failedMd).toContain('### F1');
+    expect(mergeBrowserIntoSummary(failedSummary, cleanBrowser(), meta).verdict).toBe('PASS');
+    const md = mergeBrowserIntoReport(failedMd, cleanBrowser(), meta);
+    expect(md).toContain('## Verdict: PASS');
+    expect(md).not.toContain('### F1');
+    expect(md).not.toContain('boom');
+  });
+
+  it('sameBuild: only a summary of the same commit may be merged into', () => {
+    expect(sameBuild({ commit: 'abc1234' }, meta)).toBe(true);
+    expect(sameBuild({ commit: 'fff0000' }, meta)).toBe(false);
+    expect(sameBuild(null, meta)).toBe(false);
   });
 });

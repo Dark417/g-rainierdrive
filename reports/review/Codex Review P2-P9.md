@@ -63,9 +63,11 @@
   在 60 Hz 浏览器里，游戏按默认 30 fps 出图时，独立的 `requestAnimationFrame` 采样仍可报告约 16.7 ms，虽然游戏实际每约 33.3 ms 才出一帧。采样还丢弃了超过 2 秒的停顿。硬件 playtest 因此可能给没有达到预算的渲染判 PASS。请从游戏实际 render 路径采样，并在测量时明确处理帧率上限和停顿（[docs/Design Doc.md:752](docs/Design%20Doc.md#L752)）。
 
 - [P2] 不要把上次 browser FAIL 当作 headless FAIL — tools/playtest/browser-report.ts:98-101
+  **Status: ✅ fixed — commit "Fix #12: browser playtest merges only into a headless result of the same commit". Reproduced with the merge functions (new unit test): a summary with no scenarios and a `browser` block, and a report with the browser-only header, are now rebuilt instead of merged.**
   一次仅运行 browser 的 playtest 失败后，用 `RD_PLAYTEST_RUN` 在同一目录成功重跑，旧 summary 没有 headless 场景，代码就把上次的综合 `FAIL` 当作 headless 失败。Markdown 也会把旧的 browser `F1` 识别为 headless finding。已用合并函数复现：新 browser 结果全部通过，两个文件仍为 `FAIL`，命令也会退出 1。请只保留真正的 headless 结果，并用本次 browser 结果重新计算 verdict（[AGENTS.md:74](AGENTS.md#L74)）。
 
 - [P2] 只合并同一 commit 的 playtest 结果 — tools/playtest/browser.ts:58-63
+  **Status: ✅ fixed — commit "Fix #12: browser playtest merges only into a headless result of the same commit". Confirmed in code. `resolveRunDir` reuses a recent run only when its `summary.json` has the current commit; an explicit `RD_PLAYTEST_RUN` of another commit stops with an error. Phase is not compared: `headless.ts` says P2 and `browser.ts` says P8, so a phase check would block every merge.**
   如果先跑 headless playtest，再提交修复或切换 commit，并在 15 分钟内跑 browser playtest，目录选择只看时间和 `shots/` 是否存在。新的截图和试驾结果会并入旧 commit 的报告，沿用旧 commit 标识和 headless verdict。请在合并前校验 `summary.json` 的 commit 和 phase；不匹配时为当前结果另开一轮。
 
 - [P2] 先拼接 OSM multipolygon 再生成建筑轮廓 — tools/fetch-scenery.ts:216-223

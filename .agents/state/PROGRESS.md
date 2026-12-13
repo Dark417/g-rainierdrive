@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:06 · Fix #12 P2 browser report merge (2 findings) · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/playtest/browser-report.ts` no longer counts a failed browser-only run as a headless failure; `browser.ts` merges only into a run of the same commit (`sameBuild`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/playtest-browser.test.ts tests/unit/playtest-report.test.ts` → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: underpass scenario must finish its route (`scenarios.ts`, check running), then INVARIANTS_P2, terrain skirts, lat/lon teleport height.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); their patches land in the session scratchpad, not in git.
+- For the user: none
+
 ## 2026-12-13 02:04 · Fix #12 P9 P1 Leavenworth teleport · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `corridor.nearestValidPose` keeps a pose 6 m inside a dead-end edge (`DEAD_END_INSET_M`), so the Leavenworth teleport is on the road surface again.
