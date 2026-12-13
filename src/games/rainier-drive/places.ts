@@ -73,6 +73,30 @@ export const PLACES: readonly PlaceEntry[] = [
   { id: 'hawthorne', name: 'Hawthorne Boulevard (Portland)', state: 'OR', kind: 'landmark', lat: 45.5122, lon: -122.65 },
 ];
 
+/**
+ * The WA / OR border as [lon, lat] from the Pacific eastwards: the Columbia River up to Wallula, then the 46th
+ * parallel. Hand-placed mid-river points, good to about 2 km: enough to label a street, not a survey line.
+ */
+const WA_OR_BORDER: readonly [number, number][] = [
+  [-124.1, 46.25], [-123.5, 46.25], [-123.2, 46.16], [-122.95, 46.1], [-122.86, 46.0], [-122.79, 45.86],
+  [-122.76, 45.65], [-122.67, 45.62], [-122.4, 45.57], [-122.1, 45.58], [-121.9, 45.67], [-121.52, 45.72],
+  [-121.18, 45.61], [-120.83, 45.67], [-120.2, 45.72], [-119.6, 45.9], [-119.34, 45.93], [-118.99, 46.0],
+  [-116.9, 46.0],
+];
+
+/** 'WA' north of the border at the point's longitude, else 'OR'. */
+export function stateOf(ll: LatLon): 'WA' | 'OR' {
+  const b = WA_OR_BORDER;
+  if (ll.lon <= b[0][0]) return ll.lat >= b[0][1] ? 'WA' : 'OR';
+  for (let i = 1; i < b.length; i++) {
+    if (ll.lon <= b[i][0]) {
+      const t = (ll.lon - b[i - 1][0]) / (b[i][0] - b[i - 1][0]);
+      return ll.lat >= b[i - 1][1] + t * (b[i][1] - b[i - 1][1]) ? 'WA' : 'OR';
+    }
+  }
+  return ll.lat >= b[b.length - 1][1] ? 'WA' : 'OR';
+}
+
 /** Search WA & OR places and (optionally) named roads in the road graph. Prefix matches rank first. */
 export function searchPlaces(query: string, graph?: RoadGraph, enu?: Enu, limit = 12): PlaceEntry[] {
   const q = query.trim().toLowerCase();
@@ -100,7 +124,7 @@ export function searchPlaces(query: string, graph?: RoadGraph, enu?: Enu, limit 
       out.push({
         id: `street:${e.id}`,
         name: e.name,
-        state: ll.lat >= 45.6 ? 'WA' : 'OR',
+        state: stateOf(ll),
         kind: 'street',
         lat: ll.lat,
         lon: ll.lon,

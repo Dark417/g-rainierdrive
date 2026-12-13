@@ -299,6 +299,7 @@
   当前生成器对 Portland、Tacoma 和 Spokane 各取两条 OSRM 行车路线，只导入路线经过的街道，不会导入沿途其余公共道路。例如，合并后的数据仍没有 Portland 的 Southeast Belmont Street。P9-1 已标记完成，后续任务只有验收和收尾；请补上按区域导入公共道路的步骤，或明确保留尚未完成的覆盖任务（[Requirements.md:161](docs/Requirements.md#L161)）。
 
 - [P2] 用真实州界或道路来源标记搜索结果 — src/games/rainier-drive/places.ts:103-103
+  **Status: ✅ fixed — commit "Fix #12: street search labels the state by the Columbia River border". Confirmed in code (`lat >= 45.6`). `stateOf()` follows a hand-placed border line (Columbia River, then 46 N), good to about 2 km; test `tests/unit/places-state.test.ts` (Hood River is OR, White Salmon and Vancouver are WA). Streets within about 2 km of the river can still be mislabelled.**
   纬度 `45.6` 不是 WA/OR 州界。例如，Oregon 的 Hood River 内，Montello Avenue 的搜索坐标约为 `45.706`，因此会在地图和 `__rd.searchPlaces()` 中被标为 `WA`。请使用道路的州归属，或按实际州界判断坐标。
 
 - [P2] 拒绝当前场景没有覆盖的搜索目的地 — src/games/rainier-drive/minimap.ts:301-305

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:16 · Fix #12 P9 P2 search state label · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: street search results take their state from the WA / OR border line (`stateOf` in `places.ts`) instead of the 45.6 parallel.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/places-state.test.ts` → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: wheel zoom with hidden map, `?menu=1`, then Interstate data commit, city replay recording, texture release.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until its tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`). Under parallel load the 60 s unit tests (`traffic.test.ts`, `signs.test.ts`, `teleport.test.ts`) time out.
+- For the user: none
+
 ## 2026-12-13 02:13 · Fix #12 decision cards: road data source, no-tunnel, P6 locked test, P8-4 state · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: verified 14 P2 findings that need the user and wrote decision cards in the report (11 on the OSRM-based road data, 1 on `no-tunnel` in `INVARIANTS_P2`, 1 on the edited locked P6 test, 1 on the P8-4 task state); no code change.
