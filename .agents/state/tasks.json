@@ -1263,8 +1263,59 @@
       "passes": false,
       "status": "done",
       "notes": "Docs synced (README, Developer Guide, decisions); P3-P8 browser acceptance 7/7 PASS; playtest:browser Verdict PASS (11/11 shots incl. cannon-beach.png & crater-lake.png, 261213-0254); reports/eval/P8.md PASS."
+    },
+    {
+      "id": "P9-1",
+      "title": "Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()",
+      "status": "todo",
+      "depends": [
+        "P8-4"
+      ],
+      "tier": "normal",
+      "group": "P9-a"
+    },
+    {
+      "id": "P9-2",
+      "title": "Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians",
+      "status": "todo",
+      "depends": [
+        "P9-1"
+      ],
+      "tier": "normal",
+      "group": "P9-a"
+    },
+    {
+      "id": "P9-3",
+      "title": "Two-state place & street search + teleport in #bigmap and __rd API",
+      "status": "todo",
+      "depends": [
+        "P9-1"
+      ],
+      "tier": "normal",
+      "group": "P9-b"
+    },
+    {
+      "id": "P9-4",
+      "title": "Full-map 200-segment random road health-check tool & 1-hour endurance acceptance",
+      "status": "todo",
+      "depends": [
+        "P9-2",
+        "P9-3"
+      ],
+      "tier": "normal",
+      "group": "P9-b"
+    },
+    {
+      "id": "P9-5",
+      "title": "P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)",
+      "status": "todo",
+      "depends": [
+        "P9-4"
+      ],
+      "tier": "normal",
+      "group": "P9-b"
     }
   ],
   "done": 84,
-  "total": 84
+  "total": 89
 }

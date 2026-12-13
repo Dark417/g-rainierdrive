@@ -1155,3 +1155,15 @@
 ### P8-4
 
 - **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P8'`，加入 `crater-lake` 与 `cannon-beach` 截图点），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通核心单元测试、P3–P8 浏览器验收与 `playtest:browser`，输出 `reports/eval/P8.md` 与 `READY: P8`。
+
+## 12. P9 两个州的全部道路
+
+> 2026-12-12 拆。目标：在两州主干路基础上补齐主要城市（Portland、Tacoma、Spokane）密集街网与特色乡道，行人扩到所有城区，支持按地名/路名搜索并直接传送，提供全图随机路段体检脚本，并验证 1 小时连续自动驾驶稳定性与内存有界。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P9-1 | 城市密集街网与乡道数据（`tools/fetch-local-roads.ts` -> `data/local-roads.json` + `data/local-heights.json`，含 Portland、Tacoma、Spokane 市区网格及 Chuckanut Dr / Deception Pass / Hood River 等乡道）合入 `cityWorld()`，保持加载速度与内存有界（F10.6） | P8-4 | Sonnet | P9-a |
+| P9-2 | Portland / Tacoma / Spokane 密集路口走廊抽查 + 城区行人扩到所有城区验证（`tests/unit/local-roads.test.ts`） | P9-1 | Sonnet | P9-a |
+| P9-3 | 两州地名与路名搜索传送（`src/games/rainier-drive/places.ts`、`minimap.ts` `[data-map-search]` / `[data-map-result]`、`__rd.searchPlaces()` / `__rd.teleportToPlace()`）+ `tests/e2e/place-search.spec.ts` + P9 浏览器验收绿（F10.7） | P9-1 | Sonnet | P9-b |
+| P9-4 | 全图随机路段体检脚本（`tools/health-check.ts`，`npm run health-check` 随机抽 200 段逐段试驾）+ 1 小时耐力与内存稳定验收（`tests/acceptance/P9/all-roads.acceptance.test.ts` 全绿） | P9-2、P9-3 | Sonnet | P9-b |
+| P9-5 | `tools/playtest/browser.ts`（`PHASE='P9'` + Portland/Tacoma 街景检查）、文档同步（`README.md`、`AGENTS.md`、`Developer Guide.md`、`decisions.md`）、P3–P9 回归与评审（`reports/eval/P9.md`、`READY: P9`） | P9-4 | Sonnet | P9-b |

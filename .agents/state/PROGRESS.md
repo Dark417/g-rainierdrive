@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 19:01 · P9-0 · Antigravity on Cloud
+
+- Goal: P9 planning complete (`P9-1..P9-5` added to `docs/Tasks.md` & `tasks.json`, locked `tests/acceptance/P9/all-roads.acceptance.test.ts` & `browser.acceptance.spec.ts`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: none (stacked on antigravity/p8-oregon-8.1 -> p7 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p8-oregon-8.1@4911db5
+- Verified: this commit (P9-0) · P9 acceptance tests locked (red by design until P9-1..P9-4 implemented).
+- Review: n.a. (phase start).
+- Next: P9-1: fetch Portland, Tacoma, Spokane urban street grids & scenic rural roads (`tools/fetch-local-roads.ts` -> `data/local-roads.json` + `data/local-heights.json`) and merge into `cityWorld()`.
+- Blocked: none.
+- Watch out: keep local road dataset compact (~500–900 ways) and `step: 20` m heights so `cityWorld()` stays fast and bounded in memory.
+- For the user: none.
+
 ## 2026-12-12 18:59 · P8-4 · Antigravity on Cloud
 
 - Goal: P8 complete (`READY: P8`): Oregon statewide highways stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, 1 mm quantized hierarchical `unionRings`, visual verification of Cannon Beach (US-101) & Crater Lake, docs synced, and `reports/eval/P8.md` PASS.
