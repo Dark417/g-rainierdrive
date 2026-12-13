@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:24 · Fix #12 P7 P2 replay start points · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the two P1 play-test regression start points are re-expressed in the P7 Lambert projection (same lat/lon), so the F8 cases start on their original carriageway again.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/unit/playtest-regression-p1.test.ts` (16/16) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays (test running), union fallback, Interstate data, then exit signs, traffic in screenshots.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
 ## 2026-12-13 02:23 · Fix #12 P5 P2 tyre height · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: the player car model is placed by the measured ride height (0.876 m) instead of the physics box underside, so the tyres touch the road.

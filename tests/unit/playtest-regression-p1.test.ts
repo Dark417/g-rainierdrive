@@ -264,8 +264,9 @@ describe('P1 play-test round 2 regressions', () => {
   // F8 (S2): autopilot started 36 m and 52 m (straight line) from the loop but on another carriageway, behind a wall: not
   // placed on the route (it was within 15 m and facing along it), so followRoute crawled into the wall for good.
   for (const [name, x, z, heading] of [
-    ['r2-autopilot-21', 1653.9032381836996, 14888.42992971712, 0.175106827799383],
-    ['r2-autopilot-23', 3632.334205966134, 18743.782532092573, 3.0982407835361094],
+    // Start points recorded under the P1 projection, moved to the P7 Lambert projection (same lat/lon: 4.2 m and 11.6 m).
+    ['r2-autopilot-21', 1658.12426893665, 14888.578188329935, 0.175106827799383],
+    ['r2-autopilot-23', 3643.950373921685, 18742.99777198676, 3.0982407835361094],
   ] as const) {
     it(`F8: ${name}: the autopilot puts the car on the route and makes progress`, () => {
       const { enu, corridor } = roadWorld();

@@ -213,6 +213,7 @@
   新投影的往返误差把合成 test 中的 200 m 桥跨推到略大于 200 m，导致 `buildRoadGraph` 从 10 段变成 11 段。交叉点不再是采样点，净空抬升传播到了桥头：`profile.test.ts:95` 实测桥头高程为 10.055 m，而不是原地面的 10 m；base 的同一 test 通过。请让交叉点附近的采样或净空计算对这类差异稳定，同时保留桥头高度和净空检查。[docs/Tasks.md:735](docs/Tasks.md#L735)
 
 - [P2] 迁移 P1 回归 replay 使用的旧投影坐标 — src/engine/geo/enu.ts:46-49
+  **Status: ✅ fixed — commit "Fix #12: P1 replay start points moved to the Lambert projection". Reproduced (`playtest-regression-p1.test.ts` F8 red at HEAD: 3 m driven). Both recorded start points were converted old projection → lat/lon → new projection (4.22 m and 11.64 m); assertions unchanged. `tests/unit/playtest-regression-p1.test.ts` 16/16.**
   `r2-autopilot-21` 的起点是旧投影下记录的固定米制坐标。切换投影后，同一地理位置的局部坐标移动了约 4.2 m；继续使用旧坐标，车辆实测只行驶 3 m，未达到既有 test 的 400 m 门槛，而 base 通过。请把 replay 起点迁移到新坐标系，确认仍在原来隔墙的车道上，并保留原有行驶断言。[docs/Tasks.md:598](docs/Tasks.md#L598)
 
 - [P2] 补齐 P7 渡轮航线和码头接驳道路 — src/games/rainier-drive/ferries.ts:35-42
