@@ -43,3 +43,5 @@ playwright-report/
 
 # map-data download cache (design doc D3: heights come from data/loop-heights.json, never from here)
 data/cache/
+!reports/review/
+reports/review/raw/
