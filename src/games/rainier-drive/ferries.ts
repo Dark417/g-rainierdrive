@@ -75,7 +75,7 @@ export function takeFerry(scene: Scene, id: string): { from: string; to: string 
   const route = findFerry(id);
   if (!route) throw new Error(`__rd.ferry: unknown ferry "${id}"; available: ${FERRY_ROUTES.map((r) => r.id).join(', ')}`);
   if (!scene.toLocal || !scene.constraint) throw new Error('__rd.ferry: scene has no map');
-  const pose = scene.constraint.nearestValidPose(scene.toLocal(route.toPos));
+  const pose = scene.constraint.nearestValidPose(scene.toLocal(route.toPos), { planar: true });
   scene.active.spawn(pose, 0);
   scene.refresh?.();
   return { from: route.from, to: route.to };

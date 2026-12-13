@@ -172,7 +172,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const spawnY = SPAWN_POSE.position.y; // the corridor's poses sit this far above the road
     const local = route?.map((p) => enu.toLocal(p)) ?? [];
     const place = (p: Vec3): Pose => {
-      const fallback = corridor.nearestValidPose(p);
+      const fallback = corridor.nearestValidPose(p, { planar: true }); // p comes from a lat/lon: no altitude
       const onRoute = poseOnRoute(local, p, fallback.position.y);
       if (!onRoute) return fallback;
       const h = corridor.surfaceHeight(onRoute.position);

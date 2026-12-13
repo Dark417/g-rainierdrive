@@ -11,7 +11,8 @@ import type { RoadGraph } from './roadgraph';
 /** Design Doc 4.5. What the world allows a vehicle; the car uses the corridor. */
 export interface WorldConstraint {
   contains(p: Vec3, margin?: number): boolean;
-  nearestValidPose(p: Vec3): Pose;
+  /** `planar`: p.y is unknown (p came from a lat/lon): the road nearest in plan wins and the pose takes its height. */
+  nearestValidPose(p: Vec3, opts?: { planar?: boolean }): Pose;
   addColliders(world: PhysicsWorld): void;
 }
 
@@ -935,8 +936,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     return (mesh ??= makeMesh());
   }
 
-  function nearestValidPose(p: Vec3): Pose {
-    const { edge, t } = graph.nearestEdge(p);
+  function nearestValidPose(p: Vec3, opts?: { planar?: boolean }): Pose {
+    const { edge, t } = graph.nearestEdge(p, opts);
     const pts = edge.points;
     // The tip of a dead end lies on the corridor's outline, where contains() and surfaceHeight() are undecided:
     // keep the pose DEAD_END_INSET_M inside it (the outline can be notched a few metres at the tip; also clears the end wall).

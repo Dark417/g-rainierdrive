@@ -49,6 +49,7 @@
   首次下载缺失超过 2% 时，下载器先写 `manifest.json` 再退出失败。`start.cmd` 虽然提示重新运行可以续传，第二次却看到 manifest 就直接启动，缺失资源完全没有重试。请区分可供诊断的部分 manifest 和已达到可用阈值的缓存，让失败后重启确实续传（[docs/Tasks.md:812–813](docs/Tasks.md#L812-L813)）。
 
 - [P2] 经纬度传送不要把未知海拔当作 0 米 — src/engine/world/roadgraph.ts:303-305
+  **Status: ✅ fixed — commit "Fix #12: lat/lon teleports pick the road by plan distance". Reproduced with the review example (West Seattle Bridge point landed over 10 m away on the lower road). Add-only `{ planar: true }` option on `graph.nearestEdge` and `corridor.nearestValidPose`; used by `__rd.teleport(lat/lon)`, the teleport menu fallback, place search, ferries and the city scene safe poses. Resets of a real car still use height. Test: `tests/unit/teleport-planar.test.ts`.**
   `teleport({lat, lon})` 经 `toLocal` 得到的 `y = 0` 只是占位值；现在 `nearestEdge` 却把它当作海拔，让更低但更远的道路胜出。用仓库数据复核，West Seattle Bridge 上的 `47.5712598, -122.3248052` 会被放到约 14 米外、更低的道路。请让无海拔的传送按平面距离选路，再从所选路面取出生高度；保留按高度区分桥上桥下的实际车身复位（[docs/Design Doc.md:526–528](docs/Design%20Doc.md#L526-L528)）。
 
 - [P2] 回收离开视野的瓦片纹理和解码缓冲 — src/engine/scenery/open-data.ts:422-426

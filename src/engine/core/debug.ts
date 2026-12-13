@@ -246,7 +246,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const { constraint, toLocal } = scene;
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
         if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
-        scene.active.spawn(constraint.nearestValidPose(toLocal(p)));
+        scene.active.spawn(constraint.nearestValidPose(toLocal(p), { planar: true }));
         return jumped();
       }
       const poses = scene.safePoses ?? {};

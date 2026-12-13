@@ -35,7 +35,7 @@ export function teleportToTarget(scene: Scene, id: string, teleports: Record<str
   }
   const ll = teleports[id];
   if (!ll || !scene.toLocal || !scene.constraint) return false;
-  const pose = scene.constraint.nearestValidPose(scene.toLocal(ll));
+  const pose = scene.constraint.nearestValidPose(scene.toLocal(ll), { planar: true });
   scene.active.spawn(pose, 0);
   scene.refresh?.();
   return true;

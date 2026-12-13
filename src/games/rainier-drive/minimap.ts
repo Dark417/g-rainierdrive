@@ -309,7 +309,7 @@ export function createMap(
   const runSearch = (query: string) => searchPlaces(query, roads, enu, 40).filter(covered).slice(0, 10);
   const jumpToPlace = (place: PlaceEntry): boolean => {
     if (!scene.constraint || !covered(place)) return false;
-    const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }));
+    const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }), { planar: true });
     scene.active.spawn(pose);
     onAfterTeleport?.();
     setOpen(false);

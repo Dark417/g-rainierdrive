@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:11 · Fix #12 P2 planar lat/lon teleport · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: lat/lon teleports (no altitude) choose the nearest road in plan (`{ planar: true }` on `nearestEdge` / `nearestValidPose`) and take the height from that road; a car reset still tells stacked roads apart by height.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/teleport-planar.test.ts tests/unit/city-scene.test.ts tests/unit/teleport.test.ts tests/unit/debug-jump.test.ts tests/unit/scene-teleports.test.ts tests/unit/corridor-scene.test.ts` → green (teleport.test.ts timed out once at 60 s under parallel load, green alone)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: INVARIANTS_P2 card, city replay recording, texture release, LOD swap, multipolygon stitching.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. The cloud box is slow while two agents run: `teleport.test.ts` (60 s limit) can time out under load. Agents work in `.claude/worktrees/`; patches land in the session scratchpad.
+- For the user: none
+
 ## 2026-12-13 02:09 · Fix #12 P2 frame-budget sampling · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `playtest:browser` loads `?scene=city&fps=0` so the sampled animation-frame gaps are the game's render frames, and keeps stalls over 2 s in the p95.

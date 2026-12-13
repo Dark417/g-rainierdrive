@@ -29,8 +29,11 @@ export interface RoadEdge {
 export interface RoadGraph {
   nodes: Map<number, { id: number; pos: Vec3 }>;
   edges: RoadEdge[];
-  /** `t` is 0..1 along the edge by length. With heights, `dist` = plan distance + |p.y - road surface y|. */
-  nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
+  /**
+   * `t` is 0..1 along the edge by length. With heights, `dist` = plan distance + |p.y - road surface y|.
+   * `planar`: p.y is unknown (a lat/lon has no altitude): the plan distance alone decides.
+   */
+  nearestEdge(p: Vec3, opts?: { planar?: boolean }): { edge: RoadEdge; t: number; dist: number };
   /** Id of the graph node closest to p. */
   nearestNode(p: Vec3): number;
   /** Node ids from `fromNode` to `toNode` (shortest by length, oneway respected); [] when unreachable. */
@@ -312,10 +315,11 @@ export function buildRoadGraph(
   return {
     nodes,
     edges,
-    nearestEdge(p) {
-      const id = edgeGrid.nearest(p, (i) => proj(p, edges[i]).dist);
+    nearestEdge(p, opts) {
+      const pr = opts?.planar ? project : proj;
+      const id = edgeGrid.nearest(p, (i) => pr(p, edges[i]).dist);
       if (id < 0) throw new Error('nearestEdge: the road graph has no edges');
-      return { edge: edges[id], ...proj(p, edges[id]) };
+      return { edge: edges[id], ...pr(p, edges[id]) };
     },
     nearestNode(p) {
       const i = nodeGrid.nearest(p, (k) => {
