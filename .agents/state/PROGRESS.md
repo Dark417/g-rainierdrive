@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:35 · Fix #12 P2-P2 LOD swap · Claude Code on Cloud
+
+- Goal: No terrain gap while a LOD change loads
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest scenery-lod-swap, scenery-cache, scenery-tiles 14/14
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Decide the Portland start from the P8 acceptance run (scratchpad t7.log), commit the pending decision cards in the report, apply the Spokane/Olympic route patch when the subagent reports, then the final checks
+- Blocked: none.
+- Watch out: No GPU here: the swap is not checked visually.
+- For the user: Look for terrain flicker at LOD borders in the next browser play-test on the PC.
+
 ## 2026-12-13 02:35 · Fix #12 P2-P2 scenery cache release · Claude Code on Cloud
 
 - Goal: Long drives do not accumulate tile textures, bitmaps and decoded DEM

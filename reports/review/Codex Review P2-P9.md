@@ -57,6 +57,7 @@
   有缓存时，长途驾驶会不断积累已访问瓦片的 `ImageBitmap`、GPU texture 和解码后的 DEM。瓦片退出时只释放 geometry 和 material，原纹理仍在缓存里，父图裁剪产生的 texture clone 也没有释放。请给解码缓存设上限，在最后一个使用者离开后释放共享纹理和 bitmap，并释放不再使用的裁剪 clone（[docs/Tasks.md:824](docs/Tasks.md#L824)）。
 
 - [P2] 在替换瓦片就绪前保留旧 LOD — src/engine/scenery/open-data.ts:560-567
+  **Status: ✅ fixed — commit "Fix #12: an old terrain LOD stays until its replacement tiles are built". Verified in code: `update()` disposed every active tile outside `desiredKeys` at once while replacements load asynchronously, two builds per frame. New `selectRemovableTiles` keeps an old tile until a built ancestor or built descendants cover its whole area; tiles that left the view go at once; a kept tile gets polygon offset so the new one wins the depth test. Unit test scenery-lod-swap.test.ts. Not checked in a real browser (no GPU in the cloud session); an old tile whose replacement never loads (file missing from the cache) stays.**
   开车跨过 LOD 阈值时，旧瓦片只要不在 `desiredKeys` 里就会立即移除，但替换瓦片还要异步加载，而且每帧最多只建两块。即使资源已在内存，一个父瓦片换成四个子瓦片时也能出现短暂的地形缺口。请保留旧瓦片，直到新瓦片能覆盖同一区域再交换（[docs/Requirements.md:95](docs/Requirements.md#L95)）。
 
 - [P2] 让地形裙边朝外以遮住 LOD 接缝 — src/engine/scenery/open-data.ts:174-177

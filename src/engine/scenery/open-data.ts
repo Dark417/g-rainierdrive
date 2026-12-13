@@ -145,6 +145,53 @@ export function createRefCache<V>(max: number, onEvict: (value: V, key: string) 
   };
 }
 
+const parseKey = (k: string): TileId => {
+  const [z, x, y] = k.split('/').map(Number);
+  return { z, x, y };
+};
+
+/**
+ * Which active tiles may be removed now. A tile that is no longer desired stays while a desired tile overlaps its
+ * area (an ancestor or descendant in the quadtree) that is not yet built, so a LOD change never opens a terrain gap.
+ * Tiles with no desired tile over their area (left the view) are removed at once.
+ */
+export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: ReadonlySet<string>): string[] {
+  const active = new Set(activeKeys);
+  const built = new Set<string>();
+  const wanted = new Set<string>(); // desired tiles and all their ancestors
+  for (const k of desiredKeys) {
+    if (active.has(k)) built.add(k);
+    let t = parseKey(k);
+    while (t.z > 0) { wanted.add(`${t.z}/${t.x}/${t.y}`); t = { z: t.z - 1, x: t.x >> 1, y: t.y >> 1 }; }
+  }
+  const MAX_Z = 20;
+  const coveredBelow = (t: TileId): boolean => {
+    if (built.has(`${t.z}/${t.x}/${t.y}`)) return true;
+    if (t.z >= MAX_Z) return false;
+    for (let i = 0; i < 4; i++) {
+      if (!coveredBelow({ z: t.z + 1, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) })) return false;
+    }
+    return true;
+  };
+  const coveredAbove = (t: TileId): boolean => {
+    for (let z = t.z - 1; z >= 0; z--) {
+      const s = t.z - z;
+      if (built.has(`${z}/${t.x >> s}/${t.y >> s}`)) return true;
+    }
+    return false;
+  };
+  const out: string[] = [];
+  for (const k of active) {
+    if (desiredKeys.has(k)) continue;
+    const t = parseKey(k);
+    let hasDesiredAbove = false;
+    for (let z = t.z - 1; z >= 0 && !hasDesiredAbove; z--) hasDesiredAbove = desiredKeys.has(`${z}/${t.x >> (t.z - z)}/${t.y >> (t.z - z)}`);
+    const replaced = wanted.has(k) || hasDesiredAbove; // a desired tile overlaps this area
+    if (!replaced || coveredAbove(t) || coveredBelow(t)) out.push(k);
+  }
+  return out;
+}
+
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
 export function buildTileGeometry(
   id: TileId,
@@ -622,10 +669,18 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     // Build at most MAX_BUILD_PER_FRAME tiles per frame
     flushBuilds();
 
+    // Keep an old LOD until the tiles replacing it are built, then swap (no terrain gap while loading).
+    const removable = new Set(selectRemovableTiles(activeTiles.keys(), desiredKeys));
     for (const [k, tile] of activeTiles) {
-      if (!desiredKeys.has(k)) {
+      if (desiredKeys.has(k)) continue;
+      if (removable.has(k)) {
         disposeTile(tile);
         activeTiles.delete(k);
+      } else {
+        // overlaps its replacement for a few frames: let the new tile win the depth test
+        tile.mat.polygonOffset = true;
+        tile.mat.polygonOffsetFactor = 1;
+        tile.mat.polygonOffsetUnits = 1;
       }
     }
     updateBuildings(cameraPos);
