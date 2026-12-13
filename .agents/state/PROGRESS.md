@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:48 · Fix #12 start mark · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verify and fix every P1, then every P2, in `reports/review/Codex Review P2-P9.md`; no new phase work.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · start mark, docs only; no check run
+- Status: in progress Fix #12 (P1 then P2 findings)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 P1 findings top-down (browser.ts Windows spawn first), one commit per finding.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago for handoff; resume 04:36.
+- For the user: none
+
 ## 2026-12-12 19:09 · P9-1 + P9-2 + P9-3 · Antigravity on Cloud
 
 - Goal: P9, fetched Portland/Tacoma/Spokane urban street grids & WA/OR scenic rural roads (`tools/fetch-local-roads.ts` -> `data/local-roads.json` 225 KB / 234 ways, `data/local-heights.json` 70 KB, `-2..1810.1 m`) merged into `cityWorld()`; added two-state place & street-name search (`src/games/rainier-drive/places.ts`, `[data-map-search]` / `[data-map-result]` in `minimap.ts`, `__rd.searchPlaces()` / `__rd.teleportToPlace()`); added `tools/health-check.ts` (`npm run health-check`).
