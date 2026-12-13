@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:48 · Fix #12 P2-range P1 browser.ts spawn · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/playtest/browser.ts` starts the dev server with `process.execPath` + `node_modules/vite/bin/vite.js` instead of `npx.cmd` (EINVAL on Windows).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; Windows path not runnable here
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: imagery ImageBitmap orientation (`open-data.ts`).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
 ## 2026-12-13 01:48 · Fix #12 start mark · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: verify and fix every P1, then every P2, in `reports/review/Codex Review P2-P9.md`; no new phase work.

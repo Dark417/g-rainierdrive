@@ -37,6 +37,7 @@
 
 
 - [P1] 修复 Windows 上 browser playtest 的 server 启动 — tools/playtest/browser.ts:87-92
+  **Status: ✅ fixed — commit "Fix #12: browser playtest starts Vite with node, not npx.cmd". Confirmed in code (Node refuses to spawn .cmd without a shell); not reproducible on Linux, Linux start path re-run pending in the final playtest:browser.**
   在 Windows 上，如果目标端口还没有 dev server，`spawn('npx.cmd', ...)` 会直接抛出 `EINVAL`，七张截图和三次试驾都不会执行。已在本机运行 `npm run playtest:browser` 复现。用 `process.execPath` 启动 Vite 的 JavaScript CLI，使该命令可以独立运行（[AGENTS.md:74](AGENTS.md#L74)）。
 
 - [P1] 按正确方向上传航拍 ImageBitmap — src/engine/scenery/open-data.ts:365-367

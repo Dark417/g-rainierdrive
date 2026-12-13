@@ -88,8 +88,9 @@ async function ensureDevServer(root: string, port: number): Promise<{ url: strin
   const url = `http://localhost:${port}`;
   if (await waitForServer(url, 600)) return { url, stop() {} };
 
-  const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  const child: ChildProcess = spawn(npxCmd, ['vite', '--port', String(port), '--strictPort', '--bypass-lock'], {
+  // Node refuses to spawn a .cmd without a shell on Windows (EINVAL), so run Vite's JS CLI with this Node.
+  const viteCli = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
+  const child: ChildProcess = spawn(process.execPath, [viteCli, '--port', String(port), '--strictPort', '--bypass-lock'], {
     cwd: root,
     stdio: 'ignore',
     detached: process.platform !== 'win32',
