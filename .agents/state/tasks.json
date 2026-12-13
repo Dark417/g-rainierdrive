@@ -1244,9 +1244,9 @@
       ],
       "spec": "docs/Tasks.md#p8-3",
       "check": "npx vitest run --testTimeout=600000 tests/acceptance/P8/oregon.acceptance.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Aligned game.routes.portland start onto I-5 Southbound (Centralia WA -> Columbia River Interstate Bridge -> Portland OR, >150 km); P8/oregon.acceptance.test.ts 2/2 PASS (0 violations, >=10 origin shifts, <40 chunks)"
     },
     {
       "id": "P8-4",

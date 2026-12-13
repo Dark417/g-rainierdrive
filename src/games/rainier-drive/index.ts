@@ -68,7 +68,7 @@ const routes = {
     return (olympicCache ??= buildLoopRoute(cityWorld(), OLYMPIC_VIA));
   },
   get portland() {
-    return (portlandCache ??= buildPointRoute(cityWorld(), TELEPORTS.olympia, TELEPORTS.portland));
+    return (portlandCache ??= buildPointRoute(cityWorld(), { lat: 46.72, lon: -122.96 }, TELEPORTS.portland));
   },
   get craterLake() {
     return (craterLakeCache ??= buildPointRoute(cityWorld(), TELEPORTS.portland, TELEPORTS.craterLake, [TELEPORTS.bend]));

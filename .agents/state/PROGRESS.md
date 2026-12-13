@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:45 · P8-3 · Antigravity on Cloud
+
+- Goal: P8, WA -> OR Columbia River autopilot acceptance green (`tests/acceptance/P8/oregon.acceptance.test.ts` 2/2 PASS: all 7 OR teleports, Crater Lake >1,700 m, Mt. Hood >1,100 m, US-101 >450 km, and continuous WA -> OR drive across Columbia River bridge with 0 invariant violations).
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-3) · `npx vitest run --testTimeout=600000 tests/acceptance/P8/oregon.acceptance.test.ts` -> green (2/2, 218 s, 0 violations).
+- Review: n.a. (mid-phase on P8 branch).
+- Next: P8-4: update `tools/playtest/browser.ts` (`PHASE='P8'`, add `crater-lake` and `cannon-beach` shots), sync docs (`README.md`, `Developer Guide.md`, `decisions.md`), run regressions + `playtest:browser`, write `reports/eval/P8.md` and `READY: P8`.
+- Blocked: none.
+- Watch out: `game.routes.portland` starts on I-5 Southbound near Centralia WA (>150 km to Portland) so `nearestValidPose` faces southbound and finishes inside the 600k-tick cap.
+- For the user: none.
+
 ## 2026-12-12 18:29 · P8-1 + P8-2 · Antigravity on Cloud
 
 - Goal: P8, Oregon statewide highway network & DEM heights (`tools/fetch-or.ts`, `data/or-roads.json`, `data/or-heights.json`) stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, and 1 mm quantized hierarchical `unionRings` in `corridor.ts`.
