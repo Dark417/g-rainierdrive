@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:09 · P7-5 · Antigravity on Cloud
+
+- Goal: P7, WA statewide autopilot verification — routed Seattle -> Bellingham cleanly via John St -> Aurora Ave N (SR-99) -> Northgate I-5 N; `tests/acceptance/P7/wa.acceptance.test.ts` (3/3, 145 km 0 violations) and `tests/acceptance/P7/browser.acceptance.spec.ts` + `tests/e2e/wa-map.spec.ts` (2/2) green.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-5) · `npx vitest run --testTimeout=600000 tests/acceptance/P7/wa.acceptance.test.ts` -> green (3/3, 165 s full 145 km Seattle -> Bellingham drive, 0 violations).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-6: update `tools/playtest/browser.ts` (`PHASE='P7'`, add Spokane checkpoint shot), sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `decisions.md`), run regressions + `playtest:browser`, write `reports/eval/P7.md` and `READY: P7`.
+- Blocked: none.
+- Watch out: `buildPointRoute` now supports optional `via: LatLon[]` so routes can match spawn heading and avoid narrow 1-lane city on-ramps.
+- For the user: none.
+
 ## 2026-12-12 14:06 · P7-4 · Antigravity on Cloud
 
 - Goal: P7, statewide interactive `#bigmap` with clickable WA city/mountain teleport bar (`[data-map-city="<id>"]` rendered via shadow `<slot>`), 14 WA destinations, and `tests/e2e/wa-map.spec.ts`.

@@ -190,12 +190,19 @@ export function buildLoopRoute(world: RoadWorld, via: LatLon[]): LatLon[] {
   return densifyPath(world, allNodes);
 }
 
-/** Open point-to-point route from `from` to `to` (densified <= 50 m), e.g. SeaTac -> Mt. Rainier Paradise (P6-1). */
-export function buildPointRoute(world: RoadWorld, from: LatLon, to: LatLon): LatLon[] {
+/** Open point-to-point route from `from` through optional `via` points to `to` (densified <= 50 m). */
+export function buildPointRoute(world: RoadWorld, from: LatLon, to: LatLon, via: LatLon[] = []): LatLon[] {
   const { enu, graph } = world;
-  const a = graph.nearestNode(enu.toLocal(from));
-  const b = graph.nearestNode(enu.toLocal(to));
-  const path = graph.route(a, b);
-  if (path.length === 0) throw new Error(`point route: no path from (${from.lat}, ${from.lon}) to (${to.lat}, ${to.lon})`);
-  return densifyPath(world, path);
+  const stops = [from, ...via, to];
+  const ids = stops.map((s) => graph.nearestNode(enu.toLocal(s)));
+  const allNodes: number[] = [];
+  for (let i = 0; i < ids.length - 1; i++) {
+    const path = graph.route(ids[i], ids[i + 1]);
+    if (path.length === 0) {
+      throw new Error(`point route: no path from (${stops[i].lat}, ${stops[i].lon}) to (${stops[i + 1].lat}, ${stops[i + 1].lon})`);
+    }
+    if (allNodes.length === 0) allNodes.push(...path);
+    else allNodes.push(...path.slice(1));
+  }
+  return densifyPath(world, allNodes);
 }

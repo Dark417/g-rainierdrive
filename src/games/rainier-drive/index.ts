@@ -52,10 +52,14 @@ const routes = {
     return (rainierCache ??= buildPointRoute(cityWorld(), TELEPORTS.seatac, TELEPORTS.paradise));
   },
   get bellingham() {
-    return (bellinghamCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.bellingham));
+    return (bellinghamCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.bellingham, [
+      { lat: 47.6198, lon: -122.3478 }, // John St eastbound (matches Space Needle spawn heading)
+    ]));
   },
   get spokane() {
-    return (spokaneCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.spokane));
+    return (spokaneCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.spokane, [
+      { lat: 47.6198, lon: -122.3478 }, // John St eastbound
+    ]));
   },
   get olympic() {
     return (olympicCache ??= buildLoopRoute(cityWorld(), OLYMPIC_VIA));

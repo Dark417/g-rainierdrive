@@ -77,11 +77,17 @@ async function main() {
   const baseGraph = buildRoadGraph(baseRoads, enu);
   const needleNode = baseGraph.nearestNode(enu.toLocal({ lat: 47.6205, lon: -122.3493 }));
 
-  // Collect Seattle loop nodes reachable from Space Needle (for clean attachment without crossings)
+  // Collect ground-level (layer 0) Seattle loop nodes reachable from Space Needle so WA layer-0 ways never hit a bridge layer-mismatch wall
+  const elevatedNodes = new Set<number>();
+  for (const w of loop.ways) {
+    if ((w.layer ?? 0) !== 0 || w.bridge || w.tunnel) {
+      for (const n of w.nodes) elevatedNodes.add(n);
+    }
+  }
   const loopBox = { minLat: 47.42, maxLat: 47.63, minLon: -122.37, maxLon: -122.28 };
   const reachableLoopNodes: { id: number; lat: number; lon: number; x: number; z: number }[] = [];
   for (const [id, node] of baseGraph.nodes) {
-    if (id >= 9_000_000_000) continue;
+    if (id >= 9_000_000_000 || elevatedNodes.has(id)) continue;
     const ll = enu.toLatLon(node.pos);
     // Quick border filter so we attach near the perimeter of the loop
     const nearPerimeter = ll.lat > 47.618 || ll.lat < 47.45 || ll.lon > -122.325;
@@ -213,9 +219,11 @@ async function main() {
   };
 
   console.log('Fetching WA highway corridors from OSRM...');
-  // 1. Seattle -> Bellingham (I-5 North)
+  // 1. Seattle -> Bellingham (Aurora Ave N / SR-99 -> I-5 North)
   const bhamPts = await fetchOsrm([
-    { lat: 47.624, lon: -122.330 },
+    { lat: 47.6205, lon: -122.344 }, // Aurora Ave N / SR-99 (wide arterial near Space Needle)
+    { lat: 47.660, lon: -122.347 }, // Aurora Ave N at Woodland Park (bypasses tight Mercer I-5 ramp)
+    { lat: 47.705, lon: -122.332 }, // Northgate I-5 N
     { lat: 47.979, lon: -122.202 }, // Everett
     { lat: 48.7519, lon: -122.4787 }, // Bellingham
   ], enu);

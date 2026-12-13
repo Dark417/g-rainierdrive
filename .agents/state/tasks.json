@@ -1184,9 +1184,9 @@
       ],
       "spec": "docs/Tasks.md#p7-5",
       "check": "npx vitest run --testTimeout=600000 tests/acceptance/P7 && npx playwright test tests/e2e/wa-map.spec.ts tests/acceptance/P7",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Aligned bellingham/spokane start heading to John St eastbound & routed Seattle -> Bellingham via Aurora Ave N (SR-99) -> Northgate I-5 N; P7 headless acceptance 3/3 (145 km Seattle -> Bellingham 0 violations) & browser acceptance + wa-map.spec.ts 2/2 PASS"
     },
     {
       "id": "P7-6",
