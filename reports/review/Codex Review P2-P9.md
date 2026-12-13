@@ -57,6 +57,7 @@
   开车跨过 LOD 阈值时，旧瓦片只要不在 `desiredKeys` 里就会立即移除，但替换瓦片还要异步加载，而且每帧最多只建两块。即使资源已在内存，一个父瓦片换成四个子瓦片时也能出现短暂的地形缺口。请保留旧瓦片，直到新瓦片能覆盖同一区域再交换（[docs/Requirements.md:95](docs/Requirements.md#L95)）。
 
 - [P2] 让地形裙边朝外以遮住 LOD 接缝 — src/engine/scenery/open-data.ts:174-177
+  **Status: ✅ fixed — commit "Fix #12: terrain skirts face out of the tile". Confirmed by working out the winding (all four fronts faced the tile interior; the material is front-side only). New test `tests/unit/scenery-skirt.test.ts`. Not looked at in a browser with a real cache.**
   四条裙边的三角形绕序都让正面朝向瓦片内部。例如北侧正面朝 `+z`，而北侧外部在 `-z`。因此即使相邻瓦片都已加载，从较低瓦片看向较高瓦片时，默认背面剔除也会把应该盖住接缝的裙边去掉。请反转裙边绕序，并用相邻瓦片高度不一致的场景验证（[docs/Tasks.md:825](docs/Tasks.md#L825)）。
 
 - [P2] 用实际游戏渲染帧评估 frame budget — tools/playtest/browser.ts:189-197

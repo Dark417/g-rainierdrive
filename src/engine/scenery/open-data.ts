@@ -91,7 +91,7 @@ const MAX_TERRAIN_ZOOM = 14;
 const WATER_LEVEL = 0.2;
 
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
-function buildTileGeometry(
+export function buildTileGeometry(
   id: TileId,
   bounds: TileBoundsLocal,
   enu: TileProjector,
@@ -171,10 +171,11 @@ function buildTileGeometry(
       else indices.push(t0, b0, t1, t1, b0, b1);
     }
   };
-  addSkirt(Array.from({ length: VERTS }, (_, c) => c), false); // north edge
-  addSkirt(Array.from({ length: VERTS }, (_, c) => SEG * VERTS + c), true); // south edge
-  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS), true); // west edge
-  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS + SEG), false); // east edge
+  // Skirt fronts face away from the tile: a seam is looked at from the neighbouring tile (back faces are culled).
+  addSkirt(Array.from({ length: VERTS }, (_, c) => c), true); // north edge
+  addSkirt(Array.from({ length: VERTS }, (_, c) => SEG * VERTS + c), false); // south edge
+  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS), false); // west edge
+  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS + SEG), true); // east edge
 
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(positions, 3));

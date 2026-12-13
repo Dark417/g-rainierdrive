@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:07 · Fix #12 P2 terrain skirt winding · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the four terrain skirts in `open-data.ts` now face out of the tile so they cover LOD seams seen from the neighbouring tile.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/scenery-skirt.test.ts` (1/1) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport must not treat y = 0 as altitude (`roadgraph.ts`), then underpass scenario, INVARIANTS_P2.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: none
+
 ## 2026-12-13 02:06 · Fix #12 P2 browser report merge (2 findings) · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `tools/playtest/browser-report.ts` no longer counts a failed browser-only run as a headless failure; `browser.ts` merges only into a run of the same commit (`sameBuild`).
