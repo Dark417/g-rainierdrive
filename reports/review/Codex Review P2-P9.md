@@ -41,6 +41,7 @@
   在 Windows 上，如果目标端口还没有 dev server，`spawn('npx.cmd', ...)` 会直接抛出 `EINVAL`，七张截图和三次试驾都不会执行。已在本机运行 `npm run playtest:browser` 复现。用 `process.execPath` 启动 Vite 的 JavaScript CLI，使该命令可以独立运行（[AGENTS.md:74](AGENTS.md#L74)）。
 
 - [P1] 按正确方向上传航拍 ImageBitmap — src/engine/scenery/open-data.ts:365-367
+  **Status: ✅ fixed — commit "Fix #12: decode imagery bitmaps flipped so north is up". Confirmed in code: three.js does not apply flipY to ImageBitmap while UVs and the parent crop assume north = v 1. Not checked on a real cache (none in the cloud session).**
   有缓存时，地形网格用 `1 - v` 把北边映射到纹理顶部，但 Three.js 不会对 `ImageBitmap` 应用默认的 `Texture.flipY`。结果是每块航拍图都南北倒置，街道和海岸线对不上地形，父瓦片裁剪也会选错南北象限。创建 imagery bitmap 时显式指定 `imageOrientation: 'flipY'`，并用一张南北颜色不同的瓦片验证方向和裁剪（[docs/Tasks.md:821–825](docs/Tasks.md#L821-L825)）。
 
 - [P2] 让启动器真正续传失败的景色下载 — start.cmd:18-23

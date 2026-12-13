@@ -363,7 +363,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       try {
         const res = await fetch(`${baseUrl}/${rel}`);
         if (!res.ok || res.status === 204) return null;
-        const bmp = await createImageBitmap(await res.blob());
+        // three.js ignores Texture.flipY for ImageBitmap; flip at decode so north = v 1, as the tile UVs and parent crop assume.
+        const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
         if (disposed) { bmp.close(); return null; }
         const tex = new Texture(bmp);
         tex.colorSpace = SRGBColorSpace;
