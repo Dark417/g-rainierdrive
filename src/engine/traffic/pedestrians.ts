@@ -29,6 +29,8 @@ const HIGHWAY_TYPES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link
 const PED_COLORS = [0x2b4c7e, 0x2f6f6d, 0x7c2d3b, 0x4b6344, 0xb88435, 0x3a3f47, 0x6b4c7a, 0x456990];
 const GRID_CELL = 120;
 const SIDEWALK_OUT = 1.05; // m outside road edge line
+const FREEWAY_CLEAR = 0.5; // m a pedestrian keeps from the edge of a freeway or ramp surface
+const SAME_LEVEL_Y = 3; // m; a freeway further above or below is another level (overpass, tunnel)
 
 interface PedEdgeGeom {
   edge: RoadEdge;
@@ -99,7 +101,25 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
 
   const urbanEdges: PedEdgeGeom[] = [];
   const grid = new Map<string, number[]>();
+  // Freeway and ramp centre-line segments by grid cell: a sidewalk beside a ramp can run into its surface (Fix #12, F8.3).
+  const hwSegs: { a: Vec3; b: Vec3; r: number }[] = [];
+  const hwGrid = new Map<string, number[]>();
   for (const e of graph.edges) {
+    if (HIGHWAY_TYPES.has(e.highway)) {
+      const r = e.width / 2 + FREEWAY_CLEAR;
+      for (let i = 1; i < e.points.length; i++) {
+        const a = e.points[i - 1], b = e.points[i];
+        const x0 = Math.floor((Math.min(a.x, b.x) - r) / GRID_CELL), x1 = Math.floor((Math.max(a.x, b.x) + r) / GRID_CELL);
+        const z0 = Math.floor((Math.min(a.z, b.z) - r) / GRID_CELL), z1 = Math.floor((Math.max(a.z, b.z) + r) / GRID_CELL);
+        for (let cx = x0; cx <= x1; cx++) {
+          for (let cz = z0; cz <= z1; cz++) {
+            const cell = hwGrid.get(`${cx},${cz}`);
+            if (cell) cell.push(hwSegs.length); else hwGrid.set(`${cx},${cz}`, [hwSegs.length]);
+          }
+        }
+        hwSegs.push({ a, b, r });
+      }
+    }
     if (HIGHWAY_TYPES.has(e.highway) || e.bridge || e.tunnel || e.length < 12 || e.points.length < 2) continue;
     const g = buildPedEdge(e);
     if (g.totalLen < 12) continue;
@@ -109,6 +129,19 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
     const list = grid.get(key);
     if (list) list.push(idx); else grid.set(key, [idx]);
   }
+
+  const onFreeway = (p: Vec3): boolean => {
+    const cell = hwGrid.get(`${Math.floor(p.x / GRID_CELL)},${Math.floor(p.z / GRID_CELL)}`);
+    if (!cell) return false;
+    for (const i of cell) {
+      const { a, b, r } = hwSegs[i];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz;
+      const t = len2 > 1e-9 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;
+      if (Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t) < r && Math.abs(p.y - (a.y + (b.y - a.y) * t)) < SAME_LEVEL_Y) return true;
+    }
+    return false;
+  };
 
   let nextId = 1;
   const list: InternalPed[] = [];
@@ -138,6 +171,7 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
       const sample = sampleSidewalk(g, s, dir, side);
       const dist = Math.hypot(sample.position.x - playerPos.x, sample.position.z - playerPos.z);
       if (dist > spawnRadius || dist < 12) continue;
+      if (onFreeway(sample.position)) continue;
 
       list.push({
         id: nextId++,
@@ -177,6 +211,7 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
 
       for (const p of list) {
         const g = urbanEdges[p.geomIdx];
+        const sPrev = p.s;
         p.s += p.dir * p.speed * dt;
         if (p.s >= g.totalLen - 1) {
           p.s = g.totalLen - 1;
@@ -185,7 +220,13 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
           p.s = 1;
           p.dir = 1;
         }
-        const sample = sampleSidewalk(g, p.s, p.dir, p.side);
+        let sample = sampleSidewalk(g, p.s, p.dir, p.side);
+        if (onFreeway(sample.position)) {
+          // The sidewalk ahead lies on a freeway or ramp surface: stay put and walk back.
+          p.s = sPrev;
+          p.dir = p.dir === 1 ? -1 : 1;
+          sample = sampleSidewalk(g, p.s, p.dir, p.side);
+        }
         p.position = sample.position;
         p.heading = sample.heading;
       }

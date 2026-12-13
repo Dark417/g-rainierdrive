@@ -137,6 +137,7 @@
   NPC 过路口时直接切换到下一条 edge 的车道偏移，没有连接两条车道的转弯轨迹。默认 seed 下，Space Needle 附近从 John Street 转入 Broad Street 的车辆在单个 60 Hz tick 内跳了约 3.45 m，离玩家仅 36 m；车身会明显瞬移，碰撞盒也会同步跳动。应先沿连续的车道连接曲线行驶，再切换到下一条 edge 的常规采样。
 
 - [P2] 校验行人的实际路径不进入高速匝道 — src/engine/traffic/pedestrians.ts:85-89
+  **Status: ✅ fixed — commit "Fix #12: pedestrians stay off same-level freeway surface". Reproduced on real data (Stadiums: a pedestrian 3.5 m inside ramp surface before; at least 0.5 m outside after). Spawn and walking reject points within half the width + 0.5 m of a freeway or ramp centre line at the same level (height difference under 3 m). Limit: in a scene without heights, a sidewalk under an overpass is cut too.**
   生成时只按所属 edge 排除高速，但横向偏移后的行人路径仍可能伸进相邻匝道。在 Stadiums 附近的默认 seed 模拟中，沿 South Royal Brougham Way（edge `4470`）的行人走进了 SR 99 匝道（edge `3810`）的可行驶范围，距匝道中心线不足 2 m。应按实际路径裁剪或排除与同层高速路面重叠的路段；只检查 `ped.edgeId` 的验收测试无法发现这种情况。[Requirements F8.3](docs/Requirements.md#L137)
 
 - [P2] 截图前推进交通模拟 — tools/playtest/browser.ts:275-280

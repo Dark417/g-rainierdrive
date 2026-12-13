@@ -72,3 +72,43 @@ describe('traffic review A: following distance across an edge joint', () => {
     }
   });
 });
+
+describe('traffic review D: sidewalks never enter a freeway ramp', () => {
+  // A 7 m street along x; a ramp closes in on its south sidewalk and runs 5 m from the street centre line.
+  const ramp = edge(1, 2, 3, [[80, 40], [120, 5], [200, 5]], { highway: 'motorway_link' });
+  const distToRamp = (x: number, z: number): number => {
+    let best = Infinity;
+    for (let i = 1; i < ramp.points.length; i++) {
+      const a = ramp.points[i - 1], b = ramp.points[i];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+      best = Math.min(best, Math.hypot(x - a.x - dx * t, z - a.z - dz * t));
+    }
+    return best;
+  };
+  const run = (rampY: number): { minDist: number; southPeds: number } => {
+    const street = edge(0, 0, 1, [[0, 0], [200, 0]], { oneway: false, lanes: 2, width: 7 });
+    const graph = graphOf([street, { ...ramp, points: ramp.points.map((p) => ({ ...p, y: rampY })) }]);
+    const peds = createPedestrianTraffic(graph, { seed: 9 });
+    let minDist = Infinity;
+    const south = new Set<number>();
+    for (let tick = 0; tick < 7200; tick++) {
+      peds.step(SIM_DT, { x: 100, y: 0, z: -30 });
+      for (const p of peds.pedestrians()) {
+        minDist = Math.min(minDist, distToRamp(p.position.x, p.position.z));
+        if (p.position.z > 0) south.add(p.id);
+      }
+    }
+    return { minDist, southPeds: south.size };
+  };
+
+  it('keeps pedestrians off a same-level ramp but still uses the rest of that sidewalk', () => {
+    const r = run(0);
+    expect(r.southPeds).toBeGreaterThan(0);
+    expect(r.minDist).toBeGreaterThanOrEqual(ramp.width / 2);
+  });
+
+  it('ignores a ramp on another level (overpass)', () => {
+    expect(run(8).minDist).toBeLessThan(ramp.width / 2);
+  });
+});
