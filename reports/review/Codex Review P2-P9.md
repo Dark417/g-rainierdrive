@@ -309,6 +309,7 @@
   `?scene=corridor` 也会使用两州的地名目录，但该场景只加载 Seattle 环线。选择 `Astoria` 会关闭地图并返回成功，实际却把车放到 SeaTac 附近，离目的地约 178 km。请只在 `city` 提供两州搜索，或过滤掉当前路网无法覆盖的结果（[AGENTS.md:83](AGENTS.md#L83)）。
 
 - [P2] 让路段体检从抽中的道路边起步 — tools/health-check.ts:56-58
+  **Status: ✅ fixed — commit "Fix #12: health check starts on the sampled edge". Confirmed in code (`nearestValidPose(mid)` searches the whole network again). The start pose is now the middle of the sampled edge, facing along it, at that edge's surface height. `RD_HEALTH_SAMPLES=60 npm run health-check`: 60/60 passed.**
   `nearestValidPose(mid)` 会重新在整个路网选边，因此道路重叠或共用节点时，报告中的被测边可能不是车辆实际起步的边。用默认 seed 验证时，抽中的 Timberline Highway 边 `7368` 实际解析到了边 `6266`。请按抽中边的内部位置和切向生成起步姿态，避免把另一条路的结果计入本路段（[Tasks.md:1168](docs/Tasks.md#L1168)）。
 
 - [P3] 在搜索传送后立即刷新场景 — src/games/rainier-drive/minimap.ts:305-307

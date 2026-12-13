@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRng } from '../src/engine/core';
 import { createPhysicsWorld } from '../src/engine/sim';
-import { createCityScene, cityWorld, TELEPORTS, type RoadWorld } from '../src/games/rainier-drive';
+import { SPAWN_POSE, createCityScene, cityWorld, TELEPORTS, type RoadWorld } from '../src/games/rainier-drive';
 
 export interface HealthCheckOptions {
   samples?: number;
@@ -53,9 +53,18 @@ export async function runRoadHealthCheck(world: RoadWorld, opts: HealthCheckOpti
   const failures: HealthCheckFailure[] = [];
 
   for (const edge of picked) {
-    const mid = edge.points[Math.floor(edge.points.length / 2)];
+    // Start on the sampled edge itself (its middle point, facing along it): nearestValidPose would search the whole
+    // network again and can answer with another edge where roads overlap or share a node.
+    const k = Math.min(edge.points.length - 2, Math.max(0, Math.floor(edge.points.length / 2) - 1));
+    const a = edge.points[k], b = edge.points[k + 1];
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
     const ll = world.enu.toLatLon(mid);
-    scene.active.spawn(world.corridor.nearestValidPose(mid));
+    const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    const surface = world.corridor.surfaceHeight(mid) ?? mid.y;
+    scene.active.spawn({
+      position: { x: mid.x, y: surface + SPAWN_POSE.position.y, z: mid.z },
+      rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) },
+    });
     const startPos = { ...scene.active.state().pose.position };
     if (!Number.isFinite(startPos.x) || !Number.isFinite(startPos.y) || !Number.isFinite(startPos.z)) {
       failures.push({ edgeId: edge.id, roadName: edge.name || '(unnamed)', highway: edge.highway, lat: ll.lat, lon: ll.lon, reason: 'non-finite spawn' });

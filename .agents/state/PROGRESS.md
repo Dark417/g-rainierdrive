@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:19 · Fix #12 P9 P2 health-check start edge · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/health-check.ts` spawns on the sampled edge itself (middle point, edge heading, edge surface height) instead of asking `nearestValidPose`.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `RD_HEALTH_SAMPLES=60 npm run health-check` (60/60 passed) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: wheel rays after an origin shift (reproduced: tick of the shift has onGround false), union fallback, Interstate data commit.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`) and the piecewise union fallback (`src/engine/world/corridor.ts`). Under parallel load the 60 s unit tests time out.
+- For the user: none
+
 ## 2026-12-13 02:16 · Fix #12 P5 P2 ?menu=1 · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `ui-controls.ts` reads `?menu=1` and mounts with the car menu open.
