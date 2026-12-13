@@ -10,6 +10,8 @@ import rainierRoads from '../../../data/rainier-roads.json';
 import rainierHeights from '../../../data/rainier-heights.json';
 import waRoads from '../../../data/wa-roads.json';
 import waHeights from '../../../data/wa-heights.json';
+import orRoads from '../../../data/or-roads.json';
+import orHeights from '../../../data/or-heights.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -57,7 +59,14 @@ export type TeleportId =
   | 'bellingham'
   | 'leavenworth'
   | 'mtBaker'
-  | 'olympic';
+  | 'olympic'
+  | 'portland'
+  | 'mtHood'
+  | 'columbiaGorge'
+  | 'cannonBeach'
+  | 'bend'
+  | 'craterLake'
+  | 'eugene';
 
 export const TELEPORTS: Record<TeleportId, LatLon> = {
   spaceNeedle: ORIGIN,
@@ -74,6 +83,13 @@ export const TELEPORTS: Record<TeleportId, LatLon> = {
   leavenworth: { lat: 47.5962, lon: -120.6615 },
   mtBaker: { lat: 48.8619, lon: -121.6789 },
   olympic: { lat: 48.1181, lon: -123.4307 },
+  portland: { lat: 45.5152, lon: -122.6784 },
+  mtHood: { lat: 45.3311, lon: -121.7113 },
+  columbiaGorge: { lat: 45.5762, lon: -122.1158 },
+  cannonBeach: { lat: 45.8918, lon: -123.9615 },
+  bend: { lat: 44.0582, lon: -121.3153 },
+  craterLake: { lat: 42.9118, lon: -122.1422 },
+  eugene: { lat: 44.0521, lon: -123.0868 },
 };
 
 /** Three fine-detail rectangles [south, west, north, east] (Seattle Center, Downtown + Pike Place, SeaTac; Tasks P2-13). */
@@ -120,18 +136,20 @@ function mergeHeights(...parts: LoopHeightsJson[]): LoopHeightsJson {
 }
 
 let city: RoadWorld | null = null;
-/** The WA statewide road world (Seattle loop + SeaTac->Rainier + WA highways, built once). */
+/** The two-state WA + OR road world (Seattle loop + Rainier + WA highways + OR highways, built once). */
 export const cityWorld = (): RoadWorld =>
   (city ??= createCityWorld(
     mergeRoads(
       roads as unknown as LoopRoadsJson,
       rainierRoads as unknown as LoopRoadsJson,
       waRoads as unknown as LoopRoadsJson,
+      orRoads as unknown as LoopRoadsJson,
     ),
     mergeHeights(
       heights as unknown as LoopHeightsJson,
       rainierHeights as unknown as LoopHeightsJson,
       waHeights as unknown as LoopHeightsJson,
+      orHeights as unknown as LoopHeightsJson,
     ),
   ));
 

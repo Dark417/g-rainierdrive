@@ -46,6 +46,9 @@ let rainierCache: ReturnType<typeof buildPointRoute> | null = null;
 let bellinghamCache: ReturnType<typeof buildPointRoute> | null = null;
 let spokaneCache: ReturnType<typeof buildPointRoute> | null = null;
 let olympicCache: ReturnType<typeof buildLoopRoute> | null = null;
+let portlandCache: ReturnType<typeof buildPointRoute> | null = null;
+let craterLakeCache: ReturnType<typeof buildPointRoute> | null = null;
+let us101OregonCache: ReturnType<typeof buildPointRoute> | null = null;
 const routes = {
   loop,
   get rainier() {
@@ -63,6 +66,20 @@ const routes = {
   },
   get olympic() {
     return (olympicCache ??= buildLoopRoute(cityWorld(), OLYMPIC_VIA));
+  },
+  get portland() {
+    return (portlandCache ??= buildPointRoute(cityWorld(), TELEPORTS.olympia, TELEPORTS.portland));
+  },
+  get craterLake() {
+    return (craterLakeCache ??= buildPointRoute(cityWorld(), TELEPORTS.portland, TELEPORTS.craterLake, [TELEPORTS.bend]));
+  },
+  get us101Oregon() {
+    return (us101OregonCache ??= buildPointRoute(
+      cityWorld(),
+      { lat: 46.1879, lon: -123.8313 }, // Astoria (Astoria-Megler Bridge)
+      { lat: 42.005, lon: -124.212 }, // CA border US-101
+      [TELEPORTS.cannonBeach],
+    ));
   },
 };
 

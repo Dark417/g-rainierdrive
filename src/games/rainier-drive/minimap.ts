@@ -113,6 +113,13 @@ const TELEPORT_NAMES: Record<string, string> = {
   leavenworth: 'Leavenworth',
   mtBaker: 'Mt. Baker',
   olympic: 'Olympic NP',
+  portland: 'Portland',
+  mtHood: 'Mt. Hood',
+  columbiaGorge: 'Columbia Gorge',
+  cannonBeach: 'Cannon Beach',
+  bend: 'Bend',
+  craterLake: 'Crater Lake',
+  eugene: 'Eugene',
 };
 const ZOOM_KEY = 'rd.mapzoom';
 const DEFAULT_ZOOM = 3;

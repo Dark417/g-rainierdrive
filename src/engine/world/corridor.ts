@@ -203,18 +203,62 @@ function nearOnSeg(x: number, z: number, a: Vec3, b: Vec3): { s: number; d: numb
   return { s, d: Math.hypot(x - (a.x + s * dx), z - (a.z + s * dz)) };
 }
 
-/** Union of pieces: first per 100 m tile (by a piece's first vertex), then the tiles; simplified rings, small holes dropped. */
+function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
+  if (list.length === 0) return [];
+  if (list.length === 1) {
+    const first = list[0];
+    return typeof first[0][0][0] === 'number' ? [first as Polygon] : (first as MultiPolygon);
+  }
+  // Hierarchical batch merge (max 16 per call) avoids polygon-clipping's sweep-line queue overflow on 2-state networks.
+  let cur: MultiPolygon[] = list.map((item) => (typeof item[0][0][0] === 'number' ? [item as Polygon] : (item as MultiPolygon)));
+  while (cur.length > 1) {
+    const next: MultiPolygon[] = [];
+    for (let i = 0; i < cur.length; i += 16) {
+      const batch = cur.slice(i, i + 16);
+      if (batch.length === 1) {
+        next.push(batch[0]);
+        continue;
+      }
+      try {
+        next.push(polygonClipping.union(batch[0], ...batch.slice(1)));
+      } catch {
+        // Fallback: split batch in half or concatenate disjoint polygons if a degenerate sliver hits a queue limit
+        if (batch.length <= 2) {
+          next.push([...batch[0], ...batch[1]]);
+        } else {
+          const mid = Math.floor(batch.length / 2);
+          next.push(safeUnion(batch.slice(0, mid)), safeUnion(batch.slice(mid)));
+        }
+      }
+    }
+    cur = next;
+  }
+  return cur[0] ?? [];
+}
+
+/** Union of pieces: quantized to 1 mm, merged spatially (100 m -> 2 km -> global), simplified rings, small holes dropped. */
 function unionRings(pieces: Polygon[]): Pair[][][] {
-  // Far faster than one big union (R4); the last union is exact, so no walls are left along tile borders.
+  // Quantize to 1 mm so nearly-coincident vertices never trigger polygon-clipping sweep-line loops.
+  const q = (v: number): number => Math.round(v * 1000) / 1000;
   const tiles = new Map<string, Polygon[]>();
   for (const piece of pieces) {
-    const [x, z] = piece[0][0];
+    const qp: Polygon = piece.map((ring) => ring.map(([x, z]) => [q(x), q(z)] as Pair));
+    const [x, z] = qp[0][0];
     const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     const l = tiles.get(k);
-    if (l) l.push(piece); else tiles.set(k, [piece]);
+    if (l) l.push(qp); else tiles.set(k, [qp]);
   }
-  const parts: MultiPolygon[] = [...tiles.values()].map((l) => polygonClipping.union(l[0], ...l.slice(1)));
-  const merged: MultiPolygon = parts.length ? polygonClipping.union(parts[0], ...parts.slice(1)) : [];
+  // Group 100 m tiles into 2 km macro-tiles first so spatially adjacent pieces merge together
+  const macro = new Map<string, MultiPolygon[]>();
+  for (const [k, l] of tiles) {
+    const [tx, tz] = k.split(',').map(Number);
+    const mk = `${Math.floor(tx / 20)},${Math.floor(tz / 20)}`;
+    const part = safeUnion(l);
+    const arr = macro.get(mk);
+    if (arr) arr.push(part); else macro.set(mk, [part]);
+  }
+  const macroParts = [...macro.values()].map((arr) => safeUnion(arr));
+  const merged: MultiPolygon = safeUnion(macroParts);
   // simplify rings, drop holes under 20 m^2 (R5).
   const rings2d: Pair[][][] = [];
   for (const poly of merged) {

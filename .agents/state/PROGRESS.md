@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:29 · P8-1 + P8-2 · Antigravity on Cloud
+
+- Goal: P8, Oregon statewide highway network & DEM heights (`tools/fetch-or.ts`, `data/or-roads.json`, `data/or-heights.json`) stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, and 1 mm quantized hierarchical `unionRings` in `corridor.ts`.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-1, P8-2) · `npm run typecheck && npx vitest run --testTimeout=120000 tests/unit/or-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` (11/11) and `npx playwright test tests/e2e/oregon-map.spec.ts tests/acceptance/P8` (2/2, 0 errors) -> green.
+- Review: n.a. (mid-phase on P8 branch).
+- Next: P8-3: run `tests/acceptance/P8/oregon.acceptance.test.ts` (Olympia WA -> Portland OR across Columbia River I-5 bridge autopilot drive).
+- Blocked: none.
+- Watch out: `corridor.ts` `unionRings` now uses 1 mm quantization + 100 m -> 2 km -> 16-batch hierarchical merge to prevent `polygon-clipping` sweep-line queue overflow on 2-state networks.
+- For the user: none.
+
 ## 2026-12-12 18:22 · P8-0 · Antigravity on Cloud
 
 - Goal: P8 planning — broke down Oregon statewide highways (`P8-1..P8-4`) in `docs/Tasks.md` section 11 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P8/`.

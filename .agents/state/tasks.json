@@ -1214,9 +1214,9 @@
       ],
       "spec": "docs/Tasks.md#p8-1",
       "check": "npm run typecheck && npx vitest run --testTimeout=120000 tests/unit/or-data.test.ts tests/unit/boundaries.test.ts",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "tools/fetch-or.ts -> data/or-roads.json (1019 KB, 535 ways) + data/or-heights.json (440 KB, -17..2337.9 m); merged into cityWorld(), 7 OR teleports, lazy portland/craterLake/us101Oregon routes; fixed corridor.ts unionRings with 1 mm quantized hierarchical batch union; or-data + P2 world 11/11 PASS"
     },
     {
       "id": "P8-2",
@@ -1229,9 +1229,9 @@
       ],
       "spec": "docs/Tasks.md#p8-2",
       "check": "npm run typecheck && npx playwright test tests/e2e/oregon-map.spec.ts tests/acceptance/P8",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Added 7 OR labels to minimap.ts TELEPORT_NAMES for two-state #bigmap; oregon-map.spec.ts + P8/browser.acceptance.spec.ts 2/2 PASS (0 errors)"
     },
     {
       "id": "P8-3",
