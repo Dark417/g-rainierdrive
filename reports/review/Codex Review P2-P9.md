@@ -186,6 +186,7 @@
   `corridor` 仍然只加载 Seattle 环线，却收到扩展后的 `TELEPORTS`。初始化时它会为每个远端城市执行最近道路搜索；同一台机器上，既有 P1 回归用例的场景准备时间从约 2 秒增至约 24 秒。新大地图还会显示这些不可达的目的地，例如点击 Spokane 实际会落在距 Spokane 363 km 的环线上。请按场景提供可用的传送点，并让大地图使用同一份列表。[AGENTS.md:83](AGENTS.md#L83)
 
 - [P1] 把默认 city 场景的启动时间恢复到 10 秒以内 — src/games/rainier-drive/roads.ts:125-130
+  **Status: 🟡 needs user: decision card "City start time". Confirmed: `cityWorld()` costs about 20 s CPU in the cloud session (profile: `unionRings` 11.7 s, of which the last global merge is about 10 s; `applyProfile` 3.9 s; GC heavy). Tried: merging the 2 km parts 4 x 4 spatially and only clipping polygons whose boxes touch — same cost (the highway network is one connected polygon), reverted. Options: (A) build the graph for both states at start but build corridor rings per region on demand (Seattle first, the rest when a chunk or teleport needs them): changes the `RoadWorld.corridor` contract, about 1-2 days; (B) precompute the rings at data-fetch time and ship them: new data format, a file of several MB (over the 500 KB rule), start cost becomes parse time; (C) keep the build and raise the 10 s budget: changes Requirements. Recommendation: A.**
   `cityWorld()` 在首帧前同步处理整个 WA 路网，即使玩家只在 Seattle 启动。在同一台 PC 上，既有 Chromium 启动 test 在 base 用时 8.1 秒并通过，本 patch 用时 12.2 秒，超过 10 秒上限。请把远端道路的几何和 collider 构建移出初始加载路径，保留原有启动检查。[docs/Tasks.md:833](docs/Tasks.md#L833)
 
 - [P1] 跑通 Spokane 和 Olympic 的完整自动驾驶路线 — tests/acceptance/P7/wa.acceptance.test.ts:64-66
@@ -226,6 +227,7 @@
 
 
 - [P1] 避免在 Seattle 出生前同步构建整个 Oregon 路网 — src/games/rainier-drive/roads.ts:140-146
+  **Status: 🟡 needs user: decision card "City start time". Confirmed: `cityWorld()` costs about 20 s CPU in the cloud session (profile: `unionRings` 11.7 s, of which the last global merge is about 10 s; `applyProfile` 3.9 s; GC heavy). Tried: merging the 2 km parts 4 x 4 spatially and only clipping polygons whose boxes touch — same cost (the highway network is one connected polygon), reverted. Options: (A) build the graph for both states at start but build corridor rings per region on demand (Seattle first, the rest when a chunk or teleport needs them): changes the `RoadWorld.corridor` contract, about 1-2 days; (B) precompute the rings at data-fetch time and ship them: new data format, a file of several MB (over the 500 KB rule), start cost becomes parse time; (C) keep the build and raise the 10 s budget: changes Requirements. Recommendation: A.**
   进入默认 `city` 场景时，即使玩家只在 Seattle 开车，也要等整个 Oregon 路网完成建图和 corridor 构建。同机对比中，单独调用 `cityWorld()` 从基线的约 6.7 秒增至约 13.8 秒，还没开始渲染就已超过 [P2 的 10 秒启动预算](docs/Tasks.md#L833)。请把远端路网的构建移出初始加载路径，并用现有 `city.spec.ts` 验证启动时间。
 
 - [P2] 补齐 Columbia River 的跨州公路桥 — tools/fetch-or.ts:180-186
@@ -259,6 +261,7 @@
   合入 `localRoads` 后，Leavenworth 的预设传送点坐标不变，但该位置的 `surfaceHeight()` 从 `356.5` 变成 `null`，`corridor.contains()` 也从 `true` 变成 `false`。这让现有的 `city-scene.test.ts` 失败，也让旧传送点不能再安全落车。请排查合并后的 corridor 为什么丢失了这段 US 2 路面，并保留现有传送点的有效性（[Design Doc.md:584](docs/Design%20Doc.md#L584)）。
 
 - [P1] 用有序道路折线构建耐力测试路线 — tests/acceptance/P9/all-roads.acceptance.test.ts:87-88
+  **Status: 🟡 needs user: decision card "P9 endurance test harness". Confirmed in code: `graph.route(a, b)` returns node ids (`number[]`), so `for (const pt of e.points)` throws before the first tick. The file is a locked acceptance test (`tests/acceptance/**`: agents never edit). Options: (A) the user approves a harness-only fix (expand node ids to edge polylines the way `buildPointRoute` does; 216,000 ticks and all limits unchanged); (B) keep it red and move the endurance drive to a unit or playtest scenario. Recommendation: A.**
   `graph.route(a, b)` 返回节点 ID，不是带 `points` 的道路边。实跑时，新增的 P9 耐力测试在这里抛出 `TypeError: e.points is not iterable`，一帧都没开。请复用现有的路线构建逻辑，将节点路径展开为按行驶方向排列的折线，让测试真正跑完要求的 216,000 ticks（[Tasks.md:1168](docs/Tasks.md#L1168)）。
 
 - [P2] 只在真实交汇点连接新旧道路 — tools/fetch-local-roads.ts:138-140

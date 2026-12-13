@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:00 · Fix #12 decision cards: city start time, P9 endurance harness · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verified three P1 findings that need the user (city start time x2, locked P9 endurance test) and wrote decision cards in the report; no code change.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only; measurement: `cityWorld()` about 20 s CPU here (`unionRings` 11.7 s)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: Leavenworth teleport lost its road surface (`city-scene.test.ts` red at HEAD).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Baseline at 8711d3c: 4 unit tests already red (city-scene Leavenworth, profile bridge lift, playtest-regression F8 and F11).
+- For the user: three decision cards in `reports/review/Codex Review P2-P9.md`: City start time (P7 + P8 P1), P9 endurance test harness (P9 P1).
+
 ## 2026-12-13 01:50 · Fix #12 P7 P1 corridor teleports (+ P6 P2 Paradise, P9 P2 search) · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: the corridor scene gets only the five loop teleports (`LOOP_TELEPORTS`); `sceneHasTeleport()` filters the T menu, car menu, big-map buttons and POIs; place search drops results outside the scene's road bounds.
