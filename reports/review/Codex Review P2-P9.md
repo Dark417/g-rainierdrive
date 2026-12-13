@@ -152,6 +152,7 @@
   直接访问 `/?scene=city&tiles=off&menu=1` 时，游戏加载后菜单仍然隐藏，因为 `carOpen` 固定初始化为 `false`，挂载时也没有读取该参数。请在菜单挂载后按 URL 参数同步初始状态，以实现 [P5-4](docs/Tasks.md#L1052) 规定的直接进入选车流程。
 
 - [P2] 让渲染轮胎贴合实际行驶高度 — src/engine/render/car-mesh.ts:73-75
+  **Status: ✅ fixed — commit "Fix #12: car model sits at the real ride height". Reproduced (rest height measured 0.8764 m in the physics scene; model bottom was at -0.75). The mesh takes an optional `rideHeight`; the game passes 0.876. Physics and collision box unchanged. Test in `tests/unit/car-mesh.test.ts`. Not looked at in a browser.**
   车辆在 `physics` 平地静止后，车身原点实测约为 `0.876 m`，但所有车型的渲染轮胎底部都按 `-0.75 m` 放置，导致轮胎离地约 `13 cm`。请用悬架的实际行驶高度或校准后的渲染偏移定位轮胎，保持[共享物理和碰撞盒](.agents/rules/memory.md#L17)不变。
 
 - [P3] 让 `C` 在 UI 隐藏时也能打开选车菜单 — src/games/rainier-drive/ui-controls.ts:155-159

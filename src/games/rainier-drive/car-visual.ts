@@ -17,11 +17,14 @@ export function defaultAppearance(): VehicleAppearance {
   return { id: car.id, body: car.body as VehicleAppearance['body'], visualSize: car.visualSize, color: hexToColorInt(color) };
 }
 
+/** Body origin over flat ground at rest with the shared car physics (measured: 0.8764 m; `tests/unit/car-mesh.test.ts`). */
+export const CAR_RIDE_HEIGHT = 0.876;
+
 /** `view` null (headless) keeps only the record. `silhouette` draws the cyan see-through pass (city). */
 export function createCarVisual(view: SceneView | null, silhouette?: { color: number; opacity?: number }): CarVisual {
   let current = defaultAppearance();
   const handle: CarHandle | null = view
-    ? view.addCar({ ...current, physicsHalfHeight: carPhysics.halfExtents.y, silhouette })
+    ? view.addCar({ ...current, physicsHalfHeight: carPhysics.halfExtents.y, rideHeight: CAR_RIDE_HEIGHT, silhouette })
     : null;
   return {
     setPose: (pose) => handle?.setPose(pose),

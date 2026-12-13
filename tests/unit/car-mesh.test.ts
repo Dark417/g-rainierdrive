@@ -19,6 +19,20 @@ describe('car mesh (P5-2)', () => {
     m.dispose();
   });
 
+  // PR #12 review (P5): the tyres reach the ground at the car's real ride height, not at the physics box underside.
+  it('with rideHeight the lowest point of the model is the ride height below the origin, for every catalog car', () => {
+    for (const c of CAR_CATALOG) {
+      const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: 0, physicsHalfHeight: 0.75, rideHeight: 0.876 });
+      let low = Infinity;
+      for (const part of m.root.children[0].children as unknown as { position: { y: number }; geometry: { computeBoundingBox(): void; boundingBox: { min: { y: number } } } }[]) {
+        part.geometry.computeBoundingBox();
+        low = Math.min(low, part.position.y + part.geometry.boundingBox.min.y);
+      }
+      expect(Math.abs(low + 0.876), c.id).toBeLessThan(0.03); // part boxes ignore the wheel's own rotation; the old gap was 0.126
+      m.dispose();
+    }
+  });
+
   it('every catalog car fits its visual box on the physics body footprint', () => {
     for (const c of CAR_CATALOG) {
       const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: hexToColorInt(c.colors[0]), physicsHalfHeight: 0.75 });

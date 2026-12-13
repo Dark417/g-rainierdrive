@@ -25,6 +25,11 @@ export interface CarAppearance {
 export interface CarMeshSpec extends CarAppearance {
   /** Half height of the physics box: the car's wheels touch the ground at -this. */
   physicsHalfHeight: number;
+  /**
+   * Height of the body origin over the road when the car stands on its suspension. The tyres touch the ground at
+   * -this; without it the model hangs from the physics box, whose underside floats by the suspension travel.
+   */
+  rideHeight?: number;
   silhouette?: { color: number; opacity?: number };
 }
 
@@ -71,7 +76,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     parts = new Object3D();
     const [w, h, l] = a.visualSize;
     const s = SHAPE[a.body];
-    const bottom = -spec.physicsHalfHeight;
+    const bottom = -(spec.rideHeight ?? spec.physicsHalfHeight);
     const bodyH = Math.max(0.3, h * s.bodyFrac);
     const bodyY = bottom + CLEARANCE + bodyH / 2;
     const cabinH = Math.max(0.2, bottom + h - (bodyY + bodyH / 2));
