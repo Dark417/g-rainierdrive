@@ -1267,7 +1267,7 @@
     {
       "id": "P9-1",
       "title": "Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P8-4"
       ],
@@ -1277,7 +1277,7 @@
     {
       "id": "P9-2",
       "title": "Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P9-1"
       ],
@@ -1287,7 +1287,7 @@
     {
       "id": "P9-3",
       "title": "Two-state place & street search + teleport in #bigmap and __rd API",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P9-1"
       ],
@@ -1316,6 +1316,6 @@
       "group": "P9-b"
     }
   ],
-  "done": 84,
+  "done": 87,
   "total": 89
 }

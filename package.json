@@ -14,6 +14,7 @@
     "verify": "npm run verify:logic && npm run test:e2e",
     "playtest": "tsx tools/playtest/headless.ts",
     "playtest:browser": "tsx tools/playtest/browser.ts",
+    "health-check": "tsx tools/health-check.ts",
     "fetch:osm": "tsx tools/fetch-osm.ts",
     "fetch:heights": "tsx tools/fetch-heights.ts",
     "fetch:scenery": "tsx tools/fetch-scenery.ts",

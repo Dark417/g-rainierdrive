@@ -2,9 +2,12 @@
 // Maths and road selection are pure (tested without a DOM); the canvas drawing is a thin layer on top.
 // World axes: x = east, z = south; heading 0 = north (-z), clockwise positive.
 import type { LatLon, Scene } from '../../engine/core';
+import { createEnu } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
 import type { VehicleState } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
+import { searchPlaces, type PlaceEntry } from './places';
+import { ORIGIN } from './roads';
 import { teleportToTarget } from './teleport-menu';
 
 /** A map window: the world point `(cx, cz)` sits in the middle of a `w` x `h` px area, `scale` px per metre, `heading` points up. */
@@ -222,6 +225,8 @@ export interface MapWidget {
   state(): { open: boolean; zoom: number };
   /** Keys the widget handles; they must not take the autopilot's wheel. */
   ownsKey(code: string): boolean;
+  searchPlaces?(query: string): PlaceEntry[];
+  teleportToPlace?(query: string): boolean;
 }
 
 const KEYS_IN = new Set(['Equal', 'NumpadAdd']);
@@ -293,9 +298,92 @@ export function createMap(
     miniHost.style.display = on ? 'none' : 'block';
   };
 
-  // Statewide city teleport bar inside #bigmap (P7-4, F10.7)
+  const enu = createEnu(ORIGIN);
+  const runSearch = (query: string) => searchPlaces(query, roads, enu, 10);
+  const jumpToPlace = (place: PlaceEntry): boolean => {
+    if (!scene.constraint) return false;
+    const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }));
+    scene.active.spawn(pose);
+    onAfterTeleport?.();
+    setOpen(false);
+    return true;
+  };
+  const teleportByQuery = (query: string): boolean => {
+    const hits = runSearch(query);
+    if (hits.length === 0) return false;
+    return jumpToPlace(hits[0]);
+  };
+
+  // Top overlay inside #bigmap: place-name search bar (P9-3, F10.7) + quick city buttons (P7-4)
+  const topBar = document.createElement('div');
+  topBar.style.cssText = 'position:absolute;left:14px;top:14px;right:64px;display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none';
+
+  const searchWrap = document.createElement('div');
+  searchWrap.style.cssText = 'position:relative;max-width:340px;pointer-events:auto';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'text';
+  searchInput.dataset.mapSearch = '1';
+  searchInput.placeholder = 'Search WA/OR city, landmark, or street…';
+  searchInput.style.cssText =
+    'width:100%;box-sizing:border-box;padding:6px 10px;background:rgba(14,19,28,0.94);color:#f2f5f8;' +
+    'border:1px solid rgba(128,216,255,0.65);border-radius:6px;font:500 13px system-ui,sans-serif;outline:none';
+  const resultsBox = document.createElement('div');
+  resultsBox.dataset.mapResults = '1';
+  resultsBox.style.cssText =
+    'display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:220px;overflow-y:auto;' +
+    'background:rgba(11,15,21,0.96);border:1px solid rgba(128,216,255,0.45);border-radius:6px;z-index:4';
+
+  const renderResults = () => {
+    const q = searchInput.value.trim();
+    resultsBox.innerHTML = '';
+    if (!q) {
+      resultsBox.style.display = 'none';
+      return;
+    }
+    const hits = runSearch(q);
+    if (hits.length === 0) {
+      resultsBox.style.display = 'none';
+      return;
+    }
+    for (const h of hits) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.mapResult = h.id;
+      btn.textContent = `${h.name} · ${h.state} (${h.kind})`;
+      btn.style.cssText =
+        'display:block;width:100%;text-align:left;padding:6px 10px;background:transparent;color:#f2f5f8;' +
+        'border:0;border-bottom:1px solid rgba(255,255,255,0.08);cursor:pointer;font:500 12px system-ui,sans-serif';
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        searchInput.value = '';
+        resultsBox.style.display = 'none';
+        jumpToPlace(h);
+      });
+      resultsBox.appendChild(btn);
+    }
+    resultsBox.style.display = 'block';
+  };
+  searchInput.addEventListener('input', renderResults);
+  searchInput.addEventListener('keydown', (ev) => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter') {
+      const q = searchInput.value.trim();
+      if (q && teleportByQuery(q)) {
+        searchInput.value = '';
+        resultsBox.style.display = 'none';
+      }
+    } else if (ev.key === 'Escape') {
+      searchInput.blur();
+      setOpen(false);
+    }
+  });
+  searchInput.addEventListener('mousedown', (ev) => ev.stopPropagation());
+  searchWrap.appendChild(searchInput);
+  searchWrap.appendChild(resultsBox);
+  topBar.appendChild(searchWrap);
+
   const cityBar = document.createElement('div');
-  cityBar.style.cssText = 'position:absolute;left:14px;top:14px;right:64px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;pointer-events:auto';
+  cityBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto';
   for (const id of Object.keys(game.teleports)) {
     if (id === 'i5') continue;
     const btn = document.createElement('button');
@@ -314,9 +402,12 @@ export function createMap(
     });
     cityBar.appendChild(btn);
   }
-  bigHost.appendChild(cityBar);
+  topBar.appendChild(cityBar);
+  bigHost.appendChild(topBar);
 
   window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.code !== 'Escape') return;
     if (e.ctrlKey || e.altKey || e.metaKey || !OWNED.has(e.code)) return;
     if (e.code === 'KeyM') { if (!e.repeat) setOpen(!open); return; }
     if (e.code === 'Escape') { setOpen(false); return; }
@@ -422,5 +513,7 @@ export function createMap(
     },
     state: () => ({ open, zoom }),
     ownsKey: (code) => OWNED.has(code),
+    searchPlaces: runSearch,
+    teleportToPlace: teleportByQuery,
   };
 }

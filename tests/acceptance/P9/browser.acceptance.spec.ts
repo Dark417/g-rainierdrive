@@ -24,8 +24,8 @@ test('place-name search in map (M) teleports to searched WA/OR places and Portla
   // Verify car teleported near Astoria, OR (lat ~46.19, lon ~-123.83) and map closed.
   await page.waitForTimeout(300);
   const posAstoria = await page.evaluate(() => {
-    const rd = (window as unknown as { __rd: { state: () => { position: { x: number; y: number; z: number } }; map: () => { open: boolean } } }).__rd;
-    return { pos: rd.state().position, open: rd.map().open };
+    const rd = (window as unknown as { __rd: { state: () => { pose: { position: { x: number; y: number; z: number } } }; map: () => { open: boolean } } }).__rd;
+    return { pos: rd.state().pose.position, open: rd.map().open };
   });
   expect(posAstoria.open).toBe(false);
   expect(Math.hypot(posAstoria.pos.x, posAstoria.pos.z)).toBeGreaterThan(150_000);

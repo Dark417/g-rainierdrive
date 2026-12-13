@@ -58,6 +58,10 @@ export interface DebugApi {
   timeScale(): number;
   /** Boards a Puget Sound ferry crossing by id (e.g. 'seattle-bainbridge', P7-3). */
   ferry(id: string): { from: string; to: string };
+  /** Searches WA/OR places and named roads (P9-3). */
+  searchPlaces(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+  /** Searches and teleports to the top matching WA/OR place or street (P9-3). */
+  teleportToPlace(query: string): boolean;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -183,6 +187,8 @@ export interface DebugDeps {
   setVehicle?: (id: string, color?: string) => void;
   timeScale?: () => number;
   ferry?: (id: string) => { from: string; to: string };
+  searchPlaces?: (query: string) => { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+  teleportToPlace?: (query: string) => boolean;
 }
 
 /**
@@ -297,6 +303,16 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       deps.snapCamera?.();
       deps.drawFrame?.();
       return res;
+    },
+    searchPlaces: (query) => deps.searchPlaces?.(query) ?? [],
+    teleportToPlace(query) {
+      if (!deps.teleportToPlace) return false;
+      const ok = deps.teleportToPlace(query);
+      if (ok) {
+        deps.snapCamera?.();
+        deps.drawFrame?.();
+      }
+      return ok;
     },
     setSeed() {
       throw notYet('setSeed');

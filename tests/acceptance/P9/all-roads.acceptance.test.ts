@@ -90,30 +90,30 @@ describe('P9 all-roads acceptance', () => {
     expect(routePts.length).toBeGreaterThan(100);
 
     const scene = await createCityScene(world, TELEPORTS, [])({ physics, view: null, tilesOff: true });
-    scene.teleport?.(TELEPORTS.spaceNeedle);
+    scene.active.spawn(world.corridor.nearestValidPose(world.enu.toLocal(TELEPORTS.spaceNeedle)));
 
-    const bot = followRoute(routePts, { cruise: 22 });
+    let bot = followRoute(routePts, { cruise: 22 });
     const TOTAL_TICKS = 3600 * 60; // 1 hour at 60 Hz
     const heapStart = process.memoryUsage().heapUsed;
     let maxChunks = 0;
     let totalDist = 0;
-    let prev = scene.active.state().position;
+    let prev = { ...scene.active.state().pose.position };
 
     for (let t = 0; t < TOTAL_TICKS; t++) {
       const st = scene.active.state();
-      const input = bot.step(st, DT);
+      const input = bot(st, t);
       scene.step(input);
       if (t % 600 === 0) {
-        const cur = scene.active.state().position;
+        const cur = scene.active.state().pose.position;
         expect(Number.isFinite(cur.x) && Number.isFinite(cur.y) && Number.isFinite(cur.z)).toBe(true);
         totalDist += Math.hypot(cur.x - prev.x, cur.z - prev.z);
-        prev = cur;
+        prev = { ...cur };
         const stats = scene.chunkStats?.();
         if (stats && stats.loaded > maxChunks) maxChunks = stats.loaded;
       }
       // Restart route loop cleanly whenever bot reaches the end so it keeps driving for the full hour.
       if (bot.progress() > 0.96) {
-        bot.reset?.();
+        bot = followRoute(routePts, { cruise: 22 });
       }
     }
 

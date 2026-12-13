@@ -16,7 +16,13 @@ export interface ShellExtras {
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
-  createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): { update(state: VehicleState): void; state(): { open: boolean; zoom: number }; ownsKey(code: string): boolean } | null;
+  createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): {
+    update(state: VehicleState): void;
+    state(): { open: boolean; zoom: number };
+    ownsKey(code: string): boolean;
+    searchPlaces?(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+    teleportToPlace?(query: string): boolean;
+  } | null;
   /** Optional P3 UI overlays (controls help, hide UI, teleport menu). */
   createUi?(scene: Scene, game: GameDefinition, onAfterTeleport: () => void): {
     state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
@@ -213,6 +219,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     },
   });
   window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === extras.resetKey && !e.repeat) {
       scene.reset?.();
       view.snapCamera();
@@ -230,6 +238,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
       timeScale: currentTimeScale,
       ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
+      searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
+      teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

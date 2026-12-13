@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 19:09 · P9-1 + P9-2 + P9-3 · Antigravity on Cloud
+
+- Goal: P9, fetched Portland/Tacoma/Spokane urban street grids & WA/OR scenic rural roads (`tools/fetch-local-roads.ts` -> `data/local-roads.json` 225 KB / 234 ways, `data/local-heights.json` 70 KB, `-2..1810.1 m`) merged into `cityWorld()`; added two-state place & street-name search (`src/games/rainier-drive/places.ts`, `[data-map-search]` / `[data-map-result]` in `minimap.ts`, `__rd.searchPlaces()` / `__rd.teleportToPlace()`); added `tools/health-check.ts` (`npm run health-check`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: none (stacked on antigravity/p8-oregon-8.1 -> p7 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p8-oregon-8.1@4911db5
+- Verified: this commit (P9-1, P9-2, P9-3) · `npm run typecheck` + `tests/unit/local-roads.test.ts` + `boundaries.test.ts` + `P2/world.acceptance.test.ts` (12/12 PASS) + `npx playwright test tests/e2e/place-search.spec.ts tests/acceptance/P9` (2/2 PASS, 0 errors) -> green.
+- Review: n.a. (mid-phase on P9 branch).
+- Next: P9-4: run `tests/acceptance/P9/all-roads.acceptance.test.ts` (Portland/Tacoma/Spokane urban pedestrians, 200-segment random road health check, 1-hour endurance drive) and `npm run health-check`.
+- Blocked: none.
+- Watch out: hotkeys in `minimap.ts`, `ui-controls.ts`, and `shell.ts` now ignore `INPUT`/`TEXTAREA` targets (except `Escape`) so typing in `[data-map-search]` never triggers game shortcuts.
+- For the user: none.
+
 ## 2026-12-12 19:01 · P9-0 · Antigravity on Cloud
 
 - Goal: P9 planning complete (`P9-1..P9-5` added to `docs/Tasks.md` & `tasks.json`, locked `tests/acceptance/P9/all-roads.acceptance.test.ts` & `browser.acceptance.spec.ts`).

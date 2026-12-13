@@ -155,6 +155,8 @@ export function createUiControls(
   });
 
   const onKeyDown = (e: KeyboardEvent): void => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.code !== 'Escape') return;
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === 'KeyC') {
       const next = !carOpen;

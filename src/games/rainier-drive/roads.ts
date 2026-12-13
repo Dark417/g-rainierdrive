@@ -12,6 +12,8 @@ import waRoads from '../../../data/wa-roads.json';
 import waHeights from '../../../data/wa-heights.json';
 import orRoads from '../../../data/or-roads.json';
 import orHeights from '../../../data/or-heights.json';
+import localRoads from '../../../data/local-roads.json';
+import localHeights from '../../../data/local-heights.json';
 
 /** The Space Needle: local (0, 0, 0). */
 export const ORIGIN: LatLon = { lat: 47.6205, lon: -122.3493 };
@@ -144,12 +146,14 @@ export const cityWorld = (): RoadWorld =>
       rainierRoads as unknown as LoopRoadsJson,
       waRoads as unknown as LoopRoadsJson,
       orRoads as unknown as LoopRoadsJson,
+      localRoads as unknown as LoopRoadsJson,
     ),
     mergeHeights(
       heights as unknown as LoopHeightsJson,
       rainierHeights as unknown as LoopHeightsJson,
       waHeights as unknown as LoopHeightsJson,
       orHeights as unknown as LoopHeightsJson,
+      localHeights as unknown as LoopHeightsJson,
     ),
   ));
 
