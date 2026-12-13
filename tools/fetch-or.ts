@@ -40,6 +40,9 @@ function sampleDistances(len: number, step: number): number[] {
   return d;
 }
 
+/** OSRM writes Interstates as "I 5" / "I 90; US 97" (no hyphen); business loops ("I 90 Bus") are streets. */
+const isInterstate = (ref: string): boolean => ref.split(';').some((s) => /^I[ -]\d+$/.test(s.trim()));
+
 async function fetchOsrm(waypoints: LatLon[], enu: ReturnType<typeof createEnu>): Promise<TaggedPt[]> {
   const coords = waypoints.map((w) => `${w.lon},${w.lat}`).join(';');
   const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`;
@@ -140,7 +143,7 @@ async function main() {
       const mid = pts[Math.floor((segStart + end) / 2)];
       const ref = mid.ref || '';
       const name = mid.name || ref || defaultName;
-      const isHwy = /I-5|I-84|US 26|US 97|US 101/i.test(ref + ' ' + name);
+      const isHwy = isInterstate(ref) || /I-5|I-84|US 26|US 97|US 101/i.test(ref + ' ' + name);
       ways.push({
         id: nextWayId++,
         name,

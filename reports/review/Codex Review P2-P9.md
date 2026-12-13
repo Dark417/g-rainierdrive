@@ -234,6 +234,7 @@
   生成器将所有 WA 路段标为 `bridge: false`、`layer: 0`，并使用裸地或水面的 DEM 高程。Hood Canal Bridge 所在的 SR 104 路段 `910000483` 因此包含低至 −3 m 的水面样本，并跳过引擎的桥面插值。请保留桥梁边界和标记，用两端锚点生成桥面，而不是让道路跟随水面高程。[docs/Design Doc.md:673](docs/Design%20Doc.md#L673)
 
 - [P2] 识别 OSRM 的 Interstate 编号，禁止在高速上生成行人 — tools/fetch-wa.ts:195-195
+  **Status: ✅ fixed — commit "Fix #12: Interstates written as \"I 5\" are trunk, so no pedestrians spawn on them". Verified in data: 189 WA, 120 OR and 4 local ways with an Interstate ref were `primary`. The three generators now match `I 5` and `I-5`; the data files were patched in place with the same rule (OSRM is not reachable from the cloud session, so no full regeneration).**
   OSRM 返回 `I 5`、`I 90` 和 `I 405`，这里却只匹配带连字符的编号，使数据中至少 188 个 Interstate 路段落入 `primary`。行人系统不排除 `primary`；复测在 Issaquah 附近的 I-90 路段上确实生成了行人。请规范化路线编号并重新生成数据，确保 Interstate 使用行人系统排除的道路类别。[docs/Requirements.md:137](docs/Requirements.md#L137)
 
 - [P3] 把全州传送点加入 city 的 T 菜单 — src/games/rainier-drive/ui-controls.ts:65-68

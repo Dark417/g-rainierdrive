@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:33 · Fix #12 P9-P2 Interstate refs · Claude Code on Cloud
+
+- Goal: Interstate ways are trunk so the pedestrian system excludes them
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic, signs, wa-data, or-data, local-roads, rainier-data, traffic-review, signs-exit: 8 files 16/16
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Finish the replay-recording fix in tools/playtest/scenarios.ts (test it in tests/unit/playtest-scenarios.test.ts), then the remaining open P2 findings
+- Blocked: none.
+- Watch out: 
+- For the user: The data files were patched in place; a later npm run fetch on the PC gives the same classes.
+
 ## 2026-12-13 02:33 · Fix #12 P2-P2 OSM multipolygon stitching · Claude Code on Cloud
 
 - Goal: Building relations made of several ways give complete outlines
