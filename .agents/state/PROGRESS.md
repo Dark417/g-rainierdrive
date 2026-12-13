@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:27 · Fix #12 P3-range P2 Pike Place model · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the Pike Place Market landmark moved 28 m south-west so no part of its roof footprint is over drivable road.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/landmark-clear.test.ts tests/unit/landmarks.test.ts` (6/6) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays, union fallback, Interstate data (tests need an unloaded box); then labels, sign size, city replay recording.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: look at Pike Place once in the browser: the market model moved 28 m (not checked visually in the cloud).
+
 ## 2026-12-13 02:25 · Fix #12 P3-range P2 exit signs · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `signs.ts` puts an EXIT sign only at nodes where a car on the mainline can drive into the ramp (one-way direction respected).

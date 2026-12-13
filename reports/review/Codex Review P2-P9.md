@@ -95,6 +95,7 @@
 
 
 - [P2] 将 Pike Place Market 模型移出可行驶路面 — src/games/rainier-drive/landmarks.ts:278-278
+  **Status: ✅ fixed — commit "Fix #12: Pike Place Market model moved off the road". Reproduced on the loop data (130 of 493 sample points under the 28 m x 16 m roof were road surface). The model moved 28 m south-west to 47.60928, -122.34239, the nearest spot with no road under it. Test `tests/unit/landmark-clear.test.ts`. Not looked at in a browser.**
   在启用 scenery 的 `city` 场景中，Pike Place Market 的主体穿过了 `Pike Place` 的露天车道。用实际 `RoadGraph` 核对后，edge 915 的中心线连同车身高度都落进了主体盒子，车辆会直接驶入建筑模型。请调整模型的位置、朝向或尺寸，并检查模型是否与附近可行驶路面相交。
 
 - [P2] 仅在车辆能驶离高速的位置生成出口牌 — src/games/rainier-drive/signs.ts:79-83

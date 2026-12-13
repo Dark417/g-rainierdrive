@@ -275,7 +275,8 @@ export function stadiumParts(roofColor: number): PartSpec[] {
 /** Additional P3 fine-zone landmarks (Pike Place Market, Lumen Field, T-Mobile Park; F4.5). */
 export function createP3Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): CompoundModelSpec[] {
   const specs: { id: string; name: string; latLon: LatLon; excludeRadius: number; parts: PartSpec[] }[] = [
-    { id: 'pike-place', name: 'Pike Place Market', latLon: { lat: 47.6095, lon: -122.3422 }, excludeRadius: 20, parts: pikePlaceParts() },
+    // 28 m south-west of the street corner: at 47.6095, -122.3422 the hall stood across the open lane of Pike Place.
+    { id: 'pike-place', name: 'Pike Place Market', latLon: { lat: 47.60928, lon: -122.34239 }, excludeRadius: 20, parts: pikePlaceParts() },
     { id: 'lumen-field', name: 'Lumen Field', latLon: { lat: 47.5952, lon: -122.3316 }, excludeRadius: 72, parts: stadiumParts(0xeef2f6) },
     { id: 'tmobile-park', name: 'T-Mobile Park', latLon: { lat: 47.5914, lon: -122.3325 }, excludeRadius: 70, parts: stadiumParts(0xdbe3ea) },
   ];
