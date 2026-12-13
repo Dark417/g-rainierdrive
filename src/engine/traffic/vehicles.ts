@@ -206,10 +206,13 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   };
 
   for (const g of geoms) {
-    if (g.edge.length < 10 || g.edge.points.length < 2) continue;
-    const key = `${Math.floor(g.midX / GRID_CELL)},${Math.floor(g.midZ / GRID_CELL)}`;
-    const cell = grid.get(key);
-    if (cell) cell.push(g.edge.id); else grid.set(key, [g.edge.id]);
+    if (g.edge.points.length < 2) continue;
+    // Short edges are no spawn candidates, but stay connected so NPCs drive through them (Fix #12).
+    if (g.edge.length >= 10) {
+      const key = `${Math.floor(g.midX / GRID_CELL)},${Math.floor(g.midZ / GRID_CELL)}`;
+      const cell = grid.get(key);
+      if (cell) cell.push(g.edge.id); else grid.set(key, [g.edge.id]);
+    }
     addOut(g.edge.from, { edgeId: g.edge.id, dir: 1 });
     if (!g.edge.oneway) addOut(g.edge.to, { edgeId: g.edge.id, dir: -1 });
   }
@@ -427,7 +430,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             const nextLen = nextGeom.cum[nextGeom.cum.length - 1] || nextGeom.edge.length;
             const nextLane = nextGeom.edge.oneway && nextGeom.edge.lanes >= 2 && nextGeom.edge.width >= 7 ? c.lane % 2 : 0;
             const targetS = Math.min(overflow, Math.max(0, nextLen - 0.1));
-            if (nextLen < CAR_MIN_SPACING || !hasClearanceOnLane(next.edgeId, next.dir, nextLane, targetS, CAR_MIN_SPACING)) {
+            if (!hasClearanceOnLane(next.edgeId, next.dir, nextLane, targetS, CAR_MIN_SPACING)) {
               // Wait cleanly at junction entry without stacking into followers
               const holdS = Math.max(0, edgeLen - 0.5);
               if (leader && holdS > leader.s - CAR_HARD_GAP) {

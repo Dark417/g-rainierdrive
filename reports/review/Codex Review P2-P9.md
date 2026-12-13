@@ -129,6 +129,7 @@
   同一车道被 `RoadGraph` 拆成两条 edge 时，前车一跨过接点，后车就不再把它视作前车。在默认 seed 的 Space Needle 模拟中，Denny Way 上分处相邻 edge `2107` 和 `2108` 的同向车辆，中心距缩到了 2.13 m，车身已经互相穿入。应沿接续车道计算跨 edge 的车距，并在后车越过接点之前限速，而不是等它尝试进入下一条 edge 时才检查。[Requirements F8.2](docs/Requirements.md#L136)
 
 - [P2] 保留短路段的交通连接 — src/engine/traffic/vehicles.ts:192-199
+  **Status: ✅ fixed — commit "Fix #12: NPC traffic keeps its way through short edges". Confirmed in code and data (edge 883 → 2.28 m edge 3462 → 3463). Edges under 10 m are only kept out of spawning; `outgoing` keeps them. Test in `tests/unit/traffic-review.test.ts` (fails before, passes after).**
   把不足 10 m 的 edge 从 `outgoing` 中删掉，会把连续道路变成 NPC 的死路。例如 Pine Street 的 edge `883` 唯一合法后继是 2.28 m 的 edge `3462`，后面仍有 Pine Street 的 edge `3463`；NPC 却会在 `883` 的末尾直接消失。生成车辆时可以继续跳过短 edge，但寻路时应保留或合并这些连接，并允许车辆通过。
 
 - [P2] 沿连续的转弯轨迹更新 NPC 位置 — src/engine/traffic/vehicles.ts:403-414
