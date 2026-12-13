@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:35 · Fix #12 P2-P2 scenery cache release · Claude Code on Cloud
+
+- Goal: Long drives do not accumulate tile textures, bitmaps and decoded DEM
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green for the committed files; vitest scenery-cache, scenery-skirt, scenery-tiles 9/9
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the LOD-swap fix (scratchpad open-data.AB.ts + tests/unit/scenery-lod-swap.test.ts), then decide the Portland start from the P8 acceptance run
+- Blocked: none.
+- Watch out: No GPU here: texture release is not checked in a real browser.
+- For the user: Watch memory on a long drive on the PC (F9 report) to confirm the texture release.
+
 ## 2026-12-13 02:33 · Fix #12 P2-P2 scenario replay start · Claude Code on Cloud
 
 - Goal: Replays of hand-driven scenarios reproduce the failing sub-run

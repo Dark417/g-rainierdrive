@@ -53,6 +53,7 @@
   `teleport({lat, lon})` 经 `toLocal` 得到的 `y = 0` 只是占位值；现在 `nearestEdge` 却把它当作海拔，让更低但更远的道路胜出。用仓库数据复核，West Seattle Bridge 上的 `47.5712598, -122.3248052` 会被放到约 14 米外、更低的道路。请让无海拔的传送按平面距离选路，再从所选路面取出生高度；保留按高度区分桥上桥下的实际车身复位（[docs/Design Doc.md:526–528](docs/Design%20Doc.md#L526-L528)）。
 
 - [P2] 回收离开视野的瓦片纹理和解码缓冲 — src/engine/scenery/open-data.ts:422-426
+  **Status: ✅ fixed — commit "Fix #12: scenery tile textures and decoded DEM are bounded and released". Verified in code: `demCache`/`texCache` were unbounded maps and `disposeTile` freed only geometry and material. Now a ref-counted LRU (`createRefCache`; 192 DEM, 96 textures) disposes the texture and closes its bitmap after the last tile leaves; crop clones are disposed with their tile; far-mountain loads are pinned. Unit test scenery-cache.test.ts covers the cache; the wiring inside the scenery needs a browser run with a GPU (not available in the cloud session).**
   有缓存时，长途驾驶会不断积累已访问瓦片的 `ImageBitmap`、GPU texture 和解码后的 DEM。瓦片退出时只释放 geometry 和 material，原纹理仍在缓存里，父图裁剪产生的 texture clone 也没有释放。请给解码缓存设上限，在最后一个使用者离开后释放共享纹理和 bitmap，并释放不再使用的裁剪 clone（[docs/Tasks.md:824](docs/Tasks.md#L824)）。
 
 - [P2] 在替换瓦片就绪前保留旧 LOD — src/engine/scenery/open-data.ts:560-567
@@ -105,9 +106,11 @@
   这里把主线与匝道相接的节点一律当成出口，忽略了单向匝道的方向。用实际 `cityWorld()` 数据检查，176 块出口牌中有 82 块设在匝道只能汇入主线的节点；例如 SR 518 的节点 `30358807` 会显示 `EXIT · SR 518`，但主线车辆无法驶入那条匝道。请按照 `RoadEdge.from`、`to` 和 `oneway` 判断是否存在从主线驶向匝道的合法路径，再生成出口牌。[P3-4](docs/Tasks.md#L969-L971) 要求标识的是高速出口。
 
 - [P2] 让路牌在规定视距内可读 — src/engine/scenery/signs.ts:124-129
+  **Status: 🟡 needs user: decision card "Sign size at distance". Confirmed by arithmetic from the code: sprites are a fixed 4.2 m (6.4 m exit) wide; at 720p and 60 degrees vertical FOV one metre at 200 m is about 3 px, so the 48 px text row of the 512 px texture is about 1 px tall. Readable text (about 10 px) at 200 m needs a sign about 34 m wide, i.e. a constant on-screen size of about 105 px, and downtown has dozens of junction signs inside 200 m, so this is a look-and-feel choice. Options: (A) scale every sign to a constant screen size beyond 25 m (meets P3-4 literally; cluttered in the downtown grid); (B) scale only the nearest 3-4 signs ahead of the car, the rest stay real size; (C) keep real-size signs and change the requirement to "visible at 200 m, readable at 40 m". Recommendation: B.**
   路牌的尺寸固定，进入显示范围不等于能读到文字。以 720p、60° 垂直视野和距镜头约 200 m 的街名牌为例，4.2 m 宽的整块牌投影只有约 13 px，512 px 贴图上的 48 px 文字投影约为 1.2 px。请在接近时按投影尺寸缩放牌面或文字，并验证实际渲染的字号；[P3-4](docs/Tasks.md#L969-L971) 要求 200 m 内可见且可读。
 
 - [P2] 让默认镜头在抵达时能看到地标名 — src/engine/scenery/labels.ts:80-87
+  **Status: 🟡 needs user: decision card "Landmark name on arrival". Confirmed in code: `labels.ts` only toggles visibility by ground distance and places the sprite above the landmark; nothing checks the projection, and the default chase camera looks forward and down, so a label over a 180 m tower next to the car is off-screen. Both fixes change a user-facing default. Options: (A) on entering the label radius show the name as a short on-screen banner (HUD) in addition to the 3D label; (B) clamp the 3D label height so it stays inside the default view when close (label no longer sits on top of tall landmarks); (C) tilt the default camera up on arrival (changes the camera default). Recommendation: A.**
   传送到 Space Needle 后，车辆已进入标签半径，但默认追车镜头仍看不到它：用实际 `city` 传送姿态投影，标签中心的纵向归一化坐标约为 `-3.45`，完全在画面外。`__rd.signs()` 仍会报告 `Space Needle`，因为它只检查距离，浏览器验收因此会放行。请调整抵达时的构图或提供画面内的标签，并验证实际投影；参见 [P3-5](docs/Tasks.md#L975-L977)。
 
 - [P2] 大地图被隐藏后恢复滚轮镜头缩放 — src/shell.ts:163-165
@@ -127,6 +130,7 @@
 
 
 - [P2] 回放时恢复 NPC 交通状态 — src/games/rainier-drive/city-scene.ts:235-238
+  **Status: 🟡 needs user: decision card "Replay and NPC traffic". Confirmed in code: `__rd.replay()` (`src/engine/core/debug.ts`) only calls `scene.active.spawn` and steps; traffic (`createVehicleTraffic`, pedestrians, their rng and spawn timers) keeps its current state. A real fix saves traffic state into the F9 recording, which changes the saved report format and adds snapshot/restore to the traffic contract. Options: (A) snapshot NPC cars, pedestrians, rng state and timers at record start, store them in the recording, restore on replay (exact; about 1 day; report files grow by a few KB); (B) replay clears traffic and re-seeds it from the recording seed (deterministic replay-to-replay, but not the traffic the player saw); (C) replay with traffic off and say so in the report (cheap; traffic collisions stay unreproducible). Recommendation: A.**
   在 `city` 场景回放时，`__rd.replay()` 只恢复玩家车辆，NPC 和碰撞盒仍从当前场景状态继续运行。我从 Space Needle 录制了 2,400 个 tick，再用同一个起点和同一组输入在原场景回放，两次终点相差约 368 m。这会让 F9 报告里的交通碰撞难以重现；应随 recording 保存并恢复起始交通状态，包括随机数状态和生成计时器。[Design Doc：F9 回放](docs/Design%20Doc.md#L840-L842)
 
 - [P2] 跨道路边界保持跟车距离 — src/engine/traffic/vehicles.ts:325-334
@@ -184,6 +188,7 @@
   行驶中切换原点，或传送到未加载的区域时，`chunks.rebase()` 和 `chunks.update()` 会换掉道路 collider，但 `v.applyInput()` 在 Rapier 刷新查询结构之前就发射车轮射线。最小复现确认，原本着地的车在切换后首个 tick 失去四轮接触，下一 tick 才恢复。请调整重建和查询更新的顺序，让车轮在换原点后的第一步仍能找到路面，保住 [D6](docs/Design%20Doc.md#L913) 的物理连续性。
 
 - [P2] 让 Paradise 的路面与近处地形使用同一高度基准 — src/games/rainier-drive/roads.ts:84-87
+  **Status: 🟡 needs user: decision card "Terrain under roads outside Seattle". Confirmed in code: roads keep raw elevation (`roads.ts`), near terrain tiles exist only inside the Seattle `near` bbox, and `far.ts` lowers far terrain by the earth-curvature term, which is about 840 m at Paradise distance. A fix needs either more downloaded terrain or a change to a height datum. Options: (A) fetch and load near-terrain tiles along every drivable corridor (correct; a much larger `fetch:scenery` download and cache, new first-run cost); (B) drop the curvature term in `far.ts` inside a few km of any road and blend it back in with distance (no new data; far terrain is coarse, so the road may still float or cut in by tens of metres); (C) apply the same curvature drop to road heights (changes the road height datum: needs a `docs/decisions.md` row and touches every height test). Recommendation: B now, A when P10 polish plans the statewide scenery download.**
   默认开启 scenery 且装有 cache 时，Paradise 超出 Seattle 的 `near` bbox，只能看到 `far.ts` 的远景地形。新增道路保留原始海拔（Paradise 路面约 1,652 m），但同一位置的远景地形仅曲率修正就下移约 840 m，导致道路悬在山体上方。请在可驾驶走廊附近加载与路面同基准的地形，把这项曲率修正留给远景。
 
 - [P2] 只在支持 Paradise 的场景提供该传送点 — src/games/rainier-drive/teleport-menu.ts:18-18

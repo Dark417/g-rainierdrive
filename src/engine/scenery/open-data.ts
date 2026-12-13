@@ -79,6 +79,9 @@ interface TerrainTileMesh {
   geo: BufferGeometry;
   mat: MeshLambertMaterial;
   tex: Texture | null;
+  /** Imagery cache key this tile holds a reference on, and whether `tex` is a private crop clone. */
+  texKey: string | null;
+  cropped: boolean;
 }
 
 const SEG = 32; // 33x33 vertices per tile
@@ -88,7 +91,59 @@ const ROAD_SINK = 0.3; // m terrain pushed below road surface
 const ROAD_BLEND = 40; // m linear embankment outside flat corridor
 const MAX_BUILD_PER_FRAME = 2;
 const MAX_TERRAIN_ZOOM = 14;
+const MAX_DEM_CACHE = 192; // decoded DEM tiles kept (512 KB-1 MB each)
+const MAX_TEX_CACHE = 96; // imagery textures kept (decoded ImageBitmap + GPU copy)
 const WATER_LEVEL = 0.2;
+
+export interface RefCache<V> {
+  /** Cached promise for `key`, loading it once; marks it most recently used. `pin` = never evict. */
+  get(key: string, load: () => Promise<V | null>, pin?: boolean): Promise<V | null>;
+  acquire(key: string): void;
+  release(key: string): void;
+  /** Evicts everything, including referenced and pinned entries. */
+  clear(): void;
+  readonly size: number;
+}
+
+/** LRU cache bounded to `max` entries; only entries with no references and not pinned are evicted (oldest first). */
+export function createRefCache<V>(max: number, onEvict: (value: V, key: string) => void): RefCache<V> {
+  const entries = new Map<string, { p: Promise<V | null>; refs: number; pinned: boolean }>();
+  const evict = (key: string, p: Promise<V | null>): void => {
+    entries.delete(key);
+    void p.then((v) => { if (v) onEvict(v, key); });
+  };
+  const trim = (keep: string): void => {
+    for (const [k, e] of entries) {
+      if (entries.size <= max) break;
+      if (k !== keep && e.refs === 0 && !e.pinned) evict(k, e.p);
+    }
+  };
+  return {
+    get(key, load, pin = false) {
+      let e = entries.get(key);
+      if (e) entries.delete(key);
+      else e = { p: load(), refs: 0, pinned: false };
+      entries.set(key, e);
+      if (pin) e.pinned = true;
+      trim(key);
+      return e.p;
+    },
+    acquire(key) {
+      const e = entries.get(key);
+      if (e) e.refs++;
+    },
+    release(key) {
+      const e = entries.get(key);
+      if (!e) return;
+      e.refs = Math.max(0, e.refs - 1);
+      trim('');
+    },
+    clear() {
+      for (const [k, e] of [...entries]) evict(k, e.p);
+    },
+    get size() { return entries.size; },
+  };
+}
 
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
 export function buildTileGeometry(
@@ -269,10 +324,13 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let buildingCells: BuildingCellState[] = [];
   const demLoaded = new Map<string, DecodedDem>();
 
-  const demCache = new Map<string, Promise<DecodedDem | null>>();
-  const texCache = new Map<string, Promise<Texture | null>>();
+  const demCache = createRefCache<DecodedDem>(MAX_DEM_CACHE, (_dem, key) => { demLoaded.delete(key); });
+  const texCache = createRefCache<Texture>(MAX_TEX_CACHE, (tex) => {
+    tex.dispose();
+    (tex.image as { close?: () => void } | null)?.close?.();
+  });
   const activeTiles = new Map<string, TerrainTileMesh>();
-  const pendingBuild = new Map<string, { id: TileId; bounds: TileBoundsLocal; dem: DecodedDem | null; demId: TileId; tex: Texture | null }>();
+  const pendingBuild = new Map<string, { id: TileId; bounds: TileBoundsLocal; dem: DecodedDem | null; demId: TileId; tex: Texture | null; texKey: string | null; cropped: boolean }>();
   const inFlight = new Set<string>();
   let desiredKeys = new Set<string>();
   let readyKeys = new Set<string>();
@@ -305,8 +363,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         const farZ = m.terrain?.zooms?.includes(10) ? 10 : Math.min(...(m.terrain?.zooms ?? [10]));
         buildFarMountains(
           enu, m.areas.far, m.areas.near,
-          (z, x, y) => loadDem(z, x, y),
-          (z, x, y) => loadImagery(z, x, y),
+          (z, x, y) => loadDem(z, x, y, true),
+          (z, x, y) => loadImagery(z, x, y, true),
           farZ,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
@@ -325,62 +383,50 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     }
   })();
 
-  const loadDem = (z: number, x: number, y: number): Promise<DecodedDem | null> => {
+  const loadDem = (z: number, x: number, y: number, pin = false): Promise<DecodedDem | null> => {
     const key = `${z}/${x}/${y}`;
-    const existing = demCache.get(key);
-    if (existing) return existing;
-    const rel = `terrain/${key}.png`;
-    if (missing.has(rel)) {
-      const p = Promise.resolve(null);
-      demCache.set(key, p);
-      return p;
-    }
-    const p = (async () => {
-      try {
-        const res = await fetch(`${baseUrl}/${rel}`);
-        if (!res.ok || res.status === 204) return null;
-        const decoded = await decodeTerrariumBlob(await res.blob());
-        demLoaded.set(key, decoded);
-        return decoded;
-      } catch {
-        return null;
-      }
-    })();
-    demCache.set(key, p);
-    return p;
+    return demCache.get(key, () => {
+      const rel = `terrain/${key}.png`;
+      if (missing.has(rel)) return Promise.resolve(null);
+      return (async () => {
+        try {
+          const res = await fetch(`${baseUrl}/${rel}`);
+          if (!res.ok || res.status === 204) return null;
+          const decoded = await decodeTerrariumBlob(await res.blob());
+          demLoaded.set(key, decoded);
+          return decoded;
+        } catch {
+          return null;
+        }
+      })();
+    }, pin);
   };
 
-  const loadImagery = (z: number, x: number, y: number): Promise<Texture | null> => {
+  const loadImagery = (z: number, x: number, y: number, pin = false): Promise<Texture | null> => {
     const key = `${z}/${x}/${y}`;
-    const existing = texCache.get(key);
-    if (existing) return existing;
-    const rel = `imagery/${key}.jpg`;
-    if (missing.has(rel)) {
-      const p = Promise.resolve(null);
-      texCache.set(key, p);
-      return p;
-    }
-    const p = (async () => {
-      try {
-        const res = await fetch(`${baseUrl}/${rel}`);
-        if (!res.ok || res.status === 204) return null;
-        // three.js ignores Texture.flipY for ImageBitmap; flip at decode so north = v 1, as the tile UVs and parent crop assume.
-        const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
-        if (disposed) { bmp.close(); return null; }
-        const tex = new Texture(bmp);
-        tex.colorSpace = SRGBColorSpace;
-        tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
-        tex.minFilter = LinearFilter;
-        tex.magFilter = LinearFilter;
-        tex.generateMipmaps = false;
-        tex.needsUpdate = true;
-        return tex;
-      } catch {
-        return null;
-      }
-    })();
-    texCache.set(key, p);
-    return p;
+    return texCache.get(key, () => {
+      const rel = `imagery/${key}.jpg`;
+      if (missing.has(rel)) return Promise.resolve(null);
+      return (async () => {
+        try {
+          const res = await fetch(`${baseUrl}/${rel}`);
+          if (!res.ok || res.status === 204) return null;
+          // three.js ignores Texture.flipY for ImageBitmap; flip at decode so north = v 1, as the tile UVs and parent crop assume.
+          const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
+          if (disposed) { bmp.close(); return null; }
+          const tex = new Texture(bmp);
+          tex.colorSpace = SRGBColorSpace;
+          tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
+          tex.minFilter = LinearFilter;
+          tex.magFilter = LinearFilter;
+          tex.generateMipmaps = false;
+          tex.needsUpdate = true;
+          return tex;
+        } catch {
+          return null;
+        }
+      })();
+    }, pin);
   };
 
   const findAvailableImagery = async (id: TileId): Promise<{ tex: Texture | null; srcId: TileId }> => {
@@ -389,7 +435,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       const rel = `imagery/${cur.z}/${cur.x}/${cur.y}.jpg`;
       if (cur.z <= maxImageryZoom && hasFineImagery(cur, fineBoxes) && !missing.has(rel)) {
         const tex = await loadImagery(cur.z, cur.x, cur.y);
-        if (tex) return { tex, srcId: cur };
+        if (tex) {
+          texCache.acquire(`${cur.z}/${cur.x}/${cur.y}`); // held by the tile (or released on bail-out)
+          return { tex, srcId: cur };
+        }
       }
       cur = { z: cur.z - 1, x: cur.x >> 1, y: cur.y >> 1 };
     }
@@ -404,10 +453,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     const demId: TileId = { z: id.z - dz, x: id.x >> dz, y: id.y >> dz };
     Promise.all([loadDem(demId.z, demId.x, demId.y), findAvailableImagery(id)]).then(([dem, img]) => {
       inFlight.delete(key);
-      if (disposed || !desiredKeys.has(key)) return;
+      const texKey = img.tex ? `${img.srcId.z}/${img.srcId.x}/${img.srcId.y}` : null;
+      if (disposed || !desiredKeys.has(key)) { if (texKey) texCache.release(texKey); return; }
       // Clone UV crop if imagery fell back to a parent tile
       let tex = img.tex;
-      if (tex && img.srcId.z < id.z) {
+      const cropped = !!tex && img.srcId.z < id.z;
+      if (tex && cropped) {
         const shift = id.z - img.srcId.z;
         const span = 2 ** shift;
         const cloned = tex.clone();
@@ -418,14 +469,21 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         cloned.needsUpdate = true;
         tex = cloned;
       }
-      pendingBuild.set(key, { id, bounds, dem, demId, tex });
+      pendingBuild.set(key, { id, bounds, dem, demId, tex, texKey, cropped });
     });
+  };
+
+  /** Drops a tile's hold on its imagery: disposes its private crop clone, then releases the shared cached texture. */
+  const releaseTex = (u: { tex: Texture | null; texKey: string | null; cropped: boolean }): void => {
+    if (u.cropped) u.tex?.dispose();
+    if (u.texKey) texCache.release(u.texKey);
   };
 
   const disposeTile = (t: TerrainTileMesh): void => {
     terrainGroup.remove(t.mesh);
     t.geo.dispose();
     t.mat.dispose();
+    releaseTex(t);
   };
 
   const flushBuilds = (): void => {
@@ -433,7 +491,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     for (const [key, item] of pendingBuild) {
       if (built >= MAX_BUILD_PER_FRAME) break;
       pendingBuild.delete(key);
-      if (!desiredKeys.has(key) || activeTiles.has(key)) continue;
+      if (!desiredKeys.has(key) || activeTiles.has(key)) { releaseTex(item); continue; }
       const shift = item.id.z - item.demId.z;
       const span = 2 ** shift;
       const ox = item.id.x - (item.demId.x << shift);
@@ -448,7 +506,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         : new MeshLambertMaterial({ color: 0x6f8465 });
       const mesh = new Mesh(geo, mat);
       terrainGroup.add(mesh);
-      activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex });
+      activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
       built++;
     }
   };
@@ -649,8 +707,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (counts.buildings !== undefined) buildingCount = counts.buildings;
       if (counts.landmarks !== undefined) landmarkCount = counts.landmarks;
     },
-    loadDem,
-    loadImagery,
+    loadDem: (z, x, y) => loadDem(z, x, y, true),
+    loadImagery: (z, x, y) => loadImagery(z, x, y, true),
     dispose() {
       disposed = true;
       farDispose?.();
@@ -660,7 +718,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       (waterPlane.material as MeshLambertMaterial).dispose();
       for (const tile of activeTiles.values()) disposeTile(tile);
       activeTiles.clear();
+      for (const item of pendingBuild.values()) releaseTex(item);
       pendingBuild.clear();
+      texCache.clear();
+      demCache.clear();
       for (const cell of buildingCells) { cell.chunk?.dispose(); cell.chunk = null; }
     },
   };
