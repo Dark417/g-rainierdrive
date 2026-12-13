@@ -134,6 +134,7 @@
   把不足 10 m 的 edge 从 `outgoing` 中删掉，会把连续道路变成 NPC 的死路。例如 Pine Street 的 edge `883` 唯一合法后继是 2.28 m 的 edge `3462`，后面仍有 Pine Street 的 edge `3463`；NPC 却会在 `883` 的末尾直接消失。生成车辆时可以继续跳过短 edge，但寻路时应保留或合并这些连接，并允许车辆通过。
 
 - [P2] 沿连续的转弯轨迹更新 NPC 位置 — src/engine/traffic/vehicles.ts:403-414
+  **Status: ✅ fixed — commit "Fix #12: NPCs blend into the next edge instead of jumping". Reproduced (synthetic 90 degree junction: 2.49 m in one tick; real data 5.7-7.1 m). The pose difference at the joint is faded out over the first 8 m of the next edge (a blend, not a true turn curve). Real data after: largest single-tick move 0.9-1.1 m, all inside one edge at polyline bends (old behaviour, not this finding).**
   NPC 过路口时直接切换到下一条 edge 的车道偏移，没有连接两条车道的转弯轨迹。默认 seed 下，Space Needle 附近从 John Street 转入 Broad Street 的车辆在单个 60 Hz tick 内跳了约 3.45 m，离玩家仅 36 m；车身会明显瞬移，碰撞盒也会同步跳动。应先沿连续的车道连接曲线行驶，再切换到下一条 edge 的常规采样。
 
 - [P2] 校验行人的实际路径不进入高速匝道 — src/engine/traffic/pedestrians.ts:85-89
