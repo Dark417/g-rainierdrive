@@ -80,9 +80,13 @@ export function extractRoadSigns(graph: RoadGraph): RoadSignSpec[] {
     const linkHw = edges.filter((e) => HIGHWAY_LINK.has(e.highway));
 
     if (mainHw.length > 0 && linkHw.length > 0) {
+      // An exit is a ramp a car on the mainline can drive INTO here; a one-way ramp that only merges in is not one.
+      const arrives = mainHw.some((e) => !e.oneway || e.to === nodeId);
+      const exitLinks = linkHw.filter((e) => !e.oneway || e.from === nodeId);
+      if (!arrives || exitLinks.length === 0) continue;
       if (isTooClose(placedExit, node.pos)) continue;
       const hwName = mainHw.map(cleanLabel).find((l): l is string => l !== null) ?? 'HWY';
-      const destName = linkHw.map(cleanLabel).find((l): l is string => l !== null && l !== hwName);
+      const destName = exitLinks.map(cleanLabel).find((l): l is string => l !== null && l !== hwName);
       const refEdge = mainHw[0];
       const tan = edgeTangentAtNode(refEdge, nodeId);
       const offset = refEdge.width / 2 + 1.8;

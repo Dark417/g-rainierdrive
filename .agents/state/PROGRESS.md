@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:25 · Fix #12 P3-range P2 exit signs · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `signs.ts` puts an EXIT sign only at nodes where a car on the mainline can drive into the ramp (one-way direction respected).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/signs-exit.test.ts` (1/1) → green; loop graph: 90 exit signs (test floor is 20)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays (test running), union fallback, Interstate data; then Pike Place model, labels, sign size.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
 ## 2026-12-13 02:25 · Fix #12 P4 P2 traffic in checkpoint shots · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `playtest:browser` steps the simulation 180 ticks before every checkpoint screenshot and reports a finding when a city checkpoint shows no NPC cars.

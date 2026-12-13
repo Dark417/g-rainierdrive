@@ -98,6 +98,7 @@
   在启用 scenery 的 `city` 场景中，Pike Place Market 的主体穿过了 `Pike Place` 的露天车道。用实际 `RoadGraph` 核对后，edge 915 的中心线连同车身高度都落进了主体盒子，车辆会直接驶入建筑模型。请调整模型的位置、朝向或尺寸，并检查模型是否与附近可行驶路面相交。
 
 - [P2] 仅在车辆能驶离高速的位置生成出口牌 — src/games/rainier-drive/signs.ts:79-83
+  **Status: ✅ fixed — commit "Fix #12: exit signs only where the mainline can enter the ramp". Confirmed in code (ramp direction was ignored). A node gets an exit sign only when a mainline edge arrives there and a ramp leaves from there (one-way respected). Synthetic test `tests/unit/signs-exit.test.ts`; the loop graph still has 90 exit signs. The 82-of-176 count of the review was not re-measured.**
   这里把主线与匝道相接的节点一律当成出口，忽略了单向匝道的方向。用实际 `cityWorld()` 数据检查，176 块出口牌中有 82 块设在匝道只能汇入主线的节点；例如 SR 518 的节点 `30358807` 会显示 `EXIT · SR 518`，但主线车辆无法驶入那条匝道。请按照 `RoadEdge.from`、`to` 和 `oneway` 判断是否存在从主线驶向匝道的合法路径，再生成出口牌。[P3-4](docs/Tasks.md#L969-L971) 要求标识的是高速出口。
 
 - [P2] 让路牌在规定视距内可读 — src/engine/scenery/signs.ts:124-129
