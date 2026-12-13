@@ -62,6 +62,7 @@
   四条裙边的三角形绕序都让正面朝向瓦片内部。例如北侧正面朝 `+z`，而北侧外部在 `-z`。因此即使相邻瓦片都已加载，从较低瓦片看向较高瓦片时，默认背面剔除也会把应该盖住接缝的裙边去掉。请反转裙边绕序，并用相邻瓦片高度不一致的场景验证（[docs/Tasks.md:825](docs/Tasks.md#L825)）。
 
 - [P2] 用实际游戏渲染帧评估 frame budget — tools/playtest/browser.ts:189-197
+  **Status: ✅ fixed — commit "Fix #12: browser playtest measures real render frames (uncapped)". Confirmed in code (independent rAF sampling under the 30 fps cap; gaps over 2 s dropped). The playtest now loads `?scene=city&fps=0`, where the game renders on every animation frame, and keeps stalls in the sample. Not verifiable on a GPU here (software renderer = skipped); needs one run on the RTX 3080.**
   在 60 Hz 浏览器里，游戏按默认 30 fps 出图时，独立的 `requestAnimationFrame` 采样仍可报告约 16.7 ms，虽然游戏实际每约 33.3 ms 才出一帧。采样还丢弃了超过 2 秒的停顿。硬件 playtest 因此可能给没有达到预算的渲染判 PASS。请从游戏实际 render 路径采样，并在测量时明确处理帧率上限和停顿（[docs/Design Doc.md:752](docs/Design%20Doc.md#L752)）。
 
 - [P2] 不要把上次 browser FAIL 当作 headless FAIL — tools/playtest/browser-report.ts:98-101

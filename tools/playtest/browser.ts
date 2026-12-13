@@ -210,7 +210,7 @@ async function runAutopilotDrive(
       if (win.__ptStop) return;
       const dt = now - prevT;
       prevT = now;
-      if (dt > 0 && dt < 2000) win.__ptFrames.push(dt);
+      if (dt > 0) win.__ptFrames.push(dt); // stalls stay in: a 2 s freeze is a frame the player sees
       const pos = win.__rd.state().pose.position;
       win.__ptDist += Math.hypot(pos.x - prevPos.x, pos.z - prevPos.z);
       prevPos = pos;
@@ -280,7 +280,9 @@ async function main(): Promise<void> {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('request', (r) => { if (!/^(http:\/\/localhost|data:|blob:)/.test(r.url())) foreignRequests.push(r.url()); });
 
-    await page.goto(`${server.url}/?scene=city`, { waitUntil: 'domcontentloaded' });
+    // fps=0 (uncapped): the game then renders on every animation frame, so the gaps sampled in driveSegment are the
+    // game's real frame times. With the default 30 fps cap they would read ~16.7 ms on a 60 Hz screen whatever the game does.
+    await page.goto(`${server.url}/?scene=city&fps=0`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city',
       undefined,
