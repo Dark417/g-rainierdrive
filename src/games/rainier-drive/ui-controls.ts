@@ -116,7 +116,8 @@ export function createUiControls(
     `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
   document.body.appendChild(help);
 
-  let carOpen = false;
+  // `?menu=1` starts with the car menu open (Tasks P5-4).
+  let carOpen = new URLSearchParams(location.search).get('menu') === '1';
   const syncDom = (): void => {
     const s = ctrl.snapshot();
     if (s.hidden || s.helpOpen || s.teleportOpen) carOpen = false;
@@ -202,6 +203,7 @@ export function createUiControls(
     }
   };
   window.addEventListener('keydown', onKeyDown);
+  if (carOpen) syncDom();
 
   return {
     state: () => ({ ...ctrl.snapshot(), carMenuOpen: carOpen }),

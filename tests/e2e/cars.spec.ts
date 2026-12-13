@@ -25,3 +25,11 @@ test('C toggles the car menu, Esc closes it, setVehicle and persistence work', a
   expect((await page.evaluate(() => window.__rd.vehicle())).id).toBe('tesla-model-y');
   expect(errors).toEqual([]);
 });
+
+// PR #12 review (P5): `?menu=1` opens the car menu at load.
+test('?menu=1 starts with the car menu open', async ({ page }) => {
+  await page.goto('/?scene=city&tiles=off&menu=1');
+  test.setTimeout(180_000);
+  await page.waitForFunction(() => window.__rd?.scene() === 'city', undefined, { timeout: 90_000 });
+  await expect(page.locator('#car-menu')).toBeVisible();
+});

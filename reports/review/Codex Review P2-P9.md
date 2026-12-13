@@ -144,6 +144,7 @@
 
 
 - [P2] 让 `?menu=1` 在加载时打开选车菜单 — src/games/rainier-drive/ui-controls.ts:115-119
+  **Status: ✅ fixed — commit "Fix #12: ?menu=1 opens the car menu at load". Confirmed in code (the parameter was never read). New e2e case in `tests/e2e/cars.spec.ts`.**
   直接访问 `/?scene=city&tiles=off&menu=1` 时，游戏加载后菜单仍然隐藏，因为 `carOpen` 固定初始化为 `false`，挂载时也没有读取该参数。请在菜单挂载后按 URL 参数同步初始状态，以实现 [P5-4](docs/Tasks.md#L1052) 规定的直接进入选车流程。
 
 - [P2] 让渲染轮胎贴合实际行驶高度 — src/engine/render/car-mesh.ts:73-75
