@@ -26,13 +26,18 @@ interface CheckpointDef {
   id: string;
   label: string;
   target: string | { lat: number; lon: number };
+  /** A city street: after TRAFFIC_WARMUP_TICKS there must be NPC cars to see in the shot. */
+  expectTraffic?: boolean;
 }
 
+/** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
+const TRAFFIC_WARMUP_TICKS = 180;
+
 export const CHECKPOINTS: readonly CheckpointDef[] = [
-  { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle' },
-  { id: 'pike-place', label: 'Pike Place', target: 'pikePlace' },
+  { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle', expectTraffic: true },
+  { id: 'pike-place', label: 'Pike Place', target: 'pikePlace', expectTraffic: true },
   { id: 'downtown-i5', label: 'Downtown I-5', target: { lat: 47.6085, lon: -122.3302 } },
-  { id: 'stadiums', label: 'Stadiums', target: 'stadiums' },
+  { id: 'stadiums', label: 'Stadiums', target: 'stadiums', expectTraffic: true },
   { id: 'boeing-field-i5', label: 'I-5 at Boeing Field', target: 'i5' },
   { id: 'seatac', label: 'SeaTac', target: 'seatac' },
   { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },
@@ -176,6 +181,9 @@ type BrowserRd = {
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
   teleport(p: string | { lat: number; lon: number }): void;
   autopilot(route: string | null): void;
+  pause(): void;
+  step(n: number): void;
+  resume(): void;
 };
 
 async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> {
@@ -294,6 +302,14 @@ async function main(): Promise<void> {
     for (const cp of CHECKPOINTS) {
       await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
       await waitSceneryReady(page);
+      // The page is held or paused here: nothing moves by itself. Run the simulation so the shot shows live traffic,
+      // then give the renderer two frames to draw it.
+      await page.evaluate((n) => {
+        const rd = (window as unknown as { __rd: BrowserRd }).__rd;
+        rd.pause();
+        rd.step(n);
+      }, TRAFFIC_WARMUP_TICKS);
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       const relFile = `shots/${cp.id}.png`;
       const absFile = join(dir, relFile);
       const buf = await page.screenshot({ path: absFile });
@@ -304,10 +320,11 @@ async function main(): Promise<void> {
         const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
         return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians };
       });
-      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings, landmarks: info.landmarks, bytes: buf.length });
+      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings, landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true });
       console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
     }
 
+    await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());
     const drives: BrowserDriveResult[] = [];
     for (const start of AUTOPILOT_STARTS) {
       const d = await runAutopilotDrive(page, start, DRIVE_SECONDS, softwareRenderer, consoleErrors);

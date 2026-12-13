@@ -142,6 +142,7 @@
   生成时只按所属 edge 排除高速，但横向偏移后的行人路径仍可能伸进相邻匝道。在 Stadiums 附近的默认 seed 模拟中，沿 South Royal Brougham Way（edge `4470`）的行人走进了 SR 99 匝道（edge `3810`）的可行驶范围，距匝道中心线不足 2 m。应按实际路径裁剪或排除与同层高速路面重叠的路段；只检查 `ped.edgeId` 的验收测试无法发现这种情况。[Requirements F8.3](docs/Requirements.md#L137)
 
 - [P2] 截图前推进交通模拟 — tools/playtest/browser.ts:275-280
+  **Status: ✅ fixed — commit "Fix #12: browser playtest runs 180 ticks before each checkpoint shot". Confirmed in code (all shots were taken while the page was held). Each checkpoint now pauses, steps 180 ticks, waits two frames, then shoots; Space Needle, Pike Place and Stadiums fail the report when they show 0 NPC cars. Verified only by typecheck and the report unit tests so far; the full `playtest:browser` run is in the final check.**
   `playtest:browser` 在页面初始暂停期间拍完全部检查点：`teleport()` 和等待 scenery 都不会推进 physics，autopilot 则在截图之后才启动。因此新增的 `trafficStats()` 在截图阶段始终是零，P4 报告仍可能通过，却没有验证 NPC 的实际渲染。应在每次 teleport 后固定推进若干 tick，并在应有交通的市区检查点验证数量再截图。[P4-5 截图验收](docs/Tasks.md#L1022)
 
 ## P5

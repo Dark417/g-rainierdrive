@@ -14,6 +14,11 @@ export interface CheckpointShot {
   buildings: number;
   landmarks: number;
   bytes: number;
+  /** NPC cars and pedestrians alive when the shot was taken (after the warm-up ticks). */
+  vehicles?: number;
+  pedestrians?: number;
+  /** A city-street checkpoint: no NPC car at all is a finding. */
+  expectTraffic?: boolean;
 }
 
 export interface BrowserDriveResult {
@@ -66,6 +71,7 @@ export function browserFailures(browser: BrowserPlaytestData): string[] {
   for (const cp of browser.checkpoints) {
     if (!cp.inConstraint) reasons.push(`checkpoint ${cp.id} is outside the road corridor`);
     if (cp.bytes <= 0) reasons.push(`checkpoint ${cp.id} produced an empty screenshot`);
+    if (cp.expectTraffic && (cp.vehicles ?? 0) === 0) reasons.push(`checkpoint ${cp.id} shows no traffic (0 NPC cars after the warm-up)`);
   }
   if (browser.consoleErrors.length > 0) {
     reasons.push(`${browser.consoleErrors.length} console/page error(s): ${browser.consoleErrors[0]}`);

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:25 · Fix #12 P4 P2 traffic in checkpoint shots · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `playtest:browser` steps the simulation 180 ticks before every checkpoint screenshot and reports a finding when a city checkpoint shows no NPC cars.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/playtest-browser.test.ts` (6/6) → green; full `playtest:browser` pending in the final check
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: exit signs by ramp direction, origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
 ## 2026-12-13 02:24 · Fix #12 P7 P2 replay start points · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: the two P1 play-test regression start points are re-expressed in the P7 Lambert projection (same lat/lon), so the F8 cases start on their original carriageway again.
