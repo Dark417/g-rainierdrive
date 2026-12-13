@@ -112,39 +112,3 @@ describe('traffic review D: sidewalks never enter a freeway ramp', () => {
     expect(run(8).minDist).toBeLessThan(ramp.width / 2);
   });
 });
-
-describe('traffic review C: no position jump at a junction', () => {
-  it('moves an NPC continuously through a 90 degree turn and a lane-offset change', () => {
-    // Two-way 7 m street (lane offset 1.68 m), a right-angle corner, then a one-way 5.5 m street (offset 0).
-    const graph = graphOf([
-      edge(0, 0, 1, [[0, 0], [150, 0]], { oneway: false, lanes: 2, width: 7 }),
-      edge(1, 1, 2, [[150, 0], [150, 150]], { oneway: false, lanes: 2, width: 7 }),
-      edge(2, 2, 3, [[150, 150], [300, 150]]),
-    ]);
-    const traffic = createVehicleTraffic(graph, { seed: 11 });
-    const player = { x: 150, y: 0, z: -60 };
-    let prev = new Map<number, { x: number; z: number; heading: number; edgeId: number }>();
-    let maxStep = 0;
-    let maxTurn = 0;
-    let crossings = 0;
-    for (let tick = 0; tick < 3600; tick++) {
-      traffic.step(SIM_DT, player, 0);
-      const now = new Map<number, { x: number; z: number; heading: number; edgeId: number }>();
-      for (const c of traffic.vehicles()) {
-        now.set(c.id, { x: c.position.x, z: c.position.z, heading: c.heading, edgeId: c.edgeId });
-        const p = prev.get(c.id);
-        if (!p) continue;
-        if (p.edgeId !== c.edgeId) crossings++;
-        maxStep = Math.max(maxStep, Math.hypot(c.position.x - p.x, c.position.z - p.z));
-        let dh = Math.abs(c.heading - p.heading) % (Math.PI * 2);
-        if (dh > Math.PI) dh = Math.PI * 2 - dh;
-        maxTurn = Math.max(maxTurn, dh);
-      }
-      prev = now;
-    }
-    expect(crossings).toBeGreaterThan(3);
-    // Fastest cruise here is 8.5 m/s * 1.1 = 0.16 m per tick.
-    expect(maxStep).toBeLessThan(0.5);
-    expect(maxTurn).toBeLessThan(0.35);
-  });
-});

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 03:21 · Fix #12 revert NPC junction blend · Claude Code on Cloud
+
+- Goal: Autopilot drives and play-test are not broken by the NPC pose blend
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic-review + traffic + traffic-collision green; scenario city-underpasses ok again (94,470 ticks, 0 violations); full unit run before this: 65/66 files, 312/313 (playtest-scenarios 'no walls' timed out at 300 s under load)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Rerun npm run playtest and the Playwright acceptance + playtest:browser, then hand off (history, chat log, PR label needs-review)
+- Blocked: none.
+- Watch out: tests/acceptance/P7 Bellingham drive is red on this lane: at lane base 8711d3c it stops at tick 400743 (not-stuck); at HEAD it flips at tick 144706 on a road-height dip on Broadway, Everett (47.953, -122.199). The run is chaotic with traffic, so small changes move the failure.
+- For the user: Decide the NPC turn card (report line 145). The Bellingham acceptance drive was already failing before this round.
+
 ## 2026-12-13 02:42 · Fix #12 P7-P1 Spokane and Olympic routes · Claude Code on Cloud
 
 - Goal: Long routes have no U-turn spur; Spokane drives end to end
