@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:49 · Fix #12 P6 P1 camera origin shift · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `view.setOrigin()` now shifts the chase camera's smoothed state by the origin delta (`shiftChase`, `chase.shift`), so crossing the 5 km threshold no longer leaves the camera 4 km behind.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/camera-snap.test.ts tests/unit/camera.test.ts` (17/17) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: corridor scene must not precompute statewide teleports (`roads.ts`).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
 ## 2026-12-13 01:48 · Fix #12 P2-range P1 imagery orientation · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `open-data.ts` decodes imagery with `imageOrientation: 'flipY'` so aerial tiles are no longer north-south mirrored.

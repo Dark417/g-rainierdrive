@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import type { VehicleState } from '../vehicle';
-import { applyOrbit, applyZoom, chasePosition, createChaseState, stepChase, type ChaseCameraConfig } from './chase-math';
+import { applyOrbit, applyZoom, chasePosition, createChaseState, shiftChase, stepChase, type ChaseCameraConfig } from './chase-math';
 
 export type { ChaseCameraConfig } from './chase-math';
 
@@ -8,6 +8,8 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
   /** The next update() puts the camera behind the target at once (after a teleport or reset). */
   snap(): void;
+  /** Moves the smoothed state by `d` (the frame moved by `d`; floating-origin switch). */
+  shift(d: { x: number; y: number; z: number }): void;
   orbit(deltaYaw: number, deltaPitch?: number): void;
   zoom(delta: number): void;
   getZoom(): number;
@@ -33,6 +35,10 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
     },
     snap() {
       state.initialised = false;
+    },
+    shift(d) {
+      shiftChase(state, d);
+      camera.position.set(camera.position.x + d.x, camera.position.y + d.y, camera.position.z + d.z);
     },
     orbit(deltaYaw, deltaPitch = 0) {
       applyOrbit(state, deltaYaw, deltaPitch, cfg);

@@ -70,6 +70,13 @@ export function createChaseState(): ChaseState {
 
 const TAU = Math.PI * 2;
 
+/** Moves the lagged anchor by `d` when the coordinate frame moves (floating-origin switch), so the camera does not glide across the old frame. */
+export function shiftChase(s: ChaseState, d: { x: number; y: number; z: number }): void {
+  s.x += d.x;
+  s.y += d.y;
+  s.z += d.z;
+}
+
 /** Wrap to (-PI, PI]. */
 export function wrapAngle(a: number): number {
   const w = a - TAU * Math.floor((a + Math.PI) / TAU);

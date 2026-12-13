@@ -261,6 +261,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       worldGroup.add(object3d as Object3D);
     },
     setOrigin(o) {
+      // The chase camera's smoothed state lives in origin-local coordinates: move it with the frame (D6).
+      chase.shift({ x: origin.x - o.x, y: origin.y - o.y, z: origin.z - o.z });
       origin = { x: o.x, y: o.y, z: o.z };
       worldGroup.position.set(-o.x, -o.y, -o.z);
     },

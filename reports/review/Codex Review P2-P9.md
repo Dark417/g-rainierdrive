@@ -156,6 +156,7 @@
 
 
 - [P1] 切换 floating origin 时同步平移追尾镜头 — src/engine/render/view.ts:263-266
+  **Status: ✅ fixed — commit "Fix #12: shift the chase camera with the floating origin". Confirmed in code (smoothed state stayed in the old frame); new unit test in `tests/unit/camera-snap.test.ts`.**
   实际驾驶跨过 5 km 阈值时，`setOrigin()` 平移了场景，`follow()` 也改用新坐标系，但镜头的平滑状态仍留在旧坐标系。用默认配置验证，切换后首帧镜头离车仍约 4.2 km，随后才拉回；传送会调用 `snapCamera()`，所以现有传送测试不会发现这个问题。请按原点差值同步平移镜头和平滑状态，满足 [D6](docs/Design%20Doc.md#L913) 的同步平移要求。
 
 - [P2] 在车轮查询前让重建的道路 collider 生效 — src/games/rainier-drive/city-scene.ts:163-169
