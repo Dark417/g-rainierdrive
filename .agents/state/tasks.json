@@ -1202,6 +1202,67 @@
       "passes": true,
       "status": "done",
       "notes": "Core unit tests 7/7 (20 tests), P2 world acceptance 7/7, P7 headless acceptance 3/3 (145 km Seattle -> Bellingham 0 violations), P3-P7 browser acceptance + wa-map.spec.ts 7/7, playtest:browser Verdict PASS (9/9 shots incl. spokane.png), reports/eval/P7.md PASS"
+    },
+    {
+      "id": "P8-1",
+      "phase": "P8",
+      "group": "P8-a",
+      "title": "Oregon highway network & DEM heights stitched across Columbia River + 7 OR teleports & routes",
+      "tier": "normal",
+      "depends": [
+        "P7-6"
+      ],
+      "spec": "docs/Tasks.md#p8-1",
+      "check": "npm run typecheck && npx vitest run --testTimeout=120000 tests/unit/or-data.test.ts tests/unit/boundaries.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P8-2",
+      "phase": "P8",
+      "group": "P8-a",
+      "title": "Two-state WA+OR #bigmap labels & teleport + oregon-map e2e & P8 browser acceptance green",
+      "tier": "normal",
+      "depends": [
+        "P8-1"
+      ],
+      "spec": "docs/Tasks.md#p8-2",
+      "check": "npm run typecheck && npx playwright test tests/e2e/oregon-map.spec.ts tests/acceptance/P8",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P8-3",
+      "phase": "P8",
+      "group": "P8-b",
+      "title": "WA -> OR Columbia River autopilot acceptance green (0 violations)",
+      "tier": "normal",
+      "depends": [
+        "P8-1"
+      ],
+      "spec": "docs/Tasks.md#p8-3",
+      "check": "npx vitest run --testTimeout=600000 tests/acceptance/P8/oregon.acceptance.test.ts",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P8-4",
+      "phase": "P8",
+      "group": "P8-b",
+      "title": "P8 Crater Lake & Cannon Beach playtest shots, docs sync, regressions & eval",
+      "tier": "normal",
+      "depends": [
+        "P8-2",
+        "P8-3"
+      ],
+      "spec": "docs/Tasks.md#p8-4",
+      "check": "npm run typecheck && npx playwright test tests/acceptance/P3 tests/acceptance/P4 tests/acceptance/P5 tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-12 18:22 · P8-0 · Antigravity on Cloud
+
+- Goal: P8 planning — broke down Oregon statewide highways (`P8-1..P8-4`) in `docs/Tasks.md` section 11 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P8/`.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-0) · `tests/acceptance/P8/` locked failing by design.
+- Review: n.a. (phase start).
+- Next: P8-1: write `tools/fetch-or.ts` -> `data/or-roads.json` + `data/or-heights.json` connecting Olympia -> Portland -> Eugene (I-5), Columbia Gorge (I-84), Mt. Hood -> Bend -> Crater Lake (US-26/US-97), and US-101 Oregon Coast (Astoria–Megler Bridge -> Cannon Beach -> Brookings/CA border), merge into `cityWorld()`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P8/` is locked; Crater Lake rim elevation must be >1,700 m and Mt. Hood >1,100 m; keep synthetic IDs disjoint (`9_200_000_000` / `920_000_000`).
+- For the user: none.
+
 ## 2026-12-12 18:20 · P7-6 · Antigravity on Cloud
 
 - Goal: P7 complete — WA statewide highway backbone (`data/wa-roads.json` + `data/wa-heights.json`), Lambert Conformal Conic projection (`engine/geo/enu.ts`), statewide clickable `#bigmap` (`[data-map-city]`), 8 WA city/mountain teleports, Puget Sound ferries (`F` key + `__rd.ferry()`), statewide `grpCells` OOM fix, docs sync, verification & eval (`READY: P7`).

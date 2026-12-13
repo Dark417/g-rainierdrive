@@ -1128,3 +1128,30 @@
 ### P7-6
 
 - **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P7'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通全量单元测试、回归验收与 `playtest:browser`，输出 `reports/eval/P7.md` 与 `READY: P7`。
+
+## 11. P8 整个 OR 的主干路
+
+> 2026-12-12 拆。目标：用同一套管线把俄勒冈州（Oregon）主干路与 WA 在 Columbia River 州界拼成一张两州连通的路网（I-5、I-84 Columbia Gorge、US-26 Mt. Hood、US-97 Bend -> Crater Lake、OR-58 Eugene、US-101 俄勒冈全海岸从 Astoria 到加州界），新增 7 个 OR 传送点并把全州地图扩至两州。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P8-1 | 俄勒冈州主干路与高程数据（`tools/fetch-or.ts` -> `data/or-roads.json` + `data/or-heights.json`，含 Columbia River I-5 大桥与 Astoria–Megler 大桥）合入 `cityWorld()` + 7 个 OR 传送点 + `game.routes.{portland,craterLake,us101Oregon}`（F7.3、F10.5） | P7-6 | Sonnet | P8-a |
+| P8-2 | 两州交互大地图（`minimap.ts` `#bigmap` 补全 7 个 OR 城市/景点标签与点击传送）+ `tests/e2e/oregon-map.spec.ts` + P8 浏览器验收绿（F10.7） | P8-1 | Sonnet | P8-a |
+| P8-3 | WA -> OR 跨 Columbia River 自动驾驶验收（`tests/acceptance/P8/oregon.acceptance.test.ts` 全绿，0 违约） | P8-1 | Sonnet | P8-b |
+| P8-4 | US-101 海岸与 Crater Lake 实景截图检查（`tools/playtest/browser.ts` `PHASE='P8'`）、文档同步、回归与阶段评审（`reports/eval/P8.md`、`READY: P8`） | P8-2、P8-3 | Sonnet | P8-b |
+
+### P8-1
+
+- **目标**：编写 `tools/fetch-or.ts` 从 OSRM 与 z12 AWS Terrarium 拉取俄勒冈州主干路（Olympia->Portland->Eugene I-5、Portland->Columbia Gorge I-84、Portland->Mt. Hood->Bend->Crater Lake->Eugene、Aberdeen->Astoria–Megler Bridge->Cannon Beach->US-101 至加州界），落盘 `data/or-roads.json` 与 `data/or-heights.json` 并合入 `cityWorld()`，新增 7 个 OR 传送点与 `game.routes.{portland,craterLake,us101Oregon}`。
+
+### P8-2
+
+- **目标**：在 `minimap.ts` 的 `TELEPORT_NAMES` 中补全 7 个 OR 城市/景点名称，`#bigmap` 全图覆盖 WA+OR 两州并支持点击 `[data-map-city]` 直接传送，跑通 `tests/e2e/oregon-map.spec.ts` 与 `tests/acceptance/P8/browser.acceptance.spec.ts`。
+
+### P8-3
+
+- **目标**：跑通 `tests/acceptance/P8/oregon.acceptance.test.ts`（7 个 OR 传送点、Crater Lake >1,700 m、Mt. Hood >1,100 m、US-101 >450 km、Olympia WA -> Portland OR 跨 Columbia River 大桥自动驾驶 0 违约）。
+
+### P8-4
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P8'`，加入 `crater-lake` 与 `cannon-beach` 截图点），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通核心单元测试、P3–P8 浏览器验收与 `playtest:browser`，输出 `reports/eval/P8.md` 与 `READY: P8`。
