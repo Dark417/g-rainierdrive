@@ -175,9 +175,70 @@ function edgeLookup(graph: RoadGraph): (a: number, b: number) => Vec3[] {
   };
 }
 
+const SPUR_TURN = (150 * Math.PI) / 180; // a route vertex turning more than this is the tip of an out-and-back spur
+const SPUR_GAP = 12; // m; the two legs of a spur count as one road while they stay this close
+const SPUR_STEP = 5; // m; spacing of the pairs compared along the two legs
+const SPUR_MARGIN = 1; // m; the join between the legs keeps this far from the corridor walls
+
+/**
+ * Cuts out-and-back spurs: where the path runs to a point and turns straight back (a via point at the end of a side
+ * road, or the far end of a divided street), the autopilot cannot make the U-turn inside the corridor and stops at
+ * the wall. From each such tip the two legs are walked outward in step; the path is joined at the outermost pair
+ * that is at most SPUR_GAP apart with the straight join inside the corridor. A tip with no such pair is kept.
+ */
+function cutSpurs(world: RoadWorld, path: Vec3[]): Vec3[] {
+  let pts = path;
+  const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+  const inside = (p: Vec3, q: Vec3): boolean => {
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z)));
+    for (let k = 0; k <= n; k++) if (!world.corridor.contains(lerp(p, q, k / n), SPUR_MARGIN)) return false;
+    return true;
+  };
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const turn = Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z);
+    if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < SPUR_TURN) continue;
+    // Walk back from the tip (lo) and forward from it (hi), SPUR_STEP at a time.
+    let lo = i, hi = i; // the pair lies on segments lo-1..lo and hi..hi+1
+    let loLeft = 0, hiLeft = 0; // metres of those segments still ahead of the walk
+    let p = b, q = b;
+    let cut: { lo: number; hi: number; p: Vec3; q: Vec3 } | null = null;
+    for (;;) {
+      let need = SPUR_STEP;
+      while (lo > 0 && loLeft < need) { need -= loLeft; lo--; loLeft = Math.hypot(pts[lo + 1].x - pts[lo].x, pts[lo + 1].z - pts[lo].z); }
+      if (loLeft < need) break;
+      loLeft -= need;
+      const loLen = Math.hypot(pts[lo + 1].x - pts[lo].x, pts[lo + 1].z - pts[lo].z);
+      p = lerp(pts[lo], pts[lo + 1], loLeft / loLen);
+      need = SPUR_STEP;
+      while (hi < pts.length - 1 && hiLeft < need) { need -= hiLeft; hi++; hiLeft = Math.hypot(pts[hi].x - pts[hi - 1].x, pts[hi].z - pts[hi - 1].z); }
+      if (hiLeft < need) break;
+      hiLeft -= need;
+      const hiLen = Math.hypot(pts[hi].x - pts[hi - 1].x, pts[hi].z - pts[hi - 1].z);
+      q = lerp(pts[hi], pts[hi - 1], hiLeft / hiLen);
+      if (Math.hypot(q.x - p.x, q.z - p.z) > SPUR_GAP) break;
+      if (inside(p, q)) cut = { lo, hi, p, q };
+    }
+    if (!cut) continue;
+    // Keep pts[0..cut.lo], then p, q, then pts[cut.hi..]; look at the join again (a spur can sit on a spur).
+    pts = [...pts.slice(0, cut.lo + 1), cut.p, cut.q, ...pts.slice(cut.hi)].filter(
+      (v, k, all) => k === 0 || Math.hypot(v.x - all[k - 1].x, v.z - all[k - 1].z) >= 1e-6,
+    );
+    i = Math.max(0, cut.lo - 1);
+  }
+  return pts;
+}
+
 function densifyPath(world: RoadWorld, nodePath: number[]): LatLon[] {
   const { enu, graph } = world;
   const edge = edgeLookup(graph);
+  const raw: Vec3[] = [];
+  const add = (p: Vec3): void => {
+    const q = raw[raw.length - 1];
+    if (!q || Math.hypot(p.x - q.x, p.z - q.z) >= 1e-6) raw.push(p);
+  };
+  if (nodePath.length > 0) add(graph.nodes.get(nodePath[0])!.pos);
+  for (let k = 1; k < nodePath.length; k++) for (const p of edge(nodePath[k - 1], nodePath[k])) add(p);
   const pts: Vec3[] = [];
   const push = (p: Vec3): void => {
     const q = pts[pts.length - 1];
@@ -188,8 +249,7 @@ function densifyPath(world: RoadWorld, nodePath: number[]): LatLon[] {
     }
     pts.push({ x: p.x, y: 0, z: p.z });
   };
-  if (nodePath.length > 0) push(graph.nodes.get(nodePath[0])!.pos);
-  for (let k = 1; k < nodePath.length; k++) for (const p of edge(nodePath[k - 1], nodePath[k])) push(p);
+  for (const p of cutSpurs(world, raw)) push(p);
   return pts.map((p) => enu.toLatLon(p));
 }
 

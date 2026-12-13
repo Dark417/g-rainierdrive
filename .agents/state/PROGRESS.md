@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:42 · Fix #12 P7-P1 Spokane and Olympic routes · Claude Code on Cloud
+
+- Goal: Long routes have no U-turn spur; Spokane drives end to end
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest route-spurs 1/1, loop-route + follow-route + city-scene 14/14; subagent full headless drives: Spokane 0 violations, Olympic stops 0.9 km before the end
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Every P1 and P2 finding is now marked: run the final checks (typecheck, unit, acceptance, playtest:browser), write history + chat log, set the PR label to needs-review, hand off
+- Blocked: none.
+- Watch out: Olympic still stops in Olympia at the union defect.
+- For the user: Decision cards added this round: Replay and NPC traffic, Sign size at distance, Landmark name on arrival, Terrain under roads outside Seattle; Portland start and the Olympic end both wait on the City start time / union card.
+
 ## 2026-12-13 02:35 · Fix #12 P2-P2 LOD swap · Claude Code on Cloud
 
 - Goal: No terrain gap while a LOD change loads
