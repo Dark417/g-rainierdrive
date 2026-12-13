@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-13 · Claude Code on Cloud · antigravity/p9-all-roads-9.1
+
+- Done: worked every P1 and P2 finding of `reports/review/Codex Review P2-P9.md` for PR #12, one `Fix #12: ...` commit each: verified, then fixed (34) or marked `needs user` with a decision card (24); none rejected; P3 findings untouched. Fixes cover the browser play-test (Vite start on Windows, `fps=0`, warm-up ticks, report merge), imagery flip and terrain skirts, chase camera across origin shifts, scene-aware teleports and search, planar teleport, state border, dead-end poses, wheel rays in the tick of an origin shift, NPC traffic (short edges, gaps across joints, pedestrians off freeways), bridge resampling, car ride height, P1 replay start points, exit signs, Pike Place position, Interstate refs as trunk, OSM multipolygon stitching, scenery cache release and LOD swap, scenario replay start, route spurs (Spokane, Olympic). The NPC junction blend was committed and then reverted (it broke autopilot drives).
+- Decisions: see `docs/decisions.md` (three rows, 2026-12-13) and the decision cards in the report.
+- Next: the user answers the decision cards (first: City start time / failed polygon union, statewide road data source); the PC reviews PR #12 again (label `needs-review`).
+
 ## 2026-12-12 · Antigravity on Cloud · antigravity/p8-oregon-8.1
 
 - Done: Planned & implemented P8 (`P8-0..P8-4`): fetched real Oregon highway network & z12 Terrarium DEM (`tools/fetch-or.ts` -> `data/or-roads.json` 1,019 KB / 535 ways, `data/or-heights.json` 440 KB, `-17..2337.9 m`) stitched to WA across Columbia River I-5 Interstate Bridge & Astoria–Megler Bridge (Olympia->Portland->Eugene I-5, Portland->Columbia Gorge I-84, Portland->Mt. Hood->Bend->Crater Lake->Eugene, Aberdeen->Astoria->Cannon Beach->US-101 CA border, Cannon Beach->Portland US-26); replaced single-shot `polygonClipping.union` in `corridor.ts` `unionRings` with 1 mm quantized 100 m -> 2 km -> 16-batch hierarchical merge; added 7 OR teleports (`portland`, `mtHood`, `columbiaGorge`, `cannonBeach`, `bend`, `craterLake`, `eugene`), two-state `#bigmap` labels, and lazy `game.routes.{portland,craterLake,us101Oregon}`; verified P8 headless acceptance (2/2, 153 km WA -> OR across Columbia River 0 violations), P3-P8 browser acceptance (7/7), and `playtest:browser` (11/11 shots incl. `cannon-beach.png` & `crater-lake.png`, PASS). Wrote `reports/eval/P8.md` and `READY: P8`.

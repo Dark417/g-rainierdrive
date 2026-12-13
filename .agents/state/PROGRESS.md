@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 03:50 · Fix #12 handoff: every P1 and P2 finding marked · Claude Code on Cloud
+
+- Goal: PR #12 review: all 58 P1/P2 findings of Codex Review P2-P9 are marked (34 fixed, 24 need the user, 0 rejected); final checks run; ready for the next review
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green. Unit (full, before the last revert): 65/66 files, 312/313 tests; the one red, playtest-scenarios 'a world with no walls is caught by wall-hits', times out at 300 s here and also does not finish in 420 s at lane base 8711d3c. Acceptance vitest: 79/88; 9 red = 6 time-outs at the tests' 5 s default while cityWorld() builds (City start time card), P0 'npm run playtest' (green again after the revert: Verdict PASS, 30 scenarios, 0 violations), P7 Bellingham drive (red at lane base too: not-stuck at tick 400743; now upright at tick 144706 on a height dip on Broadway, Everett), P9 endurance ('e.points is not iterable', decision card). Playwright acceptance + e2e: 68 passed, 4 failed (P2 browser x2: no scenery cache in the cloud session; e2e city load under 10 s: start time; e2e fps: no GPU). npm run playtest:browser: Verdict PASS, 11 shots, 3 drives (frame budget skipped: no GPU).
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: On the PC: answer the decision cards in reports/review/Codex Review P2-P9.md (first: City start time / failed polygon union, then statewide road data source), then run skill review-code on PR #12 again
+- Blocked: none.
+- Watch out: The stop hook lists tests/acceptance files as changed: they came with the lane's earlier phase commits (diff against main); this session changed none (git log 8711d3c..HEAD -- tests/acceptance is empty). scripts/session-start.sh dies on this lane with a shell syntax error at line 86 (not a listed finding, untouched). P3 findings are still open by instruction.
+- For the user: 1) Answer the decision cards (24 findings wait on them). 2) Rerun npm run fetch:scenery on the PC after deleting data/cache/buildings to get stitched building outlines. 3) The P7 Bellingham acceptance drive and the 5 s acceptance time-outs were red before this round; they need the start-time and road-data decisions.
+
 ## 2026-12-13 03:21 · Fix #12 revert NPC junction blend · Claude Code on Cloud
 
 - Goal: Autopilot drives and play-test are not broken by the NPC pose blend
