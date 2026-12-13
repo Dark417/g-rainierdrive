@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:16 · Fix #12 P3-range P2 wheel zoom with hidden map · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `shell.ts` lets the mouse wheel zoom the camera when the big map is open but hidden by `U`.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; no automated test for this path
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: `?menu=1`, then Interstate data commit, city replay recording, texture release.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until its tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`). Under parallel load the 60 s unit tests (`traffic.test.ts`, `signs.test.ts`, `teleport.test.ts`) time out.
+- For the user: none
+
 ## 2026-12-13 02:16 · Fix #12 P9 P2 search state label · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: street search results take their state from the WA / OR border line (`stateOf` in `places.ts`) instead of the 45.6 parallel.

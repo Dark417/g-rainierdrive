@@ -171,7 +171,9 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const map = extras.createMap?.(scene, game, afterTeleport) ?? null;
   const ui = extras.createUi?.(scene, game, afterTeleport) ?? null;
   canvas.addEventListener('wheel', (e) => {
-    if (map?.state().open || ui?.modalOpen()) return;
+    // U hides the whole UI, the big map included, without closing it: the wheel is taken only by a map on screen.
+    const mapShown = map?.state().open && !document.body.classList.contains('ui-hidden');
+    if (mapShown || ui?.modalOpen()) return;
     if (e.deltaY === 0) return;
     e.preventDefault();
     view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));

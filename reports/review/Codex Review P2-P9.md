@@ -107,6 +107,7 @@
   传送到 Space Needle 后，车辆已进入标签半径，但默认追车镜头仍看不到它：用实际 `city` 传送姿态投影，标签中心的纵向归一化坐标约为 `-3.45`，完全在画面外。`__rd.signs()` 仍会报告 `Space Needle`，因为它只检查距离，浏览器验收因此会放行。请调整抵达时的构图或提供画面内的标签，并验证实际投影；参见 [P3-5](docs/Tasks.md#L975-L977)。
 
 - [P2] 大地图被隐藏后恢复滚轮镜头缩放 — src/shell.ts:163-165
+  **Status: ✅ fixed — commit "Fix #12: wheel zooms the camera when the big map is hidden by U". Confirmed in code (the wheel handler looked only at `map.state().open`). The wheel is now taken by the map only while the UI is shown. No automated test added; e2e check pending.**
   在 `city` 或 `corridor` 先按 `M` 打开大地图，再按 `U` 隐藏 UI，地图虽然消失，`map.state().open` 仍为 `true`，因此滚轮无法缩放镜头。请在隐藏 UI 时关闭大地图，或只在地图实际可见时拦截滚轮。[P3-1](docs/Tasks.md#L951-L953) 的拦截条件是地图或菜单正在显示。
 
 - [P3] 不要在 physics 场景显示无效的传送目的地 — src/games/rainier-drive/ui-controls.ts:118-126
