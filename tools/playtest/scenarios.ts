@@ -577,6 +577,7 @@ const cityUnderpasses: CorridorScenario = {
       car.spawn({ position: { x: at.x, y: at.y + 1, z: at.z }, rotation: yaw(heading) }, 12);
       const bot = followRoute(route, { cruise: 12 });
       let passed = false;
+      let finished = false;
       let offSurface = 0;
       for (let tick = 0; tick < 900; tick++, totalTick++) {
         const s0 = car.state();
@@ -600,10 +601,16 @@ const cityUnderpasses: CorridorScenario = {
             return violation('on-surface', totalTick, `under ${c.upper.id} on ${c.lower.id}: wrong level (y ${p.y.toFixed(2)} vs lower ${c.lowerY.toFixed(2)})`, s);
           }
         }
-        if (passed && bot.progress() >= 0.99) break;
+        if (passed && bot.progress() >= 0.99) {
+          finished = true;
+          break;
+        }
       }
       if (!passed) {
         return violation('progress', totalTick, `under ${c.upper.id} on ${c.lower.id}: never reached crossing`, car.state());
+      }
+      if (!finished) {
+        return violation('progress', totalTick, `under ${c.upper.id} on ${c.lower.id}: passed the crossing but stopped at ${(bot.progress() * 100).toFixed(0)} % of the route`, car.state());
       }
     }
     return null;

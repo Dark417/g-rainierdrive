@@ -78,6 +78,7 @@
   新加的 city 撞墙、桥下行驶及复位场景会在 `driven` 开始录制后调用 `spawn`，有的还会调用 `reset`。返回的 replay 却只有场景默认出生点和输入；例如一次 25 m/s 的撞墙失败会从 Space Needle 静止重播，无法重现原问题。请从失败子场景的实际 pose 和初速度起录，并记录之后影响回放的复位事件（[docs/Design Doc.md:784–798](docs/Design%20Doc.md#L784-L798)）。
 
 - [P2] 要求桥下试驾走完交叉点之后的路段 — tools/playtest/scenarios.ts:603-607
+  **Status: ✅ fixed — commit "Fix #12: underpass playtest must finish its 120 m route". Confirmed in code (a 900-tick timeout after the crossing still passed). The scenario now reports `progress` when the route is not finished; `city-underpasses` re-run headless: ok, 94,478 ticks, 0 violations.**
   车到达交叉点 4 米内就会把 `passed` 设为 true。如果它随后停住、始终没达到 99% 路线进度，900 tick 超时后却仍会通过。请同时检查到过交叉点和走完路线，避免漏报桥下卡车；该场景要验证的是前后各 60 米，不只是抵达交叉点（[docs/Tasks.md:798](docs/Tasks.md#L798)）。
 
 - [P2] 让 P2 的走廊检查真正使用 0.5 米容差 — src/engine/testkit/invariants.ts:167-168
