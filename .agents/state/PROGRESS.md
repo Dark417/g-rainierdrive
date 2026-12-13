@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:13 · Fix #12 decision cards: road data source, no-tunnel, P6 locked test, P8-4 state · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verified 14 P2 findings that need the user and wrote decision cards in the report (11 on the OSRM-based road data, 1 on `no-tunnel` in `INVARIANTS_P2`, 1 on the edited locked P6 test, 1 on the P8-4 task state); no code change.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: Interstate ways as trunk (data + generators, tests running), then city replay recording, texture release, LOD swap, UI findings.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. `router.project-osrm.org` is not reachable from the cloud session, so no road data can be regenerated here.
+- For the user: decision cards in `reports/review/Codex Review P2-P9.md`: City start time, P9 endurance test harness, Statewide road data source, no-tunnel in INVARIANTS_P2, P6 locked acceptance test, P8-4 state.
+
 ## 2026-12-13 02:11 · Fix #12 P2 planar lat/lon teleport · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: lat/lon teleports (no altitude) choose the nearest road in plan (`{ planar: true }` on `nearestEdge` / `nearestValidPose`) and take the height from that road; a car reset still tells stacked roads apart by height.
