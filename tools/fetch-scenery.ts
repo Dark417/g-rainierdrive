@@ -7,6 +7,7 @@ import { createEnu } from '../src/engine/geo';
 import type { LoopRoadsJson } from '../src/engine/world/roadgraph';
 import { CACHE_DIR, USER_AGENT, cachePath, mapLimit, tileBounds } from './lib/tiles';
 import { buildingHeights, planScenery, type Bbox, type SceneryAreasConfig, type TileCoord } from './lib/scenery-plan';
+import { buildMultipolygons } from './lib/multipolygon';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -209,29 +210,30 @@ async function main(): Promise<void> {
       if (seen.has(el.id)) continue;
       seen.add(el.id);
       const { h, minH, kind } = buildingHeights(el.tags);
-      let outer: number[] = [];
-      const holes: number[][] = [];
+      const polys: { outer: number[]; holes: number[][] }[] = [];
       if (el.type === 'way' && el.geometry && el.geometry.length >= 3) {
-        outer = toRing(el.geometry, (p) => enu.toLocal(p));
+        polys.push({ outer: toRing(el.geometry, (p) => enu.toLocal(p)), holes: [] });
       } else if (el.type === 'relation' && el.members) {
-        for (const m of el.members) {
-          if (!m.geometry || m.geometry.length < 3) continue;
-          const r = toRing(m.geometry, (p) => enu.toLocal(p));
-          if (r.length < 6) continue;
-          if (m.role === 'inner') holes.push(r);
-          else if (outer.length === 0) outer = r;
+        for (const mp of buildMultipolygons(el.members)) {
+          polys.push({
+            outer: toRing(mp.outer, (p) => enu.toLocal(p)),
+            holes: mp.holes.map((hr) => toRing(hr, (p) => enu.toLocal(p))).filter((r) => r.length >= 6),
+          });
         }
       }
-      if (outer.length < 6) continue;
-      // Centroid for distance filter
-      let cx = 0, cz = 0;
-      const nv = outer.length / 2;
-      for (let k = 0; k < outer.length; k += 2) { cx += outer[k]; cz += outer[k + 1]; }
-      cx /= nv; cz /= nv;
-      if (h < cfg.buildings.tallMinM && !nearRoad(cx, cz)) continue;
-      const b: CachedBuilding = { id: el.id, h, minH, ring: outer, kind };
-      if (holes.length) b.holes = holes;
-      list.push(b);
+      polys.forEach(({ outer, holes }, pi) => {
+        if (outer.length < 6) return;
+        // Centroid for distance filter
+        let cx = 0, cz = 0;
+        const nv = outer.length / 2;
+        for (let k = 0; k < outer.length; k += 2) { cx += outer[k]; cz += outer[k + 1]; }
+        cx /= nv; cz /= nv;
+        if (h < cfg.buildings.tallMinM && !nearRoad(cx, cz)) return;
+        // Further outers of one relation get a derived id, unique within the cell file.
+        const b: CachedBuilding = { id: pi === 0 ? el.id : el.id * 100 + pi, h, minH, ring: outer, kind };
+        if (holes.length) b.holes = holes;
+        list.push(b);
+      });
     }
     const text = JSON.stringify(list);
     writeFileSync(file, text);

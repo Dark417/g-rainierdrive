@@ -75,6 +75,7 @@
   如果先跑 headless playtest，再提交修复或切换 commit，并在 15 分钟内跑 browser playtest，目录选择只看时间和 `shots/` 是否存在。新的截图和试驾结果会并入旧 commit 的报告，沿用旧 commit 标识和 headless verdict。请在合并前校验 `summary.json` 的 commit 和 phase；不匹配时为当前结果另开一轮。
 
 - [P2] 先拼接 OSM multipolygon 再生成建筑轮廓 — tools/fetch-scenery.ts:216-223
+  **Status: ✅ fixed — commit "Fix #12: OSM building relations are stitched into rings before outlines are built". Verified in code: each member way was treated as a closed ring and only the first outer kept. New `tools/lib/multipolygon.ts` joins ways by endpoints, assigns inners to their outer, keeps every outer; unit test multipolygon.test.ts. Cached cells keep the old shapes until `npm run fetch:scenery` re-downloads them (Overpass not reachable from the cloud session).**
   当一个 OSM building relation 的外环或内环由多条 member way 拼成时，下载器把每段当作独立闭合轮廓，还只保留第一个 outer。这样会画出沿错误对角线封口的建筑、丢掉部分楼体，或把不完整的内环当成庭院。请先按端点连接出完整环，再把内环分配给对应的外环，保留每个外环（[docs/Tasks.md:811](docs/Tasks.md#L811)）。
 
 - [P2] 为 city 违规录下实际出生点和初速度 — tools/playtest/scenarios.ts:193-194

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:33 · Fix #12 P2-P2 OSM multipolygon stitching · Claude Code on Cloud
+
+- Goal: Building relations made of several ways give complete outlines
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; npx vitest run tests/unit/multipolygon.test.ts tests/unit/scenery-plan.test.ts 5/5 (by subagent)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the Interstate-as-trunk data fix after its unit tests, then the replay-recording fix in tools/playtest/scenarios.ts, then the remaining open P2 findings
+- Blocked: none.
+- Watch out: 
+- For the user: Delete data/cache/buildings and rerun npm run fetch:scenery on the PC to get the stitched outlines.
+
 ## 2026-12-13 02:31 · Fix #12 P7-P2 origin-shift wheel rays · Claude Code on Cloud
 
 - Goal: Wheels keep contact in the tick the floating origin shifts
