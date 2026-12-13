@@ -79,7 +79,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Task done check | `npm run verify` | fast check + end-to-end in headless Chromium; before saying done |
 | One test file | `npx vitest run tests/unit/<file>` or `npx playwright test tests/e2e/<file>` | while fixing one thing |
 | Play-test | `npm run playtest` | headless bots; writes `reports/playtest/<run>/Report.md` |
-| Play-test (browser) | `npm run playtest:browser` | headless Chromium on `?scene=city`: `gpu-probe`, 7 checkpoint screenshots in `shots/`, 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` |
+| Play-test (browser) | `npm run playtest:browser` | headless Chromium on `?scene=city&fps=0`: `gpu-probe`, checkpoint screenshots in `shots/` (each after 180 simulated ticks, so traffic is on screen), 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` |
 | Acceptance, finished phases | `npx vitest run tests/acceptance/P0 tests/acceptance/P1`, then `npx playwright test tests/acceptance/P0 tests/acceptance/P1` | after every task |
 | Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
@@ -91,6 +91,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?scene=` (URL) | `city` (default, roads with heights and 3D scenery, P2), `corridor` (flat road loop, P1), `physics` (flat arena, P0) | any other URL parameter; an unknown name shows "Unknown scene" |
 | `?fps=` (URL) | `30` (default), `60`, `0` = uncapped | any; physics always runs at 60 Hz |
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
+| `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 
