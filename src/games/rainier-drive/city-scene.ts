@@ -167,6 +167,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         view?.setOrigin?.(sh.origin);
       }
       chunks.update(worldPos);
+      // The car casts its wheel rays before the next physics step: the rebuilt road must be visible to them already.
+      if (sh.shifted && shiftBodies) physics.refreshQueries();
     };
 
     const spawnY = SPAWN_POSE.position.y; // the corridor's poses sit this far above the road

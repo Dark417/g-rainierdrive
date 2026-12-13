@@ -35,6 +35,11 @@ export interface PhysicsWorld {
   step(): void;
   /** Translates all rigid bodies by `-delta` when the floating origin shifts (Design Doc D6, P6-3). */
   shiftOrigin(delta: Vec3): void;
+  /**
+   * Makes colliders added, removed or moved since the last step visible to rays now, without advancing time
+   * (a step of length 0). For the tick in which the floating origin moves and the road colliders are rebuilt.
+   */
+  refreshQueries(): void;
   dispose(): void;
 }
 
@@ -110,6 +115,12 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
         const t = b.translation();
         b.setTranslation({ x: t.x - delta.x, y: t.y - delta.y, z: t.z - delta.z }, true);
       });
+    },
+    refreshQueries() {
+      const dt = world.timestep;
+      world.timestep = 0;
+      world.step();
+      world.timestep = dt;
     },
     dispose() {
       world.free();

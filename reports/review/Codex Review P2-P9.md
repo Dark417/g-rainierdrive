@@ -178,6 +178,7 @@
   实际驾驶跨过 5 km 阈值时，`setOrigin()` 平移了场景，`follow()` 也改用新坐标系，但镜头的平滑状态仍留在旧坐标系。用默认配置验证，切换后首帧镜头离车仍约 4.2 km，随后才拉回；传送会调用 `snapCamera()`，所以现有传送测试不会发现这个问题。请按原点差值同步平移镜头和平滑状态，满足 [D6](docs/Design%20Doc.md#L913) 的同步平移要求。
 
 - [P2] 在车轮查询前让重建的道路 collider 生效 — src/games/rainier-drive/city-scene.ts:163-169
+  **Status: ✅ fixed — commit "Fix #12: road colliders are visible to wheel rays in the tick of an origin shift". Verified: scripted drive across the 5 km threshold had onGround=false in the shift tick; a zero-length physics step (`refreshQueries()`) after the shift fixes it; unit test in floating-origin.test.ts.**
   行驶中切换原点，或传送到未加载的区域时，`chunks.rebase()` 和 `chunks.update()` 会换掉道路 collider，但 `v.applyInput()` 在 Rapier 刷新查询结构之前就发射车轮射线。最小复现确认，原本着地的车在切换后首个 tick 失去四轮接触，下一 tick 才恢复。请调整重建和查询更新的顺序，让车轮在换原点后的第一步仍能找到路面，保住 [D6](docs/Design%20Doc.md#L913) 的物理连续性。
 
 - [P2] 让 Paradise 的路面与近处地形使用同一高度基准 — src/games/rainier-drive/roads.ts:84-87
@@ -274,6 +275,7 @@
   `portland` route 改为从 Centralia 附近开始，而验收 test 直接用 `route[0]` 出车，仍报告跑完了 Olympia → Portland。即使 Olympia 接入 I‑5 的路段断开，这个 test 也可以通过。请恢复并断言 [P8‑3 指定的 Olympia 起点](docs/Tasks.md#L1151-L1153)，再解决长路线的运行预算问题。
 
 - [P2] 不要将失败的多边形并集当作成功结果 — src/engine/world/corridor.ts:223-228
+  **Status: 🟡 needs user: goes with the "City start time" card. Confirmed: the fallback is taken on the current data and leaves overlapping polygons (one global union gave 161 polygons and 980 m2 more area than a merge order that avoided the failures, 143 polygons). Tried: joining a failed pair polygon by polygon (no build failure on the current data, so every pair can be joined) — but `cityWorld()` went from about 25 s to 54-65 s in the cloud session, which makes the start-time P1 worse; reverted. The union needs the same rework as the start time (per-region build); not fixed here.**
   如果两个重叠的同组多边形在最后一次合并时触发 `polygonClipping.union` 异常，fallback 会把原始环直接拼接返回。环随后用于生成墙，同组重叠的内部边不会被跨组开口逻辑移除，车辆可能在道路中间撞到墙。只有确认多边形不相交时才可以直接拼接；相交时应完成实际并集，或明确报出构建失败。
 
 - [P2] 让 P8‑4 的完成状态与调度器一致 — .agents/state/tasks.json:1262-1265

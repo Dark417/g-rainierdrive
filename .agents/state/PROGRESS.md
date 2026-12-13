@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:31 · Fix #12 P7-P2 origin-shift wheel rays · Claude Code on Cloud
+
+- Goal: Wheels keep contact in the tick the floating origin shifts
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; npx vitest run tests/unit/floating-origin.test.ts tests/unit/chunks.test.ts 4/4
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the Interstate-as-trunk data fix after its unit tests, then the remaining open P2 findings in the report
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 02:27 · Fix #12 P3-range P2 Pike Place model · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: the Pike Place Market landmark moved 28 m south-west so no part of its roof footprint is over drivable road.

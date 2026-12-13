@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ControlInput } from '../../src/engine/core';
 import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
 import { createFloatingOrigin } from '../../src/engine/world';
-import { game } from '../../src/games/rainier-drive';
+import { cityWorld, game } from '../../src/games/rainier-drive';
 
 const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 let world: PhysicsWorld | null = null;
@@ -48,4 +48,34 @@ describe('floating origin (P6-3, D6)', () => {
     expect(st.upright).toBeGreaterThan(0.95);
     expect(Math.hypot(st.pose.position.x - s1.origin.x, st.pose.position.z - s1.origin.z)).toBeLessThan(5_000);
   }, 60_000);
+  // PR #12 review (P6): the tick in which the origin moves, the wheel rays must already find the rebuilt road.
+  it('driving across the 5 km threshold keeps the wheels on the road in the tick of the shift', async () => {
+    world = await createPhysicsWorld();
+    const scene = await game.scenes.city({ physics: world, view: null });
+    const { enu, corridor } = cityWorld();
+    const route = game.routes.loop.map((p) => enu.toLocal(p));
+    let k = -1;
+    for (let i = 1; i < route.length && k < 0; i++) {
+      const r0 = Math.hypot(route[i - 1].x, route[i - 1].z), r1 = Math.hypot(route[i].x, route[i].z);
+      if (r0 > 4900 && r0 < 4960 && r1 > r0) k = i;
+    }
+    expect(k, 'a loop point just inside 5 km, heading out').toBeGreaterThan(0);
+    const a = route[k - 1], b = route[k];
+    const heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    const pose = corridor.nearestValidPose(a);
+    scene.active.spawn({ position: pose.position, rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) } }, 25);
+    for (let t = 0; t < 30; t++) scene.step({ ...NONE, throttle: 0.5 });
+    let shiftTick = -1;
+    for (let t = 0; t < 600 && shiftTick < 0; t++) {
+      const before = scene.chunkStats!().originShifts;
+      scene.step({ ...NONE, throttle: 0.5 });
+      if (scene.chunkStats!().originShifts !== before) {
+        shiftTick = t;
+        expect(scene.active.state().onGround, 'on the ground in the tick of the shift').toBe(true);
+      } else {
+        expect(scene.active.state().onGround, `tick ${t}`).toBe(true);
+      }
+    }
+    expect(shiftTick, 'the drive crossed the threshold').toBeGreaterThanOrEqual(0);
+  }, 180_000);
 });
