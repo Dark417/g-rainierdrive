@@ -8,7 +8,7 @@ import type { VehicleState } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
 import { searchPlaces, type PlaceEntry } from './places';
 import { ORIGIN } from './roads';
-import { teleportToTarget } from './teleport-menu';
+import { sceneHasTeleport, teleportToTarget } from './teleport-menu';
 
 /** A map window: the world point `(cx, cz)` sits in the middle of a `w` x `h` px area, `scale` px per metre, `heading` points up. */
 export interface MapView { cx: number; cz: number; scale: number; heading: number; w: number; h: number }
@@ -243,7 +243,7 @@ export function createMap(
   if (!roads || !toLocal) return null;
   const index = buildMapIndex(roads);
   const loop = (game.routes.loop ?? []).map((p) => toLocal(p));
-  const pois: Poi[] = Object.entries(game.teleports).map(([k, ll]) => {
+  const pois: Poi[] = Object.entries(game.teleports).filter(([k]) => sceneHasTeleport(scene, k)).map(([k, ll]) => {
     const p = toLocal(ll);
     return { name: TELEPORT_NAMES[k] ?? k, x: p.x, z: p.z };
   });
@@ -299,9 +299,16 @@ export function createMap(
   };
 
   const enu = createEnu(ORIGIN);
-  const runSearch = (query: string) => searchPlaces(query, roads, enu, 10);
+  // A place is offered only when it lies inside this scene's road network (corridor = Seattle loop only).
+  const COVER_MARGIN = 2000;
+  const covered = (place: PlaceEntry): boolean => {
+    const p = toLocal({ lat: place.lat, lon: place.lon });
+    const b = index.bounds;
+    return p.x >= b.minX - COVER_MARGIN && p.x <= b.maxX + COVER_MARGIN && p.z >= b.minZ - COVER_MARGIN && p.z <= b.maxZ + COVER_MARGIN;
+  };
+  const runSearch = (query: string) => searchPlaces(query, roads, enu, 40).filter(covered).slice(0, 10);
   const jumpToPlace = (place: PlaceEntry): boolean => {
-    if (!scene.constraint) return false;
+    if (!scene.constraint || !covered(place)) return false;
     const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }));
     scene.active.spawn(pose);
     onAfterTeleport?.();
@@ -385,7 +392,7 @@ export function createMap(
   const cityBar = document.createElement('div');
   cityBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto';
   for (const id of Object.keys(game.teleports)) {
-    if (id === 'i5') continue;
+    if (id === 'i5' || !sceneHasTeleport(scene, id)) continue;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.mapCity = id;

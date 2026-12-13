@@ -1,6 +1,6 @@
 // Tasks P3-3: Pure UI state + controls help overlay (#help-overlay), hide-UI toggle (U), and teleport menu wiring (T).
 import type { GameDefinition, Scene } from '../../engine/core';
-import { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
+import { TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
 import { createCarMenu, type CarSelection } from './car-menu';
 import { nearbyFerry, takeFerry } from './ferries';
 
@@ -127,7 +127,7 @@ export function createUiControls(
   };
 
   const teleportMenu = createTeleportMenu({
-    items: TELEPORT_MENU_ITEMS,
+    items: TELEPORT_MENU_ITEMS.filter((it) => sceneHasTeleport(scene, it.id)),
     onSelect(id) {
       if (teleportToTarget(scene, id, game.teleports)) {
         onAfterTeleport();

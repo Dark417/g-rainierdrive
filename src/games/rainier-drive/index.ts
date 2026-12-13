@@ -31,7 +31,7 @@ export {
 export type { LandmarkLabelSpec, ResolvedLandmarkLabel } from './landmarks';
 export { createHud } from './hud';
 export { createMap } from './minimap';
-export { TELEPORT_MENU_ITEMS, createTeleportMenu, teleportToTarget } from './teleport-menu';
+export { TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
 export type { TeleportMenuHandle, TeleportMenuItem } from './teleport-menu';
 export { CONTROLS_HELP, createUiControls, createUiState } from './ui-controls';
 export type { UiControlsHandle, UiSnapshot, UiStateController } from './ui-controls';
@@ -44,6 +44,14 @@ export type { PlaceEntry } from './places';
 export { RESET_KEY } from './bindings';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
+/** The destinations on the Seattle loop: the only ones the corridor scene (loop roads only) can reach. */
+const LOOP_TELEPORTS = {
+  spaceNeedle: TELEPORTS.spaceNeedle,
+  pikePlace: TELEPORTS.pikePlace,
+  stadiums: TELEPORTS.stadiums,
+  seatac: TELEPORTS.seatac,
+  i5: TELEPORTS.i5,
+};
 let rainierCache: ReturnType<typeof buildPointRoute> | null = null;
 let bellinghamCache: ReturnType<typeof buildPointRoute> | null = null;
 let spokaneCache: ReturnType<typeof buildPointRoute> | null = null;
@@ -90,7 +98,7 @@ export const game: GameDefinition = {
   defaultScene: 'city',
   scenes: {
     physics: createPhysicsScene,
-    corridor: (ctx) => createCorridorScene(roadWorld(), TELEPORTS, loop)(ctx),
+    corridor: (ctx) => createCorridorScene(roadWorld(), LOOP_TELEPORTS, loop)(ctx),
     city: (ctx) => createCityScene(cityWorld(), TELEPORTS, loop)(ctx),
   },
   vehicles: [...CAR_CATALOG],

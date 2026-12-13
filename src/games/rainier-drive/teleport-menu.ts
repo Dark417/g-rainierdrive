@@ -18,8 +18,15 @@ export const TELEPORT_MENU_ITEMS: readonly TeleportMenuItem[] = [
   { id: 'paradise', label: 'Paradise', key: '5', subtitle: 'Mt. Rainier (5,400 ft)' },
 ];
 
+/** True when `scene` can place the car at teleport `id`: road scenes list their destinations in `safePoses`. */
+export function sceneHasTeleport(scene: Scene, id: string): boolean {
+  if (!scene.roads || !scene.safePoses) return true;
+  return id in scene.safePoses;
+}
+
 /** Teleports the active vehicle onto a valid road pose for `id` (prefers scene.safePoses, else nearestValidPose). */
 export function teleportToTarget(scene: Scene, id: string, teleports: Record<string, LatLon>): boolean {
+  if (!sceneHasTeleport(scene, id)) return false;
   const safe = scene.safePoses?.[id];
   if (safe) {
     scene.active.spawn(safe, 0);

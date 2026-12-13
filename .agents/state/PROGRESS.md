@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:50 · Fix #12 P7 P1 corridor teleports (+ P6 P2 Paradise, P9 P2 search) · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the corridor scene gets only the five loop teleports (`LOOP_TELEPORTS`); `sceneHasTeleport()` filters the T menu, car menu, big-map buttons and POIs; place search drops results outside the scene's road bounds.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/scene-teleports.test.ts tests/unit/corridor-scene.test.ts` (7/7) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: city start time (`cityWorld()` builds the whole WA + OR network before the first frame).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
 ## 2026-12-13 01:49 · Fix #12 P6 P1 camera origin shift · Claude Code on Cloud
 
 - Goal: PR #12 review fixes: `view.setOrigin()` now shifts the chase camera's smoothed state by the origin delta (`shiftChase`, `chase.shift`), so crossing the 5 km threshold no longer leaves the camera 4 km behind.

@@ -166,6 +166,7 @@
   默认开启 scenery 且装有 cache 时，Paradise 超出 Seattle 的 `near` bbox，只能看到 `far.ts` 的远景地形。新增道路保留原始海拔（Paradise 路面约 1,652 m），但同一位置的远景地形仅曲率修正就下移约 840 m，导致道路悬在山体上方。请在可驾驶走廊附近加载与路面同基准的地形，把这项曲率修正留给远景。
 
 - [P2] 只在支持 Paradise 的场景提供该传送点 — src/games/rainier-drive/teleport-menu.ts:18-18
+  **Status: ✅ fixed — commit "Fix #12: scenes offer only the destinations their roads reach". Confirmed in code (corridor got the full TELEPORTS list); corridor now gets the five loop destinations; menus, map buttons and search filter by scene. Test: `tests/unit/scene-teleports.test.ts`.**
   `?scene=corridor` 也从共享列表显示 Paradise，但它的路网仍是 Seattle 环线。点击传送菜单或选车菜单中的 Paradise 会显示操作成功，实际却落在离目的地约 82 km 的旧路上。请按当前场景支持的目的地过滤选项和命名传送，确保 [F7.1、F7.3](docs/Requirements.md#L127-L129) 要求的落点与所选地点一致。
 
 - [P2] 保留已锁定的 Rainier 全程验收标准 — tests/acceptance/P6/rainier.acceptance.test.ts:123-123
@@ -181,6 +182,7 @@
 
 
 - [P1] 不要在 corridor 场景预计算全州传送点 — src/games/rainier-drive/roads.ts:69-76
+  **Status: ✅ fixed — commit "Fix #12: scenes offer only the destinations their roads reach". Confirmed in code (corridor got the full TELEPORTS list); corridor now gets the five loop destinations; menus, map buttons and search filter by scene. Test: `tests/unit/scene-teleports.test.ts`.**
   `corridor` 仍然只加载 Seattle 环线，却收到扩展后的 `TELEPORTS`。初始化时它会为每个远端城市执行最近道路搜索；同一台机器上，既有 P1 回归用例的场景准备时间从约 2 秒增至约 24 秒。新大地图还会显示这些不可达的目的地，例如点击 Spokane 实际会落在距 Spokane 363 km 的环线上。请按场景提供可用的传送点，并让大地图使用同一份列表。[AGENTS.md:83](AGENTS.md#L83)
 
 - [P1] 把默认 city 场景的启动时间恢复到 10 秒以内 — src/games/rainier-drive/roads.ts:125-130
@@ -275,6 +277,7 @@
   纬度 `45.6` 不是 WA/OR 州界。例如，Oregon 的 Hood River 内，Montello Avenue 的搜索坐标约为 `45.706`，因此会在地图和 `__rd.searchPlaces()` 中被标为 `WA`。请使用道路的州归属，或按实际州界判断坐标。
 
 - [P2] 拒绝当前场景没有覆盖的搜索目的地 — src/games/rainier-drive/minimap.ts:301-305
+  **Status: ✅ fixed — commit "Fix #12: scenes offer only the destinations their roads reach". Confirmed in code (corridor got the full TELEPORTS list); corridor now gets the five loop destinations; menus, map buttons and search filter by scene. Test: `tests/unit/scene-teleports.test.ts`. Search results outside the scene's road bounds (+2 km) are dropped and refused.**
   `?scene=corridor` 也会使用两州的地名目录，但该场景只加载 Seattle 环线。选择 `Astoria` 会关闭地图并返回成功，实际却把车放到 SeaTac 附近，离目的地约 178 km。请只在 `city` 提供两州搜索，或过滤掉当前路网无法覆盖的结果（[AGENTS.md:83](AGENTS.md#L83)）。
 
 - [P2] 让路段体检从抽中的道路边起步 — tools/health-check.ts:56-58
