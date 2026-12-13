@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:21 · Fix #12 P4 P2 NPCs keep their gap across edge joints · Claude Code on Cloud
+
+- Goal: PR #12 review fixes (P4 traffic): each NPC plans its next edges and follows the nearest car ahead along that plan, so the gap holds across an edge joint.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green at this commit; `npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/traffic-review.test.ts` (10/10) and `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) green on the final state of the four traffic fixes (run by the agent in its worktree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: remaining P4 traffic fixes, then origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`). NPC routes are now chosen ahead, so the same seed gives a different (still repeatable) traffic sequence than before.
+- For the user: none
+
 ## 2026-12-13 02:21 · Fix #12 P4 P2 NPC traffic keeps its way through short edges · Claude Code on Cloud
 
 - Goal: PR #12 review fixes (P4 traffic): edges shorter than 10 m stay in the NPC path graph (only spawning skips them), so cars no longer vanish before a short edge.

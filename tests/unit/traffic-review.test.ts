@@ -41,3 +41,34 @@ describe('traffic review B: short edges stay connected', () => {
     expect(through.length).toBeGreaterThan(0);
   });
 });
+
+describe('traffic review A: following distance across an edge joint', () => {
+  it('keeps same-lane cars on consecutive edges apart and does not remove the follower when its leader crosses', () => {
+    // One lane split into a fast edge and a slow edge: followers catch their leader right at the joint.
+    const graph = graphOf([
+      edge(0, 0, 1, [[0, 0], [300, 0]], { highway: 'motorway' }),
+      edge(1, 1, 2, [[300, 0], [600, 0]]),
+    ]);
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const traffic = createVehicleTraffic(graph, { seed, maxVehicles: 12 });
+      const player = { x: 300, y: 0, z: 60 };
+      let minGap = Infinity;
+      let prev = new Map<number, number>();
+      for (let tick = 0; tick < 3600; tick++) {
+        traffic.step(SIM_DT, player, 0);
+        const cars = traffic.vehicles();
+        const now = new Map<number, number>();
+        for (const c of cars) now.set(c.id, c.position.x);
+        // A car may only leave at the dead end (x = 600); the despawn radius (380 m) is never reached here.
+        for (const [id, x] of prev) {
+          if (!now.has(id)) expect(x, `seed ${seed}: car ${id} vanished mid-road at x=${x.toFixed(1)}`).toBeGreaterThan(590);
+        }
+        prev = now;
+        for (let i = 0; i < cars.length; i++) {
+          for (let j = i + 1; j < cars.length; j++) minGap = Math.min(minGap, Math.abs(cars[i].position.x - cars[j].position.x));
+        }
+      }
+      expect(minGap, `seed ${seed}`).toBeGreaterThanOrEqual(4.8);
+    }
+  });
+});

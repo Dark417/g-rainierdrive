@@ -126,6 +126,7 @@
   在 `city` 场景回放时，`__rd.replay()` 只恢复玩家车辆，NPC 和碰撞盒仍从当前场景状态继续运行。我从 Space Needle 录制了 2,400 个 tick，再用同一个起点和同一组输入在原场景回放，两次终点相差约 368 m。这会让 F9 报告里的交通碰撞难以重现；应随 recording 保存并恢复起始交通状态，包括随机数状态和生成计时器。[Design Doc：F9 回放](docs/Design%20Doc.md#L840-L842)
 
 - [P2] 跨道路边界保持跟车距离 — src/engine/traffic/vehicles.ts:325-334
+  **Status: ✅ fixed — commit "Fix #12: NPCs keep their gap across edge joints". Reproduced on a synthetic graph (gap 4.45 m; a follower deleted mid-road) and on real data (Stadiums: 0.27 m centre distance before, 4.66 m after). Each NPC plans its next edges and looks for its leader along that plan (22 m). The exact 2107 / 2108 number of the review was not re-measured. Same seed now gives a different, still repeatable, traffic sequence.**
   同一车道被 `RoadGraph` 拆成两条 edge 时，前车一跨过接点，后车就不再把它视作前车。在默认 seed 的 Space Needle 模拟中，Denny Way 上分处相邻 edge `2107` 和 `2108` 的同向车辆，中心距缩到了 2.13 m，车身已经互相穿入。应沿接续车道计算跨 edge 的车距，并在后车越过接点之前限速，而不是等它尝试进入下一条 edge 时才检查。[Requirements F8.2](docs/Requirements.md#L136)
 
 - [P2] 保留短路段的交通连接 — src/engine/traffic/vehicles.ts:192-199

@@ -45,6 +45,7 @@ interface InternalNpc extends NpcVehicle {
   cruise: number;
   offset: number; // signed lateral offset to the right of travel direction (m)
   blockedSec: number; // time stalled nose-to-nose near player to prevent permanent gridlock
+  plan: OutLink[]; // edges chosen ahead of the car, nearest first, so it can follow a leader across joints
 }
 
 interface OutLink {
@@ -295,20 +296,21 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         body,
         visualSize,
         blockedSec: 0,
+        plan: [],
       });
       return true;
     }
     return false;
   };
 
-  const pickNextEdge = (npc: InternalNpc): OutLink | null => {
-    const g = geoms[npc.edgeId];
-    const arrivalNode = npc.dir === 1 ? g.edge.to : g.edge.from;
+  const pickNextEdge = (from: OutLink): OutLink | null => {
+    const g = geoms[from.edgeId];
+    const arrivalNode = from.dir === 1 ? g.edge.to : g.edge.from;
     const links = outgoing.get(arrivalNode);
     if (!links || links.length === 0) return null;
-    const curHeading = endHeading(g, npc.dir);
+    const curHeading = endHeading(g, from.dir);
     // Avoid immediate U-turn back along the exact same edge unless it's the only option
-    const valid = links.filter((l) => !(l.edgeId === npc.edgeId && l.dir === -npc.dir));
+    const valid = links.filter((l) => !(l.edgeId === from.edgeId && l.dir === -from.dir));
     const pool = valid.length > 0 ? valid : [];
     if (pool.length === 0) return null;
 
@@ -326,6 +328,36 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       if (r <= 0) return pool[i];
     }
     return pool[pool.length - 1];
+  };
+
+  const geomLen = (g: EdgeGeom): number => g.cum[g.cum.length - 1] || g.edge.length;
+  const laneOn = (edge: RoadEdge, lane: number): number => (edge.oneway && edge.lanes >= 2 && edge.width >= 7 ? lane % 2 : 0);
+
+  /**
+   * Nearest car ahead of `c` in its lane on the edges after its own (Fix #12, F8.2): walks `c.plan`, choosing more
+   * edges as needed, until the brake zone is covered. `gap` is the distance along the lane.
+   */
+  const leaderAhead = (c: InternalNpc, removed: Set<number>): { car: InternalNpc; gap: number } | null => {
+    let dist = geomLen(geoms[c.edgeId]) - c.s;
+    let lane = c.lane;
+    let cur: OutLink = c;
+    for (let k = 0; dist < CAR_BRAKE_ZONE; k++) {
+      if (k >= c.plan.length) {
+        const next = pickNextEdge(cur);
+        if (!next) return null;
+        c.plan.push(next);
+      }
+      cur = c.plan[k];
+      lane = laneOn(geoms[cur.edgeId].edge, lane);
+      let best: InternalNpc | null = null;
+      for (const o of list) {
+        if (o === c || o.edgeId !== cur.edgeId || o.dir !== cur.dir || o.lane !== lane || removed.has(o.id)) continue;
+        if (!best || o.s < best.s) best = o;
+      }
+      if (best) return { car: best, gap: dist + best.s };
+      dist += geomLen(geoms[cur.edgeId]);
+    }
+    return null;
   };
 
   const despawn2 = despawnRadius * despawnRadius;
@@ -364,15 +396,19 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         laneCars.sort((a, b) => b.s - a.s); // leader first (largest s)
         for (let i = 0; i < laneCars.length; i++) {
           const c = laneCars[i];
-          const leader = i > 0 ? laneCars[i - 1] : null;
+          // The car ahead in this list was stepped first: it is the leader only while it is still on this edge.
+          const prevCar = i > 0 ? laneCars[i - 1] : null;
+          const leader = prevCar && prevCar.edgeId === c.edgeId && prevCar.dir === c.dir && prevCar.lane === c.lane ? prevCar : null;
           let targetSpeed = c.cruise;
 
-          // Car-following behind same-lane leader (F8.2)
-          if (leader) {
-            const gap = leader.s - c.s;
+          // Car-following behind same-lane leader (F8.2); with no leader on this edge, behind one past the joint.
+          const ahead = leader ? null : leaderAhead(c, toRemove);
+          const lead = leader ?? ahead?.car ?? null;
+          if (lead) {
+            const gap = leader ? leader.s - c.s : ahead!.gap;
             if (gap < CAR_BRAKE_ZONE) {
               const frac = Math.max(0, (gap - CAR_MIN_SPACING) / (CAR_BRAKE_ZONE - CAR_MIN_SPACING));
-              targetSpeed = Math.min(targetSpeed, Math.min(leader.speed, c.cruise * frac));
+              targetSpeed = Math.min(targetSpeed, Math.min(lead.speed, c.cruise * frac));
             }
           }
 
@@ -406,7 +442,16 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             c.blockedSec = 0;
           }
 
+          const sBefore = c.s;
           c.s += c.speed * dt;
+          if (ahead) {
+            // Hard gap across the joint: stop short instead of closing in on the car past it (never move back).
+            const over = CAR_HARD_GAP - (ahead.gap - (c.s - sBefore));
+            if (over > 0) {
+              c.s = Math.max(sBefore, c.s - over);
+              c.speed = Math.min(c.speed, ahead.car.speed);
+            }
+          }
           if (leader && c.s > leader.s - CAR_HARD_GAP) {
             c.s = leader.s - CAR_HARD_GAP;
             c.speed = Math.min(c.speed, leader.speed);
@@ -418,17 +463,17 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
 
           // Advance onto next connected edge at intersection
           const g = geoms[c.edgeId];
-          const edgeLen = g.cum[g.cum.length - 1] || g.edge.length;
+          const edgeLen = geomLen(g);
           if (c.s >= edgeLen) {
             const overflow = c.s - edgeLen;
-            const next = pickNextEdge(c);
+            const next = c.plan[0] ?? pickNextEdge(c);
             if (!next) {
               toRemove.add(c.id);
               continue;
             }
             const nextGeom = geoms[next.edgeId];
-            const nextLen = nextGeom.cum[nextGeom.cum.length - 1] || nextGeom.edge.length;
-            const nextLane = nextGeom.edge.oneway && nextGeom.edge.lanes >= 2 && nextGeom.edge.width >= 7 ? c.lane % 2 : 0;
+            const nextLen = geomLen(nextGeom);
+            const nextLane = laneOn(nextGeom.edge, c.lane);
             const targetS = Math.min(overflow, Math.max(0, nextLen - 0.1));
             if (!hasClearanceOnLane(next.edgeId, next.dir, nextLane, targetS, CAR_MIN_SPACING)) {
               // Wait cleanly at junction entry without stacking into followers
@@ -439,7 +484,9 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
               }
               c.s = holdS;
               c.speed = 0;
+              c.plan[0] = next; // keep the choice while waiting
             } else {
+              c.plan.shift();
               c.edgeId = next.edgeId;
               c.dir = next.dir;
               c.lane = nextLane;
