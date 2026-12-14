@@ -1,0 +1,106 @@
+# Task Board
+
+> Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
+> Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
+
+**Done 83 / 89**
+
+- [x] **P0** (18/18)
+  - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
+  - [x] `P0-2` engine/core: fixed-step loop, rng, input and game interface types
+  - [x] `P0-3` engine/sim: Rapier physics world wrapper
+  - [x] `P0-4` engine/vehicle: raycast car and tuning
+  - [x] `P0-5` Game layer: GameDefinition and headless physics scene
+  - [x] `P0-6` engine/testkit: runHeadless, monkey bot, invariants, replay
+  - [x] `P0-7` npm run playtest: headless round and report writer
+  - [x] `P0-13` Fix car: steering mash stalls the car (F1), handbrake dead under throttle (F2), NaN inputs (F7)
+  - [x] `P0-14` Testkit teeth: playtest scenarios assert outcomes, speed-cap uses the scene car spec (F3, F4)
+  - [x] `P0-8` engine/render and browser shell: visible scene, WASD, fps cap
+  - [x] `P0-9` Chase camera with mouse orbit and recenter
+  - [x] `P0-10` window.__rd debug API and physics e2e
+  - [x] `P0-11` F9 report: screenshot, state and replay into debug/
+  - [x] `P0-12` start.cmd
+  - [x] `P0-16` Browser shell fixes: canvas offset and page scroll (F1), fps clamp (F2), scene lookup (F4), early report (F5), pixel ratio (F7), replay validation (F8)
+  - [x] `P0-15` Chase camera: vertical mouse drag changes pitch
+  - [x] `P0-17` Fix fps cap: 30 fps cap rendered about 22 fps with judder (evaluator B1)
+  - [x] `P0-18` Even physics steps per rendered frame; fps e2e test judges inside the gate (evaluator N10, N8)
+- [x] **P1** (16/16)
+  - [x] `P1-1` engine/geo: lat/lon <-> local metres
+  - [x] `P1-2` Fetch the OSM road network: tools/fetch-osm.ts -> data/loop-roads.json
+  - [x] `P1-3` engine/world road graph: build, nearest edge/node, route
+  - [x] `P1-4` Game layer roads: roadWorld(), routes.loop, teleports
+  - [x] `P1-5` Polyline offset and ribbon
+  - [x] `P1-6` Corridor: union, junctions, wall segments, contains, nearestValidPose
+  - [x] `P1-7` Corridor colliders, spawn(pose, speed), wall slide, headless corridor scene, reset
+  - [x] `P1-8` followRoute bot; the whole loop headless
+  - [x] `P1-9` npm run playtest covers the corridor
+  - [x] `P1-10` Browser corridor scene: road surface, edge lines, spawn
+  - [x] `P1-11` HUD: mph and road name
+  - [x] `P1-12` R reset, teleport by lat/lon, __rd.autopilot
+  - [x] `P1-13` Default scene corridor; README and Design Doc in sync
+  - [x] `P1-14` Fix: 1-lane links wedge the car (playtest F1); full-speed wall hits flip the car (F2)
+  - [x] `P1-15` Fix: autopilot facing against the route (F3); camera and picture after teleport (F4, F5); road surface flicker (F6)
+  - [x] `P1-16` Fix: full-lock wall grinding flips the car (playtest 2 F7); autopilot across a wall (F8); dead car after a spawn inside a wall (F11)
+- [x] **P2** (18/18)
+  - [x] `P2-0` Carry-over from the P1 review: pin the wheel-ray guard, default-scene assert, real flip in the browser R test, reset at dead-end tips, monkey minimum distance
+  - [x] `P2-M` Minimap (GTA style, zoom with = and -) and big map on M; user request 2026-12-10, pulled forward from P3
+  - [x] `P2-1` Road data gains layer; heights along every way: data/loop-heights.json
+  - [x] `P2-2` Road graph with heights: profiles, bridges and tunnels, clearance
+  - [x] `P2-3` Layered corridor: union per layer, level changes at shared nodes, surface mesh, contains with height
+  - [x] `P2-4` city scene headless: surface trimesh, walls at height, spawn and reset
+  - [x] `P2-5` New invariants; the whole loop headless in the city scene
+  - [x] `P2-6` npm run playtest covers the city scene
+  - [x] `P2-7` npm run fetch:scenery: terrain tiles, imagery, buildings into data/cache
+  - [x] `P2-8` engine/scenery open-data terrain; the city scene in the browser
+  - [x] `P2-9` Buildings
+  - [x] `P2-10` Far mountains and Rainier, sky, fog
+  - [x] `P2-11` Landmarks: Space Needle, Great Wheel, SeaTac tower
+  - [x] `P2-12` Car silhouette on covered sections; bridge deck sides
+  - [x] `P2-13` Loading progress bar; preload ahead by speed; three detail levels
+  - [x] `P2-14` npm run playtest:browser: checkpoint screenshots, frame times, gpu-probe
+  - [x] `P2-15` Default scene city; start.cmd fetches scenery when missing; docs in sync
+  - [x] `P2-16` Fix playtest FB1: 404 console errors on out-of-fine-zone z17 sibling tiles and idempotent browser report re-merge
+- [x] **P3** (6/6)
+  - [x] `P3-1` Camera wheel zoom (close-up to 30 m city overview, F3.4)
+  - [x] `P3-2` Teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and T menu (F7.1, F7.2)
+  - [x] `P3-3` Controls help overlay (H/?) and one-key hide UI toggle (U) (F1.5, F6.6)
+  - [x] `P3-4` Intersection street signs and highway exit signs within 200 m (F6.4)
+  - [x] `P3-5` Overhead landmark labels (F6.5) and Pike Place / Stadiums fine landmarks (F4.5)
+  - [x] `P3-6` P3 browser playtest extension, docs sync, and P3 acceptance verification
+- [x] **P4** (5/5)
+  - [x] `P4-1` engine/traffic NPC vehicles: road-graph driving, turns, 300 m ring spawn/despawn, car-following (F8.1, F8.2, F8.4)
+  - [x] `P4-2` engine/sim kinematic boxes + traffic collider pool for nearest NPCs (D7, F8.5)
+  - [x] `P4-3` engine/traffic urban sidewalk pedestrians (city streets only, zero on highways, F8.3, F8.4)
+  - [x] `P4-4` engine/render instanced traffic renderer + city-scene wiring + __rd.trafficStats() + e2e
+  - [x] `P4-5` P4 playtest 5-min traffic scenario, docs sync, P4 acceptance & eval
+- [x] **P5** (5/5)
+  - [x] `P5-1` data/cars.json 6-model catalog (Toyota/Subaru/Tesla) & game.vehicles wiring
+  - [x] `P5-2` engine/render compound low-poly car mesh (sedan/suv/wagon + live recolor) & scene hot-swap
+  - [x] `P5-3` NPC traffic uses the 6-car catalog models & random colors (F9.4)
+  - [x] `P5-4` Car & start menu (#car-menu, C key, colors, start spots) + __rd.vehicle()/setVehicle() + e2e
+  - [x] `P5-5` P5 docs sync, browser playtest shots, P5 acceptance & eval
+- [x] **P6** (6/6)
+  - [x] `P6-1` Real SeaTac -> Mt. Rainier Paradise road & elevation data merged into cityWorld
+  - [x] `P6-2` engine/world/chunks.ts 2 km road chunking & on-demand load/unload manager
+  - [x] `P6-3` Floating origin (D6) for physics + render wired into city-scene & __rd.chunks()
+  - [x] `P6-4` Mountain grades/hairpins tuning & full SeaTac -> Paradise autopilot acceptance green
+  - [x] `P6-5` 4x Shift time-speed gear, Paradise teleport/car menu, __rd.timeScale() & browser acceptance
+  - [x] `P6-6` P6 docs sync, browser playtest with Paradise shot, full regression & eval
+- [x] **P7** (6/6)
+  - [x] `P7-1` Lambert Conformal Conic projection (WA+OR <0.3% error, <1 cm round-trip)
+  - [x] `P7-2` WA statewide highway network & DEM heights (Spokane, Bellingham, Mt Baker, Leavenworth, Olympic) + 8 teleports
+  - [x] `P7-3` Puget Sound ferry crossings (F key at dock + __rd.ferry())
+  - [x] `P7-4` Statewide interactive big map (click WA city to teleport), WA teleport menu & regional NPC density
+  - [x] `P7-5` WA autopilot verification, wa-map e2e & P7 headless/browser acceptance green
+  - [x] `P7-6` P7 remote scenery check, browser playtest, docs sync, regression & eval
+- [ ] **P8** (3/4)
+  - [x] `P8-1` Oregon highway network & DEM heights stitched across Columbia River + 7 OR teleports & routes
+  - [x] `P8-2` Two-state WA+OR #bigmap labels & teleport + oregon-map e2e & P8 browser acceptance green
+  - [x] `P8-3` WA -> OR Columbia River autopilot acceptance green (0 violations)
+  - [ ] `P8-4` P8 Crater Lake & Cannon Beach playtest shots, docs sync, regressions & eval
+- [ ] **P9** (0/5)
+  - [ ] `P9-1` Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()
+  - [ ] `P9-2` Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians
+  - [ ] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
+  - [ ] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
+  - [ ] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)

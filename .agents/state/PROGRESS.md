@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 19:10 · plan · inbox, task board and session-start fix from the planning chat · Claude chat (cloud container)
+
+- Goal: PR #12 review fixes continue with the work that needs no decision, while the user answers the 10 decision cards.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: e5e58c3 results still stand for code (see the entry below: tsc green, unit 312/313, acceptance vitest 79/88, Playwright 68 passed and 4 failed). This commit: rules, `scripts/session-start.sh`, `scripts/task-board.py`, `docs/Task Board.md`, `.agents/state/INBOX.md`; `dash -n` and `bash -n` pass on the script; no code check was run.
+- Review: needs-review is premature (9 acceptance tests red); the next session sets `needs-fixes` again if it has `gh`.
+- Next: the open entry in `.agents/state/INBOX.md`: (1) reconcile `tasks.json` for P8-4 and P9-1 to P9-3, (2) the 18 P3-level findings, (3) the unit test that never finishes.
+- Blocked: the 24 findings marked "needs user" wait for the decision answers (they will arrive in the inbox).
+- Watch out: `scripts/session-start.sh` was broken under dash (missing newline at line 86); fixed here. Only `Fix #12: ...` commits pass the phase gate on this lane. `docs/Task Board.md` is generated: never edit it by hand.
+- For the user: answer the Jarvis rounds "g-rainierdrive · PR #12 decision cards" (two rounds); the planning chat writes the answers into the inbox.
+
+
 ## 2026-12-13 03:50 · Fix #12 handoff: every P1 and P2 finding marked · Claude Code on Cloud
 
 - Goal: PR #12 review: all 58 P1/P2 findings of Codex Review P2-P9 are marked (34 fixed, 24 need the user, 0 rejected); final checks run; ready for the next review
