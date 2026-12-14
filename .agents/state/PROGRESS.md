@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:55 · Fix #12 (P3): health check sample count · Claude Code on Cloud
+
+- Goal: health-check cannot report success after testing nothing
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · RD_HEALTH_SAMPLES=abc/0/-3 exit 2; RD_HEALTH_SAMPLES=3: 3/3 passed, exit 0; npx tsc --noEmit green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: command table entries; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:54 · Fix #12 (inbox item 3): no-walls scenario test finishes · Claude Code on Cloud
 
 - Goal: find and fix why playtest-scenarios no-walls never finished (cause, not time limit)

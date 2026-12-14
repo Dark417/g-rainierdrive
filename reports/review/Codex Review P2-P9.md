@@ -339,6 +339,7 @@
   搜索传送绕过了现有传送 helper，只调用 `spawn()` 和重绘。在 `__rd.pause()` 后调用 `teleportToPlace()` 时，车辆物理位置已变，但城市场景的车模型、路名和路牌仍停在旧状态，直到下一次物理 tick。请复用 `teleportToTarget()`，或在重绘前调用 `scene.refresh?.()`。
 
 - [P3] 拒绝会跳过全部路段的采样数量 — tools/health-check.ts:112-114
+  **Status: ✅ fixed — commit "Fix #12: health check refuses a sample count that tests nothing". Reproduced in code (`Number("abc")` and 0 made the loop pick nothing and exit 0). `RD_HEALTH_SAMPLES` must be a whole number from 1 up, checked before the road network is built (exit 2 with a message); `runRoadHealthCheck` throws on the same; a run that tested nothing exits 1. Checked: abc, 0, -3 exit 2; 3 passes 3/3 and exits 0.**
   `RD_HEALTH_SAMPLES=abc`、`0` 或负数会让采样循环一次都不执行，但命令仍报告 `0/0 passed` 并以状态码 0 退出。请在构建路网前校验采样数量为正整数，并在没有测到任何路段时返回非零状态码。
 
 - [P3] 在命令契约中登记道路体检命令 — package.json:17-17

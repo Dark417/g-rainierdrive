@@ -32,6 +32,7 @@ export interface HealthCheckResult {
 
 export async function runRoadHealthCheck(world: RoadWorld, opts: HealthCheckOptions = {}): Promise<HealthCheckResult> {
   const samples = opts.samples ?? 200;
+  if (!Number.isInteger(samples) || samples < 1) throw new Error(`health check: samples must be a whole number from 1 up, got ${samples}`);
   const seed = opts.seed ?? 20261213;
   const driveTicks = opts.driveTicks ?? 45;
   const rng = createRng(seed);
@@ -119,7 +120,12 @@ export async function runRoadHealthCheck(world: RoadWorld, opts: HealthCheckOpti
 
 const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isCli) {
-  const samples = Number(process.env.RD_HEALTH_SAMPLES ?? 200);
+  const raw = process.env.RD_HEALTH_SAMPLES ?? '200';
+  const samples = /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
+  if (!Number.isInteger(samples) || samples < 1) {
+    console.error(`RD_HEALTH_SAMPLES must be a whole number from 1 up (got "${raw}")`);
+    process.exit(2);
+  }
   const world = cityWorld();
   runRoadHealthCheck(world, { samples }).then((res) => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -143,7 +149,7 @@ if (isCli) {
     }
     writeFileSync(outPath, lines.join('\n') + '\n');
     console.log(`Health check: ${res.passed}/${res.tested} passed, ${res.failed} failed. Report: ${outPath}`);
-    process.exit(res.failed === 0 ? 0 : 1);
+    process.exit(res.failed === 0 && res.tested > 0 ? 0 : 1);
   }).catch((e) => {
     console.error(e);
     process.exit(1);
