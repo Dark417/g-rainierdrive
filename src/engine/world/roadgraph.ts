@@ -87,18 +87,23 @@ class Grid {
     const maxR = Math.ceil(Math.max(this.maxX - p.x, p.x - this.minX, this.maxZ - p.z, p.z - this.minZ) / CELL) + 1;
     let best = -1;
     let bestD = Infinity;
-    for (let r = 0; r <= maxR; r++) {
+    const visit = (i: number, j: number): void => {
+      const c = this.cells.get(this.key(i, j));
+      if (!c) return;
+      for (const id of c) {
+        const d = dist(id);
+        if (d < bestD) { bestD = d; best = id; }
+      }
+    };
+    // Rings closer than the grid's bounds hold no cell: start at the first one that can (a point far from every road,
+    // e.g. a statewide teleport on the Seattle-only corridor, used to walk every empty ring).
+    const gap = Math.max(this.minX - p.x, p.x - this.maxX, this.minZ - p.z, p.z - this.maxZ, 0);
+    for (let r = Math.max(0, Math.floor(gap / CELL) - 1); r <= maxR; r++) {
       if (bestD <= (r - 1) * CELL) break;
+      // only the ring's own cells, in the order a full sweep (i, then j ascending) meets them
       for (let i = ci - r; i <= ci + r; i++) {
-        for (let j = cj - r; j <= cj + r; j++) {
-          if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
-          const c = this.cells.get(this.key(i, j));
-          if (!c) continue;
-          for (const id of c) {
-            const d = dist(id);
-            if (d < bestD) { bestD = d; best = id; }
-          }
-        }
+        if (i === ci - r || i === ci + r) for (let j = cj - r; j <= cj + r; j++) visit(i, j);
+        else { visit(i, cj - r); if (r > 0) visit(i, cj + r); }
       }
     }
     return best;

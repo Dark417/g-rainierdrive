@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:54 · Fix #12 (inbox item 3): no-walls scenario test finishes · Claude Code on Cloud
+
+- Goal: find and fix why playtest-scenarios no-walls never finished (cause, not time limit)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · nearest search identical on 3,000 points (old vs new); playtest-scenarios 15/15 in 57 s (no-walls test alone was 623 s); roadgraph + scene-teleports + teleport 19/19
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json checks (P8-4, P9-1..3); P3-level findings; full check
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:37 · Fix #12: strict union fallback · Claude Code on Cloud
 
 - Goal: a failed union can no longer leave overlapping rings (walls inside the road)
