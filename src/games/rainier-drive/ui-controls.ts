@@ -1,8 +1,9 @@
 // Tasks P3-3: Pure UI state + controls help overlay (#help-overlay), hide-UI toggle (U), and teleport menu wiring (T).
 import type { GameDefinition, Scene } from '../../engine/core';
+import type { VehicleState } from '../../engine/vehicle';
 import { STATE_TELEPORT_MENU_ITEMS, TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
 import { createCarMenu, type CarSelection } from './car-menu';
-import { nearbyFerry, takeFerry } from './ferries';
+import { nearbyFerry, takeFerry, type FerryRoute } from './ferries';
 
 export interface UiSnapshot {
   hidden: boolean;
@@ -78,8 +79,13 @@ export interface UiControlsHandle {
   ferry(id: string): { from: string; to: string };
   modalOpen(): boolean;
   ownsKey(code: string): boolean;
+  /** Per rendered frame: shows `#ferry-hint` while the car is within boarding range of a ferry dock. */
+  update(state: VehicleState): void;
   dispose(): void;
 }
+
+/** Frames between two dock-range checks for the ferry hint. */
+const FERRY_HINT_EVERY = 10;
 
 const PASSIVE_KEYS = new Set(['KeyH', 'KeyT', 'KeyU', 'KeyC', 'KeyF', 'Escape', 'Slash']);
 
@@ -115,6 +121,16 @@ export function createUiControls(
     `<div style="font:600 15px sans-serif;margin-bottom:8px;color:#80d8ff">Controls (H or Esc to close)</div>` +
     `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
   document.body.appendChild(help);
+
+  const ferryHint = document.createElement('div');
+  ferryHint.id = 'ferry-hint';
+  ferryHint.hidden = true;
+  ferryHint.style.cssText =
+    'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);padding:7px 14px;background:rgba(0,0,0,0.65);' +
+    'color:#fff;font:600 14px sans-serif;border-radius:6px;z-index:6;pointer-events:none';
+  document.body.appendChild(ferryHint);
+  let ferryTick = 0;
+  let ferryShown: FerryRoute | null = null;
 
   // `?menu=1` starts with the car menu open (Tasks P5-4).
   let carOpen = new URLSearchParams(location.search).get('menu') === '1';
@@ -217,11 +233,20 @@ export function createUiControls(
       const s = ctrl.snapshot();
       return s.helpOpen || s.teleportOpen || carOpen;
     },
+    update(state) {
+      if (!scene.toLocal || ++ferryTick % FERRY_HINT_EVERY !== 1) return;
+      const f = nearbyFerry(state.pose.position, scene.toLocal);
+      if (f === ferryShown) return;
+      ferryShown = f;
+      ferryHint.hidden = !f;
+      if (f) ferryHint.textContent = `F: Ferry ${f.fromLabel} → ${f.toLabel}`;
+    },
     ownsKey: (code) => PASSIVE_KEYS.has(code) || (ctrl.snapshot().teleportOpen && /^Digit[1-9]$/.test(code)),
     dispose() {
       window.removeEventListener('keydown', onKeyDown);
       document.body.classList.remove('ui-hidden');
       hint.remove();
+      ferryHint.remove();
       help.remove();
       teleportMenu.dispose();
       carMenu.dispose();

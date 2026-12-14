@@ -258,6 +258,7 @@
   在 `city` 场景按 `T` 仍然只列出原有的五个目的地，新增的八个传送点只能通过 `M` 使用。P7 分别要求更新大地图和 `#teleport-menu`；请用当前场景的可用传送点填充菜单，保留原有快捷键。[docs/Tasks.md:1122](docs/Tasks.md#L1122)
 
 - [P3] 在可登船的码头显示 F 键提示 — src/games/rainier-drive/ui-controls.ts:166-170
+  **Status: ✅ fixed — commit "Fix #12: HUD shows the F ferry hint within boarding range". The UI gets an add-only per-frame `update(state)`; every 10 frames it runs the same `nearbyFerry()` range check and shows `#ferry-hint` ("F: Ferry <from> → <to>") or hides it; U hides it with the rest of the UI. e2e `tests/e2e/wa-map.spec.ts`: hidden at start, shown at Colman Dock, hidden after teleporting away.**
   驶入 Seattle 或 Bainbridge 的登船范围时，界面没有任何变化；`nearbyFerry()` 只在玩家已经按下 `F` 后运行。请用同一个距离检查在 HUD 显示航线和按键，并在离开范围后隐藏提示，让玩家不必猜测何时可以登船。[docs/Tasks.md:1118](docs/Tasks.md#L1118)
 
 - [P3] 保证高纬度原点的投影结果有限 — src/engine/geo/enu.ts:25-26

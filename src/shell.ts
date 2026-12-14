@@ -31,6 +31,8 @@ export interface ShellExtras {
     ferry?(id: string): { from: string; to: string };
     modalOpen(): boolean;
     ownsKey(code: string): boolean;
+    /** Once per rendered frame (for hints that follow the car, such as the ferry key). */
+    update?(state: VehicleState): void;
   } | null;
 }
 
@@ -213,6 +215,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
     hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
     map?.update(s);
+    ui?.update?.(s);
   };
 
   const recorder = createStepRecorder(scene);

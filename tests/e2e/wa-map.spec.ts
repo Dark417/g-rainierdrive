@@ -21,3 +21,18 @@ test('statewide bigmap lists WA cities and teleports to Bellingham, Olympic NP, 
   }
   expect(errors).toEqual([]);
 });
+
+// PR #12 review (P3): near a dock the HUD shows the ferry key; away from it the hint is gone.
+test('the F ferry hint shows at a dock and hides away from it', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/?scene=city&tiles=off');
+  await page.waitForFunction(() => window.__rd?.scene() === 'city', undefined, { timeout: 90_000 });
+  const hint = page.locator('#ferry-hint');
+  await expect(hint).toBeHidden();
+  await page.evaluate(() => window.__rd.ferry!('bainbridge-seattle')); // lands at Colman Dock, Seattle
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('F: Ferry Seattle Colman Dock → Bainbridge Island');
+  await page.keyboard.press('KeyT');
+  await page.locator('#teleport-menu [data-teleport="spaceNeedle"]').click();
+  await expect(hint).toBeHidden();
+});
