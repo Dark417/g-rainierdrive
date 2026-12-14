@@ -38,4 +38,32 @@ describe('plain ground (tiles off)', () => {
       expect(worst, `${ll.lat},${ll.lon}`).toBeLessThanOrEqual(-GROUND_DROP + 1e-3);
     }
   }, 60_000);
+
+  it('stays under a road triangle filed in the next chunk (review PR12 round 2: 47.56497, -122.32264)', () => {
+    const { enu, corridor } = cityWorld();
+    const index = partitionCorridorChunks(corridor);
+    const S = index.chunkSize, n = Math.round(S / GROUND_STEP);
+    const p = enu.toLocal({ lat: 47.56497, lon: -122.32264 });
+    const cx = Math.floor(p.x / S), cz = Math.floor(p.z / S);
+    const chunk = index.chunks.get(`${cx},${cz}`)!;
+    const around = [];
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const nb = (di || dj) ? index.chunks.get(`${cx + di},${cz + dj}`) : undefined;
+      if (nb) around.push(nb);
+    }
+    const g = buildChunkGround(chunk, S, { x: 0, y: 0, z: 0 }, around)!;
+    const x0 = cx * S, z0 = cz * S;
+    let worst = -Infinity;
+    for (const nb of around) { // every neighbour road vertex and triangle centre inside this chunk
+      const P = nb.positions, I = nb.indices;
+      for (let t = 0; t < I.length; t += 3) {
+        for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3]]) {
+          const q = [0, 1, 2].map((c) => w[0] * P[I[t] * 3 + c] + w[1] * P[I[t + 1] * 3 + c] + w[2] * P[I[t + 2] * 3 + c]);
+          if (q[0] < x0 || q[0] > x0 + S || q[2] < z0 || q[2] > z0 + S) continue;
+          worst = Math.max(worst, groundAt(g.positions, x0, z0, n, q[0], q[2]) - q[1]);
+        }
+      }
+    }
+    expect(worst).toBeLessThanOrEqual(-GROUND_DROP + 1e-3);
+  }, 60_000);
 });

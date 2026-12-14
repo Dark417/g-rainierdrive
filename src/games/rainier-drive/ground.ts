@@ -13,11 +13,14 @@ const SKIRT = 30;
  * Builds the ground for one chunk of `size` metres: each grid point takes the lowest road height in the grid cells
  * around it, minus GROUND_DROP, so the ground stays under every road (overpasses included); cells with no road take
  * the mean of their neighbours. Positions are world space minus `origin`. Returns null for a chunk without road.
+ * Road triangles are filed by centroid, so one can reach into the next chunk: pass the neighbouring chunks as
+ * `neighbours` (add-only, PR #12 review round 2), and their triangles that overlap this chunk lower it too.
  */
 export function buildChunkGround(
   chunk: RoadChunkData,
   size: number,
   origin: { x: number; y: number; z: number },
+  neighbours: readonly RoadChunkData[] = [],
 ): { positions: Float32Array; indices: Uint32Array } | null {
   const n = Math.round(size / GROUND_STEP); // cells per side
   const x0 = chunk.cx * size, z0 = chunk.cz * size;
@@ -28,20 +31,27 @@ export function buildChunkGround(
     if (y < cellMin[j * n + i]) cellMin[j * n + i] = y;
   };
   // exact lowest road height per cell: each road triangle is clipped to every cell its box overlaps
-  const p = chunk.positions, idx = chunk.indices;
-  for (let t = 0; t < idx.length; t += 3) {
-    const tri: number[][] = [0, 1, 2].map((e) => [p[idx[t + e] * 3], p[idx[t + e] * 3 + 1], p[idx[t + e] * 3 + 2]]);
-    const cell = (v: number, o: number) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / GROUND_STEP)));
-    const i0 = cell(Math.min(tri[0][0], tri[1][0], tri[2][0]), x0), i1 = cell(Math.max(tri[0][0], tri[1][0], tri[2][0]), x0);
-    const j0 = cell(Math.min(tri[0][2], tri[1][2], tri[2][2]), z0), j1 = cell(Math.max(tri[0][2], tri[1][2], tri[2][2]), z0);
-    for (let j = j0; j <= j1; j++) {
-      for (let i = i0; i <= i1; i++) {
-        // border cells reach out to everything beyond the chunk edge (the triangle may cross it)
-        const lx = i === 0 ? -Infinity : x0 + i * GROUND_STEP, hx = i === n - 1 ? Infinity : x0 + (i + 1) * GROUND_STEP;
-        const lz = j === 0 ? -Infinity : z0 + j * GROUND_STEP, hz = j === n - 1 ? Infinity : z0 + (j + 1) * GROUND_STEP;
-        let lo = cellMin[j * n + i];
-        for (const v of clipToBox(tri, lx, hx, lz, hz)) if (v[1] < lo) lo = v[1];
-        cellMin[j * n + i] = lo;
+  const cell = (v: number, o: number) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / GROUND_STEP)));
+  for (const src of [chunk, ...neighbours]) {
+    const own = src === chunk;
+    const p = src.positions, idx = src.indices;
+    for (let t = 0; t < idx.length; t += 3) {
+      const tri: number[][] = [0, 1, 2].map((e) => [p[idx[t + e] * 3], p[idx[t + e] * 3 + 1], p[idx[t + e] * 3 + 2]]);
+      const minX = Math.min(tri[0][0], tri[1][0], tri[2][0]), maxX = Math.max(tri[0][0], tri[1][0], tri[2][0]);
+      const minZ = Math.min(tri[0][2], tri[1][2], tri[2][2]), maxZ = Math.max(tri[0][2], tri[1][2], tri[2][2]);
+      // a neighbour's triangle counts only where it overlaps this chunk
+      if (!own && (maxX < x0 || minX > x0 + size || maxZ < z0 || minZ > z0 + size)) continue;
+      const i0 = cell(minX, x0), i1 = cell(maxX, x0), j0 = cell(minZ, z0), j1 = cell(maxZ, z0);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          // own triangles: border cells reach out to everything beyond the chunk edge (the triangle may cross it);
+          // a neighbour's triangle is clipped to the cell itself
+          const lx = own && i === 0 ? -Infinity : x0 + i * GROUND_STEP, hx = own && i === n - 1 ? Infinity : x0 + (i + 1) * GROUND_STEP;
+          const lz = own && j === 0 ? -Infinity : z0 + j * GROUND_STEP, hz = own && j === n - 1 ? Infinity : z0 + (j + 1) * GROUND_STEP;
+          let lo = cellMin[j * n + i];
+          for (const v of clipToBox(tri, lx, hx, lz, hz)) if (v[1] < lo) lo = v[1];
+          cellMin[j * n + i] = lo;
+        }
       }
     }
   }

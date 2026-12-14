@@ -26,6 +26,7 @@
 
 - [P2] 让单色地面采样跨 chunk 的道路三角形 — src/games/rainier-drive/ground.ts:30-33
   道路三角形按重心归入 chunk，单色地面只采样本 chunk 的三角形；在 `47.56497, -122.32264` 路面高 6.56 m，地面高 7.60 m，路被地面盖住。为每块地面采样所有与其范围相交的道路三角形。
+  - ✅ fixed in `Fix #12: plain ground samples road triangles of the neighbouring chunks`: reproduced (ground 1.35 m above the road at that point), add-only `neighbours` parameter; regression test in `tests/unit/ground.test.ts`. Cost: the 5 x 5 window may build up to 7 x 7 regions (row in `docs/decisions.md`).
 
 - [P2] 保留道路 chunk 索引的 ReadonlyMap 语义 — src/engine/world/chunks.ts:72-82
   `LazyChunks` 只改写了 `get()` 和 `has()`；`has(key)` 为真时 `size` 仍为 0，遍历没有条目。保留完整的 `ReadonlyMap` 行为，或另加延迟查询接口；不要改变现有接口语义（接口只增不改）。

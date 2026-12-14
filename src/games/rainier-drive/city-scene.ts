@@ -22,6 +22,7 @@ import {
   createRoadChunkManager,
   partitionCorridorChunks,
   type Corridor,
+  type RoadChunkData,
   type RoadChunkIndex,
   type RoadEdge,
   type RoadGraph,
@@ -166,7 +167,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                 build() {
                   if (groundMesh || chunk.positions.length === 0) return;
                   const origin = { x: chunk.positions[0] - shiftedPos[0], y: chunk.positions[1] - shiftedPos[1], z: chunk.positions[2] - shiftedPos[2] };
-                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin);
+                  const around: RoadChunkData[] = [];
+                  for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                      const nb = (di || dj) ? chunkIndex.chunks.get(`${chunk.cx + di},${chunk.cz + dj}`) : undefined;
+                      if (nb) around.push(nb);
+                    }
+                  }
+                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin, around);
                   if (g) groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
                 },
                 remove() {
