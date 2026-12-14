@@ -457,6 +457,23 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   // do not sit on the sides of axis-aligned ribbons. Layered: pieces are grouped by layer; a node's 12-gon goes
   // into every layer of its edges.
   const degree = new Map<number, number>();
+  /** Each node's edges, as the direction they leave it in (x, z, unit), for `nearestValidPose`. */
+  const leaving = new Map<number, number[]>();
+  for (const e of graph.edges) {
+    const p = e.points, n = p.length;
+    for (const [node, a, b] of [[e.from, p[0], p[Math.min(1, n - 1)]], [e.to, p[n - 1], p[Math.max(0, n - 2)]]] as [number, Vec3, Vec3][]) {
+      const L = Math.hypot(b.x - a.x, b.z - a.z);
+      if (L === 0) continue;
+      const l = leaving.get(node);
+      if (l) l.push((b.x - a.x) / L, (b.z - a.z) / L); else leaving.set(node, [(b.x - a.x) / L, (b.z - a.z) / L]);
+    }
+  }
+  /** Whether a car at node n heading (fx, fz) has no road ahead: no edge leaves within 90 degrees of its heading. */
+  const closedAhead = (n: number, fx: number, fz: number): boolean => {
+    const l = leaving.get(n) ?? [];
+    for (let k = 0; k < l.length; k += 2) if (l[k] * fx + l[k + 1] * fz > 0) return false;
+    return true;
+  };
   const nodeHalf = new Map<number, number>();
   const nodeLayers = new Map<number, number[]>();
   graph.edges.forEach((e, i) => {
@@ -1255,10 +1272,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     const s = seg === 0 ? 0 : Math.min(1, left / seg);
     // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
     let heading = Math.atan2(b.x - a.x, -(b.z - a.z));
-    // Within DEAD_END_TIP_M of an end that touches no other edge the car faces away from it, not at its wall.
+    // Within DEAD_END_TIP_M of a dead end the car faces away from it, not at its wall. A dead end: a node no other
+    // edge leaves, or (where data pieces meet) one whose edges all leave backwards, none within 90 degrees ahead.
     const along = t * edge.length;
-    const atStart = (degree.get(edge.from) ?? 0) === 1 && along < DEAD_END_TIP_M;
-    const atEnd = (degree.get(edge.to) ?? 0) === 1 && edge.length - along < DEAD_END_TIP_M;
+    const fx = Math.sin(heading), fz = -Math.cos(heading);
+    const atStart = along < DEAD_END_TIP_M && ((degree.get(edge.from) ?? 0) === 1 || closedAhead(edge.from, -fx, -fz));
+    const atEnd = edge.length - along < DEAD_END_TIP_M && ((degree.get(edge.to) ?? 0) === 1 || closedAhead(edge.to, fx, fz));
     if (atEnd && !(atStart && along <= edge.length - along)) heading += Math.PI;
     const x = a.x + s * (b.x - a.x), z = a.z + s * (b.z - a.z);
     const h = layered ? heightAt(groupOf[edgeIndex.get(edge)!], x, z) : 0;

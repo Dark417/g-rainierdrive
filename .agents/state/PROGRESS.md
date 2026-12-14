@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:36 · Fix #12: Portland route starts at Olympia again · Claude Code on Cloud
+
+- Goal: P8 drives the route P8-3 specifies (Olympia to Portland)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P8 oregon 2/2 green; corridor-layers 9/9; corridor, teleport and scene unit 63/64 in a parallel run (scene-teleports timed out at 5 s under load, passes alone)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: union fallback finding; tasks.json checks; P3-level findings; no-walls unit test
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:30 · Fix #12 card: P9 endurance route from edge polylines · Claude Code on Cloud
 
 - Goal: the P9 endurance test drives a real route (approved harness fix)

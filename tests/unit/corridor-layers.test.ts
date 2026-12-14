@@ -279,4 +279,18 @@ describe('buildCorridor layered', () => {
     expect(stacked.surfaceHeight({ x: 0, y: 0.87, z: 1 })).toBeCloseTo(0, 2);
     expect(stacked.surfaceHeight({ x: 0, y: 2.15, z: 1 })).toBeCloseTo(1.3, 2);
   });
+  it('a node whose edges all leave backwards is a dead end too: the pose there faces away from it (Olympia start, review P2)', () => {
+    // two roads meet at node 1 and both run south: nothing leaves node 1 northwards
+    const g = graphOf({ 1: [0, 0], 2: [-20, 200], 3: [20, 200] }, [{ id: 10, nodes: [2, 1] }, { id: 11, nodes: [1, 3] }], {
+      10: new Array(11).fill(0), 11: new Array(11).fill(0),
+    });
+    const c = buildCorridor(g, { layered: true });
+    for (const z of [0.5, 2, 5]) {
+      for (const x of [-0.5, 0.5]) {
+        const r = c.nearestValidPose({ x, y: 0, z }).rotation;
+        const h = -2 * Math.atan2(r.y, r.w);
+        expect(-Math.cos(h), `pose at (${x}, ${z}) faces south, away from the end`).toBeGreaterThan(0.5);
+      }
+    }
+  });
 });
