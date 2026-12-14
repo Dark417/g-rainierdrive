@@ -1327,8 +1327,146 @@
       "group": "P9-b",
       "passes": false,
       "notes": "2026-12-14 review round 3 finding 3: blocked until `npx playwright test tests/e2e/fps.spec.ts` (and so `npm run verify`) passes on the PC GPU; SwiftShader in the cloud container cannot run it. 2026-12-14 cloud: playtest:browser PASS (261213-2348, 13 shots incl. portland/tacoma); README + Developer Guide synced; regression: verify:logic 338/338, vitest acceptance 86/88 and playwright acceptance 21/23 (reds: P2 5 s timeouts in a 4-core container, P2 browser needs data/cache), e2e 55/56 (fps.spec, SwiftShader). reports/eval/P9.md (git-ignored): READY (self-check) for the exit checks; goal \"every public road\" open until the 11 road-data findings land. Portland HUD shows I-84 on SW 5th Ave (S3, recheck after OSM data)."
+    },
+    {
+      "id": "P10-F5-T1",
+      "title": "7 more procedural car models in data/cars.json + car-visual parts; car menu lists 13",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F5",
+      "check": "npx vitest run tests/unit/car-catalog.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F5-T2",
+      "title": "NPC traffic uses every catalog model; at least 10 distinct models in a 200-car sample",
+      "status": "todo",
+      "depends": [
+        "P10-F5-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F5",
+      "check": "npx vitest run tests/unit/traffic-models.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F4-T1",
+      "title": "Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F4",
+      "check": "npx vitest run tests/unit/audio.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F4-T2",
+      "title": "Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e",
+      "status": "todo",
+      "depends": [
+        "P10-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F4",
+      "check": "npx playwright test tests/e2e/audio.spec.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F1-T1",
+      "title": "Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F1",
+      "check": "npx vitest run tests/unit/areas-data.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F1-T2",
+      "title": "Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back",
+      "status": "todo",
+      "depends": [
+        "P10-F1-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F1",
+      "check": "npx vitest run tests/unit/off-road-areas.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F2-T1",
+      "title": "Building collision: static boxes for footprints touching a drivable area, per road chunk, capped",
+      "status": "todo",
+      "depends": [
+        "P10-F1-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F2",
+      "check": "npx vitest run tests/unit/building-collision.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F2-T2",
+      "title": "Building collision regression: P9 endurance memory, health-check, start time",
+      "status": "todo",
+      "depends": [
+        "P10-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F2",
+      "check": "npx vitest run tests/acceptance/P9",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F3-T1",
+      "title": "Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog",
+      "status": "todo",
+      "depends": [],
+      "tier": "hard",
+      "group": "P10-F3",
+      "check": "npx vitest run tests/unit/environment.test.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F3-T2",
+      "title": "Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals",
+      "status": "todo",
+      "depends": [
+        "P10-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F3",
+      "check": "npx playwright test tests/e2e/environment.spec.ts",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F3-T3",
+      "title": "P10 browser play-test (noon, dusk, night, rain shots), docs sync, P3-P10 regression, eval (READY: P10)",
+      "status": "todo",
+      "depends": [
+        "P10-F3-T2",
+        "P10-F2-T2",
+        "P10-F4-T2",
+        "P10-F5-T2"
+      ],
+      "tier": "normal",
+      "group": "P10-F3",
+      "check": "npm run verify",
+      "passes": false,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
     }
   ],
-  "done": 87,
-  "total": 89
+  "done": 88,
+  "total": 100
 }

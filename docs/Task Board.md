@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 88 / 89**
+**Done 88 / 100**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,3 +104,20 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [ ] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9) · blocked
+- [ ] **P10** (0/11)
+  - [ ] **P10-F5** (0/2)
+    - [ ] `P10-F5-T1` 7 more procedural car models in data/cars.json + car-visual parts; car menu lists 13
+    - [ ] `P10-F5-T2` NPC traffic uses every catalog model; at least 10 distinct models in a 200-car sample
+  - [ ] **P10-F4** (0/2)
+    - [ ] `P10-F4-T1` Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)
+    - [ ] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e
+  - [ ] **P10-F1** (0/2)
+    - [ ] `P10-F1-T1` Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)
+    - [ ] `P10-F1-T2` Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back
+  - [ ] **P10-F2** (0/2)
+    - [ ] `P10-F2-T1` Building collision: static boxes for footprints touching a drivable area, per road chunk, capped
+    - [ ] `P10-F2-T2` Building collision regression: P9 endurance memory, health-check, start time
+  - [ ] **P10-F3** (0/3)
+    - [ ] `P10-F3-T1` Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog
+    - [ ] `P10-F3-T2` Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals
+    - [ ] `P10-F3-T3` P10 browser play-test (noon, dusk, night, rain shots), docs sync, P3-P10 regression, eval (READY: P10)

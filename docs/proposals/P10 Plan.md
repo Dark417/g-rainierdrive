@@ -1,6 +1,6 @@
 # P10 Plan (proposal)
 
-> Status: **proposal, not approved**. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10. No code, no task ids yet: tasks go into `docs/Tasks.md` and `.agents/state/tasks.json` only after the user approves this plan and answers its cards.
+> Status: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (models picked by the agent, see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
 
 ## Index
 
@@ -122,7 +122,7 @@ Each card: question, options with cost, recommendation. The user answers through
 | C1 | P10 next, or P11 (walking) / P12 (paraglider) first? | A: P10 now (polish what exists). B: P11 first (new play mode; needs F1-style walkable areas anyway). C: P12 first (needs terrain quality more than roads). | A, with F1 first among the graphics-free items, since P11 reuses F1's areas |
 | C2 | Off-road area data | A: OSM polygons for the three types statewide (new data file, likely over 500 KB). B: only areas inside the fine zones (Seattle Center, Downtown, SeaTac) plus a hand list of viewpoints (small). | B first, A later if it feels thin |
 | C3 | Where buildings collide | A: everywhere buildings are loaded (most colliders, most cost). B: only buildings that touch a drivable area (roads + F1 areas). C: none; keep the corridor walls (no F2). | B |
-| C4 | Default time and weather | A: fixed noon, clear (today's look). B: real local time of Seattle. C: game clock, 24 min per day. | A as default, B and C behind `?time=` |
+| C4 | Default time and weather (answered B) | A: fixed noon, clear (today's look). B: real local time of Seattle. C: game clock, 24 min per day. | A as default, B and C behind `?time=` |
 | C5 | Weather and grip | A: looks only. B: rain lowers grip by a fixed factor (changes the shared physics spec). | A |
 | C6 | Sound at start | A: on at a low volume after the first key press (browsers block audio before it). B: off until the player turns it on. Mute key: `N` (`M` is the big map). | A, mute `N` |
 | C7 | Sound source | A: generated in code (no files, no licence). B: recorded samples (needs a source and licence; new files). | A |

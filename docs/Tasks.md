@@ -1167,3 +1167,88 @@
 | P9-3 | 两州地名与路名搜索传送（`src/games/rainier-drive/places.ts`、`minimap.ts` `[data-map-search]` / `[data-map-result]`、`__rd.searchPlaces()` / `__rd.teleportToPlace()`）+ `tests/e2e/place-search.spec.ts` + P9 浏览器验收绿（F10.7） | P9-1 | Sonnet | P9-b |
 | P9-4 | 全图随机路段体检脚本（`tools/health-check.ts`，`npm run health-check` 随机抽 200 段逐段试驾）+ 1 小时耐力与内存稳定验收（`tests/acceptance/P9/all-roads.acceptance.test.ts` 全绿） | P9-2、P9-3 | Sonnet | P9-b |
 | P9-5 | `tools/playtest/browser.ts`（`PHASE='P9'` + Portland/Tacoma 街景检查）、文档同步（`README.md`、`AGENTS.md`、`Developer Guide.md`、`decisions.md`）、P3–P9 回归与评审（`reports/eval/P9.md`、`READY: P9`） | P9-4 | Sonnet | P9-b |
+
+## 13. P10 精修
+
+> 2026-12-14 拆，依据已批准的 `docs/proposals/P10 Plan.md`（Jarvis `261214-0115-rd-p10-plan`）。顺序 F5 → F4 → F1 → F2 → F3；每个 feature 一条 lane、一个 PR，从 PR #12 合并后的 `main` 开新 lane（不在 `antigravity/p9-all-roads-9.1` 上写 P10 代码）。卡片答案见 `docs/decisions.md` 2026-12-14 各行。
+> P9 仍欠的 11 个路网数据问题在单独的 PC lane 做（提案第 2 节），不属于 P10 任务。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P10-F5-T1 | 新增 7 个程序生成车型（Toyota Corolla、Prius、Highlander；Subaru Crosstrek、Impreza；Tesla Model S、Model X，C8 = A）到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 13 个 | — | Sonnet | P10-F5 |
+| P10-F5-T2 | NPC 车流从全部 13 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改） | P10-F5-T1 | Sonnet | P10-F5 |
+| P10-F4-T1 | 新模块 `src/engine/audio/`（无游戏规则）：引擎声随速度与油门变调、风声随速度、城区环境声；全部用 Web Audio 振荡器与噪声生成，无音频文件（C7 = A） | — | Sonnet | P10-F4 |
+| P10-F4-T2 | 游戏接入声音：第一次按键后以低音量开启，`N` 静音（C6 = A；`M` 仍是大地图）；`__rd.audio()`（add-only）报告状态；更新 AGENTS.md 第 4 节与帮助面板按键 | P10-F4-T1 | Sonnet | P10-F4 |
+| P10-F1-T1 | `tools/fetch-areas.ts`（新，需网络，PC 上跑）-> `data/areas.json`：只取三个精细区（Seattle Center、Downtown + Pike Place、SeaTac）内 OSM `amenity=parking`、`place=square` 多边形，加手写观景台清单 Kerry Park、Crater Lake Rim Village、Columbia Gorge Vista House（C2 = B）；文件 < 500 KB | — | Sonnet | P10-F1 |
+| P10-F1-T2 | 区域作为可行驶多边形并入走廊（`corridor.ts` add-only：额外多边形与外墙），`city-scene.ts` 加载；路网不变（NPC 车仍只走路） | P10-F1-T1 | Opus | P10-F1 |
+| P10-F2-T1 | 楼的碰撞：只给接触可行驶区域（路面 + F1 区域）的楼体轮廓生成静态盒（C3 = B），经现有 chunk 管理器按块加载（`chunks.ts` add-only），`engine/scenery/buildings.ts` 导出轮廓 | P10-F1-T2 | Opus | P10-F2 |
+| P10-F2-T2 | 回归：P9 一小时耐力与内存（堆增长 < 250 MB）、`npm run health-check`、city 启动时间在加上楼碰撞后仍达标 | P10-F2-T1 | Sonnet | P10-F2 |
+| P10-F3-T1 | 游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数 | — | Opus | P10-F3 |
+| P10-F3-T2 | 车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果 | P10-F3-T1 | Sonnet | P10-F3 |
+| P10-F3-T3 | `tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md` | P10-F3-T2、P10-F2-T2、P10-F4-T2、P10-F5-T2 | Sonnet | P10-F3 |
+
+### P10-F5-T1
+
+- **目标**：新增 7 个程序生成车型（Toyota Corolla、Prius、Highlander；Subaru Crosstrek、Impreza；Tesla Model S、Model X，C8 = A）到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 13 个。
+- **验收**：`tests/unit/car-catalog.test.ts`（新）：13 个车型都有 brand/model/body/visualSize/colors，物理参数全部共用；每个车型在 P1 环线开 600 tick 0 违约；P0、P1 验收保持绿。车型清单由用户可改（For the user）。
+- **检查命令**：`npx vitest run tests/unit/car-catalog.test.ts`
+
+### P10-F5-T2
+
+- **目标**：NPC 车流从全部 13 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改）。
+- **验收**：`tests/unit/traffic-models.test.ts`（新）：固定种子生成 200 辆 NPC 车，至少 10 个不同车型；`tests/e2e/traffic.spec.ts` 仍绿。
+- **检查命令**：`npx vitest run tests/unit/traffic-models.test.ts`
+
+### P10-F4-T1
+
+- **目标**：新模块 `src/engine/audio/`（无游戏规则）：引擎声随速度与油门变调、风声随速度、城区环境声；全部用 Web Audio 振荡器与噪声生成，无音频文件（C7 = A）。
+- **验收**：`tests/unit/audio.test.ts`（新）：纯映射（speed、throttle → pitch、gain）单调且有界；无 AudioContext 时模块不报错（Node 下）；`tests/unit/boundaries.test.ts` 仍绿。
+- **检查命令**：`npx vitest run tests/unit/audio.test.ts`
+
+### P10-F4-T2
+
+- **目标**：游戏接入声音：第一次按键后以低音量开启，`N` 静音（C6 = A；`M` 仍是大地图）；`__rd.audio()`（add-only）报告状态；更新 AGENTS.md 第 4 节与帮助面板按键。
+- **验收**：`tests/e2e/audio.spec.ts`（新）：按键前 `__rd.audio().running` 为 false，按键后为 true 且音量为低档，按 `N` 后 muted；0 console errors，0 非 localhost 请求。
+- **检查命令**：`npx playwright test tests/e2e/audio.spec.ts`
+
+### P10-F1-T1
+
+- **目标**：`tools/fetch-areas.ts`（新，需网络，PC 上跑）-> `data/areas.json`：只取三个精细区（Seattle Center、Downtown + Pike Place、SeaTac）内 OSM `amenity=parking`、`place=square` 多边形，加手写观景台清单 Kerry Park、Crater Lake Rim Village、Columbia Gorge Vista House（C2 = B）；文件 < 500 KB。
+- **验收**：`tests/unit/areas-data.test.ts`（新）：每个区域是闭合简单多边形、有名字与类型、落在对应精细区或观景台 300 m 内；三个观景台都在；文件 < 500 KB。
+- **检查命令**：`npx vitest run tests/unit/areas-data.test.ts`
+
+### P10-F1-T2
+
+- **目标**：区域作为可行驶多边形并入走廊（`corridor.ts` add-only：额外多边形与外墙），`city-scene.ts` 加载；路网不变（NPC 车仍只走路）。
+- **验收**：`tests/unit/off-road-areas.test.ts`（新）：无头驾驶从路上开进 3 个有名字的区域再开回，0 违约（`in-corridor` 把区域算在内）；`npm run health-check` 0 失败；city 启动时间不超过 City start time 卡 A 的预算。
+- **检查命令**：`npx vitest run tests/unit/off-road-areas.test.ts`
+
+### P10-F2-T1
+
+- **目标**：楼的碰撞：只给接触可行驶区域（路面 + F1 区域）的楼体轮廓生成静态盒（C3 = B），经现有 chunk 管理器按块加载（`chunks.ts` add-only），`engine/scenery/buildings.ts` 导出轮廓。
+- **验收**：`tests/unit/building-collision.test.ts`（新）：15 m/s 撞已知楼墙，停在墙前 1 m 内；40 m/s 不穿墙；每 2 km 块的碰撞盒数有上限（数值写在 notes）；不接触可行驶区域的楼没有碰撞盒。
+- **检查命令**：`npx vitest run tests/unit/building-collision.test.ts`
+
+### P10-F2-T2
+
+- **目标**：回归：P9 一小时耐力与内存（堆增长 < 250 MB）、`npm run health-check`、city 启动时间在加上楼碰撞后仍达标。
+- **验收**：`npx vitest run tests/acceptance/P9` 全绿；`npm run health-check` 200/200；启动时间数字写在 notes。
+- **检查命令**：`npx vitest run tests/acceptance/P9`
+
+### P10-F3-T1
+
+- **目标**：游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数。
+- **验收**：`tests/unit/environment.test.ts`（新）：给定时刻（含夏令时切换日）算出的太阳高度与光照颜色正确；未知 `?time=` / `?weather=` 值回到默认；物理参数不随天气变化。
+- **检查命令**：`npx vitest run tests/unit/environment.test.ts`
+
+### P10-F3-T2
+
+- **目标**：车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果。
+- **验收**：`tests/e2e/environment.spec.ts`（新）：`?time=22:00` 车前方框内平均亮度高于阈值（阈值写在 notes），`?time=noon` 时车灯关；`?weather=rain` 有雨效果；0 console errors。
+- **检查命令**：`npx playwright test tests/e2e/environment.spec.ts`
+
+### P10-F3-T3
+
+- **目标**：`tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md`。
+- **验收**：`npm run playtest:browser` PASS（PC 硬件 GPU，帧预算不变）；`npm run verify` 与 `npm run verify:phase` 绿；评审由 PC 上另一家模型做，同厂商只写 `READY (self-check)`。
+- **检查命令**：`npm run verify`
