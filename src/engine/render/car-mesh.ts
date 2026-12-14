@@ -1,4 +1,4 @@
-// A compound low-poly car (body + cabin + wheels + nose marker) whose look can be swapped at run time (P5-2).
+// A compound low-poly car (body + cabin + wheels + nose marker + two tail lights) whose look can be swapped at run time (P5-2).
 // Visual only: the physics box is not touched; the car's bottom sits at `-halfHeight` of the physics box.
 import {
   BoxGeometry,
@@ -41,6 +41,7 @@ export interface CarMesh {
 }
 
 const WHEEL_R = 0.33;
+const TAIL_COLOR = 0xd41a1a;
 const CLEARANCE = 0.28;
 const SHAPE = {
   sedan: { cabinLen: 0.48, cabinZ: 0.08, bodyFrac: 0.5 },
@@ -55,6 +56,11 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
   const markMat = new MeshLambertMaterial(
     spec.silhouette ? { color: 0xf2e6b0, transparent: true, opacity: 1, depthWrite: false } : { color: 0xf2e6b0 },
   );
+  const tailMat = new MeshLambertMaterial(
+    spec.silhouette
+      ? { color: TAIL_COLOR, emissive: 0x500000, transparent: true, opacity: 1, depthWrite: false }
+      : { color: TAIL_COLOR, emissive: 0x500000 },
+  );
   const silMat = spec.silhouette
     ? new MeshBasicMaterial({
         color: spec.silhouette.color,
@@ -66,7 +72,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     : null;
   let parts: Object3D | null = null;
   let geos: BufferGeometry[] = [];
-  const mats: Material[] = [bodyMat, wheelMat, markMat];
+  const mats: Material[] = [bodyMat, wheelMat, markMat, tailMat];
   if (silMat) mats.push(silMat);
 
   const build = (a: CarAppearance): void => {
@@ -112,6 +118,8 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
       }
     }
     add(new BoxGeometry(w * 0.8, bodyH * 0.35, 0.12), markMat, 0, bodyY + bodyH * 0.1, -l / 2 - 0.02, 21);
+    // tail lights at the rear (+z), seen from the default chase view
+    for (const sx of [-1, 1]) add(new BoxGeometry(w * 0.22, bodyH * 0.25, 0.1), tailMat, sx * w * 0.33, bodyY + bodyH * 0.15, l / 2 + 0.02, 21);
     root.add(parts);
   };
   build(spec);

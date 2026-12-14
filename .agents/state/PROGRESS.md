@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:02 · Fix #12 (P3): tail lights · Claude Code on Cloud
+
+- Goal: every player car shows tail lights in the chase view
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/car-mesh.test.ts 5/5 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; ferry hint; browser playtest
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:02 · Fix #12 (P3): search refresh · Claude Code on Cloud
 
 - Goal: a map-search teleport updates car mesh, road name and signs at once

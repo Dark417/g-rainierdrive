@@ -12,7 +12,7 @@ describe('car mesh (P5-2)', () => {
     const c = CAR_CATALOG[0];
     const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: 0x112233, physicsHalfHeight: 0.75 });
     const parts = m.root.children[0].children;
-    expect(parts.length).toBe(2 + 4 + 1);
+    expect(parts.length).toBe(2 + 4 + 1 + 2);
     m.setAppearance({ body: 'suv', visualSize: [1.9, 1.7, 4.8], color: 0xff0000 });
     const body = (m.root.children[0].children[0] as unknown as { material: { color: { getHex(): number } } }).material;
     expect(body.color.getHex()).toBe(0xff0000);
@@ -33,10 +33,23 @@ describe('car mesh (P5-2)', () => {
     }
   });
 
+  // PR #12 review (P3): two red tail lights at the rear, the side the chase camera sees.
+  it('has two red tail lights behind the body, for every catalog car', () => {
+    for (const c of CAR_CATALOG) {
+      const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: 0x112233, physicsHalfHeight: 0.75 });
+      const parts = m.root.children[0].children as unknown as { position: { x: number; z: number }; material: { color: { getHex(): number } } }[];
+      const tails = parts.filter((p) => p.material.color.getHex() === 0xd41a1a);
+      expect(tails.length, c.id).toBe(2);
+      for (const t of tails) expect(t.position.z, c.id).toBeGreaterThan(c.visualSize[2] / 2);
+      expect(Math.sign(tails[0].position.x) * Math.sign(tails[1].position.x)).toBe(-1);
+      m.dispose();
+    }
+  });
+
   it('every catalog car fits its visual box on the physics body footprint', () => {
     for (const c of CAR_CATALOG) {
       const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: hexToColorInt(c.colors[0]), physicsHalfHeight: 0.75 });
-      expect(m.root.children[0].children.length).toBe(7);
+      expect(m.root.children[0].children.length).toBe(9);
       m.dispose();
     }
   });

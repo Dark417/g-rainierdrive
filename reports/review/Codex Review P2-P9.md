@@ -180,6 +180,7 @@
   在 `360 × 320` CSS 像素的视口中，固定居中的菜单将整个 Drive 按钮排到视口下方，页面和菜单又都无法滚动，因此玩家选好出发点后无法用鼠标确认。请让菜单宽度随视口收缩，并限制最大高度、允许内部滚动。
 
 - [P3] 补上玩家车型的后灯 — src/engine/render/car-mesh.ts:109-110
+  **Status: ✅ fixed — commit "Fix #12: player cars get two red tail lights". The shared mesh adds two red (slightly emissive) boxes at the rear (+z; the nose is −z), so every model shows them in the chase view. Unit `tests/unit/car-mesh.test.ts` checks two red parts behind the body on every catalog car (part count 7 → 9).**
   所有车型都只添加了位于车头的浅色标记，车尾没有灯，因此默认的车后追踪视角看不到后灯。请在共用 mesh 的车尾加上后灯几何体，以满足 [P5-2](docs/Tasks.md#L1044) 的前后灯要求。
 
 ## P6
