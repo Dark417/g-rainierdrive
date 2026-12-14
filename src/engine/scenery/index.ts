@@ -37,7 +37,7 @@ export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
 export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './buildings';
-export { EARTH_RADIUS_M, RAINIER_SUMMIT, curvatureDrop, elevationAngle, farPoint } from './far';
+export { EARTH_RADIUS_M, RAINIER_SUMMIT, ROAD_BLEND_END_M, ROAD_FLAT_M, createRoadDistance, curvatureDrop, elevationAngle, farPoint, roadBlendedDrop } from './far';
 export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export { createSignLayer } from './signs';

@@ -8,6 +8,7 @@ import {
   createFlatScenery,
   createLandmarkLabelLayer,
   createOpenDataScenery,
+  createRoadDistance,
   createSignLayer,
   type LandmarkLabelLayer,
   type RoadHeightSample,
@@ -229,6 +230,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           corridor.surfaceHeight({ x, y: 0, z }) !== null || isInsideLandmark(landmarks, x, z);
         const open = createOpenDataScenery(enu, {
           roadHeight,
+          roadDistance: createRoadDistance((graph.edges as RoadEdge[]).map((e) => e.points)),
           excludeBuilding,
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,

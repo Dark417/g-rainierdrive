@@ -25,6 +25,61 @@ export function curvatureDrop(distM: number): number {
   return (distM * distM) / (2 * EARTH_RADIUS_M);
 }
 
+/** Within this distance (m) of a road the far terrain keeps no curvature drop, so it shares the road's height datum. */
+export const ROAD_FLAT_M = 2_000;
+/** From this distance (m) from any road the full curvature drop applies; between ROAD_FLAT_M and here it blends (smoothstep). */
+export const ROAD_BLEND_END_M = 8_000;
+const ROAD_CELL_M = 1_000;
+
+/** Curvature drop at `distM` from the origin, faded out near roads: 0 at `roadDistM` <= ROAD_FLAT_M, full from ROAD_BLEND_END_M. */
+export function roadBlendedDrop(distM: number, roadDistM: number): number {
+  const t = Math.min(1, Math.max(0, (roadDistM - ROAD_FLAT_M) / (ROAD_BLEND_END_M - ROAD_FLAT_M)));
+  return curvatureDrop(distM) * t * t * (3 - 2 * t);
+}
+
+/**
+ * Cheap approximate distance-to-nearest-road query: roads are marked on a 1 km grid, a distance field out to
+ * ROAD_BLEND_END_M is stamped once (cell centre to cell centre), and queries bilinearly interpolate it.
+ * Beyond the field the result is Infinity. Accuracy is about one cell (1 km).
+ */
+export function createRoadDistance(polylines: Iterable<ReadonlyArray<{ x: number; z: number }>>): (x: number, z: number) => number {
+  const key = (cx: number, cz: number): number => (cx + 32768) * 65536 + (cz + 32768);
+  const marked = new Set<number>();
+  for (const pts of polylines) {
+    for (let k = 0; k < pts.length; k++) {
+      const b = pts[k];
+      const a = k > 0 ? pts[k - 1] : b;
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (ROAD_CELL_M / 2)));
+      for (let i = 1; i <= n; i++) {
+        const f = i / n;
+        marked.add(key(Math.floor((a.x + (b.x - a.x) * f) / ROAD_CELL_M), Math.floor((a.z + (b.z - a.z) * f) / ROAD_CELL_M)));
+      }
+    }
+  }
+  const R = Math.ceil(ROAD_BLEND_END_M / ROAD_CELL_M) + 1;
+  const field = new Map<number, number>();
+  for (const m of marked) {
+    const mx = Math.floor(m / 65536) - 32768, mz = (m % 65536) - 32768;
+    for (let dx = -R; dx <= R; dx++) {
+      for (let dz = -R; dz <= R; dz++) {
+        const d = Math.hypot(dx, dz) * ROAD_CELL_M;
+        const kk = key(mx + dx, mz + dz);
+        const cur = field.get(kk);
+        if (cur === undefined || d < cur) field.set(kk, d);
+      }
+    }
+  }
+  return (x, z) => {
+    // Cell centres sit at (c + 0.5) * cell; interpolate between the four surrounding centres.
+    const gx = x / ROAD_CELL_M - 0.5, gz = z / ROAD_CELL_M - 0.5;
+    const cx = Math.floor(gx), cz = Math.floor(gz);
+    const fx = gx - cx, fz = gz - cz;
+    const v = (i: number, j: number): number => field.get(key(cx + i, cz + j)) ?? Infinity;
+    const lerp = (a: number, b: number, t: number): number => (a === b ? a : a + (b - a) * t);
+    return lerp(lerp(v(0, 0), v(1, 0), fx), lerp(v(0, 1), v(1, 1), fx), fz);
+  };
+}
+
 /** Local 3D position of a distant peak/point with earth curvature subtracted from `alt`. */
 export function farPoint(enu: TileProjector, p: LatLon & { alt: number }): Vec3 {
   const local = enu.toLocal({ lat: p.lat, lon: p.lon });
@@ -102,6 +157,7 @@ const FAR_VERTS = FAR_SEG + 1;
 
 /**
  * Builds the coarse far-mountain terrain group from z10 cached DEM & imagery tiles over `farBbox`.
+ * With `roadDistance`, the curvature drop fades out near roads so the terrain matches the road height datum.
  * Vertices inside `nearBbox` are recessed by 40 m so high-res near tiles sit cleanly on top.
  */
 export async function buildFarMountains(
@@ -111,6 +167,7 @@ export async function buildFarMountains(
   loadDem: (z: number, x: number, y: number) => Promise<FarDem | null>,
   loadImagery: (z: number, x: number, y: number) => Promise<Texture | null>,
   farZoom = 10,
+  roadDistance?: (x: number, z: number) => number,
 ): Promise<{ group: Group; dispose(): void }> {
   const group = new Group();
   const disposables: { dispose(): void }[] = [];
@@ -147,7 +204,7 @@ export async function buildFarMountains(
             const p = enu.toLocal(ll);
             const rawY = sampleDem(dem, u, v);
             const d = Math.hypot(p.x, p.z);
-            let y = rawY <= 0.5 ? -2 : rawY - curvatureDrop(d);
+            let y = rawY <= 0.5 ? -2 : rawY - (roadDistance ? roadBlendedDrop(d, roadDistance(p.x, p.z)) : curvatureDrop(d));
             const inNear = ll.lat >= nS && ll.lat <= nN && ll.lon >= nW && ll.lon <= nE;
             if (inNear) y -= 45;
             if (rawY > maxElev) maxElev = rawY;

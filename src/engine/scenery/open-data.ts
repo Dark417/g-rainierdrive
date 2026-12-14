@@ -46,6 +46,8 @@ export interface OpenDataSceneryOptions {
   excludeBuilding?: (x: number, z: number) => boolean;
   /** Converts local metres to WGS84 lat/lon (used to sample DEM elevation for buildings and far terrain). */
   toLatLon?: (p: Vec3) => { lat: number; lon: number };
+  /** Approximate distance (m) from a local point to the nearest road; far terrain drops no earth curvature near roads. */
+  roadDistance?: (x: number, z: number) => number;
   /** Initial detail level; default 'medium'. */
   detail?: DetailZone;
   /** Game-layer fine-detail rectangles (z17 allowed when detail is 'fine'); falls back to manifest.areas.fine. */
@@ -413,6 +415,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           (z, x, y) => loadDem(z, x, y, true),
           (z, x, y) => loadImagery(z, x, y, true),
           farZ,
+          opts.roadDistance,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
           farGroup.add(res.group);

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:42 · Fix #12 card: far terrain near roads · Claude Code on Cloud
+
+- Goal: Roads outside Seattle sit on the far terrain, not hundreds of metres above it
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest far-curvature + far 5/5 (subagent also ran scenery-plan, scenery-tiles, scenery-skirt: 12/12)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A) is in progress: per-region corridor build; then the other cards
+- Blocked: none.
+- Watch out: Not checked on the real DEM (no data/cache here) or visually.
+- For the user: none
+
 ## 2026-12-13 20:39 · Fix #12 answered decision cards (start mark) · Claude Code on Cloud
 
 - Goal: Implement the 10 answered decision cards from .agents/state/INBOX.md, then tasks.json, P3 findings, the no-walls unit test
