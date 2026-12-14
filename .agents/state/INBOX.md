@@ -3,6 +3,28 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · open
+
+The user answered all 10 decision cards of `reports/review/Codex Review P2-P9.md` (Jarvis rounds `261213-1853-rd-pr12-design` and `261213-1853-rd-pr12-locked-tests`, confirmed 2026-12-13). The findings marked "needs user" are open again. Commits stay `Fix #12: ...`; mark each finding in the report; one finding (or one tight group) per commit.
+
+| Card | Answer | Notes |
+|---|---|---|
+| City start time | A: build the graph for both states at start, build corridor rings per region on demand (Seattle first) | P1, do first. `RoadWorld.corridor` changes add-only; row in `docs/decisions.md`. Unblocks the 6 acceptance time-outs and the Portland start. |
+| P9 endurance test harness | A: harness-only fix approved | You may edit `tests/acceptance/P9/all-roads.acceptance.test.ts` for this only: expand node ids to edge polylines as `buildPointRoute` does. 216,000 ticks and every limit stay. |
+| P6 locked acceptance test was edited | C: 600,000 ticks allowed, but the drive must finish 100 % of the route | You may edit `tests/acceptance/P6/rainier.acceptance.test.ts` for this only. If the car stops before the end, fix the drive, not the test. |
+| no-tunnel in INVARIANTS_P2 | C: keep the id; `no-tunnel` uses the same 0.5 m tolerance when the constraint is layered | No locked test changes. |
+| NPC turn at junctions | A: blend only the drawn mesh; collision boxes stay on the lane centre line | Rerun the Bellingham autopilot and `city-underpasses` after it. |
+| Replay and NPC traffic | A: snapshot NPC cars, pedestrians, rng and timers into the recording, restore on replay | Old recordings without the snapshot must still load. |
+| Sign size at distance | B: scale only the nearest 3 to 4 signs ahead of the car | |
+| Landmark name on arrival | A: short on-screen banner when entering the label radius; the 3D label stays | |
+| Terrain under roads outside Seattle | B: drop the curvature term in `far.ts` within a few km of any road, blend back with distance | |
+| Statewide road data source | A: regenerate WA / OR / local roads from OSM ways (Overpass or a Geofabrik extract) | Data files over 500 KB are approved for this. Needs network: if this session cannot reach the source, leave these 11 findings marked "waiting for a PC session" and go on. |
+
+- Order: the two P1 cards first (City start time, P9 harness), then the other rows top to bottom, then the entry below (tasks.json, P3-level findings, the unit test that never finishes).
+- Add one row per answer to `docs/decisions.md` in the commit that implements it (By: user, Jarvis round id).
+- Any other edit to `tests/acceptance/**` is still forbidden.
+- When everything that can be done here is done: full check; every red check fixed or listed in Progress with its reason; label `needs-review`; handoff.
+
 ## 2026-12-13 19:10 · from Claude chat (planning session, for the user) · open
 
 - The 10 decision cards of `reports/review/Codex Review P2-P9.md` are with the user (Jarvis rounds, 2026-12-13). Answers arrive here as a new entry. Until then do not touch the 24 findings marked "needs user".

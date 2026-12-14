@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 19:50 · plan · the user answered the 10 decision cards · Claude chat (planning session, cloud container)
+
+- Goal: PR #12 review fixes: implement the 10 answered decision cards (24 findings), then the remaining P3-level findings.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (should be needs-fixes) · Base: main@e8d7f94
+- Verified: e5e58c3 results still stand for code (tsc green, unit 312/313, acceptance vitest 79/88, Playwright 68 passed and 4 failed). This commit changes `.agents/state/INBOX.md` and this file only; no check was run.
+- Review: needs-fixes in fact (9 acceptance tests red; 24 findings open again).
+- Next: the two open entries in `.agents/state/INBOX.md`, top entry first: City start time (A), then the P9 harness fix (A).
+- Blocked: the 11 "Statewide road data source" findings need network access to OSM data; a cloud session that cannot reach it leaves them for a PC session.
+- Watch out: two locked tests may be edited, only as the inbox table says (P9 harness, P6 budget with 100 % completion). Only `Fix #12: ...` commits pass the phase gate on this lane.
+- For the user: nothing now. After this round: review PR #12 again on the PC.
+
 ## 2026-12-13 19:10 · plan · inbox, task board and session-start fix from the planning chat · Claude chat (cloud container)
 
 - Goal: PR #12 review fixes continue with the work that needs no decision, while the user answers the 10 decision cards.
