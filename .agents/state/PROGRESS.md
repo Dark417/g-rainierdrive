@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:10 · Fix #12 (P3): browser play-test via T menu · Claude Code on Cloud
+
+- Goal: the browser play-test uses the real teleport menu and fails on missing signs or HUD
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/playtest-browser.test.ts 7/7 green; full playtest:browser run in progress
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json P8-4, P9-1..3; full check; handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:07 · Fix #12 (P3): plain ground · Claude Code on Cloud
 
 - Goal: the city without terrain tiles shows a ground under the roads

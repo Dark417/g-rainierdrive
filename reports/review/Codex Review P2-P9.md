@@ -128,6 +128,7 @@
   滚轮处理把 `deltaY` 一律当成像素。对于按行上报的滚轮，若每格上报 3 行，每格只会改变约 0.36% 的缩放倍率，从默认视角拉到最远要滚约 367 格。请根据 `WheelEvent.deltaMode` 转换单位，再应用缩放系数和单次上限。
 
 - [P3] 在 P3 浏览器试玩中实际检查传送菜单和路牌 — tools/playtest/browser.ts:20-20
+  **Status: ✅ fixed — commit "Fix #12: browser play-test teleports through the real T menu and checks signs and HUD". Space Needle, Pike Place, Stadiums and SeaTac are reached by pressing T and clicking the button; a menu that does not open, lacks the button or stays open is a failure, and so are no readable street sign (`__rd.signs().street`) and a HUD without the road name. Report table gains Via and Signs columns. Unit `tests/unit/playtest-browser.test.ts` 7/7; the real `npm run playtest:browser` run result is in the next Progress entry.**
   这次改动把报告标为 P3，却仍通过 `__rd.teleport()` 跳过传送菜单，报告也不检查路牌是否出现在画面里。因此即使菜单完全打不开或路牌没有渲染，试玩仍能给出 `PASS`。[P3-6](docs/Tasks.md#L979-L982) 明确要求检查四个传送点的可读路牌和 UI；请让试玩走实际交互路径，并把渲染检查失败计入报告。
 
 ## P4

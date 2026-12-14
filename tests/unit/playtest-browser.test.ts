@@ -133,4 +133,21 @@ describe('browser playtest report & helpers (P2-14)', () => {
     expect(sameBuild({ commit: 'fff0000' }, meta)).toBe(false);
     expect(sameBuild(null, meta)).toBe(false);
   });
+
+  // PR #12 review (P3): the P3 spots go through the real T menu; a broken menu, no readable sign or no HUD fails the run.
+  it('counts teleport-menu failures, missing street signs and a missing HUD as failures', () => {
+    const ok = makeShots(7).map((c, i) => (i < 4 ? { ...c, viaMenu: true, expectSigns: true, signs: ['5th Ave N'], hudShown: true } : c));
+    expect(browserFailures(cleanBrowser({ checkpoints: ok }))).toEqual([]);
+    const bad = ok.map((c, i) =>
+      i === 0 ? { ...c, viaMenu: false, menuError: 'did not open on T' } : i === 1 ? { ...c, signs: [] } : i === 2 ? { ...c, hudShown: false } : c);
+    const reasons = browserFailures(cleanBrowser({ checkpoints: bad }));
+    expect(reasons).toEqual([
+      'checkpoint cp-0: teleport menu did not open on T',
+      'checkpoint cp-1 shows no readable street sign',
+      'checkpoint cp-2: the HUD does not show the road name',
+    ]);
+    const md = mergeBrowserIntoReport(null, cleanBrowser({ checkpoints: bad }), meta);
+    expect(md).toContain('| T menu: did not open on T |');
+    expect(md).toContain('| NONE |');
+  });
 });

@@ -1,5 +1,6 @@
 // `npm run playtest:browser`: headless Playwright browser playtest for `city` (Tasks P2-14).
-// Probes GPU renderer, captures 7 checkpoint screenshots, runs 3 x 60 s autopilot drives, and merges into Report.md + summary.json.
+// Probes GPU renderer, captures checkpoint screenshots (the four P3 spots reached through the real T menu, with their
+// readable street signs and HUD checked), runs 3 x 60 s autopilot drives, and merges into Report.md + summary.json.
 import { execSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -28,18 +29,20 @@ interface CheckpointDef {
   target: string | { lat: number; lon: number };
   /** A city street: after TRAFFIC_WARMUP_TICKS there must be NPC cars to see in the shot. */
   expectTraffic?: boolean;
+  /** A P3 teleport spot (P3-6): reached through the `T` menu, and it must show a readable street sign. */
+  viaMenu?: boolean;
 }
 
 /** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
 const TRAFFIC_WARMUP_TICKS = 180;
 
 export const CHECKPOINTS: readonly CheckpointDef[] = [
-  { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle', expectTraffic: true },
-  { id: 'pike-place', label: 'Pike Place', target: 'pikePlace', expectTraffic: true },
+  { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle', expectTraffic: true, viaMenu: true },
+  { id: 'pike-place', label: 'Pike Place', target: 'pikePlace', expectTraffic: true, viaMenu: true },
   { id: 'downtown-i5', label: 'Downtown I-5', target: { lat: 47.6085, lon: -122.3302 } },
-  { id: 'stadiums', label: 'Stadiums', target: 'stadiums', expectTraffic: true },
+  { id: 'stadiums', label: 'Stadiums', target: 'stadiums', expectTraffic: true, viaMenu: true },
   { id: 'boeing-field-i5', label: 'I-5 at Boeing Field', target: 'i5' },
-  { id: 'seatac', label: 'SeaTac', target: 'seatac' },
+  { id: 'seatac', label: 'SeaTac', target: 'seatac', viaMenu: true },
   { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },
   { id: 'paradise', label: 'Mt. Rainier Paradise', target: 'paradise' },
   { id: 'spokane', label: 'Spokane', target: 'spokane' },
@@ -184,7 +187,26 @@ type BrowserRd = {
   pause(): void;
   step(n: number): void;
   resume(): void;
+  signs?(): { street: string[]; landmarks: string[] };
 };
+
+/** Teleports like a player: T opens `#teleport-menu`, a click on the spot's button, the menu closes. Returns what failed. */
+async function teleportViaMenu(page: Page, id: string): Promise<string | undefined> {
+  const menu = page.locator('#teleport-menu');
+  await page.keyboard.press('KeyT');
+  if (!(await menu.isVisible())) return 'did not open on T';
+  const btn = menu.locator(`[data-teleport="${id}"]`);
+  if ((await btn.count()) === 0) {
+    await page.keyboard.press('Escape');
+    return `has no button for ${id}`;
+  }
+  await btn.click();
+  if (await menu.isVisible()) {
+    await page.keyboard.press('Escape');
+    return 'stayed open after the click';
+  }
+  return undefined;
+}
 
 async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> {
   await page.waitForFunction(
@@ -300,7 +322,10 @@ async function main(): Promise<void> {
 
     const checkpoints: CheckpointShot[] = [];
     for (const cp of CHECKPOINTS) {
-      await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
+      const menuError = cp.viaMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
+      if (!cp.viaMenu || menuError) {
+        await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
+      }
       await waitSceneryReady(page);
       // The page is held or paused here: nothing moves by itself. Run the simulation so the shot shows live traffic,
       // then give the renderer two frames to draw it.
@@ -318,10 +343,17 @@ async function main(): Promise<void> {
         const st = rd.state();
         const sc = rd.sceneryStats();
         const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
-        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians };
+        const sg = rd.signs?.() ?? { street: [], landmarks: [] };
+        const hud = document.getElementById('hud');
+        const hudShown = !!hud && hud.offsetParent !== null && !!st.roadName && (hud.textContent ?? '').includes(st.roadName);
+        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown };
       });
-      checkpoints.push({ id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings, landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true });
-      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
+      checkpoints.push({
+        id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings,
+        landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true,
+        viaMenu: cp.viaMenu === true && !menuError, menuError, signs: info.signs, expectSigns: cp.viaMenu === true, hudShown: info.hudShown,
+      });
+      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, ${cp.viaMenu ? `T menu ${menuError ?? 'ok'}, ` : ''}signs=${info.signs.length}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
     }
 
     await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());

@@ -19,6 +19,16 @@ export interface CheckpointShot {
   pedestrians?: number;
   /** A city-street checkpoint: no NPC car at all is a finding. */
   expectTraffic?: boolean;
+  /** Reached through the real `T` menu (a click on its button) rather than `__rd.teleport()`. */
+  viaMenu?: boolean;
+  /** What went wrong in the menu path (menu did not open, no button, did not close); a finding. */
+  menuError?: string;
+  /** Street/exit signs and landmark names the scene reports as readable at the shot (`__rd.signs()`). */
+  signs?: string[];
+  /** A P3 teleport spot: no readable street sign is a finding. */
+  expectSigns?: boolean;
+  /** The HUD shows the road name at the shot. */
+  hudShown?: boolean;
 }
 
 export interface BrowserDriveResult {
@@ -72,6 +82,9 @@ export function browserFailures(browser: BrowserPlaytestData): string[] {
     if (!cp.inConstraint) reasons.push(`checkpoint ${cp.id} is outside the road corridor`);
     if (cp.bytes <= 0) reasons.push(`checkpoint ${cp.id} produced an empty screenshot`);
     if (cp.expectTraffic && (cp.vehicles ?? 0) === 0) reasons.push(`checkpoint ${cp.id} shows no traffic (0 NPC cars after the warm-up)`);
+    if (cp.menuError) reasons.push(`checkpoint ${cp.id}: teleport menu ${cp.menuError}`);
+    if (cp.expectSigns && (cp.signs ?? []).length === 0) reasons.push(`checkpoint ${cp.id} shows no readable street sign`);
+    if (cp.hudShown === false) reasons.push(`checkpoint ${cp.id}: the HUD does not show the road name`);
   }
   if (browser.consoleErrors.length > 0) {
     reasons.push(`${browser.consoleErrors.length} console/page error(s): ${browser.consoleErrors[0]}`);
@@ -135,11 +148,13 @@ function buildBrowserSection(browser: BrowserPlaytestData): string {
     '',
     '### Checkpoints',
     '',
-    '| Checkpoint | Road | In Corridor | Tiles | Buildings | Landmarks | Screenshot |',
-    '|---|---|---|---|---|---|---|',
-    ...browser.checkpoints.map(
-      (c) => `| ${c.label} | ${c.roadName || '—'} | ${c.inConstraint ? 'yes' : 'NO'} | ${c.tiles} | ${c.buildings} | ${c.landmarks} | \`${c.file}\` |`,
-    ),
+    '| Checkpoint | Road | In Corridor | Via | Signs | Tiles | Buildings | Landmarks | Screenshot |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...browser.checkpoints.map((c) => {
+      const via = c.menuError ? `T menu: ${c.menuError}` : c.viaMenu ? 'T menu' : '__rd';
+      const signs = c.signs === undefined ? '—' : c.signs.length === 0 ? (c.expectSigns ? 'NONE' : '0') : c.signs.slice(0, 3).join(', ');
+      return `| ${c.label} | ${c.roadName || '—'} | ${c.inConstraint ? 'yes' : 'NO'} | ${via} | ${signs} | ${c.tiles} | ${c.buildings} | ${c.landmarks} | \`${c.file}\` |`;
+    }),
     '',
     '### Autopilot Drives',
     '',
