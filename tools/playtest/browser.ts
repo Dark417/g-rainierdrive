@@ -345,7 +345,8 @@ async function main(): Promise<void> {
         const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
         const sg = rd.signs?.() ?? { street: [], landmarks: [] };
         const hud = document.getElementById('hud');
-        const hudShown = !!hud && hud.offsetParent !== null && !!st.roadName && (hud.textContent ?? '').includes(st.roadName);
+        const hudShown = !!hud && hud.getClientRects().length > 0 && !!st.roadName // fixed-position: offsetParent is always null
+           && (hud.textContent ?? '').includes(st.roadName);
         return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown };
       });
       checkpoints.push({

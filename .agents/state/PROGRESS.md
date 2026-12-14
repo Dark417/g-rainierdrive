@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:19 · Fix #12 (P3): play-test HUD check · Claude Code on Cloud
+
+- Goal: the browser play-test HUD check works for the fixed-position HUD
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npm run playtest → PASS (261214-0409, city-underpasses 0 violations); npm run playtest:browser → PASS (261214-0415: 11 shots, 4 via T menu, signs 17/10/3/1 at the P3 spots)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json P8-4, P9-1..3; full check; handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:10 · Fix #12 (P3): browser play-test via T menu · Claude Code on Cloud
 
 - Goal: the browser play-test uses the real teleport menu and fails on missing signs or HUD
