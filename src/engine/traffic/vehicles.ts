@@ -1,6 +1,6 @@
 // Tasks P4-1: Pure RoadGraph-following NPC vehicle simulation (no three.js, deterministic PRNG).
 // Spawns in a ring around the player, follows lanes, turns at intersections, decelerates behind lead cars, despawns far away.
-import { createRng } from '../core';
+import { createRngWithState } from '../core';
 import type { Vec3 } from '../sim';
 import type { RoadEdge, RoadGraph } from '../world';
 
@@ -181,15 +181,35 @@ function angleDiff(a: number, b: number): number {
   return Math.abs(d);
 }
 
+/** Everything the vehicle simulation needs to continue exactly from a moment (F9 replay with traffic); JSON-safe. */
+export interface VehicleTrafficSnapshot {
+  rng: number;
+  nextId: number;
+  spawnCooldown: number;
+  cars: (NpcVehicle & { s: number; cruise: number; offset: number; blockedSec: number; plan: { edgeId: number; dir: 1 | -1 }[] })[];
+}
+
 export interface VehicleTrafficHandle {
   step(dt: number, playerPos: Vec3, playerHeading: number): void;
   vehicles(): readonly NpcVehicle[];
   reset(): void;
+  /** A deep copy of the current state. */
+  snapshot?(): VehicleTrafficSnapshot;
+  /** Continues from a snapshot (the snapshot is copied, never shared). */
+  restore?(s: VehicleTrafficSnapshot): void;
 }
+
+const copyNpc = (c: InternalNpc): InternalNpc => ({
+  ...c,
+  position: { ...c.position },
+  visualSize: [c.visualSize[0], c.visualSize[1], c.visualSize[2]],
+  plan: c.plan.map((l) => ({ edgeId: l.edgeId, dir: l.dir })),
+});
 
 /** Creates the pure RoadGraph NPC vehicle traffic simulation (F8.1, F8.2, F8.4). */
 export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptions = {}): VehicleTrafficHandle {
-  const rng = createRng(opts.seed ?? 20261212);
+  const rngState = createRngWithState(opts.seed ?? 20261212);
+  const rng = rngState.next;
   const maxVehicles = opts.maxVehicles ?? 36;
   const models = opts.models && opts.models.length > 0 ? opts.models : null;
   const spawnRadius = opts.spawnRadiusM ?? 320;
@@ -512,6 +532,14 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     reset() {
       list.length = 0;
       spawnCooldown = 0;
+    },
+    snapshot: () => ({ rng: rngState.state(), nextId, spawnCooldown, cars: list.map(copyNpc) }),
+    restore(snap) {
+      rngState.setState(snap.rng);
+      nextId = snap.nextId;
+      spawnCooldown = snap.spawnCooldown;
+      list.length = 0;
+      for (const c of snap.cars) list.push(copyNpc(c));
     },
   };
 }

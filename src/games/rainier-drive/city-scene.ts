@@ -15,7 +15,7 @@ import {
   type Scenery,
   type SignLayerHandle,
 } from '../../engine/scenery';
-import { createTrafficColliders, createTrafficSystem } from '../../engine/traffic';
+import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import {
   createFloatingOrigin,
@@ -311,6 +311,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
+      trafficSnapshot: () => traffic?.snapshot?.() ?? null,
+      restoreTraffic(s) {
+        if (!traffic?.restore) return;
+        traffic.restore(s as TrafficSnapshot);
+        const { pose } = scene.active.state();
+        syncTrafficColliders(pose.position);
+        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+      },
       step(input) {
         const v = scene.active;
         const prev = v.state();

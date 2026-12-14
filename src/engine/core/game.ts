@@ -58,6 +58,10 @@ export interface Scene {
   setVehicleAppearance?(a: VehicleAppearance): void;
   /** The last appearance set, or null before any. */
   vehicleAppearance?(): VehicleAppearance | null;
+  /** JSON-safe copy of the scene's NPC traffic now (cars, pedestrians, rng, spawn timers); null without traffic. F9 replay. */
+  trafficSnapshot?(): unknown;
+  /** Continues the scene's traffic from a `trafficSnapshot()` of the same scene kind. */
+  restoreTraffic?(s: unknown): void;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

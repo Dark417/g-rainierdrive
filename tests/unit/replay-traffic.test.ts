@@ -1,0 +1,72 @@
+// Fix #12 (review "回放时恢复 NPC 交通状态"): an F9 recording carries the traffic at its start and `__rd.replay` restores it,
+// so a replay in a fresh city scene ends where the recorded drive did. Real data (cityWorld), headless.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDebugApi, createStepRecorder, type ControlInput, type DebugRecording, type Scene } from '../../src/engine/core';
+import { createPhysicsWorld, type PhysicsWorld, type Vec3 } from '../../src/engine/sim';
+import { game } from '../../src/games/rainier-drive';
+
+const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+const WARMUP = 600; // ticks of traffic before the recording starts, so its traffic differs from a fresh scene's
+const TICKS = 2400;
+/** Fixed input script: throttle with a slow weave, a brake now and then. */
+const script = (t: number): ControlInput => ({
+  throttle: t % 600 < 520 ? 0.7 : 0,
+  brake: t % 600 >= 520 ? 0.6 : 0,
+  steer: 0.35 * Math.sin(t / 90),
+  handbrake: 0,
+});
+
+const opened: { scene: Scene; physics: PhysicsWorld }[] = [];
+afterEach(() => {
+  for (const o of opened.splice(0)) { o.scene.dispose(); o.physics.dispose(); }
+});
+
+async function freshCity(): Promise<Scene> {
+  const physics = await createPhysicsWorld();
+  const scene = await game.scenes.city({ physics, view: null } as never);
+  opened.push({ scene, physics });
+  return scene;
+}
+
+function apiOf(scene: Scene) {
+  return createDebugApi({
+    sceneName: 'city', scene, keyboard: { setOverride: vi.fn() } as never, keyTarget: { addEventListener: () => {} } as never,
+    loop: { stepManually: vi.fn(), setPaused: vi.fn() }, frameStats: { read: () => ({ fps: 0, frameMsP95: 0 }) },
+    recorder: { recording: () => { throw new Error('unused'); } }, canvas: null as never,
+  });
+}
+
+const dist = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+describe('F9 replay restores NPC traffic (Fix #12)', () => {
+  it('a recording with traffic replays in a fresh scene to the same end; one without traffic still replays', async () => {
+    // Record: traffic runs for WARMUP ticks, then the car starts at the Space Needle and drives the script.
+    const a = await freshCity();
+    for (let t = 0; t < WARMUP; t++) a.step(NONE);
+    const recorder = createStepRecorder(a, TICKS);
+    a.active.spawn(a.safePoses!.spaceNeedle, 0);
+    for (let t = 0; t < TICKS; t++) recorder.step(script(t));
+    const end = a.active.state().pose.position;
+    const rec: DebugRecording = JSON.parse(JSON.stringify(recorder.recording('city', 0))); // as F9 writes and reads it
+    expect(rec.inputs).toHaveLength(TICKS);
+    expect(rec.traffic).toBeDefined();
+
+    // Replay with the snapshot in a fresh scene: same end.
+    const b = await freshCity();
+    apiOf(b).replay(rec);
+    const endB = b.active.state().pose.position;
+    console.log(`recorded end ${end.x.toFixed(2)},${end.z.toFixed(2)}; replay with the snapshot off by ${dist(end, endB).toFixed(4)} m`);
+    expect(dist(end, endB)).toBeLessThan(0.01);
+
+    // An older recording without `traffic` still loads and replays as before (traffic keeps the scene's own state).
+    const c = await freshCity();
+    const old: DebugRecording = { ...rec };
+    delete old.traffic;
+    apiOf(c).replay(old);
+    const endC = c.active.state().pose.position;
+    console.log(`replay without traffic off by ${dist(end, endC).toFixed(2)} m`);
+    expect(Number.isFinite(endC.x) && Number.isFinite(endC.z)).toBe(true);
+    expect(dist(end, endC)).toBeGreaterThan(1); // without the snapshot the traffic differs, so the drive does (96 m here)
+    expect(c.trafficStats!().vehicles).toBeGreaterThan(0);
+  }, 240_000);
+});

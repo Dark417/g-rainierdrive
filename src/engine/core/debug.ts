@@ -13,6 +13,8 @@ export interface DebugRecording {
   /** Forward speed at `spawn`, m/s (0 when missing). */
   speed?: number;
   inputs: ControlInput[];
+  /** The scene's `trafficSnapshot()` at `spawn`; absent in recordings without traffic (and in older ones). */
+  traffic?: unknown;
 }
 
 export type DebugState = VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
@@ -30,7 +32,7 @@ export interface DebugApi {
   /** Only while paused: advances n physics steps synchronously with the current input. */
   step(n: number): void;
   resume(): void;
-  /** Resets to the recording's spawn pose and plays its inputs synchronously. */
+  /** Resets to the recording's spawn pose (and its traffic, when it has one) and plays its inputs synchronously. */
   replay(rec: DebugRecording): void;
   report(note?: string): Promise<string>;
   scene(): string;
@@ -113,23 +115,30 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
   const inputs: ControlInput[] = [];
   const poses: Pose[] = [];
   const speeds: number[] = [];
+  const traffic: unknown[] = []; // the scene's traffic snapshot before each recorded step (scenes with traffic only)
   return {
     step(input) {
       const { pose, speed } = scene.active.state();
       inputs.push({ ...input });
       poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
       speeds.push(speed);
+      const snap = scene.trafficSnapshot?.() ?? null;
+      if (snap !== null) traffic.push(snap);
       if (inputs.length > capacity) {
         inputs.shift();
         poses.shift();
         speeds.shift();
       }
+      if (traffic.length > inputs.length) traffic.shift();
       scene.step(input);
     },
     recording(sceneName, seed) {
       const spawn = poses[0] ?? scene.active.state().pose;
       const speed = speeds[0] ?? scene.active.state().speed;
-      return { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
+      const rec: DebugRecording = { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
+      // Only when every recorded step has its snapshot: the oldest one is the traffic at `spawn`.
+      if (traffic.length > 0 && traffic.length === inputs.length) rec.traffic = structuredClone(traffic[0]);
+      return rec;
     },
   };
 }
@@ -337,6 +346,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
       if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
       scene.active.spawn(rec.spawn, rec.speed ?? 0);
+      if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
       for (const input of rec.inputs) scene.step(input);
     },
     async report(note = '') {

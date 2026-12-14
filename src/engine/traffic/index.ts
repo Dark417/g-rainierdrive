@@ -1,15 +1,15 @@
 // Traffic module barrel (Design Doc 4.8): pure NPC vehicles + urban pedestrians + D7 kinematic collider pool.
 import type { Vec3 } from '../sim';
 import type { RoadGraph } from '../world';
-import { createPedestrianTraffic, type Pedestrian, type PedestrianOptions } from './pedestrians';
-import { createVehicleTraffic, type NpcVehicle, type VehicleTrafficOptions } from './vehicles';
+import { createPedestrianTraffic, type Pedestrian, type PedestrianOptions, type PedestrianTrafficSnapshot } from './pedestrians';
+import { createVehicleTraffic, type NpcVehicle, type VehicleTrafficOptions, type VehicleTrafficSnapshot } from './vehicles';
 
 export { createVehicleTraffic } from './vehicles';
-export type { NpcVehicle, TrafficModel, VehicleTrafficHandle, VehicleTrafficOptions } from './vehicles';
+export type { NpcVehicle, TrafficModel, VehicleTrafficHandle, VehicleTrafficOptions, VehicleTrafficSnapshot } from './vehicles';
 export { createTrafficColliders } from './colliders';
 export type { TrafficColliderPool } from './colliders';
 export { createPedestrianTraffic } from './pedestrians';
-export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle } from './pedestrians';
+export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle, PedestrianTrafficSnapshot } from './pedestrians';
 
 export interface TrafficOptions extends VehicleTrafficOptions, Pick<PedestrianOptions, 'maxPedestrians'> {}
 
@@ -19,6 +19,15 @@ export interface TrafficSystem {
   pedestrians(): readonly Pedestrian[];
   stats(): { vehicles: number; pedestrians: number };
   reset(): void;
+  /** Deep copy of NPC cars, pedestrians, their rng states and spawn timers (F9 replay with traffic). */
+  snapshot?(): TrafficSnapshot;
+  /** Continues from a snapshot taken with `snapshot()` on a system built from the same graph and options. */
+  restore?(s: TrafficSnapshot): void;
+}
+
+export interface TrafficSnapshot {
+  vehicles: VehicleTrafficSnapshot;
+  pedestrians: PedestrianTrafficSnapshot;
 }
 
 /** Combined traffic system (NPC vehicles + urban sidewalk pedestrians). */
@@ -36,6 +45,11 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
     reset() {
       cars.reset();
       peds.reset();
+    },
+    snapshot: () => ({ vehicles: cars.snapshot!(), pedestrians: peds.snapshot!() }),
+    restore(s) {
+      cars.restore!(s.vehicles);
+      peds.restore!(s.pedestrians);
     },
   };
 }

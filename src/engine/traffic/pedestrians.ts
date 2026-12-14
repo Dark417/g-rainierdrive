@@ -1,5 +1,5 @@
 // Tasks P4-3: Urban sidewalk pedestrians walking along city streets only (strictly zero on highways, F8.3, F8.4).
-import { createRng } from '../core';
+import { createRngWithState } from '../core';
 import type { Vec3 } from '../sim';
 import type { RoadEdge, RoadGraph } from '../world';
 
@@ -19,10 +19,22 @@ export interface PedestrianOptions {
   despawnRadiusM?: number;
 }
 
+/** Everything the pedestrian simulation needs to continue exactly from a moment (F9 replay with traffic); JSON-safe. */
+export interface PedestrianTrafficSnapshot {
+  rng: number;
+  nextId: number;
+  spawnCooldown: number;
+  peds: (Pedestrian & { geomIdx: number; s: number; dir: 1 | -1; side: 1 | -1 })[];
+}
+
 export interface PedestrianTrafficHandle {
   step(dt: number, playerPos: Vec3): void;
   pedestrians(): readonly Pedestrian[];
   reset(): void;
+  /** A deep copy of the current state. */
+  snapshot?(): PedestrianTrafficSnapshot;
+  /** Continues from a snapshot (the snapshot is copied, never shared). */
+  restore?(s: PedestrianTrafficSnapshot): void;
 }
 
 const HIGHWAY_TYPES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
@@ -94,7 +106,8 @@ function sampleSidewalk(g: PedEdgeGeom, s: number, dir: 1 | -1, side: 1 | -1): {
 
 /** Creates urban-only sidewalk pedestrian traffic (strictly 0 on motorways/trunks/ramps/bridges/tunnels). */
 export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOptions = {}): PedestrianTrafficHandle {
-  const rng = createRng((opts.seed ?? 20261212) ^ 0x51a3c7);
+  const rngState = createRngWithState((opts.seed ?? 20261212) ^ 0x51a3c7);
+  const rng = rngState.next;
   const maxPeds = opts.maxPedestrians ?? 44;
   const spawnRadius = opts.spawnRadiusM ?? 220;
   const despawnRadius = opts.despawnRadiusM ?? 260;
@@ -235,6 +248,14 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
     reset() {
       list.length = 0;
       spawnCooldown = 0;
+    },
+    snapshot: () => ({ rng: rngState.state(), nextId, spawnCooldown, peds: list.map((p) => ({ ...p, position: { ...p.position } })) }),
+    restore(snap) {
+      rngState.setState(snap.rng);
+      nextId = snap.nextId;
+      spawnCooldown = snap.spawnCooldown;
+      list.length = 0;
+      for (const p of snap.peds) list.push({ ...p, position: { ...p.position } });
     },
   };
 }

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:52 · Fix #12 card: replay restores NPC traffic · Claude Code on Cloud
+
+- Goal: F9 replays reproduce traffic, so traffic collisions can be replayed
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest replay-traffic + rng + traffic + traffic-review 11/11 (run together with the uncommitted corridor work in the tree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: NPC drawn-pose blend card; City start time (A) in progress (corridor per region, uncommitted)
+- Blocked: none.
+- Watch out: Browser F9 file not tried.
+- For the user: none
+
 ## 2026-12-13 20:45 · Fix #12 City start time, step 1: road height profile · Claude Code on Cloud
 
 - Goal: Part of card City start time (A): the WA + OR road graph builds in about 1.2 s instead of 5 s, with identical heights

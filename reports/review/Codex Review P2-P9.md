@@ -131,7 +131,7 @@
 
 
 - [P2] 回放时恢复 NPC 交通状态 — src/games/rainier-drive/city-scene.ts:235-238
-  **Status: 🟡 needs user: decision card "Replay and NPC traffic". Confirmed in code: `__rd.replay()` (`src/engine/core/debug.ts`) only calls `scene.active.spawn` and steps; traffic (`createVehicleTraffic`, pedestrians, their rng and spawn timers) keeps its current state. A real fix saves traffic state into the F9 recording, which changes the saved report format and adds snapshot/restore to the traffic contract. Options: (A) snapshot NPC cars, pedestrians, rng state and timers at record start, store them in the recording, restore on replay (exact; about 1 day; report files grow by a few KB); (B) replay clears traffic and re-seeds it from the recording seed (deterministic replay-to-replay, but not the traffic the player saw); (C) replay with traffic off and say so in the report (cheap; traffic collisions stay unreproducible). Recommendation: A.**
+  **Status: ✅ fixed (user chose A) — commit "Fix #12: F9 recordings carry the NPC traffic state and replay restores it". Test replay-traffic.test.ts: 2,400 recorded ticks from the Space Needle with traffic, JSON round-trip, replayed in a fresh scene: end position 0.0000 m off; the same recording without `traffic` still loads and ends 96 m off. Not checked: an F9 file from the browser; collision box slots are not in the snapshot; the recorder keeps one snapshot per buffered step (bounded, about 10 MB estimated, not measured).**
   在 `city` 场景回放时，`__rd.replay()` 只恢复玩家车辆，NPC 和碰撞盒仍从当前场景状态继续运行。我从 Space Needle 录制了 2,400 个 tick，再用同一个起点和同一组输入在原场景回放，两次终点相差约 368 m。这会让 F9 报告里的交通碰撞难以重现；应随 recording 保存并恢复起始交通状态，包括随机数状态和生成计时器。[Design Doc：F9 回放](docs/Design%20Doc.md#L840-L842)
 
 - [P2] 跨道路边界保持跟车距离 — src/engine/traffic/vehicles.ts:325-334
