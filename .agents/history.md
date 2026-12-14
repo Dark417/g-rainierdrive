@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud · antigravity/p9-all-roads-9.1
+
+- Done: applied all 10 user decision cards (city start time per 2 km region, P9 harness, P6 100 % drive, no-tunnel tolerance, NPC drawn-pose blend, replay traffic snapshot, nearest-sign scaling, landmark banner, far-terrain curvature near roads; statewide road data waits for a PC); worked every P3 finding (wheel deltaMode, menus per scene + statewide T menu + small windows + C after U, search refresh, tail lights, ferry hint, plain ground without tiles, browser play-test via the real T menu); fixed the no-walls unit test's cause (`Grid.nearest` ring walk); Portland start, Shift keys, health-check samples, enu equal parallels; tasks.json P8-4, P9-1..3 pass.
+- Decisions: see `docs/decisions.md` (rows 2026-12-13 and 2026-12-14; user rows carry the Jarvis round ids).
+- Next: PC: review PR #12; OSM road data; card "P9 endurance spawn".
+
 ## 2026-12-13 · Claude chat (planning session, cloud container) · antigravity/p9-all-roads-9.1
 - Done: inbox (`.agents/state/INBOX.md`) with the work that needs no decision; `scripts/task-board.py` and `docs/Task Board.md` (every task as a checkbox); `scripts/session-start.sh` fixed under dash, prints the inbox and a behind-origin hint; rule text in `.agents/rules/session-start.md`.
 - Decisions: none; the 10 decision cards went to the user as Jarvis rounds.

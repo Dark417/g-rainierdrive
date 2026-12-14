@@ -16,6 +16,22 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:34 · Fix #12 handoff: inbox 19:50 + 19:10 done · Claude Code on Cloud
+
+- Goal: PR #12, all 10 user decision cards applied, the 18 P3 findings worked, stale tasks re-checked, full check
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 658b896 · `npm run verify:logic` → green (334/334); e2e 55/56 (red: fps.spec, see Blocked); vitest acceptance 85/88; playwright acceptance 21/23; `npm run playtest` PASS (261214-0409, city-underpasses 0 violations); `npm run playtest:browser` PASS (261214-0415, P3 spots via the real T menu); `RD_HEALTH_SAMPLES=3 npm run health-check` 3/3
+- Review: needs-review (report `reports/review/Codex Review P2-P9.md`: every finding marked; 11 road-data findings "waiting for a PC session"). Same-vendor checks only: READY (self-check).
+- Next: PC session: review PR #12 (skill `review-code`); regenerate WA/OR/local roads from OSM (card "Statewide road data source" A; Overpass is banned and Geofabrik not allowed from this cloud egress); answer card "P9 endurance spawn".
+- Blocked: red checks, each with its reason:
+  - `tests/acceptance/P9/all-roads` endurance (216,000 ticks): the car spawns at `nearestValidPose(spaceNeedle)`, 30 m from the route start on another road, and drives 832 m. Waits on card "P9 endurance spawn" (any further edit of the locked test needs the user). A copy that spawns at the route start passes the full hour.
+  - `tests/acceptance/P2/drive` "starts on the road next to the Space Needle" (7.3 s) and `P2/world` "at a crossing each level contains its own road" (11.6 s): vitest's 5 s default in this 4-core container; the crossing test builds every region on purpose. Expected green on the PC; else a card to raise those limits (locked tests).
+  - `tests/acceptance/P2/browser` 2 specs (tiles > 10, buildings > 300): need the scenery cache `data/cache/` (`npm run fetch:scenery`), absent here. PC.
+  - `tests/e2e/fps.spec.ts` uncapped fps ≥ 55: 20-23 fps on SwiftShader in this container, equally red on the source before this round. PC with a GPU.
+  - 11 road-data findings: waiting for a PC session with OSM access.
+- Watch out: the Stop hook lists `tests/acceptance/**` as changed: these are committed phase tests (vs `main`) plus the two user-approved edits (P6, P9), not uncommitted work; do not revert them. Bellingham autopilot (P7 acceptance) is green again.
+- For the user: decision card "P9 endurance spawn" — A: the locked test spawns at the route start (`routePts[0]`), recommended, passes the hour here; B: the route starts at the spawn pose; C: leave it red. Then a PC session reviews and merges PR #12.
+
 ## 2026-12-13 22:34 · Fix #12: tasks.json P8-4, P9-1..3 · Claude Code on Cloud
 
 - Goal: inbox 19:10 item 1: the four stale tasks re-checked and marked

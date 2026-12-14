@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · done 658b896 + handoff (red checks listed in Progress 2026-12-14)
 
 The user answered all 10 decision cards of `reports/review/Codex Review P2-P9.md` (Jarvis rounds `261213-1853-rd-pr12-design` and `261213-1853-rd-pr12-locked-tests`, confirmed 2026-12-13). The findings marked "needs user" are open again. Commits stay `Fix #12: ...`; mark each finding in the report; one finding (or one tight group) per commit.
 
@@ -25,7 +25,7 @@ The user answered all 10 decision cards of `reports/review/Codex Review P2-P9.md
 - Any other edit to `tests/acceptance/**` is still forbidden.
 - When everything that can be done here is done: full check; every red check fixed or listed in Progress with its reason; label `needs-review`; handoff.
 
-## 2026-12-13 19:10 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 19:10 · from Claude chat (planning session, for the user) · done 658b896
 
 - The 10 decision cards of `reports/review/Codex Review P2-P9.md` are with the user (Jarvis rounds, 2026-12-13). Answers arrive here as a new entry. Until then do not touch the 24 findings marked "needs user".
 - Work that needs no decision, in this order, every commit named `Fix #12: ...` (the phase gate refuses new phase ids on this lane):
