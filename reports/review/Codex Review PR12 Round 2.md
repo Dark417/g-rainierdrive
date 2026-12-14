@@ -34,6 +34,7 @@
 
 - [P2] 让浏览器试玩验证截图里的路牌确实可读 — tools/playtest/browser.ts:346-350
   `__rd.signs().street` 来自车辆周围 250 m 的道路数据，不看实际绘制的 sprite、视野或字号。让 checkpoint 检查画面中的路牌和投影字号，或把可读性明确留给截图审核。
+  - ✅ fixed in `Fix #12: browser play-test: sign check is data-only, legibility left to screenshot review`: confirmed in code (`signs()` reads road data within 250 m). Took the second option: the check, its finding text and the report column now say "sign names in the road data", and Report.md says legibility is checked on the screenshots by eye. Not done: a projected-size check of drawn sprites (would need a new `__rd` hook; a P10 candidate).
 
 - [P3] 在移动车辆前验证 replay 的交通快照 — src/engine/core/debug.ts:348-349
   `traffic` 是 `{}` 或缺 `pedestrians` 时，代码先移动车辆再在恢复交通时抛错。先验证整个快照，再执行 `spawn()` 和恢复；继续接受不含 `traffic` 的旧文件。

@@ -1,6 +1,6 @@
 // `npm run playtest:browser`: headless Playwright browser playtest for `city` (Tasks P2-14).
 // Probes GPU renderer, captures checkpoint screenshots (the four P3 spots reached through the real T menu, with their
-// readable street signs and HUD checked), runs 3 x 60 s autopilot drives, and merges into Report.md + summary.json.
+// nearby street-sign names (from road data; legibility is screenshot review) and HUD checked), runs 3 x 60 s autopilot drives, and merges into Report.md + summary.json.
 import { execSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,7 +29,7 @@ interface CheckpointDef {
   target: string | { lat: number; lon: number };
   /** A city street: after TRAFFIC_WARMUP_TICKS there must be NPC cars to see in the shot. */
   expectTraffic?: boolean;
-  /** A P3 teleport spot (P3-6): reached through the `T` menu, and it must show a readable street sign. */
+  /** A P3 teleport spot (P3-6): reached through the `T` menu, and road data must name a street sign within 250 m (legibility: screenshot review). */
   viaMenu?: boolean;
 }
 

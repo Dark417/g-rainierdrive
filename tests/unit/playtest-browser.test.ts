@@ -143,7 +143,7 @@ describe('browser playtest report & helpers (P2-14)', () => {
     const reasons = browserFailures(cleanBrowser({ checkpoints: bad }));
     expect(reasons).toEqual([
       'checkpoint cp-0: teleport menu did not open on T',
-      'checkpoint cp-1 shows no readable street sign',
+      'checkpoint cp-1 has no street sign name within 250 m in the road data',
       'checkpoint cp-2: the HUD does not show the road name',
     ]);
     const md = mergeBrowserIntoReport(null, cleanBrowser({ checkpoints: bad }), meta);
