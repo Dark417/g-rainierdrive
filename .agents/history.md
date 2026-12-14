@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (scheduled run, third fire) · antigravity/p9-all-roads-9.1
+- Done: Codex review round 3 of PR #12, all 5 findings fixed and marked: F3 P9-5 back to `blocked` (fps.spec needs the PC GPU), board regenerated; F5 cross-chunk ground test asserts it sampled triangles; F4 browser play-test lists sign legibility under `Not tested`; F2 replay checks every car and pedestrian field (`snapshot-check.ts`) before `spawn()`, regression test red on the old code; F1 plain ground takes cross-boundary triangles from its own region (`overlap`), no neighbour region builds (1.55 s saved at the Seattle start in the cloud). Recorded the approved P10 plan: 10 decision rows, proposal marked approved, 11 P10 tasks (F5 → F4 → F1 → F2 → F3) in `docs/Tasks.md` section 13 and `tasks.json`; no P10 code.
+- Decisions: see `docs/decisions.md` (traffic snapshot check, plain ground overlap: agent; P10 q0 and C1 to C9: user, Jarvis 261214-0115-rd-p10-plan).
+- Next: PC: Codex review round 4 of PR #12, fps.spec on the GPU (P9-5), OSM road data (11 findings); merge, tag `p9-done`; then P10-F5-T1 on a new lane from `main`.
+
 ## 2026-12-14 · Claude Code on Cloud (scheduled run, second fire) · antigravity/p9-all-roads-9.1
 - Done: no open inbox or review work; P9-4 passes (P9 acceptance 4/4, health check 200/200); P9-5: play-test `PHASE = 'P9'` with Portland and Tacoma shots (PASS, 13 shots), README and Developer Guide synced, P0-P9 regression (reds environment-only), self-check eval. Task board 89/89.
 - Decisions: none new.

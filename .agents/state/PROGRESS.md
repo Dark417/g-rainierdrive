@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:43 · handoff: Fix #12 review round 3 fixed, P10 tasks written · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3) and record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: 54bdab7 · `npm run verify:logic` 340/340 green; `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader in the cloud container; needs the PC GPU). Acceptance not rerun this session (no acceptance-relevant change besides the ground and replay paths, both covered by unit tests).
+- Review: needs-review; all 5 round 3 findings marked fixed in `reports/review/Codex Review PR12 Round 3.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access.
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). Never write P10 code on this lane (phase gate). P10 C4 = B: the default look follows real Seattle time, so a night-time run looks dark by design.
+- For the user: (1) review round 4 and merge PR #12 on the PC; (2) P10 C8: the agent picked Toyota Corolla, Prius, Highlander; Subaru Crosstrek, Impreza; Tesla Model S, Model X (beside Camry, RAV4, Outback, Forester, Model 3, Model Y); change the list in the inbox before P10-F5-T1 if you want others.
+
 ## 2026-12-14 01:36 · in progress: Fix #12 review round 3 (all 5 findings fixed) · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.

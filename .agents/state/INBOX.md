@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-14 01:22 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 01:22 · from Claude chat (planning session, for the user) · done 54bdab7 + handoff (findings 211550f, c1b5b30, 135d280, edc2f68, 5efa4a6)
 
 1. **Review round 3 first**: `reports/review/Codex Review PR12 Round 3.md` (0 P1, 4 P2, 1 P3). Verify each, fix the confirmed ones, one commit each `Fix #12: ...`, mark each in the report. Finding 3: set P9-5 back to `blocked` (needs `fps.spec` on the PC GPU) and regenerate the task board.
 2. **P10 plan approved** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): q0 approve, recommended order F5 → F4 → F1 → F2 → F3; C1 = A (P10 first); C2 = B (fine zones + a hand list of viewpoints); C3 = B (only buildings touching a drivable area); **C4 = B (real local Seattle time as the default**, not the recommendation; fixed noon and the game clock behind `?time=`); C5 = A (weather looks only; default, user left it); C6 = A (sound on at low volume after the first key, mute `N`); C7 = A (generated sounds); C8 = A (procedural models; the user gave no model list yet: pick common current Toyota / Subaru / Tesla models and list them in the For-the-user line); C9 = B (screenshot review).
