@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:58 · Fix #12 (P3): wheel deltaMode · Claude Code on Cloud
+
+- Goal: a line-mode wheel notch zooms like a 100 px notch
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/p3-ui.spec.ts 2/2 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:56 · Fix #12 (P3): both Shift keys · Claude Code on Cloud
 
 - Goal: releasing one of two held Shift keys keeps 4x

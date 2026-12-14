@@ -44,6 +44,8 @@ const options = {
 const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
 
 const DEFAULT_FPS = 30;
+/** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
+const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
 
 /** Valid cap: 0 (uncapped) or 5 to 240 fps. */
@@ -178,7 +180,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (mapShown || ui?.modalOpen()) return;
     if (e.deltaY === 0) return;
     e.preventDefault();
-    view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));
+    // deltaY in pixels: a wheel that reports lines (often 3 a notch) or pages is converted first, so a notch zooms
+    // about as much as Chrome's 100 px notch
+    const px = e.deltaY * (e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? window.innerHeight : 1);
+    view.zoom(Math.sign(px) * Math.min(0.25, Math.abs(px) * 0.0012));
   }, { passive: false });
   // each Shift key on its own: 4x lasts while either is held (releasing one of two keeps it)
   const shiftsHeld = new Set<string>();

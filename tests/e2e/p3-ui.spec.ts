@@ -55,3 +55,20 @@ test('P3 UI: wheel zoom, H help overlay, U hide UI, and T teleport menu work cle
   await expect(page.locator('#minimap')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('wheel zoom: a line-mode notch (3 lines) zooms like a 100 px notch', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?scene=corridor&tiles=off');
+  await page.waitForFunction(() => (window as unknown as { __rd?: RdUi }).__rd?.scene() === 'corridor', undefined, { timeout: 60_000 });
+  const step = (deltaY: number, deltaMode: number) => page.evaluate(([dy, dm]) => {
+    const rd = (window as unknown as { __rd: RdUi }).__rd;
+    const z = rd.cameraZoom();
+    document.querySelector('canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: dm, bubbles: true, cancelable: true }));
+    return rd.cameraZoom() / z;
+  }, [deltaY, deltaMode] as const);
+  const px = await step(100, 0);
+  await step(-100, 0);
+  const lines = await step(3, 1);
+  expect(lines).toBeGreaterThan(1.05);
+  expect(lines).toBeCloseTo(px, 3);
+});

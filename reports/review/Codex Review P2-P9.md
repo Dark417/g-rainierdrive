@@ -122,6 +122,7 @@
   `?scene=physics` 是 [AGENTS.md](AGENTS.md#L83) 支持的模式，但 `T` 在这里仍显示四个城市目的地。该场景只有 `center` 安全位置，也没有坐标转换和道路约束，所以四个选项都只会关闭菜单，车辆不会移动，也没有提示。请按当前场景可用的目的地生成菜单和按键提示，或者在没有可选目的地时禁用 `T`。
 
 - [P3] 按 deltaMode 归一化滚轮输入 — src/shell.ts:165-167
+  **Status: ✅ fixed — commit "Fix #12: wheel zoom converts line and page scroll to pixels". deltaMode 1 counts 100/3 px a line (3 lines = one 100 px notch), deltaMode 2 a page = window height; then the factor and the 0.25 cap apply. e2e `tests/e2e/p3-ui.spec.ts` dispatches a 3-line wheel event and expects the same zoom step as 100 px (the old code gave 0.36 %).**
   滚轮处理把 `deltaY` 一律当成像素。对于按行上报的滚轮，若每格上报 3 行，每格只会改变约 0.36% 的缩放倍率，从默认视角拉到最远要滚约 367 格。请根据 `WheelEvent.deltaMode` 转换单位，再应用缩放系数和单次上限。
 
 - [P3] 在 P3 浏览器试玩中实际检查传送菜单和路牌 — tools/playtest/browser.ts:20-20
