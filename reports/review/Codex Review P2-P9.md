@@ -93,6 +93,7 @@
   `INVARIANTS_P2` 保留了零容差的 `no-tunnel`，同时加入允许越界 0.5 米的 `in-corridor`。车身中心在同一层短暂越界 0.2 米时，后者会通过，但前者会让 `runHeadless` 立即停止，容差实际不起作用。请在 P2 用 `in-corridor` 替换旧边界检查，同时保留 P0/P1 的原有行为（[docs/Design Doc.md:745–748](docs/Design%20Doc.md#L745-L748)）。
 
 - [P3] 为无缓存的 city 场景补上单色地面 — src/games/rainier-drive/city-scene.ts:153-158
+  **Status: ✅ fixed — commit "Fix #12: city without terrain tiles gets a plain ground at road height". New `ground.ts`: each loaded road chunk gets a 50 m grid; each point takes the exact lowest road height of the cells around it (road triangles clipped per cell) minus 0.5 m, cells without road take their neighbours' mean, a 30 m skirt closes chunk seams. No collider. Built with `?tiles=off` at once, and when the scenery manifest is missing (no cache). Unit `tests/unit/ground.test.ts`: under every road vertex and triangle centre (≥ 0.5 m) in 3 city chunks; e2e `city.spec.ts` 5/5 green; screenshot checked.**
   使用 `?tiles=off` 时，`createFlatScenery` 不提供任何可见地面；缺少缓存时也只有海平面的水面，没有贴合道路高度的地面。两种模式里高处的路面都会像悬空一样。请为这两条 fallback 路径提供贴合路面高度的单色地面，不需要增加碰撞体（[docs/Tasks.md:829](docs/Tasks.md#L829)）。
 
 ## P3

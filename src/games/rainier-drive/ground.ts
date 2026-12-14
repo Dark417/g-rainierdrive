@@ -1,0 +1,138 @@
+// Plain one-colour ground for a road chunk, laid at road height, for the city scene without terrain tiles
+// (`?tiles=off`, or no `data/cache/`). Visual only: no collider (Tasks P2-8 item 6; PR #12 review).
+import type { RoadChunkData } from '../../engine/world';
+
+/** Grid step of the ground mesh, metres. */
+export const GROUND_STEP = 50;
+/** The ground sits this far below the lowest road near each grid point. */
+export const GROUND_DROP = 0.5;
+/** Chunk borders hang a skirt this deep, so neighbouring chunks built on their own leave no gap. */
+const SKIRT = 30;
+
+/**
+ * Builds the ground for one chunk of `size` metres: each grid point takes the lowest road height in the grid cells
+ * around it, minus GROUND_DROP, so the ground stays under every road (overpasses included); cells with no road take
+ * the mean of their neighbours. Positions are world space minus `origin`. Returns null for a chunk without road.
+ */
+export function buildChunkGround(
+  chunk: RoadChunkData,
+  size: number,
+  origin: { x: number; y: number; z: number },
+): { positions: Float32Array; indices: Uint32Array } | null {
+  const n = Math.round(size / GROUND_STEP); // cells per side
+  const x0 = chunk.cx * size, z0 = chunk.cz * size;
+  const cellMin = new Float64Array(n * n).fill(Infinity);
+  const put = (x: number, y: number, z: number): void => {
+    const i = Math.min(n - 1, Math.max(0, Math.floor((x - x0) / GROUND_STEP)));
+    const j = Math.min(n - 1, Math.max(0, Math.floor((z - z0) / GROUND_STEP)));
+    if (y < cellMin[j * n + i]) cellMin[j * n + i] = y;
+  };
+  // exact lowest road height per cell: each road triangle is clipped to every cell its box overlaps
+  const p = chunk.positions, idx = chunk.indices;
+  for (let t = 0; t < idx.length; t += 3) {
+    const tri: number[][] = [0, 1, 2].map((e) => [p[idx[t + e] * 3], p[idx[t + e] * 3 + 1], p[idx[t + e] * 3 + 2]]);
+    const cell = (v: number, o: number) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / GROUND_STEP)));
+    const i0 = cell(Math.min(tri[0][0], tri[1][0], tri[2][0]), x0), i1 = cell(Math.max(tri[0][0], tri[1][0], tri[2][0]), x0);
+    const j0 = cell(Math.min(tri[0][2], tri[1][2], tri[2][2]), z0), j1 = cell(Math.max(tri[0][2], tri[1][2], tri[2][2]), z0);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        // border cells reach out to everything beyond the chunk edge (the triangle may cross it)
+        const lx = i === 0 ? -Infinity : x0 + i * GROUND_STEP, hx = i === n - 1 ? Infinity : x0 + (i + 1) * GROUND_STEP;
+        const lz = j === 0 ? -Infinity : z0 + j * GROUND_STEP, hz = j === n - 1 ? Infinity : z0 + (j + 1) * GROUND_STEP;
+        let lo = cellMin[j * n + i];
+        for (const v of clipToBox(tri, lx, hx, lz, hz)) if (v[1] < lo) lo = v[1];
+        cellMin[j * n + i] = lo;
+      }
+    }
+  }
+
+  // grid points: lowest of the (up to 4) cells they touch
+  const m = n + 1;
+  const h = new Float64Array(m * m).fill(NaN);
+  let filled = 0;
+  for (let j = 0; j < m; j++) {
+    for (let i = 0; i < m; i++) {
+      let lo = Infinity;
+      for (let dj = -1; dj <= 0; dj++) {
+        for (let di = -1; di <= 0; di++) {
+          const ci = i + di, cj = j + dj;
+          if (ci >= 0 && cj >= 0 && ci < n && cj < n && cellMin[cj * n + ci] < lo) lo = cellMin[cj * n + ci];
+        }
+      }
+      if (lo < Infinity) {
+        h[j * m + i] = lo - GROUND_DROP;
+        filled++;
+      }
+    }
+  }
+  if (filled === 0) return null;
+  // points far from any road: mean of the filled neighbours, ring by ring outwards
+  while (filled < m * m) {
+    const next: [number, number][] = [];
+    for (let j = 0; j < m; j++) {
+      for (let i = 0; i < m; i++) {
+        if (!Number.isNaN(h[j * m + i])) continue;
+        let sum = 0, cnt = 0;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const a = i + di, b = j + dj;
+          if (a >= 0 && b >= 0 && a < m && b < m && !Number.isNaN(h[b * m + a])) {
+            sum += h[b * m + a];
+            cnt++;
+          }
+        }
+        if (cnt > 0) next.push([j * m + i, sum / cnt]);
+      }
+    }
+    for (const [k, v] of next) h[k] = v;
+    filled += next.length;
+  }
+
+  const pos: number[] = [];
+  const ind: number[] = [];
+  for (let j = 0; j < m; j++) {
+    for (let i = 0; i < m; i++) pos.push(x0 + i * GROUND_STEP - origin.x, h[j * m + i] - origin.y, z0 + j * GROUND_STEP - origin.z);
+  }
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
+      ind.push(a, c, b, b, c, d); // counter-clockwise seen from above: faces up
+    }
+  }
+  // skirt along the four borders
+  const ring: number[] = [];
+  for (let i = 0; i < n; i++) ring.push(i); // north edge, west to east
+  for (let j = 0; j < n; j++) ring.push(j * m + n); // east edge
+  for (let i = n; i > 0; i--) ring.push(n * m + i); // south edge, east to west
+  for (let j = n; j > 0; j--) ring.push(j * m); // west edge
+  const first = pos.length / 3;
+  for (const k of ring) pos.push(pos[k * 3], pos[k * 3 + 1] - SKIRT, pos[k * 3 + 2]);
+  for (let r = 0; r < ring.length; r++) {
+    const a = ring[r], b = ring[(r + 1) % ring.length];
+    const a2 = first + r, b2 = first + (r + 1) % ring.length;
+    ind.push(a, a2, b, b, a2, b2, a, b, a2, b, b2, a2); // both faces: seen from either side
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(ind) };
+}
+
+/** Sutherland-Hodgman: the part of a polygon of [x, y, z] points inside lx <= x <= hx, lz <= z <= hz (y interpolated). */
+function clipToBox(poly: number[][], lx: number, hx: number, lz: number, hz: number): number[][] {
+  const clip = (pts: number[][], c: 0 | 2, lim: number, keepBelow: boolean): number[][] => {
+    if (!Number.isFinite(lim)) return pts;
+    const inside = (q: number[]) => (keepBelow ? q[c] <= lim : q[c] >= lim);
+    const out: number[][] = [];
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[k], b = pts[(k + 1) % pts.length];
+      const ia = inside(a), ib = inside(b);
+      if (ia) out.push(a);
+      if (ia !== ib) {
+        const u = (lim - a[c]) / (b[c] - a[c]);
+        out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]);
+      }
+    }
+    return out;
+  };
+  let r = clip(poly, 0, lx, false);
+  r = clip(r, 0, hx, true);
+  r = clip(r, 2, lz, false);
+  return clip(r, 2, hz, true);
+}

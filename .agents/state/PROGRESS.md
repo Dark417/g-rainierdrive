@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:07 · Fix #12 (P3): plain ground · Claude Code on Cloud
+
+- Goal: the city without terrain tiles shows a ground under the roads
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/ground.test.ts 1/1; playwright tests/e2e/city.spec.ts 5/5 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: browser playtest uses the real teleport menu and checks signs
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:03 · Fix #12 (P3): ferry hint · Claude Code on Cloud
 
 - Goal: the HUD tells the player when F boards a ferry

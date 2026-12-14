@@ -35,6 +35,7 @@ import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
+import { buildChunkGround } from './ground';
 
 const FOG_NEAR_OFF = 300;
 const FOG_FAR_OFF = 1500;
@@ -43,6 +44,7 @@ const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
+const GROUND_COLOR = 0x56653f; // plain ground without terrain tiles
 
 /** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
 export const CAR_SILHOUETTE_COLOR = 0x00e5ff;
@@ -147,6 +149,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const chunkIndex = getChunkIndex(corridor);
     // cells within 50 m of the car load at once, also later in the step the car comes that near (over a second before
     // it can reach them); the rest of the 5 x 5 window streams in, one a second (60 steps), nearest first
+    // Without terrain tiles (`?tiles=off`, or no scenery cache) every road chunk gets a plain ground at road height.
+    // Undecided (null) until the scenery manifest answers; chunks loaded before that get theirs then.
+    let groundOn: boolean | null = tilesOff ? true : null;
+    const grounds = new Map<string, { build(): void; remove(): void }>();
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       immediateM: 50,
       deferEvery: 60,
@@ -155,9 +161,26 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
             onLoad(chunk, shiftedPos, shiftedLines) {
               const mesh = chunk.indices.length > 0 ? view.addRemovableMesh!(shiftedPos, chunk.indices, { color: 0x6e6e6e }) : null;
               const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
+              let groundMesh: { remove(): void } | null = null;
+              const ground = {
+                build() {
+                  if (groundMesh || chunk.positions.length === 0) return;
+                  const origin = { x: chunk.positions[0] - shiftedPos[0], y: chunk.positions[1] - shiftedPos[1], z: chunk.positions[2] - shiftedPos[2] };
+                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin);
+                  if (g) groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
+                },
+                remove() {
+                  groundMesh?.remove();
+                  groundMesh = null;
+                },
+              };
+              grounds.set(chunk.key, ground);
+              if (groundOn) ground.build();
               return () => {
                 mesh?.remove();
                 lines?.remove();
+                ground.remove();
+                if (grounds.get(chunk.key) === ground) grounds.delete(chunk.key);
               };
             },
           }
@@ -248,6 +271,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         open.addLayer(lm.group, { landmarks: landmarks.length });
         disposeLandmarks = lm.dispose;
         scenery = open;
+        void open.manifestPromise.then((m) => {
+          groundOn = !m; // no cache: no terrain tiles either
+          if (groundOn) for (const g of grounds.values()) g.build();
+        });
         view.attach(open.object3d);
         view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);
       } else {
