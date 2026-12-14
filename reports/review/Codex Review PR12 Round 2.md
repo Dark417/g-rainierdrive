@@ -21,6 +21,7 @@
 
 - [P2] 用有限值插值远景道路距离 — src/engine/scenery/far.ts:77-79
   距离场边缘的插值混用有限距离和 `Infinity`，`a + (b - a) * t` 得到 `NaN`；在 WA/OR 路网的远景范围内采样遇到 1,172 个 `NaN`，造成远景缺面。用有限的 `ROAD_BLEND_END_M` 代替缺失样本。
+  - ✅ fixed in `Fix #12: far road distance: no NaN at the field edge`: reproduced (11,565 NaN samples in a unit sweep), missing centres now count as `ROAD_BLEND_END_M`; Infinity stays when all four are missing. Regression test in `tests/unit/far-curvature.test.ts`.
 
 - [P2] 让单色地面采样跨 chunk 的道路三角形 — src/games/rainier-drive/ground.ts:30-33
   道路三角形按重心归入 chunk，单色地面只采样本 chunk 的三角形；在 `47.56497, -122.32264` 路面高 6.56 m，地面高 7.60 m，路被地面盖住。为每块地面采样所有与其范围相交的道路三角形。

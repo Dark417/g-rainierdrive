@@ -29,4 +29,12 @@ describe('road-blended curvature drop', () => {
     expect(raw - roadBlendedDrop(d, q(5_000, 0))).toBeGreaterThan(raw - 100);
     expect(raw - roadBlendedDrop(d, q(5_000, 30_000))).toBeLessThan(raw - 800);
   });
+  it('never returns NaN across the edge of the field (review PR12 round 2, P2 far.ts)', () => {
+    const q = createRoadDistance([[{ x: 0, z: 0 }, { x: 10_000, z: 0 }]]);
+    let nan = 0;
+    for (let z = -14_000; z <= 14_000; z += 37) {
+      for (let x = -14_000; x <= 24_000; x += 113) if (Number.isNaN(q(x, z))) nan++;
+    }
+    expect(nan).toBe(0);
+  });
 });

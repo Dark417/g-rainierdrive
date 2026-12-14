@@ -40,7 +40,7 @@ export function roadBlendedDrop(distM: number, roadDistM: number): number {
 /**
  * Cheap approximate distance-to-nearest-road query: roads are marked on a 1 km grid, a distance field out to
  * ROAD_BLEND_END_M is stamped once (cell centre to cell centre), and queries bilinearly interpolate it.
- * Beyond the field the result is Infinity. Accuracy is about one cell (1 km).
+ * Beyond the field (no stamped centre around the point) the result is Infinity; at its edge, missing centres count as ROAD_BLEND_END_M. Accuracy is about one cell (1 km).
  */
 export function createRoadDistance(polylines: Iterable<ReadonlyArray<{ x: number; z: number }>>): (x: number, z: number) => number {
   const key = (cx: number, cz: number): number => (cx + 32768) * 65536 + (cz + 32768);
@@ -74,9 +74,13 @@ export function createRoadDistance(polylines: Iterable<ReadonlyArray<{ x: number
     const gx = x / ROAD_CELL_M - 0.5, gz = z / ROAD_CELL_M - 0.5;
     const cx = Math.floor(gx), cz = Math.floor(gz);
     const fx = gx - cx, fz = gz - cz;
-    const v = (i: number, j: number): number => field.get(key(cx + i, cz + j)) ?? Infinity;
+    const s00 = field.get(key(cx, cz)), s10 = field.get(key(cx + 1, cz));
+    const s01 = field.get(key(cx, cz + 1)), s11 = field.get(key(cx + 1, cz + 1));
+    if (s00 === undefined && s10 === undefined && s01 === undefined && s11 === undefined) return Infinity;
+    // At the field's edge a missing centre counts as ROAD_BLEND_END_M (full drop), so no Infinity enters the lerp (NaN).
+    const v = (s: number | undefined): number => s ?? ROAD_BLEND_END_M;
     const lerp = (a: number, b: number, t: number): number => (a === b ? a : a + (b - a) * t);
-    return lerp(lerp(v(0, 0), v(1, 0), fx), lerp(v(0, 1), v(1, 1), fx), fz);
+    return lerp(lerp(v(s00), v(s10), fx), lerp(v(s01), v(s11), fx), fz);
   };
 }
 
