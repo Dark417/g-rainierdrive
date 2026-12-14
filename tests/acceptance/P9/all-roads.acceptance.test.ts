@@ -101,7 +101,10 @@ describe('P9 all-roads acceptance', () => {
     expect(routePts.length).toBeGreaterThan(100);
 
     const scene = await createCityScene(world, TELEPORTS, [])({ physics, view: null, tilesOff: true });
-    scene.active.spawn(world.corridor.nearestValidPose(world.enu.toLocal(TELEPORTS.spaceNeedle)));
+    // Spawn at the route start (routePts[0]), facing routePts[1] (card "P9 endurance spawn" = A, user 2026-12-13).
+    const start = world.corridor.nearestValidPose(routePts[0]);
+    const h0 = Math.atan2(routePts[1].x - routePts[0].x, -(routePts[1].z - routePts[0].z));
+    scene.active.spawn({ position: start.position, rotation: { x: 0, y: Math.sin(-h0 / 2), z: 0, w: Math.cos(-h0 / 2) } });
 
     let bot = followRoute(routePts, { cruise: 22 });
     const TOTAL_TICKS = 3600 * 60; // 1 hour at 60 Hz

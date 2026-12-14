@@ -18,6 +18,7 @@
 
 - [P1] 让 P9 耐力测试从实际路线起点出发 — tests/acceptance/P9/all-roads.acceptance.test.ts:94-99
   车辆仍被放到离起点约 30 m、隔着墙的另一条路上，216,000 tick 只开了 831.94 m。按已批准的处理方式（卡 "P9 endurance spawn" = A）从 `routePts[0]` 生成出生位姿，保留 tick 数和阈值。
+  - ✅ fixed in `Fix #12: P9 endurance spawns at the route start (card A)`: the spawn line only; `npx vitest run tests/acceptance/P9/all-roads.acceptance.test.ts -t endurance` → green (> 30 km, chunks < 40, heap < 250 MB).
 
 - [P2] 用有限值插值远景道路距离 — src/engine/scenery/far.ts:77-79
   距离场边缘的插值混用有限距离和 `Infinity`，`a + (b - a) * t` 得到 `NaN`；在 WA/OR 路网的远景范围内采样遇到 1,172 个 `NaN`，造成远景缺面。用有限的 `ROAD_BLEND_END_M` 代替缺失样本。
