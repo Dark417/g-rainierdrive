@@ -131,3 +131,18 @@ describe('INVARIANTS_P2 (P2-5)', () => {
     }
   });
 });
+describe('no-tunnel tolerance (review card "no-tunnel in INVARIANTS_P2", user chose C)', () => {
+  const out = (x: number): Partial<VehicleState> => ({ pose: { position: { x, y: 10.8, z: 0 }, rotation: baseState.pose.rotation } });
+  it('a flat world stays exact: 0.3 m outside is a violation', () => {
+    expect(inv('no-tunnel').check(makeCtx({}, out(10.3)))).not.toBeNull();
+    expect(inv('no-tunnel').check(makeCtx({}, out(9.9)))).toBeNull();
+  });
+  it('a layered corridor (one with wallBoxes) allows the same 0.5 m as in-corridor', () => {
+    const layered = { ...surfaceConstraint, wallBoxes: () => [] };
+    for (const id of ['no-tunnel', 'in-corridor']) {
+      expect(inv(id).check(makeCtx({ constraint: layered }, out(10.3))), id).toBeNull();
+      expect(inv(id).check(makeCtx({ constraint: layered }, out(10.7))), id).not.toBeNull();
+    }
+  });
+});
+

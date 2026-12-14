@@ -89,7 +89,7 @@
   车到达交叉点 4 米内就会把 `passed` 设为 true。如果它随后停住、始终没达到 99% 路线进度，900 tick 超时后却仍会通过。请同时检查到过交叉点和走完路线，避免漏报桥下卡车；该场景要验证的是前后各 60 米，不只是抵达交叉点（[docs/Tasks.md:798](docs/Tasks.md#L798)）。
 
 - [P2] 让 P2 的走廊检查真正使用 0.5 米容差 — src/engine/testkit/invariants.ts:167-168
-  **Status: 🟡 needs user: decision card "no-tunnel in INVARIANTS_P2". Confirmed in code: `INVARIANTS_P2` = P0 rules + `in-corridor`, and `no-tunnel` (zero tolerance) fires before the 0.5 m tolerance can matter. But the locked `tests/acceptance/P2/drive.acceptance.test.ts:27` requires `no-tunnel` to be in `INVARIANTS_P2`, so removing it needs the user. Options: (A) keep both (strict; today); (B) approve dropping `no-tunnel` from the P2 list and updating the locked test; (C) keep the id but give `no-tunnel` the same 0.5 m tolerance when the constraint is layered. Recommendation: C.**
+  **Status: ✅ fixed (user chose C) — commit "Fix #12: no-tunnel allows 0.5 m on the layered city corridor, as in-corridor does". `no-tunnel` keeps its id and its exact check on flat worlds; on a layered corridor it uses CORRIDOR_TOL (0.5 m). Tests in tests/unit/invariants.test.ts (0.3 m out: flat violates, layered passes; 0.7 m out: both rules violate on layered).**
   `INVARIANTS_P2` 保留了零容差的 `no-tunnel`，同时加入允许越界 0.5 米的 `in-corridor`。车身中心在同一层短暂越界 0.2 米时，后者会通过，但前者会让 `runHeadless` 立即停止，容差实际不起作用。请在 P2 用 `in-corridor` 替换旧边界检查，同时保留 P0/P1 的原有行为（[docs/Design Doc.md:745–748](docs/Design%20Doc.md#L745-L748)）。
 
 - [P3] 为无缓存的 city 场景补上单色地面 — src/games/rainier-drive/city-scene.ts:153-158
@@ -143,7 +143,7 @@
   把不足 10 m 的 edge 从 `outgoing` 中删掉，会把连续道路变成 NPC 的死路。例如 Pine Street 的 edge `883` 唯一合法后继是 2.28 m 的 edge `3462`，后面仍有 Pine Street 的 edge `3463`；NPC 却会在 `883` 的末尾直接消失。生成车辆时可以继续跳过短 edge，但寻路时应保留或合并这些连接，并允许车辆通过。
 
 - [P2] 沿连续的转弯轨迹更新 NPC 位置 — src/engine/traffic/vehicles.ts:403-414
-  **Status: ✅ fixed (user chose A) — commit "Fix #12: NPC cars are drawn along a smooth turn at junctions; collision stays on the lane". The drawn pose blends over 8 m after a junction (largest drawn step on the synthetic 90 degree junction under 0.6 m instead of 2.49 m); positions and collision boxes are unchanged. Test "traffic review C" in tests/unit/traffic-review.test.ts. Reruns asked by the card, done before the per-region corridor commit: `npm run playtest` PASS, city-underpasses 94,470 ticks 0 violations; the Bellingham autopilot stops at tick 144,706 (upright 0.28 on Broadway, Everett) with and without this change (red at the lane base too). Not looked at in a browser.**
+  **Status: ✅ fixed (user chose A) — commit "Fix #12: NPC cars are drawn along a smooth turn at junctions; collision stays on the lane". The drawn pose blends over 8 m after a junction (test: the largest drawn step per tick stays under 1 m while the lane position still jumps over 1 m); positions and collision boxes are unchanged. Test "traffic review C" in tests/unit/traffic-review.test.ts. Reruns asked by the card, done before the per-region corridor commit: `npm run playtest` PASS, city-underpasses 94,470 ticks 0 violations; the Bellingham autopilot stops at tick 144,706 (upright 0.28 on Broadway, Everett) with and without this change (red at the lane base too). Not looked at in a browser.**
   NPC 过路口时直接切换到下一条 edge 的车道偏移，没有连接两条车道的转弯轨迹。默认 seed 下，Space Needle 附近从 John Street 转入 Broad Street 的车辆在单个 60 Hz tick 内跳了约 3.45 m，离玩家仅 36 m；车身会明显瞬移，碰撞盒也会同步跳动。应先沿连续的车道连接曲线行驶，再切换到下一条 edge 的常规采样。
 
 - [P2] 校验行人的实际路径不进入高速匝道 — src/engine/traffic/pedestrians.ts:85-89

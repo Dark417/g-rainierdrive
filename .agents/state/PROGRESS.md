@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:28 · Fix #12 card: no-tunnel tolerance on the layered corridor · Claude Code on Cloud
+
+- Goal: the P2 0.5 m corridor tolerance takes effect
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest invariants 7/7; npx tsc --noEmit green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P6 100 % route (running); P9 harness card
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:27 · Fix #12 card: NPC drawn pose blends at junctions · Claude Code on Cloud
 
 - Goal: NPC cars no longer jump on screen at junctions; their collision boxes stay on the lane

@@ -68,12 +68,19 @@ const finite: Invariant = {
   },
 };
 
+/**
+ * Inside the world constraint. On a layered corridor (one with `wallBoxes`, the P2 city) it allows the same
+ * CORRIDOR_TOL as `in-corridor` (user, Jarvis 261213-1853-rd-pr12-design); flat P0/P1 worlds stay exact.
+ */
 const noTunnel: Invariant = {
   id: 'no-tunnel',
   check({ state: s, constraint }) {
     if (!constraint) return null;
     const p = s.pose.position;
-    return constraint.contains(p) ? null : `position (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) is outside the world constraint`;
+    const layered = typeof (constraint as { wallBoxes?: unknown }).wallBoxes === 'function';
+    return constraint.contains(p, layered ? -CORRIDOR_TOL : 0)
+      ? null
+      : `position (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) is outside the world constraint`;
   },
 };
 
