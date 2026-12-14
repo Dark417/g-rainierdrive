@@ -253,6 +253,7 @@
   驶入 Seattle 或 Bainbridge 的登船范围时，界面没有任何变化；`nearbyFerry()` 只在玩家已经按下 `F` 后运行。请用同一个距离检查在 HUD 显示航线和按键，并在离开范围后隐藏提示，让玩家不必猜测何时可以登船。[docs/Tasks.md:1118](docs/Tasks.md#L1118)
 
 - [P3] 保证高纬度原点的投影结果有限 — src/engine/geo/enu.ts:25-26
+  **Status: ✅ fixed — commit "Fix #12: map projection stays finite for origins beyond 81.5 degrees". Reproduced in code (both parallels clamp to 80°, n = 0 / 0). When the two parallels coincide, n is the tangent-cone limit sin(φ1). Test in tests/unit/geo.test.ts: origins at 82°, 85°, -84° project to (0, 0) and round-trip a nearby point. PNW origins unchanged (their parallels differ).**
   当原点纬度达到 ±81.5° 时，两条标准纬线会被截断成同一个值，随后计算 `n` 时出现 `0 / 0`。例如纬度 82° 的原点投影到自身就返回 `NaN`，而旧实现返回 `(0, 0, 0)`。请为重合的标准纬线选用有限的投影公式或 fallback。
 
 - [P3] 在命令契约中登记 WA 数据生成方式 — tools/fetch-wa.ts:1-4

@@ -35,7 +35,11 @@ export function createEnu(origin: LatLon): Enu {
     };
   }
 
-  const n = Math.log(Math.cos(sp1) / Math.cos(sp2)) / Math.log(Math.tan(QTR_PI + sp2 / 2) / Math.tan(QTR_PI + sp1 / 2));
+  // Both parallels clamped to the same value (origins beyond +-81.5°): the two-parallel formula is 0 / 0; its limit
+  // is the cone tangent at that parallel, n = sin(sp1).
+  const n = Math.abs(sp2 - sp1) < 1e-12
+    ? Math.sin(sp1)
+    : Math.log(Math.cos(sp1) / Math.cos(sp2)) / Math.log(Math.tan(QTR_PI + sp2 / 2) / Math.tan(QTR_PI + sp1 / 2));
   const F = (Math.cos(sp1) * Math.pow(Math.tan(QTR_PI + sp1 / 2), n)) / n;
   const rhoOf = (phi: number): number => (EARTH_RADIUS * F) / Math.pow(Math.tan(QTR_PI + phi / 2), n);
   const rho0 = rhoOf(phi0);

@@ -48,4 +48,17 @@ describe('engine/geo', () => {
       expect(Math.abs(dProj - dTrue) / dTrue).toBeLessThan(0.003);
     }
   });
+  it('origins beyond 81.5 degrees (both standard parallels clamped to 80) still project finitely (review P3)', () => {
+    for (const lat of [82, 85, -84]) {
+      const e = createEnu({ lat, lon: 10 });
+      const o = e.toLocal({ lat, lon: 10 });
+      expect(o.x).toBe(0);
+      expect(Math.abs(o.z)).toBeLessThan(1e-6);
+      const p = e.toLocal({ lat: lat > 0 ? lat - 0.5 : lat + 0.5, lon: 11 });
+      expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true);
+      const back = e.toLatLon(p);
+      expect(back.lat).toBeCloseTo(lat > 0 ? lat - 0.5 : lat + 0.5, 6);
+      expect(back.lon).toBeCloseTo(11, 6);
+    }
+  });
 });
