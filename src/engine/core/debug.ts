@@ -354,6 +354,9 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         if (typeof t !== 'object' || !part(t.vehicles, 'cars') || !part(t.pedestrians, 'peds')) {
           throw new Error('__rd.replay: traffic must have vehicles {rng, nextId, spawnCooldown, cars} and pedestrians {rng, nextId, spawnCooldown, peds}');
         }
+        // Every field of every car and pedestrian, before anything moves (review PR12 round 3 finding 2).
+        const err = scene.checkTraffic?.(rec.traffic);
+        if (err) throw new Error(`__rd.replay: ${err}`);
       }
       scene.active.spawn(rec.spawn, rec.speed ?? 0);
       if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);

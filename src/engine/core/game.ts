@@ -62,6 +62,8 @@ export interface Scene {
   trafficSnapshot?(): unknown;
   /** Continues the scene's traffic from a `trafficSnapshot()` of the same scene kind. */
   restoreTraffic?(s: unknown): void;
+  /** The first problem that would stop `restoreTraffic(s)`, or null; checked before a replay moves anything. */
+  checkTraffic?(s: unknown): string | null;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

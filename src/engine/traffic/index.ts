@@ -23,6 +23,8 @@ export interface TrafficSystem {
   snapshot?(): TrafficSnapshot;
   /** Continues from a snapshot taken with `snapshot()` on a system built from the same graph and options. */
   restore?(s: TrafficSnapshot): void;
+  /** The first problem that would stop `restore(s)` or the simulation after it, or null (review PR12 round 3). */
+  check?(s: unknown): string | null;
 }
 
 export interface TrafficSnapshot {
@@ -34,6 +36,11 @@ export interface TrafficSnapshot {
 export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {}): TrafficSystem {
   const cars = createVehicleTraffic(graph, opts);
   const peds = createPedestrianTraffic(graph, { seed: opts.seed, maxPedestrians: opts.maxPedestrians });
+  const check = (s: unknown): string | null => {
+    const t = s as Partial<TrafficSnapshot> | null;
+    if (!t || typeof t !== 'object') return 'traffic must be an object with vehicles and pedestrians';
+    return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians);
+  };
   return {
     step(dt, playerPos, playerHeading) {
       cars.step(dt, playerPos, playerHeading);
@@ -47,7 +54,10 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
       peds.reset();
     },
     snapshot: () => ({ vehicles: cars.snapshot!(), pedestrians: peds.snapshot!() }),
+    check,
     restore(s) {
+      const err = check(s);
+      if (err) throw new Error(`traffic restore: ${err}`);
       cars.restore!(s.vehicles);
       peds.restore!(s.pedestrians);
     },

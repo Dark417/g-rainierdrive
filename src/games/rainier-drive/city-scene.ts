@@ -355,6 +355,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
       trafficSnapshot: () => traffic?.snapshot?.() ?? null,
+      checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
         if (!traffic?.restore) return;
         traffic.restore(s as TrafficSnapshot);

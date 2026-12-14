@@ -2,6 +2,7 @@
 // Spawns in a ring around the player, follows lanes, turns at intersections, decelerates behind lead cars, despawns far away.
 import { createRngWithState } from '../core';
 import type { Vec3 } from '../sim';
+import { checkVehicleSnapshot } from './snapshot-check';
 import type { RoadEdge, RoadGraph } from '../world';
 
 export interface NpcVehicle {
@@ -204,8 +205,10 @@ export interface VehicleTrafficHandle {
   reset(): void;
   /** A deep copy of the current state. */
   snapshot?(): VehicleTrafficSnapshot;
-  /** Continues from a snapshot (the snapshot is copied, never shared). */
+  /** Continues from a snapshot (the snapshot is copied, never shared). Throws, changing nothing, when `check` fails. */
   restore?(s: VehicleTrafficSnapshot): void;
+  /** The first problem that would stop `restore(s)` or the simulation after it, or null when `s` is complete. */
+  check?(s: unknown): string | null;
 }
 
 const copyNpc = (c: InternalNpc): InternalNpc => ({
@@ -565,7 +568,10 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       spawnCooldown = 0;
     },
     snapshot: () => ({ rng: rngState.state(), nextId, spawnCooldown, cars: list.map(copyNpc) }),
+    check: (snap) => checkVehicleSnapshot(snap, geoms.length),
     restore(snap) {
+      const err = checkVehicleSnapshot(snap, geoms.length);
+      if (err) throw new Error(`traffic restore: ${err}`);
       rngState.setState(snap.rng);
       nextId = snap.nextId;
       spawnCooldown = snap.spawnCooldown;

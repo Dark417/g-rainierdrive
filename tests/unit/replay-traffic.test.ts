@@ -92,4 +92,40 @@ describe('F9 replay restores NPC traffic (Fix #12)', () => {
     expect(spawn).toHaveBeenCalledTimes(2);
     expect(restoreTraffic).toHaveBeenCalledTimes(1);
   });
+
+  it('a snapshot with a valid outer shape but a broken car or pedestrian is refused before anything moves (review PR12 round 3)', async () => {
+    const a = await freshCity();
+    for (let t = 0; t < WARMUP; t++) a.step(NONE);
+    const snap = JSON.parse(JSON.stringify(a.trafficSnapshot!())) as {
+      vehicles: { cars: Record<string, unknown>[] }; pedestrians: { peds: Record<string, unknown>[] };
+    };
+    expect(snap.vehicles.cars.length).toBeGreaterThan(0);
+    expect(snap.pedestrians.peds.length).toBeGreaterThan(0);
+    const b = await freshCity();
+    for (let t = 0; t < 120; t++) b.step(NONE);
+    const api = apiOf(b);
+    const base = {
+      scene: 'city', seed: 0,
+      spawn: { position: { x: 5, y: 1, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      inputs: [NONE],
+    } as unknown as DebugRecording;
+    const breaks: ((s: typeof snap) => void)[] = [
+      (s) => { delete s.vehicles.cars[0].visualSize; },
+      (s) => { delete s.vehicles.cars[0].plan; },
+      (s) => { s.vehicles.cars[0].edgeId = 1e9; },
+      (s) => { s.vehicles.cars[0].body = 'truck'; },
+      (s) => { delete s.pedestrians.peds[0].geomIdx; },
+      (s) => { s.pedestrians.peds[0].side = 0; },
+    ];
+    for (const breakIt of breaks) {
+      const broken = JSON.parse(JSON.stringify(snap)) as typeof snap;
+      breakIt(broken);
+      const pose = JSON.stringify(b.active.state().pose);
+      const before = JSON.stringify(b.trafficSnapshot!());
+      expect(() => api.replay({ ...base, traffic: broken } as DebugRecording)).toThrow(/__rd\.replay: (vehicles|pedestrians)/);
+      expect(JSON.stringify(b.active.state().pose)).toBe(pose); // the player car did not move
+      expect(JSON.stringify(b.trafficSnapshot!())).toBe(before); // the NPC lists were not cleared
+    }
+    api.replay({ ...base, traffic: snap } as DebugRecording); // the unbroken snapshot still replays
+  }, 240_000);
 });

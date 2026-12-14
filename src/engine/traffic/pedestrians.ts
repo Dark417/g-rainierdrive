@@ -1,6 +1,7 @@
 // Tasks P4-3: Urban sidewalk pedestrians walking along city streets only (strictly zero on highways, F8.3, F8.4).
 import { createRngWithState } from '../core';
 import type { Vec3 } from '../sim';
+import { checkPedestrianSnapshot } from './snapshot-check';
 import type { RoadEdge, RoadGraph } from '../world';
 
 export interface Pedestrian {
@@ -35,6 +36,8 @@ export interface PedestrianTrafficHandle {
   snapshot?(): PedestrianTrafficSnapshot;
   /** Continues from a snapshot (the snapshot is copied, never shared). */
   restore?(s: PedestrianTrafficSnapshot): void;
+  /** The first problem that would stop `restore(s)` or the simulation after it, or null when `s` is complete. */
+  check?(s: unknown): string | null;
 }
 
 const HIGHWAY_TYPES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
@@ -250,7 +253,10 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
       spawnCooldown = 0;
     },
     snapshot: () => ({ rng: rngState.state(), nextId, spawnCooldown, peds: list.map((p) => ({ ...p, position: { ...p.position } })) }),
+    check: (snap) => checkPedestrianSnapshot(snap, urbanEdges.length),
     restore(snap) {
+      const err = checkPedestrianSnapshot(snap, urbanEdges.length);
+      if (err) throw new Error(`traffic restore: ${err}`);
       rngState.setState(snap.rng);
       nextId = snap.nextId;
       spawnCooldown = snap.spawnCooldown;
