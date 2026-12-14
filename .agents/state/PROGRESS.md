@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:34 · Fix #12: tasks.json P8-4, P9-1..3 · Claude Code on Cloud
+
+- Goal: inbox 19:10 item 1: the four stale tasks re-checked and marked
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · P8-4 typecheck + playwright acceptance P3-P8 green; P9-1 P9 merge test green; P9-2 local-roads 2/2; P9-3 place-search e2e 2/2; verify:logic 334/334
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: full-check summary, inbox marked done, needs-review, handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:19 · Fix #12 (P3): play-test HUD check · Claude Code on Cloud
 
 - Goal: the browser play-test HUD check works for the fixed-position HUD

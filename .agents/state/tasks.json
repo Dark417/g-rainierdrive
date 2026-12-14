@@ -1260,9 +1260,9 @@
       ],
       "spec": "docs/Tasks.md#p8-4",
       "check": "npm run typecheck && npx playwright test tests/acceptance/P3 tests/acceptance/P4 tests/acceptance/P5 tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8",
-      "passes": false,
+      "passes": true,
       "status": "done",
-      "notes": "Docs synced (README, Developer Guide, decisions); P3-P8 browser acceptance 7/7 PASS; playtest:browser Verdict PASS (11/11 shots incl. cannon-beach.png & crater-lake.png, 261213-0254); reports/eval/P8.md PASS."
+      "notes": "2026-12-14 cloud re-check (Fix #12 lane): `npm run typecheck` green; `npx playwright test tests/acceptance/P3 ... P8` green (all P3-P8 browser specs pass; only P2's two cache-dependent specs are red, and they are not in this check). Earlier: docs synced (README, Developer Guide, decisions); playtest:browser Verdict PASS (11/11 shots incl. cannon-beach.png & crater-lake.png, 261213-0254); reports/eval/P8.md PASS."
     },
     {
       "id": "P9-1",
@@ -1272,7 +1272,10 @@
         "P8-4"
       ],
       "tier": "normal",
-      "group": "P9-a"
+      "group": "P9-a",
+      "check": "npx vitest run tests/acceptance/P9 -t \"merges dense\"",
+      "passes": true,
+      "notes": "2026-12-14 cloud: green (P9 acceptance 'merges dense city street grids' passes). The other P9 acceptance test, the 1-hour endurance drive, is red and belongs to no single task: the car spawns at nearestValidPose(spaceNeedle), 30 m from the route start, on another road (decision card 'P9 endurance spawn')."
     },
     {
       "id": "P9-2",
@@ -1282,7 +1285,10 @@
         "P9-1"
       ],
       "tier": "normal",
-      "group": "P9-a"
+      "group": "P9-a",
+      "check": "npx vitest run tests/unit/local-roads.test.ts",
+      "passes": true,
+      "notes": "2026-12-14 cloud: green, 2/2."
     },
     {
       "id": "P9-3",
@@ -1292,7 +1298,10 @@
         "P9-1"
       ],
       "tier": "normal",
-      "group": "P9-b"
+      "group": "P9-b",
+      "check": "npx playwright test tests/e2e/place-search.spec.ts",
+      "passes": true,
+      "notes": "2026-12-14 cloud: green, 2/2 (search filter, Enter/click teleport, refresh while paused). No P9 browser acceptance spec covers it beyond tests/acceptance/P9/browser.acceptance.spec.ts, which also passes."
     },
     {
       "id": "P9-4",

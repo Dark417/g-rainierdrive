@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 83 / 89**
+**Done 87 / 89**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -93,14 +93,14 @@
   - [x] `P7-4` Statewide interactive big map (click WA city to teleport), WA teleport menu & regional NPC density
   - [x] `P7-5` WA autopilot verification, wa-map e2e & P7 headless/browser acceptance green
   - [x] `P7-6` P7 remote scenery check, browser playtest, docs sync, regression & eval
-- [ ] **P8** (3/4)
+- [x] **P8** (4/4)
   - [x] `P8-1` Oregon highway network & DEM heights stitched across Columbia River + 7 OR teleports & routes
   - [x] `P8-2` Two-state WA+OR #bigmap labels & teleport + oregon-map e2e & P8 browser acceptance green
   - [x] `P8-3` WA -> OR Columbia River autopilot acceptance green (0 violations)
-  - [ ] `P8-4` P8 Crater Lake & Cannon Beach playtest shots, docs sync, regressions & eval
-- [ ] **P9** (0/5)
-  - [ ] `P9-1` Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()
-  - [ ] `P9-2` Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians
-  - [ ] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
+  - [x] `P8-4` P8 Crater Lake & Cannon Beach playtest shots, docs sync, regressions & eval
+- [ ] **P9** (3/5)
+  - [x] `P9-1` Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()
+  - [x] `P9-2` Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians
+  - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [ ] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [ ] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)

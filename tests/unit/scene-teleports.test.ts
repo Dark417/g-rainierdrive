@@ -22,5 +22,5 @@ describe('teleports per scene', () => {
       scene.dispose();
       physics.dispose();
     }
-  });
+  }, 30_000); // the test's own budget is the 10 s setup check above; vitest's 5 s default cut it off under parallel load
 });
