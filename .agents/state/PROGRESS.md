@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:55 · Fix #12 (P3): command table rows for the data tools and health check · Claude Code on Cloud
+
+- Goal: maintainers find every data generator and the health check in AGENTS.md section 4
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only; read the rows against the tools' code (inputs, outputs, env)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:55 · Fix #12 (P3): health check sample count · Claude Code on Cloud
 
 - Goal: health-check cannot report success after testing nothing

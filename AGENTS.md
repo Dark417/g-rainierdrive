@@ -84,6 +84,11 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
 | Scenery cache | `npm run fetch:scenery` | needs network; downloads terrain, imagery and OSM buildings into `data/cache/` |
+| Rainier road data | `npx tsx tools/fetch-rainier.ts` | needs network (OSRM `router.project-osrm.org`, AWS Terrarium tiles); reads `data/loop-roads.json`; rewrites `data/rainier-roads.json` and `data/rainier-heights.json` |
+| WA road data | `npx tsx tools/fetch-wa.ts` | needs network (OSRM, AWS Terrarium); reads `data/loop-roads.json` and `data/rainier-roads.json`; rewrites `data/wa-roads.json` and `data/wa-heights.json`; run after the Rainier data |
+| Oregon road data | `npx tsx tools/fetch-or.ts` | needs network (OSRM, AWS Terrarium); reads `data/loop-roads.json` and `data/wa-roads.json`; rewrites `data/or-roads.json` and `data/or-heights.json`; run after the WA data |
+| City street data | `npx tsx tools/fetch-local-roads.ts` | needs network (OSRM, AWS Terrarium); reads the loop, WA and OR road files; rewrites `data/local-roads.json` and `data/local-heights.json`; run last |
+| Road health check | `npm run health-check` | no network; drives a car briefly on `RD_HEALTH_SAMPLES` random road segments of WA + OR; writes `reports/health-check/<time>.md`; exits 1 when a segment fails |
 | Build | `npm run build` | not used by the loop |
 
 | Mode, parameter or variable | Values | Combine with |
@@ -93,6 +98,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
 | `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
+| `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 
 - **Not valid**: `npm run verify:phase` in the middle of a phase (the current phase's acceptance tests are red by design); two servers on one port.

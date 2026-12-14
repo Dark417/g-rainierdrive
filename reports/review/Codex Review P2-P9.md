@@ -204,6 +204,7 @@
   同时按住两个 Shift 再松开其中一个，任一 `keyup` 都会清空唯一的 `shiftHeld`，导致另一键仍按住时倍速和 HUD 就回到 1×。请分别跟踪左右 Shift，仅在两个键都松开或窗口失焦时退出倍速。
 
 - [P3] 在命令表登记 Rainier 数据重建命令 — tools/fetch-rainier.ts:1-2
+  **Status: ✅ fixed — commit "Fix #12: command table lists the Rainier, WA, Oregon and city street data generators and the road health check". AGENTS.md section 4 now has a row each for `npx tsx tools/fetch-rainier.ts`, `tools/fetch-wa.ts`, `tools/fetch-or.ts`, `tools/fetch-local-roads.ts` (network needed, files read, the two files each rewrites, the order to run them) and `npm run health-check` (when, report path, exit code), plus `RD_HEALTH_SAMPLES` (default 200, whole number from 1 up) in the parameter table.**
   新增脚本是重建两份 Rainier 数据文件的入口，但项目命令表只列出 Seattle 的数据拉取命令。请在 [AGENTS.md 的命令契约](AGENTS.md#L61-L63) 中登记 `npx tsx tools/fetch-rainier.ts`，说明它需要联网并会覆盖哪两份文件，让维护者能从统一入口复现这些数据。
 
 ## P7
@@ -255,6 +256,7 @@
   当原点纬度达到 ±81.5° 时，两条标准纬线会被截断成同一个值，随后计算 `n` 时出现 `0 / 0`。例如纬度 82° 的原点投影到自身就返回 `NaN`，而旧实现返回 `(0, 0, 0)`。请为重合的标准纬线选用有限的投影公式或 fallback。
 
 - [P3] 在命令契约中登记 WA 数据生成方式 — tools/fetch-wa.ts:1-4
+  **Status: ✅ fixed — commit "Fix #12: command table lists the Rainier, WA, Oregon and city street data generators and the road health check". AGENTS.md section 4 now has a row each for `npx tsx tools/fetch-rainier.ts`, `tools/fetch-wa.ts`, `tools/fetch-or.ts`, `tools/fetch-local-roads.ts` (network needed, files read, the two files each rewrites, the order to run them) and `npm run health-check` (when, report path, exit code), plus `RD_HEALTH_SAMPLES` (default 200, whole number from 1 up) in the parameter table.**
   新增 `fetch-wa.ts` 后，维护者按项目命令表执行 `fetch:osm` 和 `fetch:heights` 只会更新 Seattle 环线，无法重新生成当前 `city` 使用的 WA 数据。请在命令表写明 WA 生成器的调用方式、所需输入和会覆盖的两个输出文件。[AGENTS.md:61–63](AGENTS.md#L61-L63)
 2026-12-13T06:07:31.150083Z ERROR codex_core::session: failed to record rollout items: thread 01a26dfd-162c-7331-a154-7503b8e70493 not found
 
@@ -294,6 +296,7 @@
   P8‑4 同时写成 `passes: false` 和 `status: "done"`，总计也显示全部完成。但 `autorun.ps1` 按 `passes` 判断完成，恢复运行 P8 时会再次选中 P8‑4。请按 [任务状态约定](docs/Dev%20Loop.md#L195) 同步完成标记和计数：所需检查未通过时保持未完成，通过后再设置 `passes: true`。
 
 - [P3] 在命令表中登记 Oregon 数据生成入口 — tools/fetch-or.ts:277-280
+  **Status: ✅ fixed — commit "Fix #12: command table lists the Rainier, WA, Oregon and city street data generators and the road health check". AGENTS.md section 4 now has a row each for `npx tsx tools/fetch-rainier.ts`, `tools/fetch-wa.ts`, `tools/fetch-or.ts`, `tools/fetch-local-roads.ts` (network needed, files read, the two files each rewrites, the order to run them) and `npm run health-check` (when, report path, exit code), plus `RD_HEALTH_SAMPLES` (default 200, whole number from 1 up) in the parameter table.**
   新的 `fetch-or.ts` 可以重新生成两份提交的 Oregon 数据，但维护者在项目的命令表里找不到调用方式，也看不到它会覆盖哪些文件。请按 [命令登记规则](AGENTS.md#L61-L64) 列出 `npx tsx tools/fetch-or.ts`、网络要求和两个输出路径。
 
 ## P9
@@ -343,5 +346,6 @@
   `RD_HEALTH_SAMPLES=abc`、`0` 或负数会让采样循环一次都不执行，但命令仍报告 `0/0 passed` 并以状态码 0 退出。请在构建路网前校验采样数量为正整数，并在没有测到任何路段时返回非零状态码。
 
 - [P3] 在命令契约中登记道路体检命令 — package.json:17-17
+  **Status: ✅ fixed — commit "Fix #12: command table lists the Rainier, WA, Oregon and city street data generators and the road health check". AGENTS.md section 4 now has a row each for `npx tsx tools/fetch-rainier.ts`, `tools/fetch-wa.ts`, `tools/fetch-or.ts`, `tools/fetch-local-roads.ts` (network needed, files read, the two files each rewrites, the order to run them) and `npm run health-check` (when, report path, exit code), plus `RD_HEALTH_SAMPLES` (default 200, whole number from 1 up) in the parameter table.**
   `npm run health-check` 已成为可用命令，但项目的 Commands 表还没有说明何时运行它、`RD_HEALTH_SAMPLES` 的默认值与有效范围，或报告的输出位置。项目要求新增命令和环境变量在同一次变更中登记，而不是留到 P9 收尾（[AGENTS.md:61–63](AGENTS.md#L61-L63)）。
 
