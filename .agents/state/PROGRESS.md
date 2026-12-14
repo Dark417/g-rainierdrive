@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:39 · Fix #12 answered decision cards (start mark) · Claude Code on Cloud
+
+- Goal: Implement the 10 answered decision cards from .agents/state/INBOX.md, then tasks.json, P3 findings, the no-walls unit test
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · not run yet (start mark)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A): corridor rings per region on demand; then P9 harness, P6 budget, no-tunnel tolerance, NPC mesh blend, replay snapshot, sign scaling, landmark banner, far.ts curvature; road data source only if OSM is reachable
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 19:50 · plan · the user answered the 10 decision cards · Claude chat (planning session, cloud container)
 
 - Goal: PR #12 review fixes: implement the 10 answered decision cards (24 findings), then the remaining P3-level findings.
