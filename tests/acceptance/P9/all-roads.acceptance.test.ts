@@ -7,7 +7,7 @@
 // 5. 1-hour simulated endurance drive (216,000 ticks) completes with 0 violations, bounded chunks, and stable memory.
 import { describe, expect, it } from 'vitest';
 import { createPhysicsWorld } from '../../../src/engine/sim';
-import { followRoute } from '../../../src/engine/testkit';
+import { INVARIANTS_P2, followRoute } from '../../../src/engine/testkit';
 import { createPedestrianTraffic } from '../../../src/engine/traffic';
 import { createCityScene, cityWorld, searchPlaces, TELEPORTS } from '../../../src/games/rainier-drive';
 import { runRoadHealthCheck } from '../../../tools/health-check';
@@ -112,11 +112,28 @@ describe('P9 all-roads acceptance', () => {
     let maxChunks = 0;
     let totalDist = 0;
     let prev = { ...scene.active.state().pose.position };
+    // Every tick: INVARIANTS_P2 on the real car state, as in P6 (card "P9 endurance invariants" = A, user 2026-12-14)
+    let run = {};
+    const violations: { id: string; tick: number; detail: string }[] = [];
 
     for (let t = 0; t < TOTAL_TICKS; t++) {
       const st = scene.active.state();
       const input = bot(st, t);
       scene.step(input);
+      const next = scene.active.state();
+      for (const inv of INVARIANTS_P2) {
+        const detail = inv.check({
+          tick: t,
+          state: next as never,
+          constraint: scene.constraint as never,
+          topSpeed: scene.active.topSpeed,
+          input,
+          bot,
+          run,
+        });
+        if (detail !== null) violations.push({ id: inv.id, tick: t, detail });
+      }
+      if (violations.length > 0) break;
       if (t % 600 === 0) {
         const cur = scene.active.state().pose.position;
         expect(Number.isFinite(cur.x) && Number.isFinite(cur.y) && Number.isFinite(cur.z)).toBe(true);
@@ -125,12 +142,15 @@ describe('P9 all-roads acceptance', () => {
         const stats = scene.chunkStats?.();
         if (stats && stats.loaded > maxChunks) maxChunks = stats.loaded;
       }
-      // Restart route loop cleanly whenever bot reaches the end so it keeps driving for the full hour.
+      // Restart the route loop whenever the bot nears the end so it keeps driving for the full hour.
+      // The new lap begins at the car (the route is closed), with fresh invariant run state.
       if (bot.progress() > 0.96) {
-        bot = followRoute(routePts, { cruise: 22 });
+        bot = followRoute(routePts, { cruise: 22, start: scene.active.state().pose.position });
+        run = {};
       }
     }
 
+    expect(violations, `violations: ${JSON.stringify(violations.slice(0, 3))}`).toEqual([]);
     const heapEnd = process.memoryUsage().heapUsed;
     const heapGrowthMb = (heapEnd - heapStart) / (1024 * 1024);
     expect(totalDist).toBeGreaterThan(30_000); // > 30 km driven over 1 hour

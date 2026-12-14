@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-14 | P9 endurance invariants = A: `tests/acceptance/P9/all-roads.acceptance.test.ts` runs `INVARIANTS_P2` every tick (P6 pattern) and restarts the lap with `followRoute(routePts, { cruise: 22, start: car position })` and fresh run state. 216,000 ticks and every limit stay. | GitHub Codex finding: the test named "0 violations" checked none; the old restart aimed at the route start 1.54 km away and left the car stuck for ~22 min while the test passed. | user (chat, 2026-12-14) |
 | 2026-12-14 | P10 plan approved (q0) as written in `docs/proposals/P10 Plan.md`; feature order F5 → F4 → F1 → F2 → F3. P10 code starts on a new lane from `main` after PR #12 merges. | User confirmed the proposal and the recommended order. | user (Jarvis 261214-0115-rd-p10-plan) |
 | 2026-12-14 | P10 C1 = A: P10 now; P11 (walking) and P12 (paraglider) stay after it. | Polish what exists first; P11 can reuse F1's areas. | user (Jarvis 261214-0115-rd-p10-plan) |
 | 2026-12-14 | P10 C2 = B: off-road areas only inside the fine zones (Seattle Center, Downtown + Pike Place, SeaTac) plus a hand list of viewpoints (Kerry Park, Crater Lake Rim Village, Columbia Gorge Vista House). | Small data file; statewide OSM areas (A) later if it feels thin. | user (Jarvis 261214-0115-rd-p10-plan) |

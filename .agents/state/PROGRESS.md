@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 10:50 · Fix #12: P9 endurance invariants (card A) · Claude Code on Cloud (live, after the scheduled run)
+
+- Goal: P9 / PR #12: card "P9 endurance invariants" answered A by the user; make the 1-hour endurance test prove "0 violations".
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/acceptance/P9` 4/4 green (endurance: per-tick `INVARIANTS_P2`, lap restart at the car); `npm run verify:logic` 340/340 green. e2e not rerun (test-only change; last: 55/56, fps.spec needs the PC GPU).
+- Review: needs-review; both GitHub Codex findings of 2026-12-14 marked fixed in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). P10 C4 = B: the default look follows real Seattle time, so a night-time run looks dark by design.
+- For the user: (1) review round 4 and merge PR #12 on the PC; (2) P10 C8: the agent picked Toyota Corolla, Prius, Highlander; Subaru Crosstrek, Impreza; Tesla Model S, Model X (beside Camry, RAV4, Outback, Forester, Model 3, Model Y); change the list in the inbox before P10-F5-T1 if you want others.
+
 ## 2026-12-14 04:58 · handoff: Fix #12 GitHub Codex findings checked, P9-4 blocked on a card · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: handle the 2 GitHub Codex comments on `1aae24f` that no report listed; no inbox entry was open.

@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (live, after the scheduled run) · antigravity/p9-all-roads-9.1
+- Done: user answered card "P9 endurance invariants" = A; the endurance test now runs `INVARIANTS_P2` every tick and restarts the lap at the car; P9 acceptance 4/4; P9-4 passes again; board 88/100.
+- Decisions: see `docs/decisions.md` (P9 endurance invariants A, by user).
+- Next: PC: review round 4, fps.spec (P9-5), OSM data, merge, tag `p9-done`.
+
 ## 2026-12-14 · Claude Code on Cloud (scheduled run, fourth fire) · antigravity/p9-all-roads-9.1
 - Done: no open inbox entry. Checked the 2 GitHub Codex comments on `1aae24f` (no report had them): far.ts NaN already fixed in 510c4d3, re-verified (0 NaN in a 32,361-point sweep); P9 endurance test checks no invariant, confirmed by a scratch probe (car stuck for the last ~22 min after the route restart, test still green). Wrote `reports/review/Codex Review PR12 GitHub 2026-12-14.md` with a decision card; P9-4 back to `blocked`; board 87/100.
 - Decisions: none (the endurance test edit is the user's call: card A/B/C).
