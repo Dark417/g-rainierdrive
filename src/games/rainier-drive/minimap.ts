@@ -311,6 +311,7 @@ export function createMap(
     if (!scene.constraint || !covered(place)) return false;
     const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }), { planar: true });
     scene.active.spawn(pose);
+    scene.refresh?.(); // car mesh, road name and signs follow at once, also while paused
     onAfterTeleport?.();
     setOpen(false);
     return true;

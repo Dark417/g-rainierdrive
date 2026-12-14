@@ -347,6 +347,7 @@
   `nearestValidPose(mid)` 会重新在整个路网选边，因此道路重叠或共用节点时，报告中的被测边可能不是车辆实际起步的边。用默认 seed 验证时，抽中的 Timberline Highway 边 `7368` 实际解析到了边 `6266`。请按抽中边的内部位置和切向生成起步姿态，避免把另一条路的结果计入本路段（[Tasks.md:1168](docs/Tasks.md#L1168)）。
 
 - [P3] 在搜索传送后立即刷新场景 — src/games/rainier-drive/minimap.ts:305-307
+  **Status: ✅ fixed — commit "Fix #12: search teleport refreshes the scene at once". `jumpToPlace` calls `scene.refresh?.()` right after `spawn()`. e2e `tests/e2e/place-search.spec.ts`: paused, teleport to Yakima, the road name changes at once; red without the fix (stays "John Street").**
   搜索传送绕过了现有传送 helper，只调用 `spawn()` 和重绘。在 `__rd.pause()` 后调用 `teleportToPlace()` 时，车辆物理位置已变，但城市场景的车模型、路名和路牌仍停在旧状态，直到下一次物理 tick。请复用 `teleportToTarget()`，或在重绘前调用 `scene.refresh?.()`。
 
 - [P3] 拒绝会跳过全部路段的采样数量 — tools/health-check.ts:112-114

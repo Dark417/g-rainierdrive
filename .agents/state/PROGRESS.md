@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:02 · Fix #12 (P3): search refresh · Claude Code on Cloud
+
+- Goal: a map-search teleport updates car mesh, road name and signs at once
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/place-search.spec.ts 2/2 green; red without the fix
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; tail lights; ferry hint; browser playtest
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 22:00 · Fix #12 (P3): menus · Claude Code on Cloud
 
 - Goal: T and car menus offer only reachable destinations, include WA/OR towns in city, fit small windows; C restores hidden UI

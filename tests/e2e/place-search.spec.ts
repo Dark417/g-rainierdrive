@@ -26,3 +26,20 @@ test('place-name search in #bigmap filters results and teleports via Enter or cl
   expect(Math.hypot(res.pos.x, res.pos.z)).toBeGreaterThan(100_000);
   expect(errors).toEqual([]);
 });
+
+// PR #12 review (P3): a search teleport refreshes the scene at once, also while paused.
+test('search teleport updates the road name without a physics tick', async ({ page }) => {
+  await page.goto('/?scene=city&tiles=off');
+  await page.waitForFunction(() => window.__rd?.scene() === 'city', undefined, { timeout: 90_000 });
+  const r = await page.evaluate(() => {
+    const rd = window.__rd;
+    rd.pause();
+    const before = rd.state().roadName;
+    const ok = rd.teleportToPlace!('Yakima');
+    const s = rd.state();
+    return { before, after: s.roadName, ok, d: Math.hypot(s.pose.position.x, s.pose.position.z) };
+  });
+  expect(r.ok).toBe(true);
+  expect(r.d).toBeGreaterThan(100_000);
+  expect(r.after).not.toBe(r.before);
+});
