@@ -53,7 +53,7 @@ describe('plain ground (tiles off)', () => {
     }
     const g = buildChunkGround(chunk, S, { x: 0, y: 0, z: 0 }, around)!;
     const x0 = cx * S, z0 = cz * S;
-    let worst = -Infinity;
+    let worst = -Infinity, samples = 0;
     for (const nb of around) { // every neighbour road vertex and triangle centre inside this chunk
       const P = nb.positions, I = nb.indices;
       for (let t = 0; t < I.length; t += 3) {
@@ -61,9 +61,11 @@ describe('plain ground (tiles off)', () => {
           const q = [0, 1, 2].map((c) => w[0] * P[I[t] * 3 + c] + w[1] * P[I[t + 1] * 3 + c] + w[2] * P[I[t + 2] * 3 + c]);
           if (q[0] < x0 || q[0] > x0 + S || q[2] < z0 || q[2] > z0 + S) continue;
           worst = Math.max(worst, groundAt(g.positions, x0, z0, n, q[0], q[2]) - q[1]);
+          samples++;
         }
       }
     }
+    expect(samples).toBeGreaterThan(0); // review PR12 round 3 finding 5: the fixture must hit a cross-boundary triangle
     expect(worst).toBeLessThanOrEqual(-GROUND_DROP + 1e-3);
   }, 60_000);
 });
