@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:30 · Fix #12 card: P9 endurance route from edge polylines · Claude Code on Cloud
+
+- Goal: the P9 endurance test drives a real route (approved harness fix)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P9 endurance: route built (3,180 points) but red: 832 m driven, the car spawns on another road (new card below); scratch copy with the spawn at the route start passes the full hour
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json check, P3-level findings, no-walls unit test
+- Blocked: none.
+- Watch out: P9 endurance red until the spawn card is answered.
+- For the user: Decision card "P9 endurance spawn": with the approved route fix, the locked test still spawns the car at `nearestValidPose(Space Needle)` = (61, 53), a different road 30 m from the route start (40, 82) behind a wall; the bot never reaches its route and the car drives 832 m in the hour (`totalDist > 30,000` fails). Options: (A) approve one more harness line: spawn at `nearestValidPose(routePts[0])` (tried in a scratch copy: the full 216,000-tick hour passes, every limit unchanged); (B) start the route at the spawn: build the first leg from the spawn point (also a test edit); (C) leave P9 red. Recommendation: A.
+
 ## 2026-12-13 21:29 · Fix #12 card: Rainier drive must finish 100 % of the route · Claude Code on Cloud
 
 - Goal: the P6 full drive proves the whole route, inside 600,000 ticks

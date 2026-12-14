@@ -80,12 +80,23 @@ describe('P9 all-roads acceptance', () => {
       TELEPORTS.spaceNeedle,
     ];
     // Build a closed multi-lap route on the Seattle loop so the car drives continuously for 1 full hour.
+    // graph.route() gives node ids: expand each pair of nodes to its edge's polyline, as buildPointRoute does
+    // (the shortest edge between the two nodes, in its allowed direction)
+    const edgePts = new Map<string, { len: number; pts: { x: number; y: number; z: number }[] }>();
+    const put = (k: string, len: number, pts: { x: number; y: number; z: number }[]): void => {
+      const old = edgePts.get(k);
+      if (!old || len < old.len) edgePts.set(k, { len, pts });
+    };
+    for (const e of world.graph.edges) {
+      put(`${e.from},${e.to}`, e.length, e.points);
+      if (!e.oneway) put(`${e.to},${e.from}`, e.length, [...e.points].reverse());
+    }
     const routePts: { x: number; y: number; z: number }[] = [];
     for (let i = 0; i < loopPts.length - 1; i++) {
       const a = world.graph.nearestNode(world.enu.toLocal(loopPts[i]));
       const b = world.graph.nearestNode(world.enu.toLocal(loopPts[i + 1]));
       const seg = world.graph.route(a, b);
-      for (const e of seg) for (const pt of e.points) routePts.push(pt);
+      for (let k = 1; k < seg.length; k++) for (const pt of edgePts.get(`${seg[k - 1]},${seg[k]}`)?.pts ?? []) routePts.push(pt);
     }
     expect(routePts.length).toBeGreaterThan(100);
 
