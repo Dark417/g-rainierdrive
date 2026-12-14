@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 23:40 · Status: in progress Fix #12 review round 2 · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: not run yet (start mark).
+- Review: needs-fixes (Codex round 2).
+- Next: steps: [ ] P1 spawn at routePts[0] [ ] P2 far.ts NaN [ ] P2 ground cross-chunk [ ] P2 LazyChunks ReadonlyMap [ ] P2 playtest signs [ ] P3 replay validate [ ] docs/proposals/P10 Plan.md
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet.
+
 ## 2026-12-13 23:05 · plan · night run 2 queued (card A, P10 proposal) · Claude chat (planning session, cloud container)
 
 - Goal: close the last decision card of PR #12 and write the P10 plan as a proposal; PR #12 is reviewed on the PC tonight and merged tomorrow.
