@@ -25,13 +25,58 @@ export interface SignSpec {
 
 export interface SignLayerHandle {
   readonly group: Group;
-  update(focus: Vec3): void;
+  /** `heading` (radians clockwise from -z) makes the nearest signs ahead of the focus grow so their text stays readable. */
+  update(focus: Vec3, heading?: number): void;
   visibleTexts(): string[];
   dispose(): void;
 }
 
 const MAX_ACTIVE_SIGNS = 48;
 const EVICT_MARGIN = 50;
+/** Only this many signs ahead of the car are enlarged; every other sign keeps its real size. */
+export const SCALED_SIGN_COUNT = 4;
+/** Target on-screen height of the text row, at the reference view below (P3-4: readable out to 200 m). */
+const TEXT_PX = 10;
+const VIEW_PX = 720;
+const VIEW_FOV_DEG = 60;
+/** The text row is about 48 px of the 512 px wide texture. */
+const TEXT_FRACTION = 48 / 512;
+
+/** Projected height in px of the text row of a sign `widthM` wide, scaled by `scale`, seen from `distance` m. */
+export function projectedTextPx(widthM: number, scale: number, distance: number): number {
+  const pxPerM = VIEW_PX / (2 * distance * Math.tan((VIEW_FOV_DEG / 2) * Math.PI / 180));
+  return widthM * scale * TEXT_FRACTION * pxPerM;
+}
+
+/** Scale (>= 1) that makes the text row `TEXT_PX` tall at `distance` m; real size when it is already tall enough. */
+export function signScale(distance: number, widthM: number): number {
+  if (distance <= 0) return 1;
+  return Math.max(1, TEXT_PX / projectedTextPx(widthM, 1, distance));
+}
+
+/**
+ * Per sign id, the scale of the `count` nearest signs strictly ahead of `focus` (dot product with the heading
+ * direction > 0). Signs not in the result stay at scale 1.
+ */
+export function aheadSignScales(
+  signs: readonly { id: string; kind: SignSpec['kind']; x: number; z: number }[],
+  focus: { x: number; z: number },
+  heading: number,
+  count = SCALED_SIGN_COUNT,
+): Map<string, number> {
+  const fx = Math.sin(heading), fz = -Math.cos(heading);
+  const ahead: { id: string; kind: SignSpec['kind']; d: number }[] = [];
+  for (const s of signs) {
+    const ex = s.x - focus.x, ez = s.z - focus.z;
+    if (ex * fx + ez * fz > 0) ahead.push({ id: s.id, kind: s.kind, d: Math.hypot(ex, ez) });
+  }
+  ahead.sort((a, b) => a.d - b.d);
+  const out = new Map<string, number>();
+  for (const a of ahead.slice(0, count)) out.set(a.id, signScale(a.d, signWidth(a.kind)));
+  return out;
+}
+
+const signWidth = (kind: SignSpec['kind']): number => (kind === 'exit' ? 6.4 : 4.2);
 
 function renderSignTexture(sign: SignSpec): CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -89,6 +134,10 @@ interface ActiveSignNode {
   node: Group;
   tex: CanvasTexture;
   mat: SpriteMaterial;
+  sprite: Sprite;
+  postH: number;
+  widthM: number;
+  heightM: number;
 }
 
 /**
@@ -111,7 +160,7 @@ export function createSignLayer(signs: readonly SignSpec[], radius = 200): SignL
   const buildNode = (spec: SignSpec): ActiveSignNode => {
     const isExit = spec.kind === 'exit';
     const postH = isExit ? 5.2 : 3.6;
-    const widthM = isExit ? 6.4 : 4.2;
+    const widthM = signWidth(spec.kind);
     const heightM = spec.subtext ? widthM * (176 / 512) : widthM * (128 / 512);
 
     const node = new Group();
@@ -130,7 +179,7 @@ export function createSignLayer(signs: readonly SignSpec[], radius = 200): SignL
     node.add(sprite);
 
     group.add(node);
-    return { spec, node, tex, mat };
+    return { spec, node, tex, mat, sprite, postH, widthM, heightM };
   };
 
   const removeActive = (id: string): void => {
@@ -147,7 +196,7 @@ export function createSignLayer(signs: readonly SignSpec[], radius = 200): SignL
 
   return {
     group,
-    update(focus) {
+    update(focus, heading) {
       const cx = Math.floor(focus.x / cell), cz = Math.floor(focus.z / cell);
       const near: { spec: SignSpec; d2: number }[] = [];
       for (let dx = -1; dx <= 1; dx++) {
@@ -170,6 +219,12 @@ export function createSignLayer(signs: readonly SignSpec[], radius = 200): SignL
         if (keep.has(id)) continue;
         const ex = item.spec.x - focus.x, ez = item.spec.z - focus.z;
         if (ex * ex + ez * ez > evict2 || active.size > MAX_ACTIVE_SIGNS) removeActive(id);
+      }
+      const scales = heading === undefined ? new Map<string, number>() : aheadSignScales(near.map((n) => n.spec), focus, heading);
+      for (const item of active.values()) {
+        const k = scales.get(item.spec.id) ?? 1;
+        item.sprite.scale.set(item.widthM * k, item.heightM * k, 1);
+        item.sprite.position.y = item.postH + item.heightM * k * 0.45;
       }
     },
     visibleTexts() {

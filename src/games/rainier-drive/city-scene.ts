@@ -328,7 +328,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
-          signLayer?.update(pose.position);
+          signLayer?.update(pose.position, scene.active.state().heading);
           labelLayer?.update(pose.position);
         }
       },
@@ -341,7 +341,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         }
         road = roadLabel(graph.nearestEdge(pose.position).edge);
-        signLayer?.update(pose.position);
+        signLayer?.update(pose.position, scene.active.state().heading);
         labelLayer?.update(pose.position);
       },
       reset() {

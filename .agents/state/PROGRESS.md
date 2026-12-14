@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:44 · Fix #12 card: sign size at distance · Claude Code on Cloud
+
+- Goal: Signs ahead of the car are readable within 200 m
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest sign-scale + signs + signs-exit 8/8
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Landmark banner card, then City start time (A) (in progress: profile smoothing made linear, corridor regions next)
+- Blocked: none.
+- Watch out: Not rendered here (no GPU).
+- For the user: none
+
 ## 2026-12-13 20:42 · Fix #12 card: far terrain near roads · Claude Code on Cloud
 
 - Goal: Roads outside Seattle sit on the far terrain, not hundreds of metres above it
