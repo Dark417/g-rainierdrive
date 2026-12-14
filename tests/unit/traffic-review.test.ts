@@ -112,3 +112,58 @@ describe('traffic review D: sidewalks never enter a freeway ramp', () => {
     expect(run(8).minDist).toBeLessThan(ramp.width / 2);
   });
 });
+
+describe('traffic review C: the drawn NPC eases through a junction, its collision pose stays on the lane line', () => {
+  it('drawn pose moves under 1 m per tick through a 90 degree turn; position stays on the lane centre line', () => {
+    // Two-way 7 m street (lane offset 1.68 m), a right-angle corner, then a one-way 5.5 m street (offset 0).
+    const graph = graphOf([
+      edge(0, 0, 1, [[0, 0], [150, 0]], { oneway: false, lanes: 2, width: 7 }),
+      edge(1, 1, 2, [[150, 0], [150, 150]], { oneway: false, lanes: 2, width: 7 }),
+      edge(2, 2, 3, [[150, 150], [300, 150]]),
+    ]);
+    const laneOffset = [1.68, 1.68, 0];
+    /** Distance of a point from an edge's centre line (each edge here is one straight segment). */
+    const fromCentre = (e: RoadEdge, p: { x: number; z: number }): number => {
+      const [a, b] = e.points;
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+    };
+    const traffic = createVehicleTraffic(graph, { seed: 11 });
+    const player = { x: 150, y: 0, z: -60 };
+    type Seen = { x: number; z: number; heading: number; lx: number; lz: number; edgeId: number };
+    let prev = new Map<number, Seen>();
+    let maxDrawStep = 0;
+    let maxDrawTurn = 0;
+    let maxLaneJump = 0;
+    let maxOffLane = 0;
+    let crossings = 0;
+    for (let tick = 0; tick < 3600; tick++) {
+      traffic.step(SIM_DT, player, 0);
+      const now = new Map<number, Seen>();
+      for (const c of traffic.vehicles()) {
+        const d = c.drawPose!;
+        now.set(c.id, { x: d.position.x, z: d.position.z, heading: d.heading, lx: c.position.x, lz: c.position.z, edgeId: c.edgeId });
+        maxOffLane = Math.max(maxOffLane, Math.abs(fromCentre(graph.edges[c.edgeId], c.position) - laneOffset[c.edgeId]));
+        const p = prev.get(c.id);
+        if (!p) continue;
+        if (p.edgeId !== c.edgeId) {
+          crossings++;
+          maxLaneJump = Math.max(maxLaneJump, Math.hypot(c.position.x - p.lx, c.position.z - p.lz));
+        }
+        maxDrawStep = Math.max(maxDrawStep, Math.hypot(d.position.x - p.x, d.position.z - p.z));
+        let dh = Math.abs(d.heading - p.heading) % (Math.PI * 2);
+        if (dh > Math.PI) dh = Math.PI * 2 - dh;
+        maxDrawTurn = Math.max(maxDrawTurn, dh);
+      }
+      prev = now;
+    }
+    expect(crossings).toBeGreaterThan(3);
+    // Collision pose: unchanged behaviour, on the lane line, so it still jumps at the corner.
+    expect(maxOffLane).toBeLessThan(1e-3);
+    expect(maxLaneJump).toBeGreaterThan(1);
+    // Drawn pose: fastest cruise here is 8.5 m/s * 1.1 = 0.16 m per tick.
+    expect(maxDrawStep).toBeLessThan(1);
+    expect(maxDrawTurn).toBeLessThan(0.35);
+  });
+});

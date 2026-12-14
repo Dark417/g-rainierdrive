@@ -20,6 +20,12 @@ export interface NpcVehicle {
   body: 'sedan' | 'suv' | 'wagon';
   /** Width, height, length in metres. */
   visualSize: [number, number, number];
+  /**
+   * The pose to draw: eased through a junction from the old lane line onto the new one, so the drawn car never jumps
+   * (Fix #12). `position` and `heading` stay on the lane centre line; the simulation and the collision boxes use those.
+   * Absent until the car's first step.
+   */
+  drawPose?: { position: Vec3; heading: number };
 }
 
 export interface TrafficModel {
@@ -46,6 +52,8 @@ interface InternalNpc extends NpcVehicle {
   offset: number; // signed lateral offset to the right of travel direction (m)
   blockedSec: number; // time stalled nose-to-nose near player to prevent permanent gridlock
   plan: OutLink[]; // edges chosen ahead of the car, nearest first, so it can follow a leader across joints
+  /** Drawn pose at the end of the previous edge minus the lane pose at the start of this one; fades out over TURN_BLEND_M. */
+  turn?: { x: number; y: number; z: number; h: number } | null;
 }
 
 interface OutLink {
@@ -70,6 +78,7 @@ const CAR_BRAKE_ZONE = 22; // m car-following deceleration distance
 const ACCEL = 4.5; // m/s^2
 const BRAKE = 9.0; // m/s^2
 const GRID_CELL = 150;
+const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
 function baseCruiseSpeed(highway: string): number {
   switch (highway) {
@@ -353,6 +362,20 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   const geomLen = (g: EdgeGeom): number => g.cum[g.cum.length - 1] || g.edge.length;
   const laneOn = (edge: RoadEdge, lane: number): number => (edge.oneway && edge.lanes >= 2 && edge.width >= 7 ? lane % 2 : 0);
 
+  /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
+  const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {
+    const t = s / TURN_BLEND_M;
+    if (!c.turn || t >= 1) return sample;
+    const w = 1 - t * t * (3 - 2 * t);
+    let heading = sample.heading + c.turn.h * w;
+    if (heading > Math.PI) heading -= Math.PI * 2;
+    else if (heading < -Math.PI) heading += Math.PI * 2;
+    return {
+      position: { x: sample.position.x + c.turn.x * w, y: sample.position.y + c.turn.y * w, z: sample.position.z + c.turn.z * w },
+      heading,
+    };
+  };
+
   /**
    * Nearest car ahead of `c` in its lane on the edges after its own (Fix #12, F8.2): walks `c.plan`, choosing more
    * edges as needed, until the brake zone is covered. `gap` is the distance along the lane.
@@ -507,18 +530,26 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
               c.plan[0] = next; // keep the choice while waiting
             } else {
               c.plan.shift();
+              const end = drawPoseAt(c, edgeLen, sampleEdge(g, c.dir, edgeLen, c.offset));
               c.edgeId = next.edgeId;
               c.dir = next.dir;
               c.lane = nextLane;
               c.offset = laneCountAndOffset(nextGeom.edge, nextLane).offset;
               c.cruise = baseCruiseSpeed(nextGeom.edge.highway) * (0.9 + rng() * 0.2);
               c.s = targetS;
+              const start = sampleEdge(nextGeom, c.dir, 0, c.offset);
+              let h = end.heading - start.heading;
+              if (h > Math.PI) h -= Math.PI * 2;
+              else if (h < -Math.PI) h += Math.PI * 2;
+              c.turn = { x: end.position.x - start.position.x, y: end.position.y - start.position.y, z: end.position.z - start.position.z, h };
             }
           }
 
           const sample = sampleEdge(geoms[c.edgeId], c.dir, c.s, c.offset);
           c.position = sample.position;
           c.heading = sample.heading;
+          c.drawPose = drawPoseAt(c, c.s, sample);
+          if (c.turn && c.s >= TURN_BLEND_M) c.turn = null;
         }
       }
 

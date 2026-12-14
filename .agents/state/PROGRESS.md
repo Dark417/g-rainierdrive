@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:27 · Fix #12 card: NPC drawn pose blends at junctions · Claude Code on Cloud
+
+- Goal: NPC cars no longer jump on screen at junctions; their collision boxes stay on the lane
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic-review + traffic + replay-traffic 9/9; playtest city-underpasses 0 violations (before the region commit)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P6 100 % route (bot finishes at the last point); P9 harness; no-tunnel tolerance
+- Blocked: none.
+- Watch out: Bellingham autopilot red at tick 144,706 with and without this change.
+- For the user: none
+
 ## 2026-12-13 21:26 · Fix #12 card: statewide road data waits for a PC session · Claude Code on Cloud
 
 - Goal: record that the OSM road regeneration (card A) cannot run in the cloud session

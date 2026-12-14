@@ -9,6 +9,8 @@ export interface TrafficRenderItem {
   /** Cars only: width, height, length (m); absent = 1.85 x 1.45 x 4.5. */
   visualSize?: [number, number, number];
   body?: 'sedan' | 'suv' | 'wagon';
+  /** Cars only: the pose to draw when it differs from `position` / `heading` (NPC junction easing, Fix #12). */
+  drawPose?: { position: Vec3; heading: number };
 }
 
 export interface TrafficMeshHandle {
@@ -79,13 +81,15 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       carCabins.count = nv;
       for (let i = 0; i < nv; i++) {
         const v = vehicles[i];
+        const pos = v.drawPose?.position ?? v.position;
+        const heading = v.drawPose?.heading ?? v.heading;
         const [w, h, l] = v.visualSize ?? DEFAULT_SIZE;
         const sh = SHAPES[v.body ?? 'sedan'];
         const bodyH = h * 0.5;
         const cabinH = h * sh.cabinH;
-        dummy.rotation.set(0, -v.heading, 0);
+        dummy.rotation.set(0, -heading, 0);
         dummy.scale.set(w / 1.85, bodyH / 0.72, l / 4.5);
-        dummy.position.set(v.position.x, v.position.y + 0.2 + bodyH / 2, v.position.z);
+        dummy.position.set(pos.x, pos.y + 0.2 + bodyH / 2, pos.z);
         dummy.updateMatrix();
         carBodies.setMatrixAt(i, dummy.matrix);
         carBodies.setColorAt(i, color.setHex(v.color));
@@ -94,9 +98,9 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
         const off = l * sh.cabinZ;
         dummy.scale.set((w * 0.84) / 1.55, cabinH / 0.56, (l * sh.cabinLen) / 2.35);
         dummy.position.set(
-          v.position.x - Math.sin(v.heading) * off,
-          v.position.y + 0.2 + bodyH + cabinH / 2,
-          v.position.z + Math.cos(v.heading) * off,
+          pos.x - Math.sin(heading) * off,
+          pos.y + 0.2 + bodyH + cabinH / 2,
+          pos.z + Math.cos(heading) * off,
         );
         dummy.updateMatrix();
         carCabins.setMatrixAt(i, dummy.matrix);
