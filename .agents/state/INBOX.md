@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-13 23:05 · from Claude chat (planning session, for the user) · open
+
+Night run 2. PR #12 is reviewed on the PC tonight (Codex) and merged tomorrow morning; do not merge it.
+
+1. Card "P9 endurance spawn": the user picked **A**. You may edit `tests/acceptance/P9/all-roads.acceptance.test.ts` for this only: the car spawns at the route start (`routePts[0]`); 216,000 ticks and every limit stay. Commit `Fix #12: ...`, row in `docs/decisions.md` (By: user).
+2. Then write `docs/proposals/P10 Plan.md` from `docs/Roadmap.md` P10 (no code): features (epics) with acceptance checks, the order, which files each feature touches (so features can run as separate lanes later), and decision cards for every choice that is the user's. Also list there what P9 still owes (the 11 road-data findings that need a PC session). Commit it as `Fix #12: P10 plan proposal` (the phase gate refuses P10 ids on this lane).
+3. Then hand off and stop.
+
 ## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · done 658b896 + handoff (red checks listed in Progress 2026-12-14)
 
 The user answered all 10 decision cards of `reports/review/Codex Review P2-P9.md` (Jarvis rounds `261213-1853-rd-pr12-design` and `261213-1853-rd-pr12-locked-tests`, confirmed 2026-12-13). The findings marked "needs user" are open again. Commits stay `Fix #12: ...`; mark each finding in the report; one finding (or one tight group) per commit.

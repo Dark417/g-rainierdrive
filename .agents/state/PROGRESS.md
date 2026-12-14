@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 23:05 · plan · night run 2 queued (card A, P10 proposal) · Claude chat (planning session, cloud container)
+
+- Goal: close the last decision card of PR #12 and write the P10 plan as a proposal; PR #12 is reviewed on the PC tonight and merged tomorrow.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 658b896 results stand (see the 22:34 entry below); this commit changes the inbox and this file only.
+- Review: needs-review; Codex review on the PC tonight.
+- Next: the 23:05 inbox entry: card "P9 endurance spawn" A, then `docs/proposals/P10 Plan.md`.
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: approve the P10 proposal tomorrow; the planning chat merges PR #12 after the review.
+
 ## 2026-12-13 22:34 · Fix #12 handoff: inbox 19:50 + 19:10 done · Claude Code on Cloud
 
 - Goal: PR #12, all 10 user decision cards applied, the 18 P3 findings worked, stale tasks re-checked, full check
