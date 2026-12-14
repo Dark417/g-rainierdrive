@@ -12,7 +12,7 @@ import { followRoute } from './engine/testkit';
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
   /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
@@ -163,6 +163,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   else loading.show(scene.scenery.progress?.() ?? 0);
 
   const hud = extras.createHud();
+  let landmarkTick = 0;
+  let landmarksNear: string[] | undefined;
   let drawFrame: (dt: number) => void = () => {};
   const afterTeleport = () => {
     view.snapCamera();
@@ -202,7 +204,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       }
     }
     view.render();
-    hud.update(s.speed, scene.roadName?.(), currentTimeScale());
+    if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
     map?.update(s);
   };
 

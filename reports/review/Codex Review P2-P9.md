@@ -111,7 +111,7 @@
   路牌的尺寸固定，进入显示范围不等于能读到文字。以 720p、60° 垂直视野和距镜头约 200 m 的街名牌为例，4.2 m 宽的整块牌投影只有约 13 px，512 px 贴图上的 48 px 文字投影约为 1.2 px。请在接近时按投影尺寸缩放牌面或文字，并验证实际渲染的字号；[P3-4](docs/Tasks.md#L969-L971) 要求 200 m 内可见且可读。
 
 - [P2] 让默认镜头在抵达时能看到地标名 — src/engine/scenery/labels.ts:80-87
-  **Status: 🟡 needs user: decision card "Landmark name on arrival". Confirmed in code: `labels.ts` only toggles visibility by ground distance and places the sprite above the landmark; nothing checks the projection, and the default chase camera looks forward and down, so a label over a 180 m tower next to the car is off-screen. Both fixes change a user-facing default. Options: (A) on entering the label radius show the name as a short on-screen banner (HUD) in addition to the 3D label; (B) clamp the 3D label height so it stays inside the default view when close (label no longer sits on top of tall landmarks); (C) tilt the default camera up on arrival (changes the camera default). Recommendation: A.**
+  **Status: ✅ fixed (user chose A) — commit "Fix #12: a banner names the landmark when the car arrives". `#landmark-banner` shows the name on entering the label radius and fades after 3 s; pure `landmarkEntries` unit-tested (landmark-banner.test.ts); e2e in tests/e2e/city.spec.ts teleports to the Space Needle and sees "Space Needle", hidden with ui-hidden (passed in the subagent worktree, about 35 s). Look not checked on a GPU.**
   传送到 Space Needle 后，车辆已进入标签半径，但默认追车镜头仍看不到它：用实际 `city` 传送姿态投影，标签中心的纵向归一化坐标约为 `-3.45`，完全在画面外。`__rd.signs()` 仍会报告 `Space Needle`，因为它只检查距离，浏览器验收因此会放行。请调整抵达时的构图或提供画面内的标签，并验证实际投影；参见 [P3-5](docs/Tasks.md#L975-L977)。
 
 - [P2] 大地图被隐藏后恢复滚轮镜头缩放 — src/shell.ts:163-165

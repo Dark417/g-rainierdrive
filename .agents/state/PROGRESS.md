@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:44 · Fix #12 card: landmark name on arrival · Claude Code on Cloud
+
+- Goal: The landmark name is on screen when the car arrives
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest landmark-banner 4/4; e2e city.spec landmark-banner passed in the subagent's worktree
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A) in progress: profile smoothing made linear, corridor regions next
+- Blocked: none.
+- Watch out: Banner look not checked on a GPU.
+- For the user: none
+
 ## 2026-12-13 20:44 · Fix #12 card: sign size at distance · Claude Code on Cloud
 
 - Goal: Signs ahead of the car are readable within 200 m

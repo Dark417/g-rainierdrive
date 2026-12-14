@@ -141,3 +141,14 @@ test('#loading progress bar shows a percentage during load and hides when scener
 });
 
 
+
+test('#landmark-banner names the Space Needle on arrival and is hidden with the UI', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/?scene=city&tiles=off');
+  await page.waitForFunction(() => (window as unknown as { __rd?: CityRd }).__rd?.scene() === 'city', undefined, { timeout: 30_000 });
+  await page.evaluate(() => (window as unknown as { __rd: { teleport(p: string): void } }).__rd.teleport('spaceNeedle'));
+  await expect(page.locator('#landmark-banner')).toHaveText('Space Needle', { timeout: 10_000 });
+  await expect(page.locator('#landmark-banner')).toBeVisible();
+  await page.evaluate(() => document.body.classList.add('ui-hidden'));
+  await expect(page.locator('#landmark-banner')).toBeHidden();
+});
