@@ -229,12 +229,15 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
     r[0] = y0;
     r[n] = y1;
     const s = r.slice();
+    // segments wholly before the window add nothing: start at the first one that ends after `lo` (a is ascending)
+    let j0 = 0;
     for (let k = 1; k < n; k++) {
       const lo = Math.max(0, a[k] - SMOOTH_HALF);
       const hi = Math.min(a[n], a[k] + SMOOTH_HALF);
       if (hi <= lo) continue;
+      while (j0 < n - 1 && a[j0 + 1] <= lo) j0++;
       let area = 0;
-      for (let j = 0; j < n; j++) {
+      for (let j = j0; j < n && a[j] < hi; j++) {
         const x0 = Math.max(lo, a[j]);
         const x1 = Math.min(hi, a[j + 1]);
         if (x1 <= x0) continue;
@@ -276,7 +279,13 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
   const upper = (vals: Float64Array, g: number): Float64Array => {
     const out = vals.slice();
     const heap = new MinHeap();
-    for (let v = 0; v < V; v++) heap.push(-out[v], v);
+    // only vertices that raise a neighbour start the search: any other one is dominated through that neighbour
+    for (let v = 0; v < V; v++) {
+      const l = adj[v];
+      for (let j = 0; j < l.length; j += 2) {
+        if (out[v] - g * l[j + 1] > out[l[j]]) { heap.push(-out[v], v); break; }
+      }
+    }
     while (heap.size) {
       const [neg, v] = heap.pop();
       if (-neg < out[v]) continue;
