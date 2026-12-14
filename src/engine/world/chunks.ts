@@ -64,21 +64,49 @@ export function chunkKey(cx: number, cz: number): string {
   return `${cx},${cz}`;
 }
 
-/** A chunk map that builds each chunk on first `get` (corridors built per region, City start time card A). */
-class LazyChunks extends Map<string, RoadChunkData> {
-  constructor(private readonly make: (key: string) => RoadChunkData | null, private readonly keysWithRoad: ReadonlySet<string>) {
-    super();
+/**
+ * A chunk map that builds each chunk on first `get` (corridors built per region, City start time card A). It keeps the
+ * full `ReadonlyMap` behaviour (review PR12 round 2): `has` and `size` answer from the keys with road without building;
+ * iterating builds every chunk. A key whose region turns out empty is dropped on its first build.
+ */
+class LazyChunks implements ReadonlyMap<string, RoadChunkData> {
+  private readonly built = new Map<string, RoadChunkData>();
+  private readonly keysWithRoad: Set<string>;
+  constructor(private readonly make: (key: string) => RoadChunkData | null, keysWithRoad: ReadonlySet<string>) {
+    this.keysWithRoad = new Set(keysWithRoad);
   }
-  override get(key: string): RoadChunkData | undefined {
-    if (!super.has(key) && this.keysWithRoad.has(key)) {
+  get(key: string): RoadChunkData | undefined {
+    if (!this.built.has(key) && this.keysWithRoad.has(key)) {
       const d = this.make(key);
-      if (d) super.set(key, d);
+      if (d) this.built.set(key, d);
+      else this.keysWithRoad.delete(key);
     }
-    return super.get(key);
+    return this.built.get(key);
   }
   /** Whether the chunk has road (without building it). */
-  override has(key: string): boolean {
-    return super.has(key) || this.keysWithRoad.has(key);
+  has(key: string): boolean {
+    return this.keysWithRoad.has(key);
+  }
+  get size(): number {
+    return this.keysWithRoad.size;
+  }
+  *entries(): MapIterator<[string, RoadChunkData]> {
+    for (const k of [...this.keysWithRoad]) {
+      const d = this.get(k);
+      if (d) yield [k, d];
+    }
+  }
+  *keys(): MapIterator<string> {
+    for (const [k] of this.entries()) yield k;
+  }
+  *values(): MapIterator<RoadChunkData> {
+    for (const [, d] of this.entries()) yield d;
+  }
+  [Symbol.iterator](): MapIterator<[string, RoadChunkData]> {
+    return this.entries();
+  }
+  forEach(cb: (value: RoadChunkData, key: string, map: ReadonlyMap<string, RoadChunkData>) => void, thisArg?: unknown): void {
+    for (const [k, d] of this.entries()) cb.call(thisArg, d, k, this);
   }
 }
 

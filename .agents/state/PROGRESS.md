@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 00:20 · Fix #12 LazyChunks ReadonlyMap · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: LazyChunks fix · `npx vitest run tests/unit/chunks.test.ts` → green (red before), `tsc --noEmit` → 0
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: playtest signs, replay validate, P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
 ## 2026-12-13 00:10 · Fix #12 plain ground across chunks · Claude Code on Cloud (scheduled run)
 
 - Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.

@@ -30,6 +30,7 @@
 
 - [P2] 保留道路 chunk 索引的 ReadonlyMap 语义 — src/engine/world/chunks.ts:72-82
   `LazyChunks` 只改写了 `get()` 和 `has()`；`has(key)` 为真时 `size` 仍为 0，遍历没有条目。保留完整的 `ReadonlyMap` 行为，或另加延迟查询接口；不要改变现有接口语义（接口只增不改）。
+  - ✅ fixed in `Fix #12: lazy road chunk index keeps full ReadonlyMap behaviour`: reproduced (`has` true, `size` 0); `LazyChunks` now implements `ReadonlyMap` itself: `has`/`size` from the keys with road (no build), iteration builds lazily, a region that builds empty is dropped. Test in `tests/unit/chunks.test.ts`.
 
 - [P2] 让浏览器试玩验证截图里的路牌确实可读 — tools/playtest/browser.ts:346-350
   `__rd.signs().street` 来自车辆周围 250 m 的道路数据，不看实际绘制的 sprite、视野或字号。让 checkpoint 检查画面中的路牌和投影字号，或把可读性明确留给截图审核。

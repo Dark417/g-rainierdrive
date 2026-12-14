@@ -82,4 +82,31 @@ describe('engine/world/chunks (P6-2)', () => {
     full.dispose();
     mgr.dispose();
   }, 120_000);
+
+  it('a lazily built chunk index keeps ReadonlyMap behaviour: has, size and iteration agree (review PR12 round 2)', () => {
+    let builds = 0;
+    const fake = {
+      regionSize: 2_000,
+      regionKeys: () => [[0, 0], [1, 0], [5, 5]] as [number, number][],
+      region: (cx: number, cz: number) => {
+        builds++;
+        if (cx === 5) return null; // listed, but empty when built
+        return { positions: new Float32Array([cx, 0, cz]), indices: new Uint32Array(), boxes: [], walls: new Float32Array(), wallY: new Float32Array() };
+      },
+    } as unknown as Parameters<typeof partitionCorridorChunks>[0];
+    const { chunks } = partitionCorridorChunks(fake);
+    expect(chunks.has('0,0')).toBe(true);
+    expect(chunks.size).toBe(3);
+    expect(builds).toBe(0);
+    expect(chunks.get('1,0')?.cx).toBe(1);
+    expect([...chunks.keys()].sort()).toEqual(['0,0', '1,0']);
+    expect(chunks.size).toBe(2);
+    expect(chunks.has('5,5')).toBe(false);
+    expect([...chunks].length).toBe(2);
+    expect([...chunks.values()].map((c) => c.key).sort()).toEqual(['0,0', '1,0']);
+    let n = 0;
+    chunks.forEach(() => { n++; });
+    expect(n).toBe(2);
+    expect(builds).toBe(3); // each region built once
+  });
 });
