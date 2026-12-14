@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:29 · Fix #12 card: Rainier drive must finish 100 % of the route · Claude Code on Cloud
+
+- Goal: the P6 full drive proves the whole route, inside 600,000 ticks
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P6 autopilot test green (0 violations, progress 1); bots + invariants unit 14/14
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness card (needs a second approval, see For the user)
+- Blocked: none.
+- Watch out: followRoute now drives to the very last point in every test that uses it.
+- For the user: none
+
 ## 2026-12-13 21:28 · Fix #12 card: no-tunnel tolerance on the layered corridor · Claude Code on Cloud
 
 - Goal: the P2 0.5 m corridor tolerance takes effect

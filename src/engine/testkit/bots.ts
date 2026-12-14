@@ -61,7 +61,8 @@ const STEER_AT_TOP = 0.05;
 const TOP_SPEED = 30;
 
 /**
- * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end.
+ * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end (its last
+ * point: `progress()` then reads 1).
  * A route whose last point is within 1 m of its first is closed: curvature wraps across the seam.
  * `progress()` = fraction of the route length passed; monotonic, found by searching forward from the last point only.
  * `start`: begin at the route segment nearest this point (a closed route is rotated to begin there, an open one is cut
@@ -135,7 +136,8 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
       const d = (xs[k] - p.x) ** 2 + (zs[k] - p.z) ** 2;
       if (d < best) { best = d; idx = k; }
     }
-    if (idx === n - 1 || sAt[idx] >= length * 0.9995) done = true;
+    // done at the last point only, so a long route is driven to its end (P6: 145 km, 0.05 % short was 70 m)
+    if (idx === n - 1) done = true;
     const v = s.speed;
     if (done) return { throttle: 0, brake: v > 1 ? 1 : 0, steer: 0, handbrake: 0 };
 

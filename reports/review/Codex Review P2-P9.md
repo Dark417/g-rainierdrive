@@ -197,7 +197,7 @@
   `?scene=corridor` 也从共享列表显示 Paradise，但它的路网仍是 Seattle 环线。点击传送菜单或选车菜单中的 Paradise 会显示操作成功，实际却落在离目的地约 82 km 的旧路上。请按当前场景支持的目的地过滤选项和命名传送，确保 [F7.1、F7.3](docs/Requirements.md#L127-L129) 要求的落点与所选地点一致。
 
 - [P2] 保留已锁定的 Rainier 全程验收标准 — tests/acceptance/P6/rainier.acceptance.test.ts:123-123
-  **Status: 🟡 needs user: decision card "P6 locked acceptance test was edited". Confirmed with `git diff 17c9728 7457d9e`: commit P6-4 changed the locked test (450,000 steps through `runHeadless` became a 600,000-tick loop that passes at 99.9 % progress). Agents may not edit `tests/acceptance/**`, in either direction. Options: (A) the user restores the 450,000-tick budget and full-route rule, and the drive is tuned to meet it; (B) the user approves the new budget as the P6 standard (one row in `docs/decisions.md`). Recommendation: B only if the route really needs over 450,000 ticks at the cruise speed; otherwise A.**
+  **Status: ✅ fixed (user chose C: 600,000 ticks allowed, 100 % of the route required) — commit "Fix #12: the Rainier drive must finish the whole route; the bot drives to the last point". The locked test asserts `progress() === 1` (approved edit). First run: 0 violations but progress 0.99952, because `followRoute` stopped at 99.95 % by design; the bot now finishes at the last route point. Rerun: green, 0 violations, 100 %.**
   P6-0 锁定的全程测试设定了 450,000 tick 上限，并要求自动驾驶完成路线；后续实现把上限提高到 600,000 tick，改为达到 99.9% 就通过。这不只是修复原先错误的 `runHeadless()` 调用：超出原预算或尚未抵达终点的运行现在也能通过。请修正 test harness 但保留原验收标准，或先取得批准再变更锁定测试，见 [AGENTS.md](AGENTS.md#L134)。
 
 - [P3] 在任一 Shift 仍按住时保持 4× 倍速 — src/shell.ts:171-178

@@ -137,10 +137,11 @@ describe('P6 SeaTac -> Mt. Rainier Paradise (F7.3, F10.1-F10.3, D6)', () => {
         });
         if (detail !== null) violations.push({ id: inv.id, tick, detail });
       }
-      if (violations.length > 0 || bot.progress() >= 0.999) break;
+      if (violations.length > 0 || bot.progress() >= 1) break;
     }
     expect(violations, `violations: ${JSON.stringify(violations.slice(0, 3))}`).toEqual([]);
-    expect(bot.progress(), 'autopilot must finish SeaTac -> Paradise route').toBeGreaterThanOrEqual(0.999);
+    // the whole route, to its last point (user, Jarvis 261213-1853-rd-pr12-locked-tests: 600,000 ticks, 100 %)
+    expect(bot.progress(), 'autopilot must finish SeaTac -> Paradise route').toBe(1);
 
     const endPos = scene.active.state().pose.position;
     expect(endPos.y).toBeGreaterThan(1_400);
