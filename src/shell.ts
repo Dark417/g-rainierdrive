@@ -180,15 +180,16 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     e.preventDefault();
     view.zoom(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0012));
   }, { passive: false });
-  let shiftHeld = false;
+  // each Shift key on its own: 4x lasts while either is held (releasing one of two keeps it)
+  const shiftsHeld = new Set<string>();
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftHeld = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.add(e.code);
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftHeld = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.delete(e.code);
   });
-  window.addEventListener('blur', () => { shiftHeld = false; });
-  const currentTimeScale = (): number => (shiftHeld && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
+  window.addEventListener('blur', () => { shiftsHeld.clear(); });
+  const currentTimeScale = (): number => (shiftsHeld.size > 0 && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
 
   drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is

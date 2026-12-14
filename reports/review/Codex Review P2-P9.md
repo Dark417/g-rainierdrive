@@ -201,6 +201,7 @@
   P6-0 锁定的全程测试设定了 450,000 tick 上限，并要求自动驾驶完成路线；后续实现把上限提高到 600,000 tick，改为达到 99.9% 就通过。这不只是修复原先错误的 `runHeadless()` 调用：超出原预算或尚未抵达终点的运行现在也能通过。请修正 test harness 但保留原验收标准，或先取得批准再变更锁定测试，见 [AGENTS.md](AGENTS.md#L134)。
 
 - [P3] 在任一 Shift 仍按住时保持 4× 倍速 — src/shell.ts:171-178
+  **Status: ✅ fixed — commit "Fix #12: 4x lasts while either Shift key is held". Each Shift key is tracked on its own (a set of held codes); 4x ends when both are up or the window loses focus. e2e `tests/e2e/rainier.spec.ts` now holds both, releases one (still 4x), then the other (1x); it fails on the old code.**
   同时按住两个 Shift 再松开其中一个，任一 `keyup` 都会清空唯一的 `shiftHeld`，导致另一键仍按住时倍速和 HUD 就回到 1×。请分别跟踪左右 Shift，仅在两个键都松开或窗口失焦时退出倍速。
 
 - [P3] 在命令表登记 Rainier 数据重建命令 — tools/fetch-rainier.ts:1-2

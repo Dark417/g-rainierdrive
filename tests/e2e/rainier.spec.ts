@@ -15,6 +15,13 @@ test('Shift shows 4x HUD badge and car menu can start at Paradise (Mt. Rainier)'
   await expect(page.locator('#hud')).toContainText('4×');
   await page.keyboard.up('ShiftLeft');
   expect(await page.evaluate(() => window.__rd.timeScale())).toBe(1);
+  // both Shift keys down, one released: still 4x until the other is released too (review P3)
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('ShiftRight');
+  await page.keyboard.up('ShiftLeft');
+  expect(await page.evaluate(() => window.__rd.timeScale())).toBe(4);
+  await page.keyboard.up('ShiftRight');
+  expect(await page.evaluate(() => window.__rd.timeScale())).toBe(1);
 
   await page.keyboard.press('KeyC');
   await page.locator('#car-menu [data-start-spot="paradise"]').click();

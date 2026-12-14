@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:56 · Fix #12 (P3): both Shift keys · Claude Code on Cloud
+
+- Goal: releasing one of two held Shift keys keeps 4x
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/rainier.spec.ts green; red on the old shell
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: wheel deltaMode; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
 ## 2026-12-13 21:55 · Fix #12 (P3): projection at high latitude · Claude Code on Cloud
 
 - Goal: createEnu gives finite results for any origin latitude
