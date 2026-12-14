@@ -1306,15 +1306,15 @@
     {
       "id": "P9-4",
       "title": "Full-map 200-segment random road health-check tool & 1-hour endurance acceptance",
-      "status": "done",
+      "status": "blocked",
       "depends": [
         "P9-2",
         "P9-3"
       ],
       "tier": "normal",
       "group": "P9-b",
-      "passes": true,
-      "notes": "2026-12-14 cloud: `npx vitest run tests/acceptance/P9` 4/4 green (endurance spawns at routePts[0], card A); `npm run health-check` 200/200 passed, 0 failed."
+      "passes": false,
+      "notes": "2026-12-14 GitHub Codex finding (reports/review/Codex Review PR12 GitHub 2026-12-14.md #2): blocked until the user answers the card. The endurance test checks no invariant; a scratch probe with per-tick INVARIANTS_P2 shows the car stuck at (-974, -147) from tick ~138,200 to the end (route restart at tick 134,572 aims at the route start 1.54 km away): 150,699 violations, test still green (46.9 km). Option A (per-tick invariants + restart with start = car position): 0 violations, 70.3 km, max 23 chunks. Earlier: `npx vitest run tests/acceptance/P9` 4/4 green; `npm run health-check` 200/200."
     },
     {
       "id": "P9-5",

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:58 · handoff: Fix #12 GitHub Codex findings checked, P9-4 blocked on a card · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: handle the 2 GitHub Codex comments on `1aae24f` that no report listed; no inbox entry was open.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: 9d8b7c3 code (only report, tasks and docs changed since) · `npm run verify:logic` 340/340 green; P9 endurance probes in a scratch copy (not committed), numbers in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`. e2e not rerun (no code change; last: 55/56, fps.spec needs the PC GPU).
+- Review: needs-review; GitHub finding 1 (far.ts NaN) already fixed in 510c4d3, re-verified; finding 2 (endurance checks no invariant) confirmed, needs the user.
+- Next: user answers the card below; if A: edit the endurance test as the card says (`Fix #12: ...`, row in `docs/decisions.md`, By: user), run `npx vitest run tests/acceptance/P9`, set P9-4 passing. PC: Codex review round 4, fps.spec on the GPU (P9-5), OSM road data (11 findings); merge, tag `p9-done`; then P10-F5-T1 on a new lane from `main`.
+- Blocked: P9-4: card "P9 endurance invariants" (locked test). P9-5: needs P9-4 and fps.spec on a hardware GPU. 11 road-data findings: PC with OSM access.
+- Watch out: the current endurance test is green while the car is stuck for its last ~22 minutes (route restart at tick 134,572 aims at the route start 1.54 km away). Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: card "P9 endurance invariants": may the agent edit `tests/acceptance/P9/all-roads.acceptance.test.ts`? A (recommended): per-tick `INVARIANTS_P2` + restart the route from the car's position; probe 0 violations, 70.3 km. B: invariants only; red (150,699 violations) until the restart is fixed. C: leave it; P9 "1 h, 0 violations" stays unproven. Also still open: review round 4 and merge on the PC; P10 C8 car list (see the 01:43 entry).
+
 ## 2026-12-14 01:43 · handoff: Fix #12 review round 3 fixed, P10 tasks written · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3) and record the approved P10 plan (inbox 01:22); no P10 code on this lane.

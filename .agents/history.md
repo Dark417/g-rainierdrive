@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (scheduled run, fourth fire) · antigravity/p9-all-roads-9.1
+- Done: no open inbox entry. Checked the 2 GitHub Codex comments on `1aae24f` (no report had them): far.ts NaN already fixed in 510c4d3, re-verified (0 NaN in a 32,361-point sweep); P9 endurance test checks no invariant, confirmed by a scratch probe (car stuck for the last ~22 min after the route restart, test still green). Wrote `reports/review/Codex Review PR12 GitHub 2026-12-14.md` with a decision card; P9-4 back to `blocked`; board 87/100.
+- Decisions: none (the endurance test edit is the user's call: card A/B/C).
+- Next: user answers the card; PC: review round 4, fps.spec, OSM data, merge, tag `p9-done`.
+
 ## 2026-12-14 · Claude Code on Cloud (scheduled run, third fire) · antigravity/p9-all-roads-9.1
 - Done: Codex review round 3 of PR #12, all 5 findings fixed and marked: F3 P9-5 back to `blocked` (fps.spec needs the PC GPU), board regenerated; F5 cross-chunk ground test asserts it sampled triangles; F4 browser play-test lists sign legibility under `Not tested`; F2 replay checks every car and pedestrian field (`snapshot-check.ts`) before `spawn()`, regression test red on the old code; F1 plain ground takes cross-boundary triangles from its own region (`overlap`), no neighbour region builds (1.55 s saved at the Seattle start in the cloud). Recorded the approved P10 plan: 10 decision rows, proposal marked approved, 11 P10 tasks (F5 → F4 → F1 → F2 → F3) in `docs/Tasks.md` section 13 and `tasks.json`; no P10 code.
 - Decisions: see `docs/decisions.md` (traffic snapshot check, plain ground overlap: agent; P10 q0 and C1 to C9: user, Jarvis 261214-0115-rd-p10-plan).
