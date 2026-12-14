@@ -1,6 +1,6 @@
 // Tasks P3-3: Pure UI state + controls help overlay (#help-overlay), hide-UI toggle (U), and teleport menu wiring (T).
 import type { GameDefinition, Scene } from '../../engine/core';
-import { TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
+import { STATE_TELEPORT_MENU_ITEMS, TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
 import { createCarMenu, type CarSelection } from './car-menu';
 import { nearbyFerry, takeFerry } from './ferries';
 
@@ -62,7 +62,7 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'Left mouse drag', action: 'Look around (recentres after 2 s)' },
   { key: 'Mouse wheel', action: 'Zoom camera in / out' },
   { key: 'R', action: 'Put car back on the road' },
-  { key: 'T (1–5)', action: 'Teleport menu (Space Needle, Pike Place, Stadiums, SeaTac, Paradise)' },
+  { key: 'T (1–5)', action: 'Teleport menu (1–5: Space Needle, Pike Place, Stadiums, SeaTac, Paradise; plus WA and OR towns)' },
   { key: 'F', action: 'Board nearby Puget Sound ferry' },
   { key: 'C', action: 'Car & start menu (6 models, colours, start spot)' },
   { key: 'M / = / -', action: 'Big map (click WA city to teleport) / zoom minimap' },
@@ -128,7 +128,7 @@ export function createUiControls(
   };
 
   const teleportMenu = createTeleportMenu({
-    items: TELEPORT_MENU_ITEMS.filter((it) => sceneHasTeleport(scene, it.id)),
+    items: [...TELEPORT_MENU_ITEMS, ...STATE_TELEPORT_MENU_ITEMS].filter((it) => sceneHasTeleport(scene, it.id)),
     onSelect(id) {
       if (teleportToTarget(scene, id, game.teleports)) {
         onAfterTeleport();
@@ -161,6 +161,7 @@ export function createUiControls(
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === 'KeyC') {
       const next = !carOpen;
+      if (ctrl.snapshot().hidden) ctrl.toggleHidden(); // like H and T, C brings the UI back
       ctrl.closePanels();
       carOpen = next;
       syncDom();
@@ -180,6 +181,7 @@ export function createUiControls(
       return;
     }
     if (e.code === 'KeyT') {
+      if (teleportMenu.empty) return; // this scene has no destination
       ctrl.toggleTeleport();
       syncDom();
       return;
@@ -203,6 +205,7 @@ export function createUiControls(
     }
   };
   window.addEventListener('keydown', onKeyDown);
+  if (teleportMenu.empty) hint.textContent = 'H: Keys · C: Car · U: Hide UI';
   if (carOpen) syncDom();
 
   return {

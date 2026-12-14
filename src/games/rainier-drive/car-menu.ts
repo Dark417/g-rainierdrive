@@ -53,7 +53,8 @@ export function createCarMenu(opts: {
   root.id = 'car-menu';
   root.hidden = true;
   root.style.cssText =
-    'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);min-width:420px;max-width:92vw;padding:16px 18px;' +
+    'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,92vw);box-sizing:border-box;' +
+    'max-height:92vh;overflow-y:auto;padding:16px 18px;' +
     'background:rgba(14,19,28,0.94);color:#f2f5f8;border:1px solid rgba(255,255,255,0.18);' +
     'border-radius:10px;font:14px/1.4 sans-serif;z-index:25;box-shadow:0 12px 32px rgba(0,0,0,0.45)';
   const BTN =
@@ -77,8 +78,11 @@ export function createCarMenu(opts: {
   root.appendChild(carBox);
   root.insertAdjacentHTML('beforeend', head('Colour'));
   root.appendChild(swatchBox);
-  root.insertAdjacentHTML('beforeend', head('Start spot (optional)'));
-  root.appendChild(spotBox);
+  // a scene without destinations (physics) shows no start spot at all
+  if (TELEPORT_MENU_ITEMS.some((it) => sceneHasTeleport(scene, it.id))) {
+    root.insertAdjacentHTML('beforeend', head('Start spot (optional)'));
+    root.appendChild(spotBox);
+  }
   root.appendChild(drive);
   document.body.appendChild(root);
 

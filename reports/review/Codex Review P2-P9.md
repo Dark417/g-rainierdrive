@@ -119,6 +119,7 @@
   在 `city` 或 `corridor` 先按 `M` 打开大地图，再按 `U` 隐藏 UI，地图虽然消失，`map.state().open` 仍为 `true`，因此滚轮无法缩放镜头。请在隐藏 UI 时关闭大地图，或只在地图实际可见时拦截滚轮。[P3-1](docs/Tasks.md#L951-L953) 的拦截条件是地图或菜单正在显示。
 
 - [P3] 不要在 physics 场景显示无效的传送目的地 — src/games/rainier-drive/ui-controls.ts:118-126
+  **Status: ✅ fixed — commit "Fix #12: menus offer only destinations the scene can reach; C restores hidden UI; menus fit small windows". `sceneHasTeleport` now says no when a scene has neither a safe pose for the id nor a lat/lon frame plus constraint; physics has neither, so its T menu is empty, T does nothing and the hint drops "T: Teleport". e2e `tests/e2e/cars.spec.ts` (physics scene).**
   `?scene=physics` 是 [AGENTS.md](AGENTS.md#L83) 支持的模式，但 `T` 在这里仍显示四个城市目的地。该场景只有 `center` 安全位置，也没有坐标转换和道路约束，所以四个选项都只会关闭菜单，车辆不会移动，也没有提示。请按当前场景可用的目的地生成菜单和按键提示，或者在没有可选目的地时禁用 `T`。
 
 - [P3] 按 deltaMode 归一化滚轮输入 — src/shell.ts:165-167
@@ -167,12 +168,15 @@
   车辆在 `physics` 平地静止后，车身原点实测约为 `0.876 m`，但所有车型的渲染轮胎底部都按 `-0.75 m` 放置，导致轮胎离地约 `13 cm`。请用悬架的实际行驶高度或校准后的渲染偏移定位轮胎，保持[共享物理和碰撞盒](.agents/rules/memory.md#L17)不变。
 
 - [P3] 让 `C` 在 UI 隐藏时也能打开选车菜单 — src/games/rainier-drive/ui-controls.ts:155-159
+  **Status: ✅ fixed — commit "Fix #12: menus offer only destinations the scene can reach; C restores hidden UI; menus fit small windows". C unhides the UI first, like H and T. e2e `tests/e2e/cars.spec.ts` presses U then C.**
   先按 `U` 隐藏 UI，再按 `C`，菜单不会打开：`closePanels()` 不会清除 `hidden`，而 `syncDom()` 会立即将 `carOpen` 重置为 `false`。请让 `C` 像 `H` 和 `T` 一样先恢复 UI，再按 [P5-4](docs/Tasks.md#L1052) 的约定切换菜单。
 
 - [P3] 只显示当前场景支持的出发点 — src/games/rainier-drive/car-menu.ts:134-139
+  **Status: ✅ fixed — commit "Fix #12: menus offer only destinations the scene can reach; C restores hidden UI; menus fit small windows". The car menu uses the same `sceneHasTeleport`, so physics lists no start spot (and no heading). e2e `tests/e2e/cars.spec.ts`.**
   在 `?scene=physics` 中，选车菜单仍显示 SeaTac 等四个城市出发点，但该场景没有 `toLocal`，也没有对应的 `safePoses`。实测选中 SeaTac 再点 Drive 只会关掉菜单，车辆原地不动。请按场景过滤出发点，让 [F1.4](docs/Requirements.md#L53) 的出发点选择只提供实际可用的目的地。
 
 - [P3] 保证小窗口里的 Drive 按钮可点击 — src/games/rainier-drive/car-menu.ts:55-58
+  **Status: ✅ fixed — commit "Fix #12: menus offer only destinations the scene can reach; C restores hidden UI; menus fit small windows". Car and teleport menus are `width:min(…, 92vw)`, `max-height` 90–92vh with inner scroll. e2e at 360 × 320 clicks Drive with a real mouse click and the car moves to SeaTac.**
   在 `360 × 320` CSS 像素的视口中，固定居中的菜单将整个 Drive 按钮排到视口下方，页面和菜单又都无法滚动，因此玩家选好出发点后无法用鼠标确认。请让菜单宽度随视口收缩，并限制最大高度、允许内部滚动。
 
 - [P3] 补上玩家车型的后灯 — src/engine/render/car-mesh.ts:109-110
@@ -249,6 +253,7 @@
   OSRM 返回 `I 5`、`I 90` 和 `I 405`，这里却只匹配带连字符的编号，使数据中至少 188 个 Interstate 路段落入 `primary`。行人系统不排除 `primary`；复测在 Issaquah 附近的 I-90 路段上确实生成了行人。请规范化路线编号并重新生成数据，确保 Interstate 使用行人系统排除的道路类别。[docs/Requirements.md:137](docs/Requirements.md#L137)
 
 - [P3] 把全州传送点加入 city 的 T 菜单 — src/games/rainier-drive/ui-controls.ts:65-68
+  **Status: ✅ fixed — commit "Fix #12: menus offer only destinations the scene can reach; C restores hidden UI; menus fit small windows". New add-only `STATE_TELEPORT_MENU_ITEMS` (15 WA/OR towns, no shortcut key) follow the five keyed items; filtered by the scene, so corridor keeps its five and city shows 20. e2e `tests/e2e/cars.spec.ts` clicks Portland.**
   在 `city` 场景按 `T` 仍然只列出原有的五个目的地，新增的八个传送点只能通过 `M` 使用。P7 分别要求更新大地图和 `#teleport-menu`；请用当前场景的可用传送点填充菜单，保留原有快捷键。[docs/Tasks.md:1122](docs/Tasks.md#L1122)
 
 - [P3] 在可登船的码头显示 F 键提示 — src/games/rainier-drive/ui-controls.ts:166-170
