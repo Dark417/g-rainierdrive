@@ -68,4 +68,31 @@ describe('plain ground (tiles off)', () => {
     expect(samples).toBeGreaterThan(0); // review PR12 round 3 finding 5: the fixture must hit a cross-boundary triangle
     expect(worst).toBeLessThanOrEqual(-GROUND_DROP + 1e-3);
   }, 60_000);
+
+  it('gets the cross-boundary triangles from the chunk itself, without building a neighbour region (review PR12 round 3)', () => {
+    const { enu, corridor } = cityWorld();
+    const built: string[] = [];
+    const spy = Object.create(corridor) as typeof corridor;
+    (spy as { region: typeof corridor.region }).region = (ci: number, cj: number) => { built.push(`${ci},${cj}`); return corridor.region!(ci, cj); };
+    const index = partitionCorridorChunks(spy);
+    const S = index.chunkSize, n = Math.round(S / GROUND_STEP);
+    const p = enu.toLocal({ lat: 47.56497, lon: -122.32264 });
+    const cx = Math.floor(p.x / S), cz = Math.floor(p.z / S);
+    const chunk = index.chunks.get(`${cx},${cz}`)!;
+    expect(built).toEqual([`${cx},${cz}`]);
+    expect(chunk.overlap!.indices.length).toBeGreaterThan(0);
+    const fromOverlap = buildChunkGround(chunk, S, { x: 0, y: 0, z: 0 }, [{ ...chunk, ...chunk.overlap! }])!;
+    expect(built).toEqual([`${cx},${cz}`]); // still no neighbour built
+    // same ground as from the 8 built neighbours (the round 2 fix)
+    const around = [];
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const nb = (di || dj) ? index.chunks.get(`${cx + di},${cz + dj}`) : undefined;
+      if (nb) around.push(nb);
+    }
+    const fromNeighbours = buildChunkGround(chunk, S, { x: 0, y: 0, z: 0 }, around)!;
+    const m = (n + 1) * (n + 1);
+    let maxDiff = 0;
+    for (let v = 0; v < m; v++) maxDiff = Math.max(maxDiff, Math.abs(fromOverlap.positions[v * 3 + 1] - fromNeighbours.positions[v * 3 + 1]));
+    expect(maxDiff).toBeLessThan(1e-3);
+  }, 60_000);
 });

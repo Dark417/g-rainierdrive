@@ -18,6 +18,11 @@ export interface RoadChunkData {
   readonly boxes: readonly StaticBox[];
   /** World-space road edge line segments: x1, y1, z1, x2, y2, z2, ... */
   readonly lines: Float32Array;
+  /**
+   * Road triangles filed in a neighbour chunk (by centroid) whose box overlaps this chunk, world space; from the
+   * per-region corridor only (the eager partition leaves it out: its neighbours are built anyway).
+   */
+  readonly overlap?: { readonly positions: Float32Array; readonly indices: Uint32Array };
 }
 
 export interface RoadChunkIndex {
@@ -124,7 +129,7 @@ export function partitionCorridorChunks(corridor: Corridor, chunkSize = DEFAULT_
       for (let k = 0; k < r.walls.length / 4; k++) {
         lines.push(r.walls[k * 4], r.wallY[k * 2] + LINE_LIFT, r.walls[k * 4 + 1], r.walls[k * 4 + 2], r.wallY[k * 2 + 1] + LINE_LIFT, r.walls[k * 4 + 3]);
       }
-      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines) };
+      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap };
     };
     return { chunkSize, chunks: new LazyChunks(make, keys), total: keys.size };
   }

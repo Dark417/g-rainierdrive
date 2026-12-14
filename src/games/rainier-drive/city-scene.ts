@@ -167,8 +167,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                 build() {
                   if (groundMesh || chunk.positions.length === 0) return;
                   const origin = { x: chunk.positions[0] - shiftedPos[0], y: chunk.positions[1] - shiftedPos[1], z: chunk.positions[2] - shiftedPos[2] };
+                  // cross-boundary road triangles: the chunk's own overlap list when it has one (no neighbour region is
+                  // built, review PR12 round 3); else the 8 neighbours, already built by the eager partition
                   const around: RoadChunkData[] = [];
-                  for (let di = -1; di <= 1; di++) {
+                  if (chunk.overlap) around.push({ ...chunk, positions: chunk.overlap.positions, indices: chunk.overlap.indices });
+                  else for (let di = -1; di <= 1; di++) {
                     for (let dj = -1; dj <= 1; dj++) {
                       const nb = (di || dj) ? chunkIndex.chunks.get(`${chunk.cx + di},${chunk.cz + dj}`) : undefined;
                       if (nb) around.push(nb);

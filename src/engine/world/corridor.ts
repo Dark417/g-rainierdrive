@@ -48,6 +48,8 @@ export interface Corridor extends WorldConstraint {
   /** Surface triangles (centroid in the square), wall boxes and wall segments of square (ci, cj); null if no road. */
   region?(ci: number, cj: number): {
     positions: Float32Array; indices: Uint32Array; groups: Int32Array; boxes: StaticBox[]; walls: Float32Array; wallY: Float32Array;
+    /** Surface triangles filed in another square (centroid outside) whose box overlaps this one; no other square is built. */
+    overlap?: { positions: Float32Array; indices: Uint32Array };
   } | null;
   /** The squares (ci, cj) that have road. */
   regionKeys?(): [number, number][];
@@ -996,6 +998,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     readonly wallIdx: SegIndex;
     boxes?: StaticBox[];
     mesh?: { positions: Float32Array; indices: Uint32Array; groups: Int32Array };
+    overlap?: { positions: Float32Array; indices: Uint32Array };
   }
   const regions = new Map<number, Region>();
   const emptyRegion = (ci: number, cj: number): Region => ({
@@ -1466,13 +1469,22 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     const key = cellKey(reg.ci, reg.cj);
     const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M, x1 = x0 + REGION_M, z1 = z0 + REGION_M;
     const pos: number[] = [], idx: number[] = [], grp: number[] = [];
+    // triangles filed in a neighbour square that still overlap this one (review PR12 round 3: the plain ground needs
+    // them, and building the neighbour region for them cost about 1.1 s at the Seattle start)
+    const oPos: number[] = [], oIdx: number[] = [];
     const take = (m: ReturnType<typeof makeMesh>): void => {
       const remap = new Map<number, number>();
       const P = m.positions;
       for (let t = 0; t < m.indices.length; t += 3) {
         const a = m.indices[t], b = m.indices[t + 1], c = m.indices[t + 2];
         const mx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, mz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-        if (mx < x0 || mx >= x1 || mz < z0 || mz >= z1) continue;
+        if (mx < x0 || mx >= x1 || mz < z0 || mz >= z1) {
+          const lx = Math.min(P[a * 3], P[b * 3], P[c * 3]), hx = Math.max(P[a * 3], P[b * 3], P[c * 3]);
+          const lz = Math.min(P[a * 3 + 2], P[b * 3 + 2], P[c * 3 + 2]), hz = Math.max(P[a * 3 + 2], P[b * 3 + 2], P[c * 3 + 2]);
+          if (hx < x0 || lx > x1 || hz < z0 || lz > z1) continue;
+          for (const v of [a, b, c]) { oIdx.push(oPos.length / 3); oPos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); }
+          continue;
+        }
         for (const v of [a, b, c]) {
           let nv = remap.get(v);
           if (nv === undefined) { nv = pos.length / 3; remap.set(v, nv); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); }
@@ -1491,6 +1503,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (!m) nodeMeshes.set(n, (m = makeMesh([], [n])));
       take(m);
     }
+    reg.overlap = { positions: new Float32Array(oPos), indices: new Uint32Array(oIdx) };
     return (reg.mesh = { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(grp) });
   }
 
@@ -1515,7 +1528,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         if (!regionPieces.has(cellKey(ci, cj))) return null;
         const reg = regionAt(ci, cj);
         const m = regionMesh(reg);
-        return { ...m, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY };
+        return { ...m, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY, overlap: reg.overlap };
       }
       : undefined,
     regionKeys: layered ? () => [...regionCells.values()] : undefined,

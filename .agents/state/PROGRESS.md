@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:36 · in progress: Fix #12 review round 3 (all 5 findings fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 340/340; e2e not run yet
+- Review: needs-review (round 3 findings being fixed; marks in `reports/review/Codex Review PR12 Round 3.md`)
+- Next: e2e regression, then P10 tasks from the approved plan. Steps: [x] F3; [x] F5; [x] F4; [x] F2; [x] F1; [ ] e2e; [ ] P10 tasks; [ ] handoff
+- Blocked: P9-5: needs `fps.spec` (so `npm run verify`) green on the PC GPU
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
 ## 2026-12-14 01:28 · in progress: Fix #12 review round 3 (findings 3, 5, 4, 2 fixed) · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
