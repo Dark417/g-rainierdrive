@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:20 · in progress: Fix #12 review round 3 · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 5285502 · not run yet (start mark)
+- Review: needs-review (round 3 findings being fixed)
+- Next: steps: [ ] F3 P9-5 back to blocked + board; [ ] F5 ground test sample count; [ ] F4 playtest legibility under Not tested; [ ] F2 replay snapshot validation + test; [ ] F1 neighbour ground without full region build; [ ] P10 tasks from the approved plan; [ ] handoff
+- Blocked: none
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
 ## 2026-12-14 00:30 · Fix #12 P9-5 passes, handoff: P9 tasks 89/89 · Claude Code on Cloud (scheduled run)
 
 - Goal: finish P9 on PR #12: P9-4 (health check, endurance) and P9-5 (browser play-test with Portland/Tacoma, docs sync, regression, self-check eval).
