@@ -263,8 +263,19 @@ function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
       try {
         next.push(polygonClipping.union(batch[0], ...batch.slice(1)));
       } catch {
-        // Fallback: split batch in half or concatenate disjoint polygons if a degenerate sliver hits a queue limit
+        // Fallback: split the batch in half; two parts that still fail are joined as they are only when their boxes do
+        // not overlap (then they are disjoint), otherwise the build fails: overlapping rings would leave walls inside
+        // the road (review P2). No region of the current data takes this path.
         if (batch.length <= 2) {
+          const box = (m: MultiPolygon): number[] => {
+            let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+            for (const poly of m) for (const [x, z] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+            return [x0, x1, z0, z1];
+          };
+          const [a, b] = [box(batch[0]), box(batch[1])];
+          if (a[0] <= b[1] && b[0] <= a[1] && a[2] <= b[3] && b[2] <= a[3]) {
+            throw new Error(`buildCorridor: polygon union failed for overlapping parts near (${a[0].toFixed(0)}, ${a[2].toFixed(0)})`);
+          }
           next.push([...batch[0], ...batch[1]]);
         } else {
           const mid = Math.floor(batch.length / 2);

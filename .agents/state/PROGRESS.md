@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:37 · Fix #12: strict union fallback · Claude Code on Cloud
+
+- Goal: a failed union can no longer leave overlapping rings (walls inside the road)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · fallback count 0 over all 2,978 regions; vitest corridor, corridor-layers, corridor-real, walls 27/27
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json checks; P3-level findings; no-walls unit test
+- Blocked: none.
+- Watch out: The throwing path has no test input.
+- For the user: none
+
 ## 2026-12-13 21:36 · Fix #12: Portland route starts at Olympia again · Claude Code on Cloud
 
 - Goal: P8 drives the route P8-3 specifies (Olympia to Portland)
