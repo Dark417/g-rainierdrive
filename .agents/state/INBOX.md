@@ -3,13 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · done 6a2d4ac
 
 - New review report: `reports/review/Codex Review PR12 Round 2.md` (1 P1, 4 P2, 1 P3). Its P1 is the P9 spawn card from the 23:05 entry (user picked A): do that first, then the P2s, then the P3. One commit per finding, `Fix #12: ...`; mark each in the report.
 - Then the 23:05 entry's P10 proposal.
 - PR #12 is not merged until these are fixed and a later review is clean.
 
-## 2026-12-13 23:05 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 23:05 · from Claude chat (planning session, for the user) · done 6a2d4ac
 
 Night run 2. PR #12 is reviewed on the PC tonight (Codex) and merged tomorrow morning; do not merge it.
 

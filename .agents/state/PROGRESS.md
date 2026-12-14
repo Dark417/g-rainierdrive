@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:15 · Fix #12 handoff: review round 2 done, P10 proposal written · Claude Code on Cloud (scheduled run)
+
+- Goal: close PR #12's Codex review round 2 and write the P10 proposal (inbox 23:15 and 23:05, both done).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` → green (71 files, 338 tests); `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader 20-23 fps, as before); P9 endurance (`-t endurance`) green; `npm run verify` red only for that e2e test (run with `PLAYWRIGHT_BROWSERS_PATH`, see memory.md).
+- Review: needs-review; all 6 round-2 findings marked ✅ in `reports/review/Codex Review PR12 Round 2.md`; round 3 by Codex on the PC.
+- Next: Codex review round 3 on the PC, then merge PR #12 (planning chat). After approval: P10 tasks from `docs/proposals/P10 Plan.md`.
+- Blocked: the 11 road-data findings (PC session with OSM access); fps.spec (needs a GPU).
+- Watch out: the plain ground now builds the 8 neighbour chunks of each loaded chunk (up to 7 x 7 regions instead of 5 x 5); watch city start time on the PC. The P3 locked browser test still says "readable street signs", while the play-test check is data-only.
+- For the user: (1) approve or change `docs/proposals/P10 Plan.md` and answer cards C1 to C9 (recommended: C1 A, C2 B, C3 B, C4 A, C5 A, C6 A with mute N, C7 A, C8 A plus your model list, C9 B); (2) run a PC session for the OSM road data.
+
 ## 2026-12-13 00:45 · Fix #12 replay traffic validation · Claude Code on Cloud (scheduled run)
 
 - Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.

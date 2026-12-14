@@ -28,6 +28,7 @@
 - A remote (cloud) session cannot write into `.claude/`. Claude Code config is kept in `setup/claude/` and installed by the user with `setup/install-claude-config.cmd`.
 - Tests and play-tests default to `?tiles=off` (flat ground, no downloads). Only the optional Google mode bills per page load.
 - Google tiles: do not cache or write tile data or heights derived from it to disk.
+- Cloud container: Playwright 1.65 wants chromium 1255 but `/opt/pw-browsers` has 1243; e2e runs with `PLAYWRIGHT_BROWSERS_PATH` set to a scratch folder of symlinks `*-1255 -> /opt/pw-browsers/*-1243` (never reinstall Playwright).
 
 ## Commands That Work
 

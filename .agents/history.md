@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-13 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: Codex review round 2 of PR #12, all 6 findings fixed and marked (P1 P9 endurance spawn at `routePts[0]`, card A; P2 far road distance NaN; P2 plain ground samples neighbouring chunks; P2 `LazyChunks` full `ReadonlyMap`; P2 play-test sign check is data-only, legibility to screenshot review; P3 replay validates the traffic snapshot before `spawn`), one `Fix #12:` commit each with a test that is red on the old code (except the sign wording). Wrote `docs/proposals/P10 Plan.md` (F1 to F5, order and lanes, cards C1 to C9, the 11 P9 road-data findings).
+- Decisions: see `docs/decisions.md` (P9 endurance spawn A, by user; plain ground neighbours, by agent).
+- Next: Codex review round 3 on the PC; the user approves the P10 proposal and answers its cards; a PC session regenerates the OSM road data.
+
+
 ## 2026-12-14 · Claude Code on Cloud · antigravity/p9-all-roads-9.1
 
 - Done: applied all 10 user decision cards (city start time per 2 km region, P9 harness, P6 100 % drive, no-tunnel tolerance, NPC drawn-pose blend, replay traffic snapshot, nearest-sign scaling, landmark banner, far-terrain curvature near roads; statewide road data waits for a PC); worked every P3 finding (wheel deltaMode, menus per scene + statewide T menu + small windows + C after U, search refresh, tail lights, ferry hint, plain ground without tiles, browser play-test via the real T menu); fixed the no-walls unit test's cause (`Grid.nearest` ring walk); Portland start, Shift keys, health-check samples, enu equal parallels; tasks.json P8-4, P9-1..3 pass.
