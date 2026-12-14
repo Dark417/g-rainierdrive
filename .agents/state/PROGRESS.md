@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:50 · Fix #12 P9-4 passes · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 exit: the health-check tool and the 1-hour endurance acceptance (task P9-4).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/acceptance/P9` → 4/4 green; `npm run health-check` → 200/200, 0 failed.
+- Review: needs-review; round 3 by Codex on the PC.
+- Next: P9-5 (browser play-test P9 shots, docs sync, P3-P9 regression, `reports/eval/P9.md`).
+- Blocked: the 11 road-data findings (PC session with OSM access); fps.spec (needs a GPU).
+- Watch out: the plain ground builds the 8 neighbour chunks of each loaded chunk; watch city start time on the PC.
+- For the user: approve `docs/proposals/P10 Plan.md` and answer cards C1 to C9; run a PC session for the OSM road data.
+
 ## 2026-12-14 00:15 · Fix #12 handoff: review round 2 done, P10 proposal written · Claude Code on Cloud (scheduled run)
 
 - Goal: close PR #12's Codex review round 2 and write the P10 proposal (inbox 23:15 and 23:05, both done).

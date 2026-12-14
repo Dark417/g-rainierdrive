@@ -1306,13 +1306,15 @@
     {
       "id": "P9-4",
       "title": "Full-map 200-segment random road health-check tool & 1-hour endurance acceptance",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P9-2",
         "P9-3"
       ],
       "tier": "normal",
-      "group": "P9-b"
+      "group": "P9-b",
+      "passes": true,
+      "notes": "2026-12-14 cloud: `npx vitest run tests/acceptance/P9` 4/4 green (endurance spawns at routePts[0], card A); `npm run health-check` 200/200 passed, 0 failed."
     },
     {
       "id": "P9-5",
