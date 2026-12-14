@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:25 · Fix #12 card: City start time (A), corridor per region · Claude Code on Cloud
+
+- Goal: the city starts in seconds: corridor rings, walls, mesh and boxes built per 2 km region on first use
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; unit (corridor, chunks, city, scenes, teleport, traffic, signs, landmarks) 33 files green; vitest acceptance P3 + P5 green, P6 chunk + route tests green; P2 two tests over the 5 s limit here (6.1 s, 9.5 s)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness and P6 100 % route edits; no-tunnel tolerance; NPC drawn-pose blend
+- Blocked: none.
+- Watch out: P2 start 6.1 s and P2 crossings 9.5 s over the 5 s vitest default in the cloud session; rerun on the PC. Browser city.spec start check not run.
+- For the user: none
+
 ## 2026-12-13 20:52 · Fix #12 card: replay restores NPC traffic · Claude Code on Cloud
 
 - Goal: F9 replays reproduce traffic, so traffic collisions can be replayed

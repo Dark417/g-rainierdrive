@@ -38,6 +38,19 @@ export interface Corridor extends WorldConstraint {
    * null outside the corridor. With `group`: that group's height there (null where none of its surface reaches).
    */
   surfaceHeight(p: Vec3, group?: number): number | null;
+  /**
+   * Layered only (City start time, card A): the corridor is built in squares of `regionSize` m, each on first use.
+   * `polygons`, `walls`, `wallY`, `surface()` and `wallBoxes()` still describe everything, but building them builds
+   * every square; per-square consumers (road chunks) use `region`. Polygons and walls are cut where squares meet
+   * (no wall on that line).
+   */
+  readonly regionSize?: number;
+  /** Surface triangles (centroid in the square), wall boxes and wall segments of square (ci, cj); null if no road. */
+  region?(ci: number, cj: number): {
+    positions: Float32Array; indices: Uint32Array; groups: Int32Array; boxes: StaticBox[]; walls: Float32Array; wallY: Float32Array;
+  } | null;
+  /** The squares (ci, cj) that have road. */
+  regionKeys?(): [number, number][];
 }
 
 /** A pose this close (m) to a dead-end tip faces away from it. */
@@ -50,6 +63,8 @@ const JUNCTION_SIDES = 12;
 const JUNCTION_TURN = 0.1;
 const OVERRUN = 0.5;
 const TILE = 100;
+/** Layered: the corridor is built in squares this size (m), each on first use; equals the road chunk size (P6-2). */
+export const REGION_M = 2_000;
 const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
@@ -90,6 +105,29 @@ function simplify(ring: Ring): Pair[] {
   }
   while (out.length > 3 && offLine(out[out.length - 2], out[out.length - 1], out[0]) < 0.01) out.pop();
   while (out.length > 3 && offLine(out[out.length - 1], out[0], out[1]) < 0.01) out.shift();
+  return out;
+}
+
+/** The parts of segments (x1, z1, x2, z2, ...) inside the box [x0, x1] x [z0, z1]; ends on the box are set exactly. */
+function clipSegs(segs: ArrayLike<number>, [bx0, bz0, bx1, bz1]: [number, number, number, number]): number[] {
+  const out: number[] = [];
+  for (let k = 0; k < segs.length; k += 4) {
+    const ax = segs[k], az = segs[k + 1], dx = segs[k + 2] - ax, dz = segs[k + 3] - az;
+    let t0 = 0, t1 = 1;
+    let s0x: number | null = null, s0z: number | null = null, s1x: number | null = null, s1z: number | null = null;
+    let ok = true;
+    // Liang-Barsky, remembering which side cut each end
+    for (const [p, q, side, isX] of [[-dx, ax - bx0, bx0, true], [dx, bx1 - ax, bx1, true], [-dz, az - bz0, bz0, false], [dz, bz1 - az, bz1, false]] as [number, number, number, boolean][]) {
+      if (p === 0) { if (q < 0) { ok = false; break; } continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) { ok = false; break; } if (r > t0) { t0 = r; s0x = isX ? side : null; s0z = isX ? null : side; } }
+      else { if (r < t0) { ok = false; break; } if (r < t1) { t1 = r; s1x = isX ? side : null; s1z = isX ? null : side; } }
+    }
+    if (!ok || t1 - t0 <= 0) continue;
+    const px = s0x ?? ax + t0 * dx, pz = s0z ?? az + t0 * dz, qx = s1x ?? ax + t1 * dx, qz = s1z ?? az + t1 * dz;
+    if (Math.hypot(qx - px, qz - pz) < 1e-3) continue;
+    out.push(t0 === 0 ? ax : px, t0 === 0 ? az : pz, t1 === 1 ? segs[k + 2] : qx, t1 === 1 ? segs[k + 3] : qz);
+  }
   return out;
 }
 
@@ -340,16 +378,17 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
   // conflicting pairs: [lower, higher]. Shared-node edges also split when they diverge past SPLIT_DY at a steep
   // cross-slope (> 25%, ruling out normal 12% hills along a road) while still within SPLIT_GAP (loop ramps, split-grade forks).
   const pairs: [number, number][] = [];
-  const seen = new Set<number>();
-  for (const cell of grid.values()) {
+  for (const [key, cell] of grid) {
+    const ci = Math.floor(key / 100_000) - 50_000, cj = (key % 100_000) - 50_000;
     for (const i of cell) {
       for (const j of cell) {
-        if (j <= i || seen.has(i * edges.length + j)) continue;
-        seen.add(i * edges.length + j);
+        if (j <= i) continue;
         const e = edges[i], f = edges[j];
         if (e.layer !== f.layer) continue;
         const bi = boxes[i], bj = boxes[j];
         if (bi[0] > bj[1] || bj[0] > bi[1] || bi[2] > bj[3] || bj[2] > bi[3]) continue;
+        // each pair once: in the cell that holds the low corner of the two boxes' overlap (both are filed there)
+        if (Math.floor(Math.max(bi[0], bj[0]) / G) !== ci || Math.floor(Math.max(bi[2], bj[2]) / G) !== cj) continue;
         const shared = e.from === f.from || e.from === f.to || e.to === f.from || e.to === f.to;
         const gapLim = SPLIT_GAP + half[i] + half[j];
         if (!shared) {
@@ -431,9 +470,28 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   });
   for (const ls of nodeLayers.values()) ls.sort((a, b) => a - b);
   const pieces = new Map<number, Polygon[]>();
+  // Layered (City start time, card A): each piece is filed under every REGION_M square its box touches; a square's
+  // rings are the union of its pieces clipped to the square, built on first use (see `regionAt`).
+  const regionPieces = new Map<number, Map<number, Polygon[]>>();
+  const regionCells = new Map<number, [number, number]>();
+  const cellOf = (v: number): number => Math.floor(v / REGION_M);
   const addPiece = (l: number, p: Polygon): void => {
-    const list = pieces.get(l);
-    if (list) list.push(p); else pieces.set(l, [p]);
+    if (!layered) {
+      const list = pieces.get(l);
+      if (list) list.push(p); else pieces.set(l, [p]);
+      return;
+    }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of p[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let ci = cellOf(x0); ci <= cellOf(x1); ci++) {
+      for (let cj = cellOf(z0); cj <= cellOf(z1); cj++) {
+        const key = cellKey(ci, cj);
+        let byGroup = regionPieces.get(key);
+        if (!byGroup) { regionPieces.set(key, (byGroup = new Map())); regionCells.set(key, [ci, cj]); }
+        const list = byGroup.get(l);
+        if (list) list.push(p); else byGroup.set(l, [p]);
+      }
+    }
   };
   graph.edges.forEach((e, i) => {
     const pts = e.points.slice();
@@ -453,12 +511,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   }
 
   // 3. union per layer, 4. simplify.
-  const layers = [...pieces.keys()].sort((a, b) => a - b);
+  const layers = layered ? [...new Set(groupOf)].sort((a, b) => a - b) : [...pieces.keys()].sort((a, b) => a - b);
   const rings2d: Pair[][][] = [];
   const polygonLayer: number[] = [];
   const polygonGroup: number[] = [];
   const ringIndex = new Map<number, SegIndex>();
-  for (const l of layers) {
+  for (const l of layered ? [] : layers) {
     const r = unionRings(pieces.get(l)!);
     for (const poly of r) { rings2d.push(poly); polygonLayer.push(layerOfGroup(l)); polygonGroup.push(l); }
     ringIndex.set(l, new SegIndex(new Float32Array(ringSegments(r))));
@@ -488,24 +546,62 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     // Precomputed per-segment fields: ax, az, ay, dx, dz, dy, invL2, half2, reach, reach2
     const segsArr: number[] = [];
     const segGroupArr: number[] = [];
-    const grid = new Map<number, number[]>();
+    const segStart: number[] = [];
+    const edgeBox: number[] = [];
     graph.edges.forEach((e, i) => {
       const half = halfOf(i), reach = half + BLEND_MARGIN, pts = dpts[i];
       const half2 = half * half, reach2 = reach * reach;
+      segStart.push(segGroupArr.length);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (let k = 1; k < pts.length; k++) {
-        const a = pts[k - 1], b = pts[k], o = segGroupArr.length;
+        const a = pts[k - 1], b = pts[k];
         const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
         segsArr.push(a.x, a.z, a.y, dx, dz, b.y - a.y, l2 === 0 ? 0 : 1 / l2, half2, reach, reach2);
         segGroupArr.push(groupOf[i]);
-        for (let ci = Math.floor((Math.min(a.x, b.x) - reach) / CELL); ci <= Math.floor((Math.max(a.x, b.x) + reach) / CELL); ci++) {
-          for (let cj = Math.floor((Math.min(a.z, b.z) - reach) / CELL); cj <= Math.floor((Math.max(a.z, b.z) + reach) / CELL); cj++) {
-            const key = cellKey(ci, cj);
-            const cl = grid.get(key);
-            if (cl) cl.push(o); else grid.set(key, [o]);
+        x0 = Math.min(x0, a.x, b.x); x1 = Math.max(x1, a.x, b.x); z0 = Math.min(z0, a.z, b.z); z1 = Math.max(z1, a.z, b.z);
+      }
+      edgeBox.push(x0 - reach, x1 + reach, z0 - reach, z1 + reach);
+    });
+    segStart.push(segGroupArr.length);
+    // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
+    // cell lists its segments in the same order as a grid filled all at once
+    const RC = REGION_M / CELL;
+    const grid = new Map<number, number[]>();
+    let edgesByRegion: Map<number, number[]> | null = null;
+    const filled = new Set<number>();
+    const fill = (ri: number, rj: number): void => {
+      const rk = cellKey(ri, rj);
+      filled.add(rk);
+      if (!edgesByRegion) {
+        edgesByRegion = new Map();
+        for (let i = 0; i < graph.edges.length; i++) {
+          const b = i * 4;
+          for (let a = cellOf(edgeBox[b]); a <= cellOf(edgeBox[b + 1]); a++) {
+            for (let c = cellOf(edgeBox[b + 2]); c <= cellOf(edgeBox[b + 3]); c++) {
+              const k = cellKey(a, c);
+              const l = edgesByRegion.get(k);
+              if (l) l.push(i); else edgesByRegion.set(k, [i]);
+            }
           }
         }
       }
-    });
+      const ci0 = ri * RC, ci1 = ci0 + RC - 1, cj0 = rj * RC, cj1 = cj0 + RC - 1;
+      for (const i of edgesByRegion.get(rk) ?? []) {
+        for (let o = segStart[i]; o < segStart[i + 1]; o++) {
+          const f = o * SEG_FIELDS, ax = segsArr[f], az = segsArr[f + 1], bx = ax + segsArr[f + 3], bz = az + segsArr[f + 4];
+          const reach = segsArr[f + 8];
+          const a0 = Math.max(ci0, Math.floor((Math.min(ax, bx) - reach) / CELL)), a1 = Math.min(ci1, Math.floor((Math.max(ax, bx) + reach) / CELL));
+          const c0 = Math.max(cj0, Math.floor((Math.min(az, bz) - reach) / CELL)), c1 = Math.min(cj1, Math.floor((Math.max(az, bz) + reach) / CELL));
+          for (let ci = a0; ci <= a1; ci++) {
+            for (let cj = c0; cj <= c1; cj++) {
+              const key = cellKey(ci, cj);
+              const cl = grid.get(key);
+              if (cl) cl.push(o); else grid.set(key, [o]);
+            }
+          }
+        }
+      }
+    };
     const segs = new Float64Array(segsArr);
     // per group: index, and the weight and weighted height summed at the current point
     const groupIds = [...new Set(groupOf)].sort((p, q) => p - q);
@@ -537,7 +633,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
      * segment of g reaches.
      */
     return (g: number, x: number, z: number): number => {
-      const ck = cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
+      const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+      const ri = Math.floor(cx / RC), rj = Math.floor(cz / RC);
+      if (!filled.has(cellKey(ri, rj))) fill(ri, rj);
+      const ck = cellKey(cx, cz);
       const cell = grid.get(ck);
       const me = slot.get(g);
       if (!cell || me === undefined) return NaN;
@@ -613,7 +712,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    * pieces that overlap agree up to the interpolation inside triangles (kept within MESH_TOL by adding sections,
    * columns and fan rings where the height bends).
    */
-  function makeMesh(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+  let edgesAt: Map<number, number[]> | null = null;
+  /** The mesh of the given edges' strips and nodes' fans (default: all, in graph order); region meshes use parts. */
+  function makeMesh(edgeIds?: Iterable<number>, nodeIds?: Iterable<number>): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
     const pos: number[] = [];
     const idx: number[] = [];
     const triLayer: number[] = [];
@@ -646,15 +747,18 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
       return false;
     };
-    const edgesAt = new Map<number, number[]>();
-    graph.edges.forEach((e, i) => {
-      if (dpts[i].length < 2) return;
-      for (const n of e.from === e.to ? [e.from] : [e.from, e.to]) {
-        const l = edgesAt.get(n);
-        if (l) l.push(i); else edgesAt.set(n, [i]);
-      }
-    });
-    graph.edges.forEach((e, i) => {
+    if (!edgesAt) {
+      const at = new Map<number, number[]>();
+      graph.edges.forEach((e, i) => {
+        if (dpts[i].length < 2) return;
+        for (const n of e.from === e.to ? [e.from] : [e.from, e.to]) {
+          const l = at.get(n);
+          if (l) l.push(i); else at.set(n, [i]);
+        }
+      });
+      edgesAt = at;
+    }
+    const strip = (e: RoadGraph['edges'][number], i: number): void => {
       const pts = dpts[i], cum = dcum[i];
       if (pts.length < 2) return;
       const l = groupOf[i];
@@ -718,9 +822,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         return { ids, qs };
       });
       for (let k = 0; k + 1 < rows.length; k++) zip(rows[k], rows[k + 1], l);
-    });
+    };
+    for (const i of edgeIds ?? graph.edges.keys()) strip(graph.edges[i], i);
     // fans: per node and layer, the fewest rings (ring j has 12 j sides) whose lines follow the height
-    for (const [n, r] of nodeHalf) {
+    for (const n of nodeIds ?? nodeHalf.keys()) {
+      const r = nodeHalf.get(n)!;
       if (!edgesAt.has(n)) continue;
       const c = graph.nodes.get(n)!.pos;
       const R = r + SURFACE_PAD;
@@ -767,57 +873,60 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   // 5. wall segments = every ring edge. Layered: a 0.5 m piece of layer A's wall is dropped where it lies inside
   // layer B's polygon (more than 0.2 m from B's boundary) and the surfaces of A and B there are less than 1 m apart.
-  /** Layers other than l whose polygon may hold part of the segment (an end or the middle inside, or a ring edge nearby). */
-  function overlapping(l: number, x1: number, z1: number, x2: number, z2: number): number[] {
-    const out: number[] = [];
-    for (const m of layers) {
-      if (m === l) continue;
-      const r = ringIndex.get(m)!;
-      if (r.inside(x1, z1) || r.inside(x2, z2) || r.inside((x1 + x2) / 2, (z1 + z2) / 2) || r.touches(x1, z1, x2, z2)) out.push(m);
-    }
-    return out;
-  }
-  const wallSegs: number[] = [];
-  const wallLayer: number[] = [];
-  for (const l of layered ? layers : []) {
-    const rs = ringIndex.get(l)!.segs;
-    for (let k = 0; k < rs.length; k += 4) {
-      const x1 = rs[k], z1 = rs[k + 1], x2 = rs[k + 2], z2 = rs[k + 3];
-      const others = overlapping(l, x1, z1, x2, z2);
-      if (!others.length) { wallSegs.push(x1, z1, x2, z2); wallLayer.push(l); continue; }
-      const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / OPEN_PIECE));
-      let runStart = -1;
-      const flush = (end: number): void => {
-        if (runStart < 0) return;
-        // ends that are the segment's own ends stay exact, so neighbouring walls still meet
-        wallSegs.push(
-          runStart === 0 ? x1 : x1 + ((x2 - x1) * runStart) / n, runStart === 0 ? z1 : z1 + ((z2 - z1) * runStart) / n,
-          end === n ? x2 : x1 + ((x2 - x1) * end) / n, end === n ? z2 : z1 + ((z2 - z1) * end) / n,
-        );
-        wallLayer.push(l);
-        runStart = -1;
-      };
-      for (let i = 0; i < n; i++) {
-        const mx = x1 + ((x2 - x1) * (i + 0.5)) / n, mz = z1 + ((z2 - z1) * (i + 0.5)) / n;
-        let drop = false;
-        for (const m of others) {
-          const other = ringIndex.get(m)!;
-          if (!other.inside(mx, mz) || other.near(mx, mz, OPEN_EDGE)) continue;
-          // the surfaces agree along the whole piece (its ends and middle)
-          const agrees = (t: number): boolean => {
-            const x = x1 + ((x2 - x1) * t) / n, z = z1 + ((z2 - z1) * t) / n;
-            return Math.abs(heightAt(l, x, z) - heightAt(m, x, z)) < OPEN_DY;
-          };
-          if (agrees(i) && agrees(i + 0.5) && agrees(i + 1)) { drop = true; break; }
-        }
-        if (drop) flush(i); else if (runStart < 0) runStart = i;
+  // Layered walls are built per region (`regionAt`): `full` = each group's rings there (seams on the square included,
+  // for inside tests), `edge` = the same without the seams (real road edges, for walls and nearness).
+  function buildWalls(
+    groups: number[], full: Map<number, SegIndex>, edge: Map<number, SegIndex>, clip?: [number, number, number, number],
+  ): { segs: number[]; ls: number[] } {
+    /** Layers other than l whose polygon may hold part of the segment (an end or the middle inside, or a ring edge nearby). */
+    const overlapping = (l: number, x1: number, z1: number, x2: number, z2: number): number[] => {
+      const out: number[] = [];
+      for (const m of groups) {
+        if (m === l) continue;
+        const r = full.get(m)!;
+        if (r.inside(x1, z1) || r.inside(x2, z2) || r.inside((x1 + x2) / 2, (z1 + z2) / 2) || edge.get(m)!.touches(x1, z1, x2, z2)) out.push(m);
       }
-      flush(n);
+      return out;
+    };
+    const wallSegs: number[] = [];
+    const wallLayer: number[] = [];
+    for (const l of groups) {
+      const rs = clip ? clipSegs(edge.get(l)!.segs, clip) : edge.get(l)!.segs;
+      for (let k = 0; k < rs.length; k += 4) {
+        const x1 = rs[k], z1 = rs[k + 1], x2 = rs[k + 2], z2 = rs[k + 3];
+        const others = overlapping(l, x1, z1, x2, z2);
+        if (!others.length) { wallSegs.push(x1, z1, x2, z2); wallLayer.push(l); continue; }
+        const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / OPEN_PIECE));
+        let runStart = -1;
+        const flush = (end: number): void => {
+          if (runStart < 0) return;
+          // ends that are the segment's own ends stay exact, so neighbouring walls still meet
+          wallSegs.push(
+            runStart === 0 ? x1 : x1 + ((x2 - x1) * runStart) / n, runStart === 0 ? z1 : z1 + ((z2 - z1) * runStart) / n,
+            end === n ? x2 : x1 + ((x2 - x1) * end) / n, end === n ? z2 : z1 + ((z2 - z1) * end) / n,
+          );
+          wallLayer.push(l);
+          runStart = -1;
+        };
+        for (let i = 0; i < n; i++) {
+          const mx = x1 + ((x2 - x1) * (i + 0.5)) / n, mz = z1 + ((z2 - z1) * (i + 0.5)) / n;
+          let drop = false;
+          for (const m of others) {
+            if (!full.get(m)!.inside(mx, mz) || edge.get(m)!.near(mx, mz, OPEN_EDGE)) continue;
+            // the surfaces agree along the whole piece (its ends and middle)
+            const agrees = (t: number): boolean => {
+              const x = x1 + ((x2 - x1) * t) / n, z = z1 + ((z2 - z1) * t) / n;
+              return Math.abs(heightAt(l, x, z) - heightAt(m, x, z)) < OPEN_DY;
+            };
+            if (agrees(i) && agrees(i + 0.5) && agrees(i + 1)) { drop = true; break; }
+          }
+          if (drop) flush(i); else if (runStart < 0) runStart = i;
+        }
+        flush(n);
+      }
     }
-  }
-  // Layered: a wall is split where its surface bends away from the straight line between its ends by more than
-  // MESH_TOL, so `wallY` (linear along each wall) follows the surface.
-  if (layered) {
+    // A wall is split where its surface bends away from the straight line between its ends by more than MESH_TOL,
+    // so `wallY` (linear along each wall) follows the surface.
     const segs = wallSegs.splice(0), ls = wallLayer.splice(0);
     for (let k = 0; k < ls.length; k++) {
       const l = ls[k];
@@ -842,21 +951,207 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const x1 = segs[k * 4], z1 = segs[k * 4 + 1], x2 = segs[k * 4 + 2], z2 = segs[k * 4 + 3];
       split(x1, z1, heightAt(l, x1, z1), x2, z2, heightAt(l, x2, z2));
     }
+    return { segs: wallSegs, ls: wallLayer };
   }
-  const wallIndex = layered ? new SegIndex(new Float32Array(wallSegs)) : ringIndex.get(0) ?? new SegIndex(new Float32Array(0));
-  const walls = wallIndex.segs;
+
+  /** One square of the layered corridor: its rings per group, wall segments, wall heights; boxes and mesh on demand. */
+  interface Region {
+    readonly ci: number;
+    readonly cj: number;
+    readonly groups: number[];
+    readonly rings: Map<number, Pair[][][]>;
+    readonly full: Map<number, SegIndex>;
+    readonly edge: Map<number, SegIndex>;
+    readonly walls: Float32Array;
+    readonly wallLayer: number[];
+    readonly wallY: Float32Array;
+    readonly wallIdx: SegIndex;
+    boxes?: StaticBox[];
+    mesh?: { positions: Float32Array; indices: Uint32Array; groups: Int32Array };
+  }
+  const regions = new Map<number, Region>();
+  const emptyRegion = (ci: number, cj: number): Region => ({
+    ci, cj, groups: [], rings: new Map(), full: new Map(), edge: new Map(), walls: new Float32Array(0), wallLayer: [],
+    wallY: new Float32Array(0), wallIdx: new SegIndex(new Float32Array(0)), boxes: [],
+  });
+  const SEAM_EPS = 1e-6;
+  /**
+   * A region's rings are clipped to its square grown by SEAM_GROW m, and its walls cut back to the square itself: a
+   * road edge that runs along the square's side (within simplify's 5 cm) then never fuses with the cut into a wall.
+   */
+  const SEAM_GROW = 1;
+  function regionAt(ci: number, cj: number): Region {
+    const key = cellKey(ci, cj);
+    const done = regions.get(key);
+    if (done) return done;
+    const byGroup = regionPieces.get(key);
+    if (!byGroup) {
+      const e = emptyRegion(ci, cj);
+      regions.set(key, e);
+      return e;
+    }
+    const sx0 = ci * REGION_M, sz0 = cj * REGION_M;
+    const x0 = sx0 - SEAM_GROW, z0 = sz0 - SEAM_GROW, x1 = sx0 + REGION_M + SEAM_GROW, z1 = sz0 + REGION_M + SEAM_GROW;
+    const box: Polygon = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]]];
+    const onSide = (a: number, b: number, c: number): boolean => Math.abs(a - c) < SEAM_EPS && Math.abs(b - c) < SEAM_EPS;
+    const seam = (ax: number, az: number, bx: number, bz: number): boolean =>
+      onSide(ax, bx, x0) || onSide(ax, bx, x1) || onSide(az, bz, z0) || onSide(az, bz, z1);
+    const groups = [...byGroup.keys()].sort((a, b) => a - b);
+    const rings = new Map<number, Pair[][][]>();
+    const full = new Map<number, SegIndex>();
+    const edge = new Map<number, SegIndex>();
+    for (const g of groups) {
+      const u = unionRings(byGroup.get(g)!);
+      let clipped: MultiPolygon;
+      try {
+        clipped = polygonClipping.intersection(u as MultiPolygon, box);
+      } catch {
+        clipped = u as MultiPolygon;
+      }
+      const rs: Pair[][][] = [];
+      for (const poly of clipped) {
+        const outer = simplify(poly[0]);
+        if (outer.length < 3) continue;
+        rs.push([outer, ...poly.slice(1).map(simplify).filter((h) => h.length >= 3)]);
+      }
+      rings.set(g, rs);
+      const all = ringSegments(rs);
+      full.set(g, new SegIndex(new Float32Array(all)));
+      const real: number[] = [];
+      for (let k = 0; k < all.length; k += 4) {
+        if (!seam(all[k], all[k + 1], all[k + 2], all[k + 3])) real.push(all[k], all[k + 1], all[k + 2], all[k + 3]);
+      }
+      edge.set(g, new SegIndex(new Float32Array(real)));
+    }
+    // walls: a second stage, built on first use (neighbours often need only the rings)
+    let w: { walls: Float32Array; wallLayer: number[]; wallY: Float32Array; wallIdx: SegIndex } | null = null;
+    const wallStage = (): NonNullable<typeof w> => {
+      if (w) return w;
+      const { segs, ls } = buildWalls(groups, full, edge, [sx0, sz0, sx0 + REGION_M, sz0 + REGION_M]);
+      const walls = new Float32Array(segs);
+      const wallY = new Float32Array(walls.length / 2);
+      for (let k = 0; k < walls.length / 4; k++) {
+        wallY[k * 2] = heightAt(ls[k], walls[k * 4], walls[k * 4 + 1]);
+        wallY[k * 2 + 1] = heightAt(ls[k], walls[k * 4 + 2], walls[k * 4 + 3]);
+      }
+      return (w = { walls, wallLayer: ls, wallY, wallIdx: new SegIndex(walls) });
+    };
+    const r: Region = {
+      ci, cj, groups, rings, full, edge,
+      get walls() { return wallStage().walls; },
+      get wallLayer() { return wallStage().wallLayer; },
+      get wallY() { return wallStage().wallY; },
+      get wallIdx() { return wallStage().wallIdx; },
+    };
+    regions.set(key, r);
+    return r;
+  }
+  const regionOf = (x: number, z: number): Region => regionAt(cellOf(x), cellOf(z));
+  /** Every region that has road, in a fixed order (built now if needed). */
+  const allRegions = (): Region[] =>
+    [...regionCells.entries()].sort((a, b) => a[0] - b[0]).map(([, [ci, cj]]) => regionAt(ci, cj));
+  /** Layered: whether group g's polygon holds (x, z). */
+  const insideAt = (g: number, x: number, z: number): boolean => regionOf(x, z).full.get(g)?.inside(x, z) ?? false;
+  /** Layered: whether a real road edge of group g lies closer than r to (x, z). */
+  const nearEdgeAt = (g: number, x: number, z: number, r: number): boolean => {
+    for (let ci = cellOf(x - r); ci <= cellOf(x + r); ci++) {
+      for (let cj = cellOf(z - r); cj <= cellOf(z + r); cj++) if (regionAt(ci, cj).edge.get(g)?.near(x, z, r)) return true;
+    }
+    return false;
+  };
+  /** Layered: walls (region, index) whose band is within r of (x, z), in every region the box around it touches. */
+  function* wallsAround(x: number, z: number, r: number): Generator<[Region, number]> {
+    for (let ci = cellOf(x - r); ci <= cellOf(x + r); ci++) {
+      for (let cj = cellOf(z - r); cj <= cellOf(z + r); cj++) {
+        const reg = regionAt(ci, cj);
+        for (const k of reg.wallIdx.around(z, r)) yield [reg, k];
+      }
+    }
+  }
+  let globalWalls: { walls: Float32Array; wallY: Float32Array; wallLayer: number[] } | null = null;
+  /** Layered: all regions' walls in one array (builds every region: tools and tests only). */
+  function allWalls(): { walls: Float32Array; wallY: Float32Array; wallLayer: number[] } {
+    if (globalWalls) return globalWalls;
+    const w: number[] = [], y: number[] = [], wl: number[] = [];
+    for (const r of allRegions()) {
+      for (const v of r.walls) w.push(v);
+      for (const v of r.wallY) y.push(v);
+      for (const v of r.wallLayer) wl.push(v);
+    }
+    // pieces of one wall that a seam cut (same group, meeting on the seam, in a straight line and a straight slope)
+    // are joined again, so the list reads as if built in one piece
+    const onSeam = (v: number): boolean => v % REGION_M === 0;
+    const ends = new Map<string, number[]>();
+    const key = (x: number, z: number): string => `${Math.round(x * 20)},${Math.round(z * 20)}`;
+    for (let k = 0; k < wl.length; k++) {
+      for (const e of [0, 1]) {
+        const x = w[k * 4 + e * 2], z = w[k * 4 + e * 2 + 1];
+        if (!onSeam(x) && !onSeam(z)) continue;
+        const kk = key(x, z), l = ends.get(kk);
+        if (l) l.push(k * 2 + e); else ends.set(kk, [k * 2 + e]);
+      }
+    }
+    const gone = new Set<number>();
+    for (const l of ends.values()) {
+      if (l.length !== 2) continue;
+      const [p, q] = l, a = p >> 1, b = q >> 1;
+      if (a === b || gone.has(a) || gone.has(b) || wl[a] !== wl[b]) continue;
+      // far ends of a and b, and the shared point
+      const fa = 1 - (p & 1), fb = 1 - (q & 1);
+      const ax = w[a * 4 + fa * 2], az = w[a * 4 + fa * 2 + 1], ay = y[a * 2 + fa];
+      const bx = w[b * 4 + fb * 2], bz = w[b * 4 + fb * 2 + 1], by = y[b * 2 + fb];
+      const mx = w[a * 4 + (p & 1) * 2], mz = w[a * 4 + (p & 1) * 2 + 1], my = y[a * 2 + (p & 1)];
+      if (offLine([ax, az], [mx, mz], [bx, bz]) > 0.01) continue;
+      const L = Math.hypot(bx - ax, bz - az), t = L === 0 ? 0 : Math.hypot(mx - ax, mz - az) / L;
+      if (Math.abs(ay + t * (by - ay) - my) > MESH_TOL) continue;
+      w[a * 4] = ax; w[a * 4 + 1] = az; w[a * 4 + 2] = bx; w[a * 4 + 3] = bz;
+      y[a * 2] = ay; y[a * 2 + 1] = by;
+      gone.add(b);
+      // the far ends, if on a seam, are now a's ends 0 and 1
+      const ak = ends.get(key(ax, az));
+      if (ak) for (let i = 0; i < ak.length; i++) if (ak[i] === a * 2 + fa) ak[i] = a * 2;
+      const bk = ends.get(key(bx, bz));
+      if (bk) for (let i = 0; i < bk.length; i++) if (bk[i] === b * 2 + fb) bk[i] = a * 2 + 1;
+    }
+    const walls: number[] = [], wallY: number[] = [], wallLayer: number[] = [];
+    for (let k = 0; k < wl.length; k++) {
+      if (gone.has(k)) continue;
+      walls.push(w[k * 4], w[k * 4 + 1], w[k * 4 + 2], w[k * 4 + 3]); wallY.push(y[k * 2], y[k * 2 + 1]); wallLayer.push(wl[k]);
+    }
+    return (globalWalls = { walls: new Float32Array(walls), wallY: new Float32Array(wallY), wallLayer });
+  }
+  let globalPolys: { polygons: Vec3[][][]; polygonLayer: number[]; polygonGroup: number[] } | null = null;
+  /** Layered: all regions' polygons, ordered by group (builds every region: tools and tests only). */
+  function allPolygons(): { polygons: Vec3[][][]; polygonLayer: number[]; polygonGroup: number[] } {
+    if (globalPolys) return globalPolys;
+    const out: { polygons: Vec3[][][]; polygonLayer: number[]; polygonGroup: number[] } = { polygons: [], polygonLayer: [], polygonGroup: [] };
+    const rs = allRegions();
+    for (const g of layers) {
+      for (const r of rs) {
+        for (const poly of r.rings.get(g) ?? []) {
+          out.polygons.push(poly.map((ring) => ring.map(([x, z]): Vec3 => ({ x, y: 0, z }))));
+          out.polygonLayer.push(layerOfGroup(g));
+          out.polygonGroup.push(g);
+        }
+      }
+    }
+    return (globalPolys = out);
+  }
+
+  const wallIndex = ringIndex.get(0) ?? new SegIndex(new Float32Array(0));
+  const flatWalls = wallIndex.segs;
   let wallYs: Float32Array | null = null;
+  /** Flat: heights at the wall ends (group 0); layered: all regions' (see allWalls). */
   const wallYOf = (): Float32Array => {
+    if (layered) return allWalls().wallY;
     if (wallYs) return wallYs;
-    const wy = new Float32Array(walls.length / 2);
-    for (let k = 0; k < walls.length / 4; k++) {
-      const l = layered ? wallLayer[k] : 0;
-      wy[k * 2] = heightAt(l, walls[k * 4], walls[k * 4 + 1]);
-      wy[k * 2 + 1] = heightAt(l, walls[k * 4 + 2], walls[k * 4 + 3]);
+    const wy = new Float32Array(flatWalls.length / 2);
+    for (let k = 0; k < flatWalls.length / 4; k++) {
+      wy[k * 2] = heightAt(0, flatWalls[k * 4], flatWalls[k * 4 + 1]);
+      wy[k * 2 + 1] = heightAt(0, flatWalls[k * 4 + 2], flatWalls[k * 4 + 3]);
     }
     return (wallYs = wy);
   };
-  const wallY = layered ? wallYOf() : null;
 
   /** Flat: even-odd over all walls. */
   function inside(px: number, pz: number): boolean {
@@ -865,8 +1160,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   /** True if some layer's polygon holds (p.x, p.z) and its surface there is from BELOW under to ABOVE over p.y. */
   function inLevel(p: Vec3): boolean {
-    for (const l of layers) {
-      if (!ringIndex.get(l)!.inside(p.x, p.z)) continue;
+    const reg = regionOf(p.x, p.z);
+    for (const l of reg.groups) {
+      if (!reg.full.get(l)!.inside(p.x, p.z)) continue;
       const h = heightAt(l, p.x, p.z);
       if (p.y >= h - BELOW && p.y <= h + ABOVE) return true;
     }
@@ -884,13 +1180,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (inLvl) return true;
       const tol = -margin;
       const tol2 = tol * tol;
-      for (const k of wallIndex.around(p.z, tol)) {
-        const x1 = walls[k * 4], z1 = walls[k * 4 + 1], dx = walls[k * 4 + 2] - x1, dz = walls[k * 4 + 3] - z1;
+      for (const [reg, k] of wallsAround(p.x, p.z, tol)) {
+        const w = reg.walls, wy = reg.wallY;
+        const x1 = w[k * 4], z1 = w[k * 4 + 1], dx = w[k * 4 + 2] - x1, dz = w[k * 4 + 3] - z1;
         const l2 = dx * dx + dz * dz;
         const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2));
         const ex = p.x - (x1 + s * dx), ez = p.z - (z1 + s * dz);
         if (ex * ex + ez * ez > tol2) continue;
-        const h = wallY![k * 2] + s * (wallY![k * 2 + 1] - wallY![k * 2]);
+        const h = wy[k * 2] + s * (wy[k * 2 + 1] - wy[k * 2]);
         if (p.y >= h - BELOW && p.y <= h + ABOVE) return true;
       }
       return false;
@@ -898,13 +1195,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     if (!inLvl) return false;
     // walls of any level whose surface (at the closest point) puts p.y in its window
     const m2 = margin * margin;
-    for (const k of wallIndex.around(p.z, margin)) {
-      const x1 = walls[k * 4], z1 = walls[k * 4 + 1], dx = walls[k * 4 + 2] - x1, dz = walls[k * 4 + 3] - z1;
+    for (const [reg, k] of wallsAround(p.x, p.z, margin)) {
+      const w = reg.walls, wy = reg.wallY;
+      const x1 = w[k * 4], z1 = w[k * 4 + 1], dx = w[k * 4 + 2] - x1, dz = w[k * 4 + 3] - z1;
       const l2 = dx * dx + dz * dz;
       const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2));
       const ex = p.x - (x1 + s * dx), ez = p.z - (z1 + s * dz);
       if (ex * ex + ez * ez >= m2) continue;
-      const h = wallY![k * 2] + s * (wallY![k * 2 + 1] - wallY![k * 2]);
+      const h = wy[k * 2] + s * (wy[k * 2 + 1] - wy[k * 2]);
       if (p.y >= h - BELOW && p.y <= h + ABOVE) return false;
     }
     return true;
@@ -920,8 +1218,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     // is not attributed to an overlapping upper deck just above its roof.
     let under: number | null = null;
     let best: number | null = null;
-    for (const l of layers) {
-      if (!ringIndex.get(l)!.inside(p.x, p.z)) continue;
+    const reg = layered ? regionOf(p.x, p.z) : null;
+    for (const l of reg ? reg.groups : layers) {
+      if (!(reg ? reg.full.get(l)! : ringIndex.get(l)!).inside(p.x, p.z)) continue;
       const h = heightAt(l, p.x, p.z);
       if (Number.isNaN(h)) continue;
       const dy = p.y - h;
@@ -976,11 +1275,40 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    * Thin places and the 0.5 m run past a vertex where the next wall turns toward the road follow the flat rules; the
    * road a box must stay out of is its own group's, and any other group whose surface there lies in the box's height.
    */
-  let cachedWallBoxes: StaticBox[] | null = null;
-  function layeredWallBoxes(): StaticBox[] {
-    if (cachedWallBoxes) return cachedWallBoxes;
+  /** Graph edges whose box (grown by half their width and 4 m) touches each region; nodes whose fan may reach it. */
+  let regionEdges: Map<number, number[]> | null = null;
+  let regionNodes: Map<number, number[]> | null = null;
+  function fileEdgesAndNodes(): void {
+    const re = new Map<number, number[]>(), rn = new Map<number, number[]>();
+    const file = (m: Map<number, number[]>, x0: number, x1: number, z0: number, z1: number, v: number): void => {
+      for (let ci = cellOf(x0); ci <= cellOf(x1); ci++) {
+        for (let cj = cellOf(z0); cj <= cellOf(z1); cj++) {
+          const k = cellKey(ci, cj);
+          const l = m.get(k);
+          if (l) l.push(v); else m.set(k, [v]);
+        }
+      }
+    };
+    graph.edges.forEach((e, i) => {
+      const pad = e.width / 2 + 4;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const q of e.points) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+      file(re, x0 - pad, x1 + pad, z0 - pad, z1 + pad, i);
+    });
+    for (const [n, r] of nodeHalf) {
+      const c = graph.nodes.get(n)!.pos, R = r + SURFACE_PAD + 1;
+      file(rn, c.x - R, c.x + R, c.z - R, c.z + R, n);
+    }
+    regionEdges = re;
+    regionNodes = rn;
+  }
+
+  function regionWallBoxes(reg: Region): StaticBox[] {
+    if (reg.boxes) return reg.boxes;
+    if (!regionEdges) fileEdgesAndNodes();
+    const walls = reg.walls, wallLayer = reg.wallLayer;
     const n = walls.length / 4;
-    const wy = wallYOf();
+    const wy = reg.wallY;
     // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
     const key = (x: number, z: number): string => `${x},${z}`;
     const startsAt = new Map<string, number>();
@@ -993,7 +1321,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     // Rasterize per edge segment (not per union polygon bbox, which spans 500x250 km on statewide networks!).
     const GCELL = 50;
     const grpCells = new Map<number, number[]>();
-    graph.edges.forEach((e, ei) => {
+    for (const ei of regionEdges!.get(cellKey(reg.ci, reg.cj)) ?? []) {
+      const e = graph.edges[ei];
       const g = groupOf[ei];
       const pad = e.width / 2 + 2;
       for (let i = 1; i < e.points.length; i++) {
@@ -1009,11 +1338,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
           }
         }
       }
-    });
+    }
     const boxes: StaticBox[] = [];
     for (let k = 0; k < n; k++) {
       const l = wallLayer[k];
-      const own = ringIndex.get(l)!;
+      const own = { inside: (x: number, z: number): boolean => insideAt(l, x, z) };
       const ax = walls[k * 4], az = walls[k * 4 + 1], bx = walls[k * 4 + 2], bz = walls[k * 4 + 3];
       const y1 = wy[k * 2], y2 = wy[k * 2 + 1];
       const len = Math.hypot(bx - ax, bz - az);
@@ -1048,8 +1377,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
           const wx = ax + tx * u, wz = az + tz * u;
           const yl = y1 + (y2 - y1) * (u / len);
           for (const m of others) {
-            const other = ringIndex.get(m)!;
-            if (!other.inside(wx, wz) || other.near(wx, wz, OPEN_EDGE)) continue;
+            if (!insideAt(m, wx, wz) || nearEdgeAt(m, wx, wz, OPEN_EDGE)) continue;
             const ym = heightAt(m, wx, wz);
             if (Number.isNaN(ym)) continue;
             if (ym - yl > OPEN_DY) maxAbove = Math.min(maxAbove, ym - yl - 0.05);
@@ -1066,7 +1394,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
           const x = ax + tx * u + nx * d, z = az + tz * u + nz * d;
           if (own.inside(x, z)) return true;
           for (const m of others) {
-            if (!ringIndex.get(m)!.inside(x, z)) continue;
+            if (!insideAt(m, x, z)) continue;
             const dy = heightAt(m, x, z) - (y1 + (y2 - y1) * (u / len));
             if (dy > -(maxBelow + 1.6) && dy < maxAbove) return true;
           }
@@ -1091,8 +1419,49 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
       });
     }
-    cachedWallBoxes = boxes;
+    reg.boxes = boxes;
     return boxes;
+  }
+  let globalBoxes: StaticBox[] | null = null;
+  /** All regions' wall boxes (builds every region: tools and tests only; the city loads them per chunk). */
+  const layeredWallBoxes = (): StaticBox[] => (globalBoxes ??= allRegions().flatMap(regionWallBoxes));
+
+  /** Mesh parts per edge and per node, kept once built (a long edge crosses many regions). */
+  const edgeMeshes = new Map<number, ReturnType<typeof makeMesh>>();
+  const nodeMeshes = new Map<number, ReturnType<typeof makeMesh>>();
+  /** Surface triangles whose centroid lies in the region, from the parts of the edges and nodes that reach it. */
+  function regionMesh(reg: Region): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+    if (reg.mesh) return reg.mesh;
+    if (!regionEdges) fileEdgesAndNodes();
+    const key = cellKey(reg.ci, reg.cj);
+    const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M, x1 = x0 + REGION_M, z1 = z0 + REGION_M;
+    const pos: number[] = [], idx: number[] = [], grp: number[] = [];
+    const take = (m: ReturnType<typeof makeMesh>): void => {
+      const remap = new Map<number, number>();
+      const P = m.positions;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const a = m.indices[t], b = m.indices[t + 1], c = m.indices[t + 2];
+        const mx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, mz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
+        if (mx < x0 || mx >= x1 || mz < z0 || mz >= z1) continue;
+        for (const v of [a, b, c]) {
+          let nv = remap.get(v);
+          if (nv === undefined) { nv = pos.length / 3; remap.set(v, nv); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); }
+          idx.push(nv);
+        }
+        grp.push(m.groups[t / 3]);
+      }
+    };
+    for (const i of regionEdges!.get(key) ?? []) {
+      let m = edgeMeshes.get(i);
+      if (!m) edgeMeshes.set(i, (m = makeMesh([i], [])));
+      take(m);
+    }
+    for (const n of regionNodes!.get(key) ?? []) {
+      let m = nodeMeshes.get(n);
+      if (!m) nodeMeshes.set(n, (m = makeMesh([], [n])));
+      take(m);
+    }
+    return (reg.mesh = { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(grp) });
   }
 
   function layeredColliders(world: PhysicsWorld): void {
@@ -1102,19 +1471,30 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   }
 
   return {
-    polygons,
-    polygonLayer,
-    polygonGroup,
+    get polygons() { return layered ? allPolygons().polygons : polygons; },
+    get polygonLayer() { return layered ? allPolygons().polygonLayer : polygonLayer; },
+    get polygonGroup() { return layered ? allPolygons().polygonGroup : polygonGroup; },
     edgeGroup: groupOf,
-    walls,
+    get walls() { return layered ? allWalls().walls : flatWalls; },
     get wallY() { return wallYOf(); },
     surface,
     wallBoxes: layered ? layeredWallBoxes : undefined,
+    regionSize: layered ? REGION_M : undefined,
+    region: layered
+      ? (ci: number, cj: number) => {
+        if (!regionPieces.has(cellKey(ci, cj))) return null;
+        const reg = regionAt(ci, cj);
+        const m = regionMesh(reg);
+        return { ...m, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY };
+      }
+      : undefined,
+    regionKeys: layered ? () => [...regionCells.values()] : undefined,
     surfaceHeight,
     contains,
     nearestValidPose,
     addColliders(world) {
       if (layered) return layeredColliders(world);
+      const walls = flatWalls;
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (let i = 0; i < walls.length; i += 2) {
         minX = Math.min(minX, walls[i]); maxX = Math.max(maxX, walls[i]);

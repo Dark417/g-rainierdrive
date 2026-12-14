@@ -105,8 +105,9 @@ export const FINE_ZONES: [number, number, number, number][] = [
 export function createRoadWorld(data: LoopRoadsJson): RoadWorld {
   const enu = createEnu(ORIGIN);
   const graph = buildRoadGraph(data, enu);
-  const corridor = buildCorridor(graph, { spawnY: SPAWN_POSE.position.y });
-  return { enu, graph, corridor };
+  // built on first use: the game module builds the loop route from the graph alone at import
+  let corridor: Corridor | null = null;
+  return { enu, graph, get corridor() { return (corridor ??= buildCorridor(graph, { spawnY: SPAWN_POSE.position.y })); } };
 }
 
 let built: RoadWorld | null = null;

@@ -145,7 +145,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const { enu, graph, corridor } = world;
     const fo = createFloatingOrigin();
     const chunkIndex = getChunkIndex(corridor);
+    // cells within 50 m of the car load at once, also later in the step the car comes that near (over a second before
+    // it can reach them); the rest of the 5 x 5 window streams in, one a second (60 steps), nearest first
     const chunks = createRoadChunkManager(chunkIndex, physics, {
+      immediateM: 50,
+      deferEvery: 60,
       render: view?.addRemovableMesh && view?.addRemovableLines3d
         ? {
             onLoad(chunk, shiftedPos, shiftedLines) {
@@ -204,8 +208,12 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     };
     worldCar.spawn(start);
 
+    // each teleport's pose is placed on first use (placing builds the road regions around it)
     const safePoses: Record<string, Pose> = {};
-    for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
+    for (const [name, ll] of Object.entries(teleports)) {
+      let pose: Pose | null = null;
+      Object.defineProperty(safePoses, name, { enumerable: true, get: () => (pose ??= place(enu.toLocal(ll))) });
+    }
 
     const roadSigns = extractRoadSigns(graph);
     const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);

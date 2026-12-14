@@ -57,4 +57,29 @@ describe('engine/world/chunks (P6-2)', () => {
     mgr.dispose();
     expect(mgr.stats().loaded).toBe(0);
   }, 60_000);
+  it('streams the load window: chunks near the car at once, the rest one per deferEvery updates, nearest first, without building the others', async () => {
+    const { corridor } = cityWorld();
+    const index = partitionCorridorChunks(corridor);
+    world = await createPhysicsWorld();
+    const mgr = createRoadChunkManager(index, world, { immediateM: 50, deferEvery: 3 });
+    const S = index.chunkSize;
+    // 10 m from the west side of chunk (0, 0), 1 km from the others
+    const p = { x: 10, y: 0, z: S / 2 };
+    mgr.update(p);
+    expect(mgr.stats().loaded).toBe(2); // (0, 0) and (-1, 0)
+    for (let i = 0; i < 2; i++) mgr.update(p);
+    expect(mgr.stats().loaded).toBe(2);
+    mgr.update(p); // the 3rd call loads one more
+    expect(mgr.stats().loaded).toBe(3);
+    // the car comes within 50 m of the east side of (0, 0): chunk (1, 0), farthest of the ring before, loads now
+    const q = { x: S - 40, y: 0, z: S / 2 };
+    mgr.update(q);
+    expect(mgr.stats().loaded).toBe(4);
+    for (let i = 0; i < 200; i++) mgr.update(q);
+    const full = createRoadChunkManager(index, world, {});
+    full.update(q);
+    expect(mgr.stats().loaded).toBe(full.stats().loaded); // the whole 5 x 5 window in the end
+    full.dispose();
+    mgr.dispose();
+  }, 120_000);
 });

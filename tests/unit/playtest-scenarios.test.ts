@@ -223,6 +223,16 @@ describe('city scenarios (P2-6)', () => {
         removedCount = removed;
         return { ...s, indices: out };
       },
+      // the city loads its road per region (chunks), so the strip goes from those meshes too
+      region: corridor.region
+        ? (ci: number, cj: number) => {
+          const r = corridor.region!(ci, cj);
+          if (!r) return r;
+          const { out, removed } = stripBridge(r.positions, r.indices);
+          removedCount += removed;
+          return { ...r, indices: out };
+        }
+        : undefined,
     };
     const brokenCity: GameDefinition = {
       ...game,
