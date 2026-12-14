@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (scheduled run, second fire) · antigravity/p9-all-roads-9.1
+- Done: no open inbox or review work; P9-4 passes (P9 acceptance 4/4, health check 200/200); P9-5: play-test `PHASE = 'P9'` with Portland and Tacoma shots (PASS, 13 shots), README and Developer Guide synced, P0-P9 regression (reds environment-only), self-check eval. Task board 89/89.
+- Decisions: none new.
+- Next: PC session: review round 3, OSM road data, merge PR #12, tag `p9-done`; P10 after the user approves the proposal.
+
+
 ## 2026-12-13 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
 - Done: Codex review round 2 of PR #12, all 6 findings fixed and marked (P1 P9 endurance spawn at `routePts[0]`, card A; P2 far road distance NaN; P2 plain ground samples neighbouring chunks; P2 `LazyChunks` full `ReadonlyMap`; P2 play-test sign check is data-only, legibility to screenshot review; P3 replay validates the traffic snapshot before `spawn`), one `Fix #12:` commit each with a test that is red on the old code (except the sign wording). Wrote `docs/proposals/P10 Plan.md` (F1 to F5, order and lanes, cards C1 to C9, the 11 P9 road-data findings).
 - Decisions: see `docs/decisions.md` (P9 endurance spawn A, by user; plain ground neighbours, by agent).

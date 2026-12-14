@@ -113,7 +113,8 @@ Needs Node.js 20 or newer. Phases P0 (physics sandbox), P1 (flat road corridor),
 | `npm run verify:logic` | typecheck + unit tests | seconds |
 | `npm run verify` | the above + browser end-to-end tests (headless) | about 30 s |
 | `npm run playtest` | bots drive headless (physics, corridor, city: loop from 3 starts, monkey, 100 wall hits, reset) and write `reports/playtest/<run>/Report.md` | about 15 s |
-| `npm run playtest:browser` | headless Chromium on `?scene=city`: `gpu-probe`, 7 checkpoint screenshots in `shots/`, 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` | about 3–4 min |
+| `npm run playtest:browser` | headless Chromium on `?scene=city`: `gpu-probe`, 13 checkpoint screenshots in `shots/` (Seattle, Rainier, Spokane, Oregon, Portland and Tacoma streets), 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` | about 5–8 min |
+| `npm run health-check` | drives a car briefly on 200 random road segments of WA + OR (`RD_HEALTH_SAMPLES` to change); writes `reports/health-check/<time>.md`, exits 1 on a broken segment | about 1 min |
 | `npm run verify:phase` | `verify` + the phase acceptance tests in `tests/acceptance/` | about 2 min |
 
 - Full command contract (including `RD_TEST_PORT` and invalid combinations): [AGENTS.md](../AGENTS.md) section 4.

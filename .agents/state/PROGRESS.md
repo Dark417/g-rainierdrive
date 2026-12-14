@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:30 · Fix #12 P9-5 passes, handoff: P9 tasks 89/89 · Claude Code on Cloud (scheduled run)
+
+- Goal: finish P9 on PR #12: P9-4 (health check, endurance) and P9-5 (browser play-test with Portland/Tacoma, docs sync, regression, self-check eval).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 338/338; `npx vitest run tests/acceptance` 86/88; `npx playwright test tests/acceptance` 21/23; e2e 55/56; `npm run playtest:browser` PASS (261213-2348, 13 shots); `npm run health-check` 200/200. Reds are environment-only, same as the 22:34 entry: P2 drive/world 5 s timeouts (4-core container), P2 browser needs `data/cache/`, `fps.spec` needs a GPU.
+- Review: needs-review; Codex round 3 on the PC. `reports/eval/P9.md` (git-ignored, this container only): READY (self-check) for the exit checks; the goal "every public road" waits on the 11 road-data findings.
+- Next: PC session: Codex review round 3 of PR #12; regenerate OSM road data (11 findings); rerun the P2 reds and fps.spec on the PC; then merge and tag `p9-done`. After that, P10 per the approved proposal.
+- Blocked: the 11 road-data findings (PC with OSM access); P10 waits on the user's approval of `docs/proposals/P10 Plan.md`.
+- Watch out: Portland shot: HUD says "I-84" on SW 5th Avenue (S3, recheck after the OSM data). The plain ground builds the 8 neighbour chunks of each loaded chunk; watch city start time on the PC. Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: approve `docs/proposals/P10 Plan.md` and answer cards C1 to C9; run a PC session for review round 3 and the OSM road data.
+
 ## 2026-12-14 00:50 · Fix #12 P9-4 passes · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 exit: the health-check tool and the 1-hour endurance acceptance (task P9-4).

@@ -89,10 +89,8 @@ One stretch of road at a time, from the city to the mountain.
 
 | Step | What you get |
 |---|---|
-| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), `Shift` 4× fast-forward, two-state WA + OR highway backbone (Seattle, Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula, Portland, Mt. Hood, Columbia Gorge, Cannon Beach, Bend, Crater Lake, Eugene, and US-101 coast across Columbia River bridges), clickable two-state map (`M`), and Puget Sound ferries (`F`), zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
-| Next | A choice of cars (Toyota, Subaru, Tesla) and body colors |
-| Later | The drive from SeaTac up to Paradise on Mount Rainier |
-| Later | All of Washington and Oregon |
+| Now | 3D Seattle loop with hills, buildings, landmarks, Mount Rainier, street & exit signs, overhead landmark names, NPC traffic & sidewalk pedestrians, quick teleport menu (`T`), car menu with 6 cars and colours (`C`), continuous 145 km SeaTac -> Mt. Rainier Paradise mountain drive with 2 km chunked loading, floating origin, Paradise teleport (`5`), `Shift` 4× fast-forward, two-state WA + OR highway backbone (Seattle, Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula, Portland, Mt. Hood, Columbia Gorge, Cannon Beach, Bend, Crater Lake, Eugene, and US-101 coast across Columbia River bridges), clickable two-state map (`M`) with a place and street search box, Puget Sound ferries (`F`), city street grids and sidewalk pedestrians in Portland, Tacoma and Spokane, zoomable camera, minimap (`M`), controls help (`H`), and hide UI (`U`) |
+| Next | Polish: parking lots and viewpoints, solid buildings, day and night, weather, sound, more cars |
 | One day | Walk to the car, and fly a paraglider off the mountain |
 
 - The full plan, step by step: [Roadmap](docs/Roadmap.md).

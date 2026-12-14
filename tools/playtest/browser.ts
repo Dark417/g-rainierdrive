@@ -19,7 +19,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P8';
+const PHASE = 'P9';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 
@@ -48,6 +48,8 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'spokane', label: 'Spokane', target: 'spokane' },
   { id: 'cannon-beach', label: 'Cannon Beach (US-101)', target: 'cannonBeach' },
   { id: 'crater-lake', label: 'Crater Lake', target: 'craterLake' },
+  { id: 'portland', label: 'Portland downtown (P9 streets)', target: 'portland', expectTraffic: true },
+  { id: 'tacoma', label: 'Tacoma downtown (P9 streets)', target: 'tacoma', expectTraffic: true },
 ];
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
