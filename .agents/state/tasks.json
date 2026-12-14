@@ -1319,14 +1319,14 @@
     {
       "id": "P9-5",
       "title": "P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)",
-      "status": "done",
+      "status": "blocked",
       "depends": [
         "P9-4"
       ],
       "tier": "normal",
       "group": "P9-b",
-      "passes": true,
-      "notes": "2026-12-14 cloud: playtest:browser PASS (261213-2348, 13 shots incl. portland/tacoma); README + Developer Guide synced; regression: verify:logic 338/338, vitest acceptance 86/88 and playwright acceptance 21/23 (reds: P2 5 s timeouts in a 4-core container, P2 browser needs data/cache), e2e 55/56 (fps.spec, SwiftShader). reports/eval/P9.md (git-ignored): READY (self-check) for the exit checks; goal \"every public road\" open until the 11 road-data findings land. Portland HUD shows I-84 on SW 5th Ave (S3, recheck after OSM data)."
+      "passes": false,
+      "notes": "2026-12-14 review round 3 finding 3: blocked until `npx playwright test tests/e2e/fps.spec.ts` (and so `npm run verify`) passes on the PC GPU; SwiftShader in the cloud container cannot run it. 2026-12-14 cloud: playtest:browser PASS (261213-2348, 13 shots incl. portland/tacoma); README + Developer Guide synced; regression: verify:logic 338/338, vitest acceptance 86/88 and playwright acceptance 21/23 (reds: P2 5 s timeouts in a 4-core container, P2 browser needs data/cache), e2e 55/56 (fps.spec, SwiftShader). reports/eval/P9.md (git-ignored): READY (self-check) for the exit checks; goal \"every public road\" open until the 11 road-data findings land. Portland HUD shows I-84 on SW 5th Ave (S3, recheck after OSM data)."
     }
   ],
   "done": 87,

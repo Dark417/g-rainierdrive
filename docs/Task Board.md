@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 89 / 89**
+**Done 88 / 89**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -98,9 +98,9 @@
   - [x] `P8-2` Two-state WA+OR #bigmap labels & teleport + oregon-map e2e & P8 browser acceptance green
   - [x] `P8-3` WA -> OR Columbia River autopilot acceptance green (0 violations)
   - [x] `P8-4` P8 Crater Lake & Cannon Beach playtest shots, docs sync, regressions & eval
-- [x] **P9** (5/5)
+- [ ] **P9** (4/5)
   - [x] `P9-1` Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()
   - [x] `P9-2` Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
-  - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
+  - [ ] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9) · blocked
