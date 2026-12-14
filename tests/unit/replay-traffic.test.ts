@@ -69,4 +69,27 @@ describe('F9 replay restores NPC traffic (Fix #12)', () => {
     expect(dist(end, endC)).toBeGreaterThan(1); // without the snapshot the traffic differs, so the drive does (96 m here)
     expect(c.trafficStats!().vehicles).toBeGreaterThan(0);
   }, 240_000);
+
+  it('a malformed traffic snapshot is refused before the car moves (review PR12 round 2, P3)', () => {
+    const spawn = vi.fn();
+    const restoreTraffic = vi.fn();
+    const step = vi.fn();
+    const scene = { active: { spawn }, restoreTraffic, step } as unknown as Scene;
+    const api = apiOf(scene);
+    const base = {
+      scene: 'city', seed: 0,
+      spawn: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      inputs: [NONE],
+    } as unknown as DebugRecording;
+    for (const traffic of [{}, { vehicles: { rng: 1, nextId: 1, spawnCooldown: 0, cars: [] } }, 'x']) {
+      expect(() => api.replay({ ...base, traffic } as DebugRecording)).toThrow(/traffic/);
+    }
+    expect(spawn).not.toHaveBeenCalled();
+    expect(restoreTraffic).not.toHaveBeenCalled();
+    const ok = { vehicles: { rng: 1, nextId: 1, spawnCooldown: 0, cars: [] }, pedestrians: { rng: 1, nextId: 1, spawnCooldown: 0, peds: [] } };
+    api.replay({ ...base, traffic: ok } as DebugRecording);
+    api.replay(base); // no traffic: still valid
+    expect(spawn).toHaveBeenCalledTimes(2);
+    expect(restoreTraffic).toHaveBeenCalledTimes(1);
+  });
 });

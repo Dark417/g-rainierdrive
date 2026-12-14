@@ -38,3 +38,4 @@
 
 - [P3] 在移动车辆前验证 replay 的交通快照 — src/engine/core/debug.ts:348-349
   `traffic` 是 `{}` 或缺 `pedestrians` 时，代码先移动车辆再在恢复交通时抛错。先验证整个快照，再执行 `spawn()` 和恢复；继续接受不含 `traffic` 的旧文件。
+  - ✅ fixed in `Fix #12: replay checks the whole traffic snapshot before the car moves`: reproduced with a stub scene (a string or `{}` snapshot reached `spawn()`); `__rd.replay` now checks `vehicles` and `pedestrians` (finite rng/nextId/spawnCooldown, lists with finite positions) before `spawn()`; files without `traffic` still replay. Test in `tests/unit/replay-traffic.test.ts`.

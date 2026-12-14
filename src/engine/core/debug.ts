@@ -345,6 +345,16 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         !p || !p.position || !p.rotation || !finite(p.position.x, p.position.y, p.position.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w) ||
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
       if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
+      // Check the whole traffic snapshot before anything moves (review PR12 round 2); files without `traffic` stay valid.
+      if (rec.traffic !== undefined && rec.traffic !== null) {
+        const t = rec.traffic as { vehicles?: Record<string, unknown>; pedestrians?: Record<string, unknown> };
+        const part = (o: Record<string, unknown> | undefined, list: string) =>
+          !!o && typeof o === 'object' && finite(o.rng, o.nextId, o.spawnCooldown) && Array.isArray(o[list]) &&
+          (o[list] as { position?: { x: unknown; y: unknown; z: unknown } }[]).every((a) => !!a && !!a.position && finite(a.position.x, a.position.y, a.position.z));
+        if (typeof t !== 'object' || !part(t.vehicles, 'cars') || !part(t.pedestrians, 'peds')) {
+          throw new Error('__rd.replay: traffic must have vehicles {rng, nextId, spawnCooldown, cars} and pedestrians {rng, nextId, spawnCooldown, peds}');
+        }
+      }
       scene.active.spawn(rec.spawn, rec.speed ?? 0);
       if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
       for (const input of rec.inputs) scene.step(input);
