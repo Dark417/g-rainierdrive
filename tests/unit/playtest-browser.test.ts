@@ -81,6 +81,8 @@ describe('browser playtest report & helpers (P2-14)', () => {
     expect(mergedMd).toContain('shots/cp-0.png');
     expect(mergedMd).toContain('skipped');
     expect(mergedMd).toContain('## Not tested');
+    expect(mergedMd).toMatch(/## Not tested[\s\S]*Sign legibility/); // review PR12 round 3 finding 4
+    expect(mergedMd).not.toContain('by eye');
     expect(mergedMd).toContain('software');
   });
 

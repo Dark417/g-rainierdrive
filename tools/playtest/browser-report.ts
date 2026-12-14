@@ -151,7 +151,7 @@ function buildBrowserSection(browser: BrowserPlaytestData): string {
     '',
     '### Checkpoints',
     '',
-    'Signs: sign names in the road data within 250 m of the car; whether they are drawn and legible is checked on the screenshots by eye.',
+    'Signs: sign names in the road data within 250 m of the car. Whether they are drawn and legible is not checked by this tool (see Not tested).',
     '',
     '| Checkpoint | Road | In Corridor | Via | Signs (data) | Tiles | Buildings | Landmarks | Screenshot |',
     '|---|---|---|---|---|---|---|---|---|',
@@ -177,6 +177,8 @@ function buildBrowserSection(browser: BrowserPlaytestData): string {
 
 function buildNotTestedSection(browser: BrowserPlaytestData, hadHeadless: boolean): string {
   const items: string[] = [];
+  // Review PR12 round 3 finding 4: no person has recorded a screenshot review in this run, so legibility is untested.
+  items.push('- Sign legibility: whether signs are drawn and readable needs a person to review the screenshots; not recorded by this run.');
   if (!hadHeadless) items.push('- Headless physics/corridor/city soak scenarios (run `npm run playtest`).');
   if (browser.softwareRenderer) {
     items.push(`- Frame budget (p95 <= ${FRAME_BUDGET_MS} ms): skipped because WebGL renderer is software (\`${browser.renderer || 'unknown'}\`).`);
