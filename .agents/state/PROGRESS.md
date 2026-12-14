@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:26 · Fix #12 card: statewide road data waits for a PC session · Claude Code on Cloud
+
+- Goal: record that the OSM road regeneration (card A) cannot run in the cloud session
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · overpass-api.de reached but refuses this egress (banned); Geofabrik host not allowed; no code changed
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness and P6 100 % route edits; no-tunnel tolerance; NPC drawn-pose blend
+- Blocked: none.
+- Watch out: none
+- For the user: Statewide road data (card A): run the OSM regeneration on the PC (Overpass from a home IP, or a Geofabrik WA/OR extract); 11 findings in the report wait for it.
+
 ## 2026-12-13 21:25 · Fix #12 card: City start time (A), corridor per region · Claude Code on Cloud
 
 - Goal: the city starts in seconds: corridor rings, walls, mesh and boxes built per 2 km region on first use
