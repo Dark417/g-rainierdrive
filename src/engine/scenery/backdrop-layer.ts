@@ -10,6 +10,7 @@ export const BACKDROP_SWAP_M = 30_000;
 const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far
 const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
 const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
+const WALL_DEG = 0.5; // a curtain that looks this much higher along its length than at its ends is a wall, not a ridge
 const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
 
 /**
@@ -61,6 +62,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let tiles: { obj: Object3D; box: Box }[] = [];
   let region = '';
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
+  let steps: Uint32Array = new Uint32Array(0); // the same segments with jumps in distance not joined
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
   const clipTerrain = (m: Material): void => {
@@ -88,6 +90,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
     mesh.geometry.dispose();
     mesh.geometry = geo;
     all = s.indices;
+    steps = s.steps;
     alts = s.alts;
   };
 
@@ -128,15 +131,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         const t = Math.min(1, Math.max(0, -(ax * dx + az * dz) / (dx * dx + dz * dz || 1)));
         return Math.hypot(ax + t * dx, az + t * dz);
       };
+      /** Whether the curtain from a to b looks higher somewhere along its length than at its ends. */
+      const wall = (a: number, b: number): boolean => {
+        const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
+        const h = P[a * 3 + 1], dh = P[b * 3 + 1] - h, A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
+        const look = (t: number): number => Math.atan2(h + t * dh, Math.hypot(ax + t * dx, az + t * dz)) * (180 / Math.PI);
+        const t = (dh * A - h * B) / (h * C - dh * B); // where height over distance is greatest
+        return t > 0 && t < 1 && look(t) > Math.max(look(0), look(1)) + WALL_DEG;
+      };
       const keep: number[] = [];
       for (let k = 0; k < all.length; k += 6) {
-        const a = all[k], b = all[k + 2];
+        const from = wall(all[k], all[k + 2]) ? steps : all;
+        const a = from[k], b = from[k + 2];
         if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
         const da = dist(a), db = dist(b);
         if (passes(a, b) < BARE_M) continue;
         // wholly clipped (both ends in one tile) until the next look: not worth drawing
         if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
-        for (let m = 0; m < 6; m++) keep.push(all[k + m]);
+        for (let m = 0; m < 6; m++) keep.push(from[k + m]);
       }
       mesh.geometry.setIndex(keep);
     },

@@ -73,7 +73,7 @@ describe('far backdrop', () => {
       triangles += s.indices.length / 3;
       expect(s.positions.every(Number.isFinite)).toBe(true);
       expect(s.colors.every((v) => v >= 0 && v <= 1)).toBe(true);
-      expect(Math.max(...s.indices)).toBe(s.positions.length / 3 - 1);
+      expect(Math.max(...s.indices, ...s.steps)).toBe(s.positions.length / 3 - 1);
     }
     expect(triangles).toBeLessThanOrEqual(20_000);
     expect(triangles).toBeGreaterThan(5_000);

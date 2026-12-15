@@ -215,12 +215,36 @@ describe('backdrop and real terrain', () => {
     expect(walls).toEqual([]);
   });
 
+  it('a curtain steps only where it would be a wall: seen from afar the ridge stays in one piece (screenshots at Paradise and SeaTac, 2026-12-15)', () => {
+    const at = { lat: 47.6205, lon: -122.3493 };
+    // one ridge point 20 km off, the next 40 km off, 20 degrees further: from the centre a slope, from beside the join a wall
+    const layer = createBackdropLayer({ meta: {} as BackdropJson['meta'], regions: { seattle: { ...at, bands: [[35000, 200, 3000, 1000, 400, 3000, 18000, 1000, 0]] } } }, enu);
+    /** Distances (km) at which the curtains cross the bearing (degrees) from the eye. */
+    const crossings = (eye: { x: number; z: number }, bearing: number): number[] => {
+      layer.update(eye);
+      const g = (layer.group.children[0] as Mesh).geometry, P = g.getAttribute('position').array, I = g.getIndex()!.array, out: number[] = [];
+      const dx = Math.sin(bearing / DEG), dz = -Math.cos(bearing / DEG);
+      for (let t = 0; t < I.length; t += 6) {
+        const a = I[t] * 3, b = I[t + 2] * 3, ax = P[a] - eye.x, az = P[a + 2] - eye.z, ex = P[b] - P[a], ez = P[b + 2] - P[a + 2], det = dx * ez - dz * ex;
+        const r = (ax * ez - az * ex) / det, s = (ax * dz - az * dx) / det;
+        if (r > 0 && s >= 0 && s <= 1) out.push(Math.round(r / 1000));
+      }
+      return out;
+    };
+    const joined = crossings({ x: 0, z: 0 }, 5);
+    expect(joined).toHaveLength(1);
+    expect(joined[0]).toBeGreaterThan(22); // on the straight line between the two, not at 20 km
+    // 3 km beside the middle of the join: looking across it there is no curtain near
+    expect(crossings({ x: 4600, z: -29500 }, 270).filter((km) => km < 10)).toEqual([]);
+    layer.dispose();
+  });
+
   it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
     for (const r of BACKDROP_REGIONS) {
       const c = enu.toLocal(r);
       let steps = 0;
       for (const band of (real as unknown as BackdropJson).regions[r.id].bands) {
-        const { positions: P, indices: I } = buildBackdropStrip({ lat: r.lat, lon: r.lon, bands: [band] }, enu, r.alt), n = band.length / 3;
+        const { positions: P, steps: I } = buildBackdropStrip({ lat: r.lat, lon: r.lon, bands: [band] }, enu, r.alt), n = band.length / 3;
         const look = (v: number): number => Math.atan2(P[v * 3 + 1] - r.alt, Math.hypot(P[v * 3] - c.x, P[v * 3 + 2] - c.z)) * DEG;
         for (let k = 0; k < n; k++) { // vertex 2k = ridge point k
           for (const [v, own] of [[I[k * 6], 2 * k], [I[k * 6 + 2], 2 * ((k + 1) % n)]]) {

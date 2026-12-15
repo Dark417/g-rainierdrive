@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:37 · WIP Fix #15: a curtain steps only where it would be a wall (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); finish the false-wall fix of the 16:06 entry. Its screenshots show that stepping every jump cuts far ridges into loose blocks (Paradise, Tacoma, SeaTac).
+- Status: in progress Fix #15 (P10-F7-T1/T2). Steps: ✅ red test · ✅ a joined curtain is replaced by its stepped form only while it looks like a wall from the camera · ✅ screenshots old and new at 4 places · ⬜ scan of all roads again · ⬜ full check
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · backdrop unit tests 17/17, typecheck green
+- Review: round 3 fixed, needs round 4 on the PC
+- Next: the scan and the full check
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud again); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`. Commit b918684 has one red browser test (`backdrop.spec`), green again with this commit
+- For the user: the five questions of the 15:48 handoff are still open
+
 ## 2026-12-15 16:06 · WIP Fix #15: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90).
