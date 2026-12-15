@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 10:55) · claude/p10-f5-cars
+- Done: P10-F6-T2 (start time), P10-F6-T5 (curb step), P10-F6-T3 (medians), P10-F7-T1 and P10-F7-T2 (far backdrop). The car keeps level in the air. Proposal `docs/proposals/Detail Plan.md`.
+- Decisions: see `docs/decisions.md` 2026-12-15 (agent rows). Not carried out: the merge rule of inbox 12:20 (it contradicts the scheduled task).
+- Next: PC: road and area data, review round 2; user: cards D1 to D7, merge rule.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 08:38) · claude/p10-f5-cars
 - Done: review P10 round 1, all 8 findings (one commit each). P5 locked tests take the user's 9 cars. Tasks F6, F7, F8 written from the user's answers. P10-F6-T1 (soft edges in the corridor), P10-F6-T4 (pedestrians step aside), P10-F8-T1 (no floating names). P10-F6-T2: sidewalks are on in the city and every drive is green; only its start time is open.
 - Decisions: see `docs/decisions.md` 2026-12-15 (9 user rows from the inbox, 4 agent rows).

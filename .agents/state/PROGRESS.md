@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 12:45 · handoff: curb, medians and far backdrop done; the rest of P10 waits for the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Every P10 task that does not need the PC is done. Done in this run: P10-F6-T2, P10-F6-T3, P10-F6-T5, P10-F7-T1, P10-F7-T2, and the proposal `docs/proposals/Detail Plan.md`
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green; unit 458/458; acceptance P0 to P9 headless 88/88 (with `npm run playtest` inside); e2e 60/62: `fps.spec` needs the PC GPU, and the 10 s load limit of `city.spec` was missed once (10.5 s), then 7.7 to 8.3 s in five loads; browser acceptance P2, P3, P5 4/6 (the two need the scenery cache). Not run: browser acceptance P0, P1, P4, P6 to P9, `playtest:browser`
+- Review: round 1 fixed (8 of 8), needs round 2 on the PC
+- Next: on the PC: (1) review round 2 of PR #15; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (memory). The autopilot drives are chaotic: run P0 to P9 again after touching strips, curbs or `car.ts`. The road itself jumps by up to 25 % where downtown streets cross (old; the car now lands upright). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) Merge rule of inbox 12:20: not carried out, because the scheduled task says "do not merge"; change step 5 of the task if you want cloud merges. (2) Cards D1 to D7 in `docs/proposals/Detail Plan.md`. (3) With the scenery cache there is no ground beside roads outside Puget Sound (Portland, Bend): A: plain ground there as without the cache, small task; B: real terrain, about 8 times the far tiles to download. Recommended: A. (4) Try it: a curb, the planted strip of Mercer Street, Mount Hood from Portland. (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
 ## 2026-12-15 12:22 · Detail Plan proposal written; last full run of P10-F6-T5, P10-F6-T3, P10-F7-T2 going · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

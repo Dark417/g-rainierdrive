@@ -1515,15 +1515,15 @@
       "id": "P10-F6-T3",
       "phase": "P10",
       "title": "Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F6-T2"
       ],
       "tier": "hard",
       "group": "P10-F6",
       "check": "npx vitest run tests/unit/median.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done. Median = gap of 0.3 to 10 m between two one-way carriageways with the same name, opposite directions and one surface group, height difference at most 0.25 x (10.6 - gap). Not 12 m as planned: the road height is only known up to 5.3 m beside a road. 24 crossings of Mercer Street and 1st Avenue South at 15 m/s all reach the other side upright. Left as walls: Mercer Street at Fairview (1.6 m apart in height) and at Taylor Avenue (another surface group beside a third carriageway). Grass from 3 m, brick below, no collider."
     },
     {
       "id": "P10-F6-T4",
@@ -1555,29 +1555,29 @@
       "id": "P10-F7-T2",
       "phase": "P10",
       "title": "Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F7-T1"
       ],
       "tier": "hard",
       "group": "P10-F7",
       "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there."
     },
     {
       "id": "P10-F6-T5",
       "phase": "P10",
       "title": "The curb is a real low step the car climbs; sidewalks flush with the road at crossings",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F6-T2"
       ],
       "tier": "hard",
       "group": "P10-F6",
       "check": "npx vitest run tests/unit/curb.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 10:00). Hints: strip cells of `soft-edges.ts` may lie up to 4 m over a crossing street (MIN_OVER); with a raised strip they must end at its edge or come down to it. Wheel radius 0.35 m, chassis edge radius 0.35 m, ground clearance to check. Every drive must be run again (about 15 min)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 10:00). Hints: strip cells of `soft-edges.ts` may lie up to 4 m over a crossing street (MIN_OVER); with a raised strip they must end at its edge or come down to it. Wheel radius 0.35 m, chassis edge radius 0.35 m, ground clearance to check. Every drive must be run again (about 15 min). | 2026-12-15 cloud: done. The sidewalk lies 8 cm above the street, not the 12 cm of the spec: 12 cm is the height of the car's floor, which then hit the curb first. Of 1,500 hits on downtown walls at 25 m/s, flips: no curb 6, 8 cm 7, 9 cm 12, 10 cm 18, 12 cm 50. Face 0.18 m wide. Level with the road within 6 m of another road's edge, full height from 9 m; 76 % of the strip downtown is raised. 20 m/s straight over it: upright 0.998. Road mesh the same to the bit. 125 of 924,000 points of the strip stand 5 to 12 cm out of a crossing street; the same without a curb (steep crossings, flat 4 m cells). Found on the way: the P2 lap rolled over on 5th Avenue, where the road itself jumps by up to 25 % at crossings (the crossing street's level blends in over 5 m; not new). Fix: the car's turning is damped (3 /s) while no wheel touches the ground, `car-air.test.ts` (red without). Page ready 7.7 to 8.3 s in a row of 5 loads, but 10.5 s once inside the full e2e run (limit 10)."
     },
     {
       "id": "P10-F8-T1",

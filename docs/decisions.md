@@ -5,6 +5,11 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | P10-F6-T5: the curb is 8 cm high, not 12. | 12 cm equals the car's ground clearance: the floor struck the curb and 3 % of wall hits flipped the car; with 8 cm as few as without a curb. | agent |
+| 2026-12-15 | The car's turning is damped (3 per second) while no wheel touches the ground (`AIR_DAMPING`, `car.ts`); on the ground nothing changes. | Downtown crossings throw the car into the air at 20 m/s, and it came down on its side (P2 lap, 5th Avenue). | agent |
+| 2026-12-15 | P10-F6-T3: a median is filled up to 10 m wide, level with the road; it is drawn 7 cm higher, without a collider. | Beyond 5.3 m from a road no height is defined; a level strip cannot trip the car. | agent |
+| 2026-12-15 | P10-F7-T2: with the backdrop, far terrain tiles farther than 30 km are hidden, and those nearer carry no curvature drop. | Card C14 (terrain within 30 km, silhouette beyond) and the user's 'far is a cheap backdrop'; otherwise Rainier would jump by 1.2 degrees at the swap. | agent |
+| 2026-12-15 | `Math.random` in the sound and rain code is replaced by `createRng`. | The locked P0 test forbids it; it had been red since P10-F3 and F4. | agent |
 | 2026-12-15 | P10-F7-T1: the backdrop has 9 regions and 3 ridge lines each (30 to 60, 60 to 110, 110 to 190 km), drawn as upright curtains at the ridges' true positions; only the nearest region is drawn. | A ring of fixed angles would be wrong as soon as the car leaves the region's centre; true positions keep every peak at its place for the same cost. | agent |
 | 2026-12-15 | `surfaceGroups` finds neighbouring roads by the boxes of their segments, not of whole edges. Result unchanged. | 1 s of the city's start went into empty 50 m cells of long highways; this pays for the sidewalks. | agent |
 | 2026-12-15 | No names float in the 3D view: the landmark labels are gone, and the arrival banner with them. Real road signs (street signs on posts, highway signs) stay. Replaces the 2026-12-13 decision "Landmark name on arrival = A" and the P3 overhead labels. | Inbox 2026-12-15 10:00. The names are still data (`__rd.signs().landmarks`, used by the locked P3 tests). | user |
