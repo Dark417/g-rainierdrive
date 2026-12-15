@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (live, second request) · antigravity/p9-all-roads-9.1
+- Done: user asked to run the PC steps; this session has no PC link, Overpass/Geofabrik are refused and there is no GPU. Fixed the GitHub Codex re-review finding instead: `createRefCache` never evicts an entry still loading (regression test red before); verify:logic 341/341, e2e 55/56 (fps.spec).
+- Decisions: none new (implementation detail in the report).
+- Next: PC: review round 4, fps.spec (P9-5), OSM data, merge, tag `p9-done`.
+
 ## 2026-12-14 · Claude Code on Cloud (live, after the scheduled run) · antigravity/p9-all-roads-9.1
 - Done: user answered card "P9 endurance invariants" = A; the endurance test now runs `INVARIANTS_P2` every tick and restarts the lap at the car; P9 acceptance 4/4; P9-4 passes again; board 88/100.
 - Decisions: see `docs/decisions.md` (P9 endurance invariants A, by user).

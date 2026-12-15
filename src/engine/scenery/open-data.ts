@@ -107,9 +107,13 @@ export interface RefCache<V> {
   readonly size: number;
 }
 
-/** LRU cache bounded to `max` entries; only entries with no references and not pinned are evicted (oldest first). */
+/**
+ * LRU cache bounded to `max` entries; only entries that have finished loading, have no references and are not pinned
+ * are evicted (oldest first). An entry still loading is never evicted: its waiting consumer acquires it after the await,
+ * so the size may stay over `max` until loads finish and a later `get` or `release` trims it.
+ */
 export function createRefCache<V>(max: number, onEvict: (value: V, key: string) => void): RefCache<V> {
-  const entries = new Map<string, { p: Promise<V | null>; refs: number; pinned: boolean }>();
+  const entries = new Map<string, { p: Promise<V | null>; refs: number; pinned: boolean; settled: boolean }>();
   const evict = (key: string, p: Promise<V | null>): void => {
     entries.delete(key);
     void p.then((v) => { if (v) onEvict(v, key); });
@@ -117,14 +121,20 @@ export function createRefCache<V>(max: number, onEvict: (value: V, key: string) 
   const trim = (keep: string): void => {
     for (const [k, e] of entries) {
       if (entries.size <= max) break;
-      if (k !== keep && e.refs === 0 && !e.pinned) evict(k, e.p);
+      if (k !== keep && e.settled && e.refs === 0 && !e.pinned) evict(k, e.p);
     }
   };
   return {
     get(key, load, pin = false) {
       let e = entries.get(key);
       if (e) entries.delete(key);
-      else e = { p: load(), refs: 0, pinned: false };
+      else {
+        const created = { p: load(), refs: 0, pinned: false, settled: false };
+        // Registered before any consumer awaits p, so it runs just before them, and they acquire before any other get.
+        const done = (): void => { created.settled = true; };
+        created.p.then(done, done);
+        e = created;
+      }
       entries.set(key, e);
       if (pin) e.pinned = true;
       trim(key);

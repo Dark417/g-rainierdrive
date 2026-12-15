@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 16:40 · Fix #12: imagery cache keeps loads in flight · Claude Code on Cloud (live)
+
+- Goal: P9 / PR #12: fix the GitHub Codex re-review finding on `33673a3` (in-flight imagery textures evicted); the user asked to run the PC steps, but this cloud session has no link to the PC.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 341/341 green (new regression test red before the fix); `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader in the cloud container; needs the PC GPU). P9 acceptance 4/4 at 33673a3 (no change since in that path).
+- Review: needs-review; all 3 GitHub Codex findings of 2026-12-14 marked fixed in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access (Overpass and Geofabrik refused from the cloud, 2026-12-14). Merge: a cloud session does not merge (AGENTS.md section 9).
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). `createRefCache` may now sit above its bound while loads are in flight; it trims on the next `get` or `release`.
+- For the user: to run the PC steps from a chat, open this chat in the Claude desktop app on the PC and add the repo folder (+ menu, "Add folder"), or start a PC session (skill `code`); then: review round 4, fps.spec, OSM data, merge. P10 C8 car list still open (see the 01:43 entry).
+
 ## 2026-12-14 10:50 · Fix #12: P9 endurance invariants (card A) · Claude Code on Cloud (live, after the scheduled run)
 
 - Goal: P9 / PR #12: card "P9 endurance invariants" answered A by the user; make the 1-hour endurance test prove "0 violations".

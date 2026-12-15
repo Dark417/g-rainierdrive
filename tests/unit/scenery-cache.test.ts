@@ -51,6 +51,28 @@ describe('createRefCache', () => {
     expect(c.size).toBe(0);
   });
 
+  it('never evicts an entry whose load is still in flight (GitHub Codex PR12, 2026-12-14)', async () => {
+    // Bound 2, then 5 requests start before any load finishes (fine zone: 95 tiles for 96 slots, 88 pinned far).
+    // Each consumer acquires only after its await, as findAvailableImagery does.
+    const evicted: string[] = [];
+    const c = createRefCache<string>(2, (_v, k) => evicted.push(k));
+    const resolvers: (() => void)[] = [];
+    const keys = ['a', 'b', 'c', 'd', 'e'];
+    const consumers = keys.map((k) => (async () => {
+      const v = await c.get(k, () => new Promise<string>((r) => resolvers.push(() => r(k.toUpperCase()))));
+      if (v) c.acquire(k);
+      return v;
+    })());
+    for (const r of resolvers) r();
+    expect(await Promise.all(consumers)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    await flush();
+    expect(evicted).toEqual([]); // every value went to a consumer that still holds it
+    for (const k of keys) c.release(k);
+    await flush();
+    expect(evicted).toEqual(['a', 'b', 'c']); // once released: back to the bound, oldest first
+    expect(c.size).toBe(2);
+  });
+
   it('clear() evicts everything', async () => {
     const evicted: string[] = [];
     const c = createRefCache<string>(5, (_v, k) => evicted.push(k));
