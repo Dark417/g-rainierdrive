@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-14 21:15 · from Claude chat (planning session, for the user) · open
+
+- **C8 car list, final** (the user, replaces the 20:05 list): Tesla Model Y, Tesla Cybertruck; Toyota Camry, Toyota RAV4, Toyota 4Runner, Toyota Highlander, Toyota Tacoma, Toyota Tundra; Subaru Ascent. Nine cars.
+- So the Model 3 card is **B (drop it)**; Outback and Forester are dropped too: a saved `rd.car` of a dropped car falls back to the default car.
+- Update the row in `docs/decisions.md` (By: user) and the P10-F5 tasks. Docs and tasks only on this lane; the car code is P10-F5 on a new lane after the merge.
+
 ## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done 8d7348e, 336c709, 6427a2e (round 4), 33673a3 (card A, P9 acceptance 4/4 rerun), C8 + handoff in the commit after 6427a2e
 
 1. **Review round 4 first**: `reports/review/Codex Review PR12 Round 4.md` (2 P2, 1 P3). Verify, fix, one commit each `Fix #12: ...`, mark each in the report.
