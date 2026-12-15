@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:43 · Fix #12: review round 6 findings 1, 2, 7, 8, 9 (road data tool logic; data needs PC) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. `tools/fetch-roads.ts`: look-ahead where printed OSRM ids are ambiguous, motorways cut by a city box joined on, no wrong-way gap repair, ids that cannot clash with the loop file, checks before writing, all files replaced together. Logic in `tools/lib/road-select.ts`.
+- Status: in progress. Done: 6, 4, 5, 10, deck humps, tool logic of 1, 2, 7, 8, 9. Finding 3 is written (P4 and P6 to P9 acceptance running on it). Left: P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-select.test.ts` 9/9; typecheck; the whole tool run end to end on extracts rebuilt from the committed road files (scratch copy; OSRM and height tiles are reachable from the cloud, Geofabrik is not): 8 files written, same size within 3 % as the committed ones
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: data regeneration for findings 1, 2, 7, 8, 9: needs the Geofabrik extracts on the PC
+- Watch out: the first real run may stop with a list of motorway dead ends: each is either a missing corridor or a real end the check does not know; fix the cause, do not drop the check. P2 lap test red since before this session (see the entry below).
+- For the user: on the PC: `npx tsx tools/fetch-roads.ts`, then `npx vitest run tests/unit/road-data.test.ts tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9`.
+
 ## 2026-12-15 01:42 · Fix #12: no humps in highway decks at profile points (P9 endurance) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: found while checking finding 3: the road surface had humps of 0.2 to 0.3 m at the inner points of highway edges; the autopilot took off there at 22 m/s and landed on its side (SR 518 over Des Moines Memorial Dr, 1st Ave S Bridge). The two segments at such a point now share one weight. Streets are unchanged.

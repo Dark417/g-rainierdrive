@@ -10,6 +10,10 @@ import { createEnu, type LatLon } from '../src/engine/geo';
 import type { LoopHeightsJson, LoopRoadsJson } from '../src/engine/world/roadgraph';
 import { scanPbf } from './lib/pbf';
 import { decodePng, type Png } from './lib/png';
+import {
+  createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, isExit, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
+  type OsmWay, type Step,
+} from './lib/road-select';
 import { getTile, lonLatToTile, mapLimit, USER_AGENT } from './lib/tiles';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,6 +23,8 @@ const TERRARIUM = (z: number, x: number, y: number) => `https://s3.amazonaws.com
 const STEP = 20; // m between height samples
 const SIMPLIFY_M = 1; // m; a dropped node is at most this far from the kept line
 const MAX_SEG_M = 100; // m; no kept segment longer than this
+const JOIN_M = 5000; // m; a motorway cut by a street-network box is followed this far to the imported network or an exit
+const JOIN_LAT = 0.05, JOIN_LON = 0.07; // degrees around each box whose ways are read for that (about 5.5 km)
 
 type FileId = 'rainier' | 'wa' | 'or' | 'local';
 const FILES: FileId[] = ['rainier', 'wa', 'or', 'local'];
@@ -79,13 +85,6 @@ const AREAS: Area[] = [
 const PUBLIC = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$/;
 const NOT_ROADS = /^(footway|path|cycleway|steps|pedestrian|track|bridleway|construction|proposed|platform|corridor|elevator|raceway|bus_guideway|busway|escape|abandoned|razed|rest_area|services)$/;
 
-/** OSRM prints node ids with 10 significant digits: the printed values a real id may appear as. */
-function fuzzy(id: number): number[] {
-  if (id < 1e10) return [id];
-  const lo = Math.floor((id + 4) / 10) * 10, hi = Math.floor((id + 5) / 10) * 10;
-  return lo === hi ? [lo] : [lo, hi];
-}
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Node id sequence of each leg of the OSRM route through `via` (cached in data/cache/osrm/). */
@@ -118,7 +117,6 @@ async function osrmLegs(via: LatLon[]): Promise<number[][]> {
   return body.routes[0].legs.map((l) => l.annotation.nodes);
 }
 
-interface OsmWay { id: number; refs: number[]; tags: Record<string, string> }
 const TAG_KEYS = ['highway', 'name', 'ref', 'lanes', 'oneway', 'junction', 'bridge', 'tunnel', 'covered', 'layer', 'access', 'motor_vehicle', 'area'];
 
 async function main() {
@@ -126,9 +124,13 @@ async function main() {
   const enu = createEnu({ lat: loop.meta.origin[0], lon: loop.meta.origin[1] });
   const loopPairs = new Set<string>();
   const loopNodes = new Set<number>();
+  const loopOut = new Set<number>(), loopIn = new Set<number>(); // nodes a loop road leaves / arrives at
   for (const w of loop.ways) for (let i = 0; i < w.nodes.length; i++) {
     loopNodes.add(w.nodes[i]);
-    if (i > 0) { loopPairs.add(`${w.nodes[i - 1]},${w.nodes[i]}`); loopPairs.add(`${w.nodes[i]},${w.nodes[i - 1]}`); }
+    if (i === 0) continue;
+    loopPairs.add(`${w.nodes[i - 1]},${w.nodes[i]}`); loopPairs.add(`${w.nodes[i]},${w.nodes[i - 1]}`);
+    loopOut.add(w.nodes[i - 1]); loopIn.add(w.nodes[i]);
+    if (!w.oneway) { loopOut.add(w.nodes[i]); loopIn.add(w.nodes[i - 1]); }
   }
 
   // 1. Routes: node sequences, both directions.
@@ -144,8 +146,9 @@ async function main() {
   const routeIds = new Set<number>();
   for (const s of seqs) for (const n of s.nodes) routeIds.add(n);
 
-  // 2. Nodes: coordinates of route nodes (fuzzy) and of every node inside an area.
-  const inArea = (lat: number, lon: number): boolean => AREAS.some(({ bbox: [s, w, n, e] }) => lat >= s && lat <= n && lon >= w && lon <= e);
+  // 2. Nodes: coordinates of route nodes (fuzzy) and of every node inside an area or near it (motorways cut at its edge).
+  const inArea = (lat: number, lon: number): boolean =>
+    AREAS.some(({ bbox: [s, w, n, e] }) => lat >= s - JOIN_LAT && lat <= n + JOIN_LAT && lon >= w - JOIN_LON && lon <= e + JOIN_LON);
   const coords = new Map<number, [number, number]>();
   for (const f of EXTRACTS) {
     const t0 = Date.now();
@@ -188,96 +191,26 @@ async function main() {
     if (!o) { o = new Uint8Array(w.refs.length - 1); owner.set(w.id, o); }
     if (o[i] === 0) o[i] = FILES.indexOf(file) + 1;
   };
-  const pairIndex = new Map<string, { w: OsmWay; i: number; dir: 1 | -1 }[]>();
-  const addPair = (a: number, b: number, v: { w: OsmWay; i: number; dir: 1 | -1 }) => {
-    for (const fa of fuzzy(a)) for (const fb of fuzzy(b)) {
-      if (!routeIds.has(fa) || !routeIds.has(fb)) continue;
-      const k = `${fa},${fb}`;
-      const l = pairIndex.get(k);
-      if (l) l.push(v); else pairIndex.set(k, [v]);
-    }
-  };
-  for (const w of ways.values()) for (let i = 0; i + 1 < w.refs.length; i++) {
-    addPair(w.refs[i], w.refs[i + 1], { w, i, dir: 1 });
-    addPair(w.refs[i + 1], w.refs[i], { w, i, dir: -1 });
-  }
-  // Ways through each real node, to step over a route node that is gone or a node added since the OSRM snapshot:
-  // from the last matched node, along one way (at most 4 segments) to one of the next few route nodes.
-  const through = new Map<number, { w: OsmWay; idx: number }[]>();
-  for (const w of ways.values()) w.refs.forEach((n, idx) => { const l = through.get(n); if (l) l.push({ w, idx }); else through.set(n, [{ w, idx }]); });
+  const matchRoute = createRouteMatcher([...ways.values()], routeIds);
   let bridged = 0;
   let gaps = 0;
   const gapNotes: string[] = [];
   const gapsBy = new Map<string, number>();
   for (const s of seqs) {
-    let at: number | null = null; // real id of the node the walk stands on
-    let prev: number | null = null; // the real node before it
-    // OSRM never drives against a one-way way: only steps in the way's legal direction(s)
-    const legal = (c: { w: OsmWay; i: number; dir: 1 | -1 }): boolean => {
-      const t = c.w.tags;
-      if (t.oneway === '-1') return c.dir === -1;
-      const one = t.oneway === 'yes' || t.oneway === '1' || t.oneway === 'true' || (t.oneway === undefined && (t.highway === 'motorway' || t.junction === 'roundabout'));
-      return !one || c.dir === 1;
-    };
-    const fromOf = (c: { w: OsmWay; i: number; dir: 1 | -1 }) => c.w.refs[c.dir === 1 ? c.i : c.i + 1];
-    const toOf = (c: { w: OsmWay; i: number; dir: 1 | -1 }) => c.w.refs[c.dir === 1 ? c.i + 1 : c.i];
-    for (let k = 0; k + 1 < s.nodes.length; k++) {
-      // Ids printed with 10 digits can stand for several neighbouring real nodes: keep to the node the walk stands
-      // on, never step back to the node before it, and prefer a step the next route node continues from.
-      let cands = (pairIndex.get(`${s.nodes[k]},${s.nodes[k + 1]}`) ?? []).filter(legal);
-      if (at !== null) cands = cands.filter((c) => fromOf(c) === at && toOf(c) !== prev);
-      const next = k + 2 < s.nodes.length ? pairIndex.get(`${s.nodes[k + 1]},${s.nodes[k + 2]}`) ?? [] : null;
-      const pick = (next && cands.find((c) => next.some((d) => fromOf(d) === toOf(c) && toOf(d) !== fromOf(c)))) || cands[0];
-      if (!pick && at !== null) {
-        // Step over a gone or added node: breadth-first along candidate ways from the node the walk stands on (at most
-        // 8 segments) to the first of the next 8 route nodes.
-        const want = new Map<number, number>();
-        for (let m = 1; m <= 8 && k + m < s.nodes.length; m++) if (!want.has(s.nodes[k + m])) want.set(s.nodes[k + m], m);
-        const back: Map<number, { n: number; w: OsmWay; i: number }> = new Map([[at, { n: -1, w: null as unknown as OsmWay, i: -1 }]]);
-        let frontier: number[] = [at];
-        let found: { n: number; m: number } | null = null;
-        for (let depth = 0; depth < 8 && !found && frontier.length; depth++) {
-          const nextF: number[] = [];
-          for (const n of frontier) {
-            for (const { w, idx } of through.get(n) ?? []) for (const t of [idx - 1, idx + 1]) {
-              if (t < 0 || t >= w.refs.length || back.has(w.refs[t])) continue;
-              back.set(w.refs[t], { n, w, i: Math.min(idx, t) });
-              const m = fuzzy(w.refs[t]).map((v) => want.get(v)).find((v) => v !== undefined);
-              if (m !== undefined && !found) found = { n: w.refs[t], m };
-              nextF.push(w.refs[t]);
-            }
-          }
-          frontier = nextF;
-        }
-        if (found) {
-          bridged++;
-          let n: number = found.n;
-          while (n !== at) { const b: { n: number; w: OsmWay; i: number } = back.get(n)!; claim(b.w, b.i, s.file); n = b.n; }
-          prev = back.get(found.n)!.n;
-          at = found.n;
-          k += found.m - 1;
-          continue;
-        }
-      }
-      if (!pick) {
-        gaps++;
-        gapsBy.set(s.label, (gapsBy.get(s.label) ?? 0) + 1);
-        if (!gapNotes.some((g) => g.startsWith(s.label))) {
-          const c = coords.get(at ?? -1);
-          gapNotes.push(`${s.label}: after node ${at ?? s.nodes[k]}${c ? ` (${c[0]}, ${c[1]})` : ''}, route ${s.nodes.slice(Math.max(0, k - 2), k + 4).join(' ')}`);
-        }
-        at = null;
-        prev = null;
-        continue;
-      }
-      const from = fromOf(pick), to = toOf(pick);
-      prev = from;
-      at = to;
+    const res = matchRoute(s.nodes, (step) => {
       if (s.southLimit !== undefined) {
-        const cf = coords.get(from), ct = coords.get(to);
-        if (cf && ct && cf[0] < s.southLimit && ct[0] < s.southLimit) continue; // both ends past the state line
+        const cf = coords.get(fromOf(step)), ct = coords.get(toOf(step));
+        if (cf && ct && cf[0] < s.southLimit && ct[0] < s.southLimit) return; // both ends past the state line
       }
-      claim(pick.w, pick.i, s.file);
+      claim(step.w, step.i, s.file);
+    });
+    bridged += res.bridged;
+    for (const { k, at } of res.gaps) {
+      gaps++;
+      gapsBy.set(s.label, (gapsBy.get(s.label) ?? 0) + 1);
+      if (gapNotes.some((g) => g.startsWith(s.label))) continue;
+      const c = coords.get(at ?? -1);
+      gapNotes.push(`${s.label}: after node ${at ?? s.nodes[k]}${c ? ` (${c[0]}, ${c[1]})` : ''}, route ${s.nodes.slice(Math.max(0, k - 2), k + 4).join(' ')}`);
     }
   }
   console.log(`route nodes stepped over (gone since the OSRM snapshot): ${bridged}`);
@@ -285,14 +218,34 @@ async function main() {
   for (const [l, n] of gapsBy) console.log(`  ${n} in ${l}`);
   for (const g of gapNotes) console.log(`  gap: ${g}`);
 
-  // 5. Areas: every public road segment with both ends inside the box.
+  // 5. Areas: every public road segment with both ends inside the box; motorways and ramps cut there are followed on.
+  const isPublic = (w: OsmWay): boolean => PUBLIC.test(w.tags.highway) && !/^(private|no)$/.test(w.tags.access ?? '') && !/^(private|no)$/.test(w.tags.motor_vehicle ?? '');
+  const around = stepsByNode(ways.values());
+  const claimed = (s: Step): boolean => (owner.get(s.w.id)?.[s.i] ?? 0) !== 0;
+  const usable = (s: Step): boolean => isPublic(s.w) && !excluded(s.w);
+  const motorways = new Map<FileId, Step[]>();
   for (const a of AREAS) {
     const [s0, w0, n0, e0] = a.bbox;
     const inside = (n: number) => { const c = coords.get(n); return !!c && c[0] >= s0 && c[0] <= n0 && c[1] >= w0 && c[1] <= e0; };
     for (const w of ways.values()) {
-      if (!PUBLIC.test(w.tags.highway) || /^(private|no)$/.test(w.tags.access ?? '') || /^(private|no)$/.test(w.tags.motor_vehicle ?? '')) continue;
-      for (let i = 0; i + 1 < w.refs.length; i++) if (inside(w.refs[i]) && inside(w.refs[i + 1])) claim(w, i, a.file);
+      if (!isPublic(w)) continue;
+      for (let i = 0; i + 1 < w.refs.length; i++) {
+        const step: Step = { w, i, dir: 1 };
+        if (!inside(w.refs[i]) || !inside(w.refs[i + 1]) || claimed(step)) continue;
+        claim(w, i, a.file);
+        if (/^motorway/.test(w.tags.highway) && claimed(step)) motorways.set(a.file, [...(motorways.get(a.file) ?? []), step]);
+      }
     }
+  }
+  for (const [file, area] of motorways) {
+    const r = joinMotorways({
+      around, claimed, usable,
+      claim: (s) => claim(s.w, s.i, file),
+      unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
+      loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
+      metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
+    }, area, isPublic, JOIN_M);
+    console.log(`motorways cut by the ${file} boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
   }
 
   // 6. Pieces: maximal runs of claimed segments with one owner.
@@ -348,6 +301,8 @@ async function main() {
   const perWay = new Map<number, number>();
   for (const p of pieces) perWay.set(p.w.id, (perWay.get(p.w.id) ?? 0) + 1);
   const pieceNo = new Map<number, number>();
+  const loopIds = new Set(loop.ways.map((w) => w.id));
+  for (const e of editedLoopPairs(loop.ways, ways.values())) console.log(`loop way ${e.loopWay} was edited in OSM: way ${e.way} has ${e.added.length} new nodes inside one of its segments`);
   for (const p of pieces) {
     const t = p.w.tags;
     const kept: number[] = [];
@@ -360,16 +315,15 @@ async function main() {
       }
     }
     let nodes = kept;
-    let oneway = t.oneway === 'yes' || t.oneway === '1' || t.oneway === 'true';
-    if (t.oneway === '-1') { nodes = [...nodes].reverse(); oneway = true; }
-    else if (t.oneway === undefined && (t.highway === 'motorway' || t.junction === 'roundabout')) oneway = true;
+    const oneway = oneWayOf(t) !== 0;
+    if (oneWayOf(t) === -1) nodes = [...nodes].reverse();
     const lanes = parseInt(t.lanes ?? '', 10);
     const bridge = flag(t.bridge), tunnel = t.tunnel === 'yes' || t.tunnel === 'building_passage';
     const layerTag = parseInt(t.layer ?? '', 10);
     const n = (pieceNo.get(p.w.id) ?? 0);
     pieceNo.set(p.w.id, n + 1);
     out[p.file].push({
-      id: perWay.get(p.w.id) === 1 ? p.w.id : 1e11 + p.w.id * 100 + n,
+      id: pieceId(p.w.id, n, perWay.get(p.w.id)!, loopIds),
       name: t.name ?? '', ref: t.ref ?? '', highway: t.highway,
       lanes: Number.isFinite(lanes) ? lanes : null,
       oneway, bridge, tunnel, covered: t.covered === 'yes',
@@ -378,7 +332,15 @@ async function main() {
     });
   }
 
-  // 8. Heights along each way, and the files.
+  // 8. Checks on the whole set, before any file is touched (findings 1, 2, 8).
+  const all = FILES.flatMap((f) => out[f]);
+  const problems = motorwayDeadEnds(all, loop.ways, (n, way) =>
+    isExit(around(n), isPublic) || !around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).some((s) => legal(s) && usable(s)));
+  for (const id of duplicateIds([...loop.ways, ...all].map((w) => w.id))) problems.push(`way id ${id} is used twice`);
+  if (problems.length) throw new Error(`the road network is not valid, no file was changed:\n  ${problems.join('\n  ')}`);
+
+  // 9. Heights along each way; the files are replaced only when all of them are built (finding 9).
+  const files: { path: string; text: string }[] = [];
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   for (const file of FILES) {
     const wl = out[file].sort((a, b) => a.id - b.id);
@@ -392,10 +354,11 @@ async function main() {
     };
     const h: LoopHeightsJson = { meta: { step: STEP, source: `terrarium z${ZOOM[file]} (AWS open data, elevation-tiles-prod)`, fetchedAt: now }, ways: heights };
     const rt = JSON.stringify(roads), ht = JSON.stringify(h);
-    writeFileSync(resolve(ROOT, 'data', `${file}-roads.json`), rt);
-    writeFileSync(resolve(ROOT, 'data', `${file}-heights.json`), ht);
-    console.log(`wrote data/${file}-roads.json: ${wl.length} ways, ${Object.keys(nodes).length} nodes, ${(rt.length / 1024).toFixed(0)} KB; heights ${(ht.length / 1024).toFixed(0)} KB`);
+    files.push({ path: resolve(ROOT, 'data', `${file}-roads.json`), text: rt }, { path: resolve(ROOT, 'data', `${file}-heights.json`), text: ht });
+    console.log(`built data/${file}-roads.json: ${wl.length} ways, ${Object.keys(nodes).length} nodes, ${(rt.length / 1024).toFixed(0)} KB; heights ${(ht.length / 1024).toFixed(0)} KB`);
   }
+  writeSet(files);
+  console.log(`wrote ${files.length} files in data/`);
 }
 
 async function sampleHeights(wl: LoopRoadsJson['ways'], nodes: Record<string, [number, number]>, Z: number, enu: ReturnType<typeof createEnu>): Promise<Record<string, number[]>> {
