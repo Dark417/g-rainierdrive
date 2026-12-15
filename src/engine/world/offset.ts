@@ -29,7 +29,7 @@ function leftNormal(a: Vec3, b: Vec3): { x: number; z: number } {
 export function isSharp(a: Vec3, b: Vec3, c: Vec3, h = 0): boolean {
   const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - b.x, vz = c.z - b.z;
   const t = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
-  if (t > (2 * Math.PI) / 3) return true;
+  if (t > (2 * Math.PI) / 3 + 0.005) return true; // (at 120 degrees itself the mitre still fits)
   return h > 0 && t > Math.PI / 2 && h * Math.tan(t / 2) > Math.min(Math.hypot(ux, uz), Math.hypot(vx, vz));
 }
 
