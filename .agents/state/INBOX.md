@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 14:34 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15 Round 3.md`, 0 P1, 4 P2, 2 P3.
+
+- Verify each finding, then fix 1, 2, 3, 4 (P2) and 5, 6 (P3), one commit each (`Fix #15: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
+
 ## 2026-12-15 13:07 · from PC review job (Codex) · done 1f27e9e, 72042af, 77dceec, e48854d
 
 **Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15.md`, 0 P1, 3 P2, 1 P3.
