@@ -56,6 +56,7 @@ const ASIDE_RATE = 5; // m/s, a jump
 const BACK_RATE = 1.5; // m/s
 const ASIDE_LOOK_S = 1.2; // s of the car's way ahead that a pedestrian watches
 const ASIDE_CLEAR = 1.7; // m from the car's centre line: half a car, a person, and half a metre
+const ASIDE_LOOK_M = 0.25; // m between two looks along the way out
 const CAR_HALF_LEN = 2.3;
 
 interface PedEdgeGeom {
@@ -273,7 +274,12 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
             if (clear(aside) < ASIDE_CLEAR) backRate = ASIDE_RATE;
           } else if (clear(0) < ASIDE_CLEAR || clear(ASIDE_M / 2) < ASIDE_CLEAR) want = ASIDE_M;
         }
-        const next = want > aside ? Math.min(want, aside + ASIDE_RATE * dt) : Math.max(want, aside - backRate * dt);
+        let next = want > aside ? Math.min(want, aside + ASIDE_RATE * dt) : Math.max(want, aside - backRate * dt);
+        // never onto a freeway beside the street: only as far as the way out is clear of it
+        for (let out = ASIDE_LOOK_M; out - ASIDE_LOOK_M < next; out += ASIDE_LOOK_M) {
+          const q = Math.min(out, next);
+          if (onFreeway({ x: sample.position.x + ox * q, y: sample.position.y, z: sample.position.z + oz * q })) next = out - ASIDE_LOOK_M;
+        }
         if (next > 0) p.aside = next; else delete p.aside;
         p.position = next > 0 ? { x: sample.position.x + ox * next, y: sample.position.y, z: sample.position.z + oz * next } : sample.position;
         p.heading = sample.heading;

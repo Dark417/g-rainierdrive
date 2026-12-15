@@ -85,6 +85,33 @@ describe('pedestrians and a car on the sidewalk', () => {
     expect(drive(OTHER, true)).toBe(0);
   }, 60_000);
 
+  it.each([
+    ['beside the street', 9.4, 9.4],
+    ['running towards it', 13, 8.4],
+  ])('a freeway %s: nobody steps onto it (review PR15 round 3 finding 1)', (_name, z0, z1) => {
+    const graph = (): RoadGraph => {
+      const [e] = (street() as unknown as { edges: RoadEdge[] }).edges;
+      return { edges: [e, { ...e, id: 1, from: 2, to: 3, highway: 'motorway', points: e.points.map((q) => ({ ...q, z: z0 + ((z1 - z0) * q.x) / 900 })) }] } as unknown as RoadGraph;
+    };
+    const drive = (z: number) => {
+      const peds = createPedestrianTraffic(graph(), { seed: 4, maxPedestrians: 120, spawnRadiusM: 2000, despawnRadiusM: 3000 });
+      for (let t = 0; t < 1200; t++) peds.step(SIM_DT, { x: 450, y: 0.6, z: 400 });
+      const on = new Set<number>(), stepped = new Set<number>();
+      for (let x = -40; x < 880; x += 10 * SIM_DT) {
+        peds.step(SIM_DT, { x, y: 0.6, z }, { heading: Math.PI / 2, speed: 10 });
+        for (const p of peds.pedestrians()) {
+          if (Math.abs(p.position.z - z0 - ((z1 - z0) * p.position.x) / 900) < WIDTH / 2) on.add(p.id);
+          if (p.aside) stepped.add(p.id);
+        }
+      }
+      return { on: on.size, stepped: stepped.size };
+    };
+    const r = drive(WIDTH / 2 + 0.2);
+    expect(r.on).toBe(0);
+    expect(r.stepped).toBeGreaterThan(5); // as far as there is room
+    expect(drive(-WIDTH / 2 - 0.2).stepped).toBeGreaterThan(10); // the far sidewalk as ever
+  }, 60_000);
+
   it('a recording taken while someone is aside goes on the same', () => {
     const make = () => createTrafficSystem(street(), { seed: 4, maxVehicles: 0, maxPedestrians: 40 });
     const a = make();
