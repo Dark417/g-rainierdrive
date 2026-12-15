@@ -5,8 +5,9 @@ import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
 import { BACKDROP_SWAP_M, createBackdropLayer } from '../../src/engine/scenery/backdrop-layer';
 import { createOpenDataScenery } from '../../src/engine/scenery/open-data';
-import { destination, type BackdropJson } from '../../src/engine/scenery/backdrop';
+import { BACKDROP_REGIONS, buildBackdropStrip, destination, type BackdropJson } from '../../src/engine/scenery/backdrop';
 import { tileToLatLon } from '../../src/engine/scenery/tiles';
+import { TELEPORTS } from '../../src/games/rainier-drive/roads';
 import real from '../../data/backdrop.json';
 
 const enu = createEnu({ lat: 47.6205, lon: -122.3493 });
@@ -182,6 +183,54 @@ describe('backdrop and real terrain', () => {
     expect(I.some((v) => P[v * 3 + 1] > 3200 && Math.hypot(P[v * 3] - hood.x, P[v * 3 + 2] - hood.z) < 1500)).toBe(true);
     at(44.0582, -121.3153);
     expect(layer.region()).toBe('bend');
+  });
+
+  it('no curtain runs past the car: none looks higher along its length than at its ends (play-test 261215-2158, Tacoma)', () => {
+    const data = real as unknown as BackdropJson;
+    const walls: string[] = [];
+    // on roads where a ridge's own curtain crosses: US-101 at Crescent Lake, I-90 at Moses Lake, US-101 south of Tillamook
+    const crossings = { crescentLake: { lat: 48.076, lon: -123.687 }, mosesLake: { lat: 47.087, lon: -119.096 }, nestucca: { lat: 45.12, lon: -123.968 } };
+    for (const [place, at] of Object.entries({ ...TELEPORTS, ...crossings })) {
+      const eye = enu.toLocal(at);
+      const away = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - eye.x, c.z - eye.z); };
+      const ids = Object.keys(data.regions), nearest = Math.min(...ids.map(away));
+      for (const id of ids.filter((r) => away(r) <= nearest + 5000)) { // the region the car came from stays for 5 km
+        const layer = createBackdropLayer({ meta: data.meta, regions: { [id]: data.regions[id] } }, enu);
+        layer.update(eye);
+        const g = (layer.group.children[0] as Mesh).geometry, P = g.getAttribute('position').array, I = g.getIndex()!.array;
+        for (let t = 0; t < I.length; t += 6) {
+          const a = I[t] * 3, b = I[t + 2] * 3;
+          const look = (s: number): { deg: number; d: number } => {
+            const d = Math.hypot(P[a] + s * (P[b] - P[a]) - eye.x, P[a + 2] + s * (P[b + 2] - P[a + 2]) - eye.z);
+            return { d, deg: Math.atan2(P[a + 1] + s * (P[b + 1] - P[a + 1]), d) * DEG };
+          };
+          const ends = Math.max(look(0).deg, look(1).deg);
+          let top = look(0);
+          for (let k = 1; k <= 200; k++) { const l = look(k / 200); if (l.deg > top.deg) top = l; }
+          if (top.deg > ends + 1) walls.push(`${place} (${id}): ${top.deg.toFixed(0)} degrees high, ${(top.d / 1000).toFixed(1)} km away, ends ${ends.toFixed(0)} degrees`);
+        }
+        layer.dispose();
+      }
+    }
+    expect(walls).toEqual([]);
+  });
+
+  it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
+    for (const r of BACKDROP_REGIONS) {
+      const c = enu.toLocal(r);
+      let steps = 0;
+      for (const band of (real as unknown as BackdropJson).regions[r.id].bands) {
+        const { positions: P, indices: I } = buildBackdropStrip({ lat: r.lat, lon: r.lon, bands: [band] }, enu, r.alt), n = band.length / 3;
+        const look = (v: number): number => Math.atan2(P[v * 3 + 1] - r.alt, Math.hypot(P[v * 3] - c.x, P[v * 3 + 2] - c.z)) * DEG;
+        for (let k = 0; k < n; k++) { // vertex 2k = ridge point k
+          for (const [v, own] of [[I[k * 6], 2 * k], [I[k * 6 + 2], 2 * ((k + 1) % n)]]) {
+            if (v !== own) steps++;
+            expect(Math.abs(look(v) - look(own)), `${r.id}, point ${k}`).toBeLessThan(0.05);
+          }
+        }
+      }
+      expect(steps, r.id).toBeGreaterThan(0);
+    }
   });
 
   it('starts in well under 0.2 s', () => {

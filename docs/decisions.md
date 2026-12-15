@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | Backdrop: where neighbouring ridge points jump in distance (over 3 km and over the curtain's width), the nearer ridge goes on at its own distance to the next bearing; a curtain is dropped within 2 km of the camera measured along its whole length, not at its ends. `data/backdrop.json` is unchanged. | A curtain across the jump lies along the line of sight: invisible from the region's centre, a wall up to 88 degrees high beside roads elsewhere (play-test 261215-2158). On 10,252 road cells of 1 km: false walls over 3 degrees 859 before, 7 after (at most 4.6). | agent |
 | 2026-12-15 | `Scenery.update(focus, eye?)`: a second, optional argument, where the camera is now. | Tiles load for the place 4 s ahead; the 30 km switch between silhouette and terrain counts from the camera (review PR15 round 3 finding 5). Add-only: without it `focus` counts for both. | agent |
 | 2026-12-15 | Far terrain is cut in its shader 30 km from the eye instead of hidden tile by tile; silhouettes use the same circle. Replaces the tile rule of P10-F7-T2. | A tile is 27 km wide, so Rainier was drawn as terrain and as silhouette from 43 km on (review PR15 round 2 finding 3). | agent |
 | 2026-12-15 | A pedestrian does not step aside when the car drives beyond the safe spot (the next carriageway past a median). | Stepping out put 32 of them in front of a car that would have passed (review PR15 round 2 finding 2). | agent |

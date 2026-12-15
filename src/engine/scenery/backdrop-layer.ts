@@ -1,7 +1,7 @@
 // P10-F7-T2: the far backdrop in the scene: ridges from BACKDROP_SWAP_M on are curtains (`backdrop.ts`), nearer ones the far
 // terrain mesh, where there is one (card C14).
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D } from 'three';
-import { backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
+import { BACKDROP_REGIONS, backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
 import { curvatureDrop } from './far';
 import type { TileProjector } from './tiles';
 
@@ -79,7 +79,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
 
   const show = (id: string): void => {
     region = id;
-    const s = buildBackdropStrip(data.regions[id], enu), c = new Color();
+    const s = buildBackdropStrip(data.regions[id], enu, BACKDROP_REGIONS.find((r) => r.id === id)?.alt), c = new Color();
     for (let k = 0; k < s.colors.length; k += 3) c.setRGB(s.colors[k], s.colors[k + 1], s.colors[k + 2], SRGBColorSpace).toArray(s.colors, k);
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(s.positions, 3));
@@ -122,12 +122,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
       attr.needsUpdate = true;
       const dist = (v: number): number => Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z);
+      /** How near the curtain between two of its vertices comes to the camera. */
+      const passes = (a: number, b: number): number => {
+        const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
+        const t = Math.min(1, Math.max(0, -(ax * dx + az * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(ax + t * dx, az + t * dz);
+      };
       const keep: number[] = [];
       for (let k = 0; k < all.length; k += 6) {
         const a = all[k], b = all[k + 2];
         if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
         const da = dist(a), db = dist(b);
-        if (da < BARE_M && db < BARE_M) continue;
+        if (passes(a, b) < BARE_M) continue;
         // wholly clipped (both ends in one tile) until the next look: not worth drawing
         if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
         for (let m = 0; m < 6; m++) keep.push(all[k + m]);

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 16:06 · WIP Fix #15: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90).
+- Status: in progress Fix #15 (P10-F7-T1/T2). Steps: ✅ red test · ✅ curtains step at a jump in distance · ✅ nearness measured along the whole curtain · ✅ scan of all roads · ⬜ full check, screenshots
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · backdrop unit tests 16/16 (two red on the old code), typecheck green
+- Review: round 3 fixed, needs round 4 on the PC
+- Next: the full check
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud again); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 15:48 handoff are still open
+
 ## 2026-12-15 16:04 · start: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: at Tacoma and Leavenworth a backdrop curtain joins a ridge 43 km away with one 6 km away and passes beside the car (a false wall up to 66 degrees high).
