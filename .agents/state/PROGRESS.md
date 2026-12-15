@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:11 · P10 lane start · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish). Approved order F5 → F4 → F1 → F2 → F3 on this one lane.
+- Status: in progress P10-F5-T1. Steps: (1) `pickup` body in every body type (car mesh, traffic mesh, snapshot check); (2) catalog of 9 in `data/cars.json`; (3) `tests/unit/car-catalog.test.ts`, stale 6-car unit tests; (4) docs.
+- Branch: claude/p10-f5-cars · PR: draft · Base: main@4d9e374
+- Verified: not run (docs-only commit)
+- Review: n.a.
+- Next: P10-F5-T1
+- Blocked: inbox 2026-12-15 02:54 (road data of review round 6 findings 1, 2, 7, 8, 9): needs PC, Geofabrik extracts
+- Watch out: `scripts/session-start.sh` without a working `gh pr list` may name an old merged lane (p8); this lane is the live one.
+- For the user: none
+
 ## 2026-12-15 02:25 · Fix #12: handoff: review round 6 done in code, P10 plan extended; data regeneration needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6 (10 findings) and the P10 planning docs (inbox 00:50 and 22:55).
