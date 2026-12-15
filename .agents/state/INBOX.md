@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · open
+
+User game direction (2026-12-15), in addition to the 08:55 answers:
+- **Sidewalks are drivable.** The car can drive onto the sidewalk; the curb ("马路牙子") is a real physical step the car climbs, and on the sidewalk it slows down (C11 = A, about 70 %). Build this into F6 (soft edges): curb as a low step in the physics, not only a speed factor.
+- **No name labels in the 3D view**: hide the floating landmark names (Space Needle and the others) and the floating road-name labels. Keep **road signs** that look like real street signs (street name on a sign post at intersections, highway signs). This changes the 2026-12-13 decision "landmark name on arrival = A" and the P3 labels: if unclear whether the 2D arrival banner also goes, hide it too and say so in Progress. Locked P3 tests that require these labels: write a decision card, do not edit them.
+- Rows in `docs/decisions.md` (By: user); tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`), done right after the review fixes.
+
 ## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · open
 
 User answers (Jarvis `261215-0816-rd-p10-r2`, confirmed), all A:
