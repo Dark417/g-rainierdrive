@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | Review first, then merge; with the PC off, a cloud session merges a done lane on green after 60 minutes and the review is made up later as a task (`review-pending`). Handover by pull request labels; details in `AGENTS.md` section 9. Replaces "a cloud session does not merge". | The user's words: "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来" (inbox 2026-12-15 12:20; the scheduled task of 13:00 says to follow it). | user |
 | 2026-12-15 | P10-F6-T5: the curb is 8 cm high, not 12. | 12 cm equals the car's ground clearance: the floor struck the curb and 3 % of wall hits flipped the car; with 8 cm as few as without a curb. | agent |
 | 2026-12-15 | The car's turning is damped (3 per second) while no wheel touches the ground (`AIR_DAMPING`, `car.ts`); on the ground nothing changes. | Downtown crossings throw the car into the air at 20 m/s, and it came down on its side (P2 lap, 5th Avenue). | agent |
 | 2026-12-15 | P10-F6-T3: a median is filled up to 10 m wide, level with the road; it is drawn 7 cm higher, without a collider. | Beyond 5.3 m from a road no height is defined; a level strip cannot trip the car. | agent |

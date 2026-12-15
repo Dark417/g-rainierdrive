@@ -16,7 +16,7 @@
   5. **Vertical slice**: about 500 m around the Space Needle to island level first; measure fps and memory; then grow the kit.
 - Decision cards with recommendations (art style; hero zone list; bake vs runtime; budget fps/memory; landmark models made by script vs downloaded with license; order relative to the rest of P10/P11). The planning chat sends them to Jarvis.
 
-## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done in "Rules: review, then merge" (item 6: P11 and P12 proposals follow)
 
 **Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
 
@@ -29,6 +29,8 @@
 7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
 
 Status 2026-12-15 12:30 (cloud session): not carried out, left open. The scheduled task that started this session says "Do not merge any pull request", and this entry would let cloud sessions merge to `main` without a review. The two contradict each other, and a file in the repository cannot lift that limit. The user decides it directly: change step 5 of the scheduled task, or say so in a chat with the session; then this entry goes into `AGENTS.md`. PR #15 keeps the label `needs-review`.
+
+Status 2026-12-15 13:10 (cloud session): carried out. The scheduled task now says to follow this entry, so the contradiction is gone. PR #15 is not merged yet: the lane is not done (P10-F1-T1 needs the PC, four tasks wait for it) and `fps.spec` is red without a GPU.
 
 ## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · done in "P10-F8-T1" (names gone, banner too); the curb step is task P10-F6-T5 (todo, next)
 

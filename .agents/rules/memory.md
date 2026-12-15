@@ -22,6 +22,7 @@
 - 2026-12-09: future modes, not built now: on-foot character that enters the car (P11) and paraglider / wingsuit seen from high up (P12). P0 must only keep three doors open: `Scene.active` + `possess()`, camera parameters as config, key bindings in the game layer (design doc 3.3).
 - 2026-12-10: branches follow sessions, not devices: each session branches from the latest `main` as `claude/<topic>` and merges back by pull request. `phase/P<n>` branches are retired (user, 2026-12-10); details in AGENTS.md section 9.
 - 2026-12-14 (user): fun and "looks right" beat realism: main things first, roadside detail can be skipped; near is detailed, far is a cheap fixed backdrop (Rainier from the city = a silhouette). Road edges turn soft, GTA style (P10 F6); since P10-F6-T2 city streets have a drivable sidewalk and the wall stands behind it; bridges, tunnels, motorways, ramps and shore roads keep theirs.
+- 2026-12-15 (user): review first, then merge; PC off for 60 minutes = a cloud session merges a done, green lane and the review follows (`review-pending`). AGENTS.md section 9.
 
 ## Gotchas
 
