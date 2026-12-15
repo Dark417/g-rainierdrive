@@ -3,6 +3,18 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-14 22:55 · from Claude chat (planning session, for the user) · open
+
+The user's game direction (2026-12-14, verbatim intent). Planning only on this lane: no code.
+
+1. **Fun and "looks right" beat realism.** Main things first, roadside detail can be skipped. Add this as a principle line to `docs/Requirements.md` (or the design doc's principles) and `.agents/rules/memory.md`, row in `docs/decisions.md` (By: user).
+2. **Near detailed, far as a backdrop.** Far scenery stays mostly fixed and cheap; only past a distance threshold does the real thing load. Example: Mount Rainier must be visible from the city, but only as a silhouette ("虚影"), not real detail. Today `far.ts` already draws z10 terrain and a sky dome (decision 2026-12-11): write a short check in the P10 plan of what already matches this and what does not (cost at start, draw distance, Rainier from downtown), and propose a feature only for the gap.
+3. **Soft road edges, GTA style** (changes the 2026-12-09 decision "road edge = invisible wall"):
+   - The median between opposite lanes can be crossed: a low curb with grass or brick, like GTA's small models.
+   - Sidewalks become drivable in the end. For now: when the car reaches the sidewalk, a slight slowdown, and a little clipping is OK.
+   - Add this to `docs/proposals/P10 Plan.md` as a new feature with acceptance checks, and decision cards for what the user must still choose, at least: where it goes in the P10 order (the user's emphasis on fun suggests early); slowdown amount on a curb or sidewalk; which edges stay hard walls (bridges, motorway barriers, water); how `INVARIANTS_P2` `in-corridor` and the locked tests change (they assume walls).
+4. Hand off and stop. The planning chat sends the new cards to Jarvis.
+
 ## 2026-12-14 21:15 · from Claude chat (planning session, for the user) · done in the commit "Fix #12: final C8 car list (9 cars) in decisions and P10-F5 tasks"
 
 - **C8 car list, final** (the user, replaces the 20:05 list): Tesla Model Y, Tesla Cybertruck; Toyota Camry, Toyota RAV4, Toyota 4Runner, Toyota Highlander, Toyota Tacoma, Toyota Tundra; Subaru Ascent. Nine cars.
