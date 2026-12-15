@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 00:45 · Fix #12: Mukilteo-Clinton ferry, Kingston dock on a connected road · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: finding P7 "ferry routes and dock roads": register Mukilteo-Clinton both ways; Kingston dock point moved 190 m inland onto SR 104 (in current OSM the slip road ends at a `construction` way, so the old point had no road out).
+- Status: in progress (road data regeneration, the next commit).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: not run on this commit alone; checked with the regenerated data in the next commit (`tests/unit/road-data.test.ts`).
+- Review: needs-review (round 5 not run).
+- Next: commit the regenerated road data; acceptance P6..P9; health-check; fps.spec; verify.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
 ## 2026-12-14 22:55 · Fix #12: start mark: OSM road data regeneration (11 findings) · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: regenerate the OSRM-based road files (Rainier, WA, OR, local) from real OSM ways (user card A) and fix the 11 road-data findings of `reports/review/Codex Review P2-P9.md`.

@@ -38,7 +38,7 @@ export const FERRY_ROUTES: readonly FerryRoute[] = [
     fromLabel: 'Edmonds',
     toLabel: 'Kingston',
     fromPos: { lat: 47.8133, lon: -122.3852 },
-    toPos: { lat: 47.7952, lon: -122.4946 },
+    toPos: { lat: 47.7966, lon: -122.4966 },
   },
   {
     id: 'kingston-edmonds',
@@ -46,8 +46,26 @@ export const FERRY_ROUTES: readonly FerryRoute[] = [
     to: 'edmonds',
     fromLabel: 'Kingston',
     toLabel: 'Edmonds',
-    fromPos: { lat: 47.7952, lon: -122.4946 },
+    fromPos: { lat: 47.7966, lon: -122.4966 },
     toPos: { lat: 47.8133, lon: -122.3852 },
+  },
+  {
+    id: 'mukilteo-clinton',
+    from: 'mukilteo',
+    to: 'clinton',
+    fromLabel: 'Mukilteo',
+    toLabel: 'Clinton (Whidbey Island)',
+    fromPos: { lat: 47.9497, lon: -122.3046 },
+    toPos: { lat: 47.9746, lon: -122.3517 },
+  },
+  {
+    id: 'clinton-mukilteo',
+    from: 'clinton',
+    to: 'mukilteo',
+    fromLabel: 'Clinton (Whidbey Island)',
+    toLabel: 'Mukilteo',
+    fromPos: { lat: 47.9746, lon: -122.3517 },
+    toPos: { lat: 47.9497, lon: -122.3046 },
   },
 ];
 
