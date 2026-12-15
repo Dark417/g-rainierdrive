@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:10) · claude/p10-f5-cars
+- Done: playtest `city-underpasses` green (all 1,101 crossings): a ramp moves aside from a deck edge in its lane; roads on different levels no longer pull each other's surface; motorway dips at way cuts gone. Four regression tests, red on the old code.
+- Decisions: see `docs/decisions.md` 2026-12-15 (three agent rows).
+- Next: PC: road data, area data, then P10-F1-T2; user: card on the P5 locked tests, cards C10 to C15.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · claude/p10-f5-cars
 - Done: new lane after the merge of PR #12, draft PR #15. P10-F5 (the user's 9 cars, pickup body, NPC traffic from all 9), P10-F4 (generated engine, wind and city sound, mute `N`), P10-F3-T1 and T2 (real Seattle time, weather, headlights, street lights, rain). P10-F1-T1: tool and its tests only. Playtest `city-underpasses`: traced all failing crossings, fixed the bank under a Spokane bridge.
 - Decisions: see `docs/decisions.md` 2026-12-15 (agent rows; one wider fix tried and dropped because it stopped the P2 lap).

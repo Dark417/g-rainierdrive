@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 08:32 · handoff: playtest `city-underpasses` green; the rest of P10 needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; this run: the last cloud-side item of the open inbox entry (02:54).
+- Status: handed off, every remaining task is blocked. Done in this run: the two red crossings (I-5 ramp 89, I-405 ramp 14776) and two defects found on the way: dips of 0.3 to 1 m where a motorway way is cut in two, and the Denny Way bridge pulled down 0.6 m by a ramp below. Done before: P10-F5-T1, F5-T2, F4-T1, F4-T2, F3-T1, F3-T2; P10-F1-T1 has its tool, not its data.
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 5c25279 · `npm run playtest` PASS 30/30; `npm run verify:logic` green (415/415); health check 200/200; acceptance P1 to P4 and P6 to P9 headless 51/52: red P9 endurance, heap growth 250.26 MB (limit 250), while the playtest ran beside it; P9 alone green 2 of 2. Not run: e2e and browser acceptance (last run 04:45 on 989a338: e2e 60/61, browser 20/23), P5 (red by design, card below).
+- Review: needs-review (self-check only)
+- Next: on the PC, in this order: (1) `npx tsx tools/fetch-roads.ts` and its checks (inbox 02:54); (2) `npx tsx tools/fetch-areas.ts`, then `tests/unit/areas-data.test.ts` (contents in the notes of P10-F1-T1 in `tasks.json`), commit both: P10-F1-T1 done; (3) `npm run verify` and `npm run playtest:browser` at noon, a look at `?time=22:00` with the real scenery; then P10-F1-T2 (any device)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts, still refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: (1) The long autopilot drives are chaotic: any change of a surface shifts the car by a few cm, and a bump it used to survive can flip it. Known bump left, same in the old build: 5th Ave at University St (1161, 1307), the four-way junction lifts the street 0.4 m. When a locked drive flips, compare the surface there with the old build first. (2) The P9 heap limit is close (no forced GC in the test). (3) New road data changes edge ids and can bring new spots. (4) Vite 8 allows one dev server per project: stop your own before Playwright. (5) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 are still open. (3) A PC session for road and area data. (4) Look and listen once: the sound, the night at `?time=22:00`, rain at `?weather=rain`.
+
 ## 2026-12-15 06:40 · in progress: playtest `city-underpasses`, the last two crossings · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: the last cloud-side item of the open inbox entry (02:54): `npm run playtest` green.

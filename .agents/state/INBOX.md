@@ -19,6 +19,8 @@ Also open at the merge (02:25 Progress entry): playtest scenario `city-underpass
 
 Status 2026-12-15 (cloud session, lane `claude/p10-f5-cars`): the five findings still need the PC. `city-underpasses`: one cause fixed (Spokane, commit 989a338), two crossings left with a known cause each, see the handoff entry in Progress.
 
+Status 2026-12-15 08:32 (cloud session): `city-underpasses` is green (commit 5c25279). Open here: only the PC items (road data, `fps.spec.ts`, review round 7).
+
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done ea189c7, 4315241, 3c24391, e2008a0, 5d384ad (data regeneration: needs PC), finding 3 in "Fix #12: oncoming NPCs pull over and keep their collider"
 
 - Review round 6: `reports/review/Codex Review PR12 Round 6.md` (8 P2, 2 P3). In a cloud run: fix 3, 4, 5, 6, 10 and the code parts of 1, 2, 7, 8, 9 (`tools/fetch-roads.ts` logic + tests); mark the data regeneration itself `needs PC` (Overpass and Geofabrik are refused from the cloud). One commit each `Fix #12: ...`.
