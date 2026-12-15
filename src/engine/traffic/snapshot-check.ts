@@ -19,6 +19,8 @@ const all = (a: unknown[], ok: (v: unknown) => boolean): boolean => {
   return true;
 };
 
+const BODIES = new Set(['sedan', 'suv', 'wagon', 'pickup']);
+
 /** Checks a `VehicleTrafficSnapshot` against a graph with `edgeCount` edges. */
 export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | null {
   if (!head(s, 'cars')) return 'vehicles must have finite rng, nextId, spawnCooldown and a cars array';
@@ -29,7 +31,7 @@ export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | nu
     if (!c || typeof c !== 'object') return bad('not an object');
     if (!num(c.id) || !idx(c.edgeId, edgeCount) || !sign(c.dir) || !num(c.lane)) return bad('id, edgeId, dir or lane');
     if (!vec(c.position) || !num(c.heading) || !num(c.speed) || !num(c.color)) return bad('position, heading, speed or color');
-    if (typeof c.modelId !== 'string' || !(c.body === 'sedan' || c.body === 'suv' || c.body === 'wagon')) return bad('modelId or body');
+    if (typeof c.modelId !== 'string' || !BODIES.has(c.body as string)) return bad('modelId or body');
     const vs = c.visualSize as unknown[];
     if (!Array.isArray(vs) || vs.length !== 3 || !all(vs, num)) return bad('visualSize');
     if (!num(c.s) || !num(c.cruise) || !num(c.offset) || !num(c.blockedSec)) return bad('s, cruise, offset or blockedSec');

@@ -18,7 +18,7 @@ export interface NpcVehicle {
   color: number;
   /** Catalog model (P5-3); 'generic' when the game gave no models. */
   modelId: string;
-  body: 'sedan' | 'suv' | 'wagon';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
   /** Width, height, length in metres. */
   visualSize: [number, number, number];
   /**
@@ -31,7 +31,7 @@ export interface NpcVehicle {
 
 export interface TrafficModel {
   id: string;
-  body: 'sedan' | 'suv' | 'wagon';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
   visualSize: [number, number, number];
   /** Paint palette: 0xRRGGBB numbers or '#rrggbb' strings. */
   colors: (number | string)[];

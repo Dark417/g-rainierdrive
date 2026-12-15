@@ -1337,13 +1337,13 @@
       "id": "P10-F5-T1",
       "phase": "P10",
       "title": "Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F5",
       "check": "npx vitest run tests/unit/car-catalog.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6 (3 red before the change); unit 379/379, e2e cars.spec green, P0/P1 acceptance green except P0 'npm run playtest' (city-underpasses, red before this task). P5 acceptance is red by design of the user's list: it requires Outback, Forester, Model 3 and a wagon (card in Progress). Pickup = body + forward cabin + open bed (floor, 2 rails, tailgate); sizes are the public real ones; the shared 4.6 m collision box is shorter than a Tundra (5.93 m)."
     },
     {
       "id": "P10-F5-T2",

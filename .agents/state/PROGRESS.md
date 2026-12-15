@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:23 · P10-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: P10-F5-T1 done: the catalog is the user's final 9 cars; new `pickup` body. Next P10-F5-T2.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/car-catalog.test.ts` green (6/6); unit 379/379; `tests/e2e/cars.spec.ts` green; acceptance P0, P1 green except the P0 playtest test (`city-underpasses`, red since before this lane)
+- Review: n.a.
+- Next: P10-F5-T2 NPC traffic uses all 9 models
+- Blocked: inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: `tests/acceptance/P5` is red (3 headless tests and the browser test): it still demands the dropped Outback, Forester, Model 3 and a wagon body. Not edited: locked.
+- For the user: card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (10 minutes; recommended). B: keep Outback, Forester and Model 3 in the catalog beside your 9, so 12 cars and no test edit. C: leave P5 red.
+
 ## 2026-12-15 03:11 · P10 lane start · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish). Approved order F5 → F4 → F1 → F2 → F3 on this one lane.

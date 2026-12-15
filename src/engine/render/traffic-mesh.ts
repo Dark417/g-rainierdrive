@@ -8,7 +8,7 @@ export interface TrafficRenderItem {
   color: number;
   /** Cars only: width, height, length (m); absent = 1.85 x 1.45 x 4.5. */
   visualSize?: [number, number, number];
-  body?: 'sedan' | 'suv' | 'wagon';
+  body?: 'sedan' | 'suv' | 'wagon' | 'pickup';
   /** Cars only: the pose to draw when it differs from `position` / `heading` (NPC junction easing, Fix #12). */
   drawPose?: { position: Vec3; heading: number };
 }
@@ -24,6 +24,7 @@ const SHAPES = {
   sedan: { cabinH: 0.38, cabinLen: 0.52, cabinZ: 0.055 },
   suv: { cabinH: 0.42, cabinLen: 0.68, cabinZ: 0.09 },
   wagon: { cabinH: 0.38, cabinLen: 0.76, cabinZ: 0.1 },
+  pickup: { cabinH: 0.38, cabinLen: 0.36, cabinZ: -0.07 },
 } as const;
 
 /**

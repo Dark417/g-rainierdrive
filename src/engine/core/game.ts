@@ -30,7 +30,7 @@ export interface VehicleCatalogEntry {
 /** Visual-only look of the player's car (P5-2); physics never changes. */
 export interface VehicleAppearance {
   id: string;
-  body: 'sedan' | 'suv' | 'wagon';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
   visualSize: [number, number, number];
   color: number;
 }

@@ -1,4 +1,4 @@
-// Tasks P5-4: Car & start menu (#car-menu, key C): pick one of the 6 models, paint colour, start spot, then Drive (F1.4, F9.1, F9.2).
+// Tasks P5-4: Car & start menu (#car-menu, key C): pick one of the 9 models, paint colour, start spot, then Drive (F1.4, F9.1, F9.2).
 import type { Scene } from '../../engine/core';
 import { CAR_CATALOG, findCar, hexToColorInt, resolveCarSelection } from './cars';
 import { TELEPORT_MENU_ITEMS, sceneHasTeleport } from './teleport-menu';
@@ -88,7 +88,7 @@ export function createCarMenu(opts: {
 
   const apply = (): void => {
     const car = findCar(carId)!;
-    scene.setVehicleAppearance?.({ id: car.id, body: car.body as 'sedan' | 'suv' | 'wagon', visualSize: car.visualSize, color: hexToColorInt(color) });
+    scene.setVehicleAppearance?.({ id: car.id, body: car.body as 'sedan' | 'suv' | 'wagon' | 'pickup', visualSize: car.visualSize, color: hexToColorInt(color) });
     writeStore(STORE_ID, car.id);
     writeStore(STORE_COLOR, color);
   };

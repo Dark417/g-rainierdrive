@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | P10-F5: pickups are drawn as a full-length low body, a cabin in front and an open dark bed; real public sizes (Tundra 5.93 m). The Cybertruck uses the same `pickup` body in steel greys, not its own wedge shape. | Approved task text (new body `pickup` for all three). The shared collision box (4.6 m) is unchanged, so a long pickup's ends can clip into what it touches, about 0.7 m at most. | agent |
 | 2026-12-14 | Fun and "looks right" beat realism: main things first, roadside detail can be skipped. | Principle for every later choice (`docs/Requirements.md` section 1). | user (inbox 2026-12-14 22:55) |
 | 2026-12-14 | Near detailed, far as a backdrop: far scenery is fixed and cheap, the real thing loads only past a distance threshold. Rainier from the city is a silhouette. | Looks right at low cost. Check of today and the gap: `docs/proposals/P10 Plan.md` section 7 and F7. | user (inbox 2026-12-14 22:55) |
 | 2026-12-14 | Soft road edges, GTA style: medians between opposite lanes can be crossed (low curb, grass or brick); sidewalks become drivable in the end, for now a slight slowdown and a little clipping is fine. Changes the 2026-12-09 decision "road edge = invisible wall"; the walls stay until P10 F6 is approved and built. | GTA feel. Open points are cards C10 to C13 and C15 of `docs/proposals/P10 Plan.md`. | user (inbox 2026-12-14 22:55) |

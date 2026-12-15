@@ -149,7 +149,7 @@ GTA 式的车后上方视角，能看到车和前方一大片城市。
 
 有几种常见的车，可以换颜色。只是外观不同，开起来一样。
 
-- **F9.1** ★★ 可选 Toyota、Subaru、Tesla 的常见车型：Camry、RAV4、Outback、Forester、Model 3、Model Y。（P5）
+- **F9.1** ★★ 可选 Toyota、Subaru、Tesla 的常见车型：Camry、RAV4、4Runner、Highlander、Tacoma、Tundra、Ascent、Model Y、Cybertruck。（P5；P10 F5 换成用户 2026-12-14 的清单）
 - **F9.2** ★★ 车身颜色可以换。（P5）
 - **F9.3** ★★ 车看起来大小不同，但物理上的重量和碰撞大小一样。（P5）
 - **F9.4** ★★ 路上别的车也是这几种车型，颜色随机。（P5）

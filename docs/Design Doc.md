@@ -625,13 +625,13 @@ export interface Scene {
 
 平白地说：所有车在物理上是同一辆车，只是"皮"不同。
 
-- **可选的车**（P5）
+- **可选的车**（P5；P10 F5 起为用户定的 9 款）
 
 | 品牌 | 车型 | 外形类别 |
 |---|---|---|
-| Toyota | Camry、RAV4 | 轿车、SUV |
-| Subaru | Outback、Forester | 旅行车、SUV |
-| Tesla | Model 3、Model Y | 轿车、SUV |
+| Toyota | Camry；RAV4、4Runner、Highlander；Tacoma、Tundra | 轿车；SUV；皮卡 |
+| Subaru | Ascent | SUV |
+| Tesla | Model Y、Cybertruck | SUV、皮卡 |
 
 - **物理完全相同**：一份 `CarPhysicsSpec`，所有车共用。
   - 质量 1500 kg；碰撞盒 4.6 × 1.8 × 1.5 m。
