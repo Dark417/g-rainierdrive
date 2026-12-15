@@ -544,6 +544,7 @@ export interface RunResult {
 interface RdDebug {
   state(): VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
   input(i: Partial<ControlInput> | null): void;   // null = 交还给键盘
+  teleport(lat: number, lon: number): void;       // 同下，两个数字的写法（P10-F9-T1）
   teleport(p: LatLon | string): void;             // 名字 = 场景 safePoses 里的；经纬度落到 constraint.nearestValidPose(scene.toLocal(p))，场景没有 toLocal 时抛错
   autopilot(route: string | null): void;          // 用 game.routes[name] 和外壳注入的 followRoute（core 不 import testkit）；任何按键（F9 除外）接管
   setSeed(n: number): void;                       // 现在抛 "not available yet"
@@ -551,7 +552,7 @@ interface RdDebug {
   replay(rec: Recording): void;
   report(note?: string): Promise<string>;         // 写 F9 报告，返回文件路径
   scene(): string;
-  map(): { open: boolean; zoom: number };         // P2-M：小地图和大地图状态
+  map(): { open: boolean; zoom: number; view?: { lat: number; lon: number; mPerPx: number } }; // P2-M：小地图和大地图状态；view 只在大地图打开时有（P10-F9-T1）
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number }; // P2-8..11
   project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean }; // P2-10
   cameraZoom(): number;                           // P3-1：当前镜头缩放倍率（0.5..3.75）
@@ -577,6 +578,10 @@ interface RdDebug {
 - **默认**：西雅图真实时间（C4 = B）。`noon` 与 P10 以前的画面逐项相同。
 - **不受光的东西**由 `view.ts` 自己调暗：路边线、天空穹顶、水面（`userData.daylight = 'sky'`）。雨和雾里远山与穹顶不画（`userData.clearOnly`），因为它们不吃雾。标牌不变暗，夜里要能读。
 - **灯**（F3-T2）：玩家车一盏 spot light（`view.ts` 跟车，白天不在场景里）；NPC 车头灯尾灯是不受光的贴片；路灯在 `engine/scenery/street-lamps.ts`，按路网放在城区街道边（每 400 m 方格里街道 ≥ 1000 m 才算城区），地上的光是叠加贴片，不是真灯。`userData.shownWith = 'lamps' | 'streetLights'` 的物体只在灯亮时显示。
+- **路边**（P10-F10）：都只是画面，按路网的规则放，只画玩家附近的，每次移动一段距离重排一次实例。
+  - 树 `engine/scenery/trees.ts`：每 100 m 一格，一个种子，同一处永远长同样的树；fir、cedar 各一次 draw call。密度规则在游戏层 `forest.ts`，城乡判断在 `town.ts`。
+  - 护栏 `engine/scenery/guard-rails.ts`：规则 `barrierRule` 在 `sidewalk.ts`；站在走廊的墙的位置，挡车的还是墙。
+  - 路肩：`SoftStrip.curbed`（add-only）为 false 的边，带子和路面齐平（没有路缘），画成沥青色；可行驶轮廓不变。
 - **雨**（F3-T2）：`engine/render/rain.ts`，一个按 16 m 重复的线段图案，整格跟着镜头走。
 - **测试**：Playwright 启动的服务器带 `VITE_RD_TIME=noon`，读像素的测试不随运行时刻变。
 
@@ -627,7 +632,7 @@ export interface Scene {
 - 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`createUiControls` / `createUiState` / `CONTROLS_HELP`（P3-3）、`createTeleportMenu` / `TELEPORT_MENU_ITEMS` / `teleportToTarget`（P3-2）、`extractRoadSigns` / `nearbySigns`（P3-4）、`RESET_KEY`、`ORIGIN`、`TELEPORTS`（`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`）、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`LANDMARK_LABELS`、`createLandmarks`、`createP3Landmarks`、`resolveLandmarkLabels`、`nearbyLandmarkLabels`、`isInsideLandmark`。
 - `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`。
 - `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, createUi, resetKey, sound, createEnvironment })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、P3 浮层（`T` `#teleport-menu`、`H`/`?` `#help-overlay`、`U` `body.ui-hidden`、右上角 `#ui-hint`）、鼠标滚轮缩放、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`）。
-- HUD：左上角车速与路名；右上角快捷键提示；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 大地图）；右下角数据署名；按 `U` 一键隐藏全部 UI。
+- HUD：左上角车速与路名；右上角快捷键提示；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 大地图；大地图上点一下就传送到最近的路）；右下角数据署名；按 `U` 一键隐藏全部 UI。
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。
   - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开。

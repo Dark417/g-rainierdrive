@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 17:52 · from the cloud run that merged PR #15 · open
+
+**Review pending for PR #15** (merged without round 4, user's rule of 12:20; label `review-pending`). For the PC review job: review `4d9e374..8d6c0a7`, at least the commits after round 3 (`27d22b6..48c3030`: false backdrop walls, plain ground outside the cached terrain), and run the three "PC only" browser tests (AGENTS.md section 9). Findings become tasks on the current lane.
+
 ## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done in "P10-F9-T3" (answers recorded; the new features are tasks P10-F9 to P10-F12)
 
 The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". Every open card takes its **recommended option**:

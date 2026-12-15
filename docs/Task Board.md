@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 104 / 120**
+**Done 106 / 120**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,7 +104,7 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (15/31)
+- [ ] **P10** (17/31)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
@@ -132,9 +132,9 @@
     - [x] `P10-F7-T2` Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city
   - [x] **P10-F8** (1/1)
     - [x] `P10-F8-T1` No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay
-  - [ ] **P10-F9** (1/3)
-    - [ ] `P10-F9-T1` Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it
-    - [ ] `P10-F9-T2` Landmarks on the minimap and the big map; a click shows a short description card
+  - [x] **P10-F9** (3/3)
+    - [x] `P10-F9-T1` Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it
+    - [x] `P10-F9-T2` Landmarks on the minimap and the big map; a click shows a short description card
     - [x] `P10-F9-T3` Plain ground beside roads where no near terrain tiles exist (outside Puget Sound, with the scenery cache)
   - [ ] **P10-F10** (0/5)
     - [ ] `P10-F10-T1` Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use

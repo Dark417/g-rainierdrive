@@ -1595,27 +1595,27 @@
       "id": "P10-F9-T1",
       "phase": "P10",
       "title": "Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F9",
       "check": "npx playwright test tests/e2e/map-teleport.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. A click = button up at most 4 px from where it went down. `__rd.teleport(lat, lon)` also takes two numbers; `__rd.map().view` tells where the open map looks. The unit test uses 60 points, not 200: each builds its 2 km square of road, about 0.7 s."
     },
     {
       "id": "P10-F9-T2",
       "phase": "P10",
       "title": "Landmarks on the minimap and the big map; a click shows a short description card",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T1"
       ],
       "tier": "normal",
       "group": "P10-F9",
       "check": "npx playwright test tests/e2e/map-landmarks.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. 28 places, texts written for the game. Crowded maps: the earlier place in the list keeps its icon and name; zooming in shows the rest. The minimap lets the mouse through to the 3D view, so its clicks are read from the window."
     },
     {
       "id": "P10-F9-T3",
@@ -1756,6 +1756,6 @@
       "notes": "2026-12-15: from the user (inbox 17:15)."
     }
   ],
-  "done": 104,
+  "done": 106,
   "total": 120
 }

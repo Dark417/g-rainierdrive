@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:53 · P10-F9-T1, T2: teleport by click, landmarks with a card · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: both done: a click on the big map puts the car on the nearest road; 28 landmarks on both maps, each with a short card
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: this commit's map code · typecheck green, unit tests of both tasks 5/5, e2e map-teleport, map-landmarks, minimap, place-search 7/7; the full check runs after P10-F10
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: P10-F10-T1 to T3 (written, being committed)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
 ## 2026-12-15 17:20 · P10-F9-T3 and the user's answers (inbox 17:15) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); close this lane: PR #15 merges without P10-F1 and F2, the new features go to new lanes.

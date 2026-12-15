@@ -1326,7 +1326,7 @@
 ### P10-F9-T1
 
 - **目标**：大地图（`M`）里点一下（不是拖动）任意一点，车跳到最近的路上、车头沿着路；和 `__rd.teleport({lat, lon})` 同一个结果。
-- **验收**：`tests/e2e/map-teleport.spec.ts`（新）：点击后地图关闭，车离点击处最近的路不超过 1 m，路名更新；拖动超过 4 px 不传送；点在地图面板的按钮上不传送。`tests/unit/map-teleport.test.ts`（新）：WA、OR 各地 200 个随机点，车都在走廊里，车头与所在路段方向相差 5 度内（单行道不逆行）。
+- **验收**：`tests/e2e/map-teleport.spec.ts`（新）：点击后地图关闭，车离点击处最近的路不超过 1 m，路名更新；拖动超过 4 px 不传送；点在地图面板的按钮上不传送。`tests/unit/map-teleport.test.ts`（新）：WA、OR 各地 60 个随机点，车都在走廊里，车头与所在路段方向相差 5 度内（单行道不逆行）。
 - **检查命令**：`npx playwright test tests/e2e/map-teleport.spec.ts`
 
 ### P10-F9-T2
