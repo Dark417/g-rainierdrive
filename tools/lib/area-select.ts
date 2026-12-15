@@ -135,3 +135,11 @@ export function selectAreas(ways: Iterable<ClosedWay>, zones: Record<string, [nu
   const chosen = new Set([...best.values()].map((b) => b.area.id));
   return [...[...best.values()].map((b) => b.area), ...out.filter((a) => !chosen.has(a.id))].sort((a, b) => a.zone.localeCompare(b.zone) || a.id - b.id);
 }
+
+/** The text of data/areas.json. Throws when the file would be over `maxBytes`, counted as it is written (UTF-8, review P10 round 1 finding 8). */
+export function areasJson(areas: OffRoadArea[], maxBytes: number): string {
+  const text = `{\n  "attribution": "© OpenStreetMap contributors (ODbL)",\n  "areas": [\n${areas.map((a) => `    ${JSON.stringify(a)}`).join(',\n')}\n  ]\n}\n`;
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes > maxBytes) throw new Error(`data/areas.json would be ${bytes} bytes, over ${maxBytes}`);
+  return text;
+}

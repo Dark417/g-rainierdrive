@@ -1,6 +1,6 @@
 // P10-F1-T1 (tool): which OSM ways become off-road areas. The data file itself is checked by areas-data.test.ts once it exists.
 import { describe, expect, it } from 'vitest';
-import { VIEWPOINTS, areaM2, distanceM, isSimple, selectAreas, type ClosedWay } from '../../tools/lib/area-select';
+import { areasJson, VIEWPOINTS, areaM2, distanceM, isSimple, selectAreas, type ClosedWay } from '../../tools/lib/area-select';
 
 const M = 1 / 111_200; // degrees of latitude per metre
 /** A closed rectangle, `w` by `h` metres, with its south-west corner there. */
@@ -73,5 +73,15 @@ describe('selectAreas (card C2 = B)', () => {
     const a = selectAreas(atSpots, zones);
     expect(a.filter((x) => x.id === 900)).toHaveLength(1);
     expect(selectAreas([...atSpots].reverse(), zones)).toEqual(a);
+  });
+
+  it('the size limit counts the bytes written, not the characters (review P10 round 1 finding 8)', () => {
+    const areas = selectAreas([...atSpots, way(1, { amenity: 'parking', name: '停车场 Ñ' }, rect(47.605, -122.335, 60, 30))], ZONES);
+    const text = areasJson(areas, 500_000);
+    expect((JSON.parse(text) as { areas: unknown }).areas).toEqual(areas);
+    const bytes = new TextEncoder().encode(text).length;
+    expect(bytes).toBeGreaterThan(text.length);
+    expect(() => areasJson(areas, bytes - 1)).toThrow(`would be ${bytes} bytes`);
+    expect(areasJson(areas, bytes)).toBe(text);
   });
 });

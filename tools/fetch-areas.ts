@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VIEWPOINTS, isCandidate, selectAreas, type ClosedWay } from './lib/area-select';
+import { VIEWPOINTS, areasJson, isCandidate, selectAreas, type ClosedWay } from './lib/area-select';
 import { scanPbf } from './lib/pbf';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,8 +39,7 @@ for (const f of EXTRACTS) {
 }
 
 const areas = selectAreas(ways.values(), zones);
-const text = `{\n  "attribution": "© OpenStreetMap contributors (ODbL)",\n  "areas": [\n${areas.map((a) => `    ${JSON.stringify(a)}`).join(',\n')}\n  ]\n}\n`;
-if (text.length > MAX_BYTES) throw new Error(`data/areas.json would be ${text.length} bytes, over ${MAX_BYTES}`);
+const text = areasJson(areas, MAX_BYTES);
 writeFileSync(OUT, text);
 for (const zone of new Set(areas.map((a) => a.zone))) console.log(`${zone}: ${areas.filter((a) => a.zone === zone).length} areas`);
-console.log(`wrote data/areas.json: ${areas.length} areas, ${(text.length / 1000).toFixed(0)} KB`);
+console.log(`wrote data/areas.json: ${areas.length} areas, ${(Buffer.byteLength(text, 'utf8') / 1000).toFixed(0)} KB`);
