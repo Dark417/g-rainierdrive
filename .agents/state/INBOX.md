@@ -3,6 +3,19 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · open
+
+The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". Every open card takes its **recommended option**:
+- **Detail Plan, P11 and P12 approved** with every card at its recommendation (Detail D1–D7, P11 W1–W6, P12 G1–G6; G2 = B: real terrain at Rainier right after P10).
+- Merge with PC-only tests red: **A** (`fps.spec` and the two P2 browser tests count as "PC only"; the cloud may merge with them red, the PC runs them with the review). PR #15: **B** (merge after the review; F1, F2 and the P10 exit on a new lane). Plain ground beside roads outside Puget Sound: **do it** (small task). Delete `src/engine/scenery/labels.ts` and `tests/unit/landmark-banner.test.ts`: **yes**.
+
+**New features from the user (2026-12-15 17:09)**, add to the plan as tasks (new P10 feature or a new phase as you see fit; cards only where a real choice remains, take the recommendation yourself):
+1. **Minimap landmarks**: important buildings and places shown on the minimap (and the big map `M`); clicking one shows a short description card.
+2. **Cheat teleport**: open the map, click any point: the car (and later the person on foot, P11) jumps there, placed on the nearest road, facing along it. For testing from anywhere. Also reachable from the debug API (`__rd.teleport(lat, lon)`).
+3. **Seattle → Rainier drive, as real as possible**: from the city out to the motorway and all the way to Rainier (Paradise). Real road widths and lane counts from OSM (`lanes`, `width`), real shoulders, guard rails where OSM has them, trees along the way (rough models, but the Pacific Northwest look: Douglas fir / cedar shapes, density by land use). This is the first "hero route" of the Detail Plan.
+4. **Motorcycles** besides cars: player can pick one in the car menu (`C`); NPC traffic includes some. Own physics feel (lean, lighter), same collision rules.
+- Order after the review fixes: teleport (it speeds up all later testing), minimap landmarks, then the Seattle → Rainier route with the Detail Plan slice, then motorcycles. Follow the review and merge rule of 2026-12-15 12:20.
+
 ## 2026-12-15 14:34 · from PC review job (Codex) · done 3285539, bce1084 + 741256a, eee4920, 938537b, 27d22b6, 6a74624 (findings 1 to 6)
 
 **Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15 Round 3.md`, 0 P1, 4 P2, 2 P3.
