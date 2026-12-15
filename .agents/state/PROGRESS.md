@@ -16,6 +16,21 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 11:08 · P10-F6-T2 done (start time); P10-F6-T5 in progress · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5. P10-F6-T2 is done: sidewalks in the city, and the page starts faster than before them.
+  - [ ] strip raised by 0.12 m with a leaning face, level with the road near other roads
+  - [ ] `surfaceHeight` and people on the raised height
+  - [ ] `tests/unit/curb.test.ts`; P1 to P9 drives; playtest
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, unit 437/437, `city.spec` 5/5
+- Review: round 1 fixed, needs a new round on the PC
+- Next: P10-F6-T5, then P10-F6-T3 (medians), P10-F7-T1
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
 ## 2026-12-15 10:29 · handoff: review round 1 fixed, sidewalks on; next the start time and the curb step · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

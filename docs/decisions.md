@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | `surfaceGroups` finds neighbouring roads by the boxes of their segments, not of whole edges. Result unchanged. | 1 s of the city's start went into empty 50 m cells of long highways; this pays for the sidewalks. | agent |
 | 2026-12-15 | No names float in the 3D view: the landmark labels are gone, and the arrival banner with them. Real road signs (street signs on posts, highway signs) stay. Replaces the 2026-12-13 decision "Landmark name on arrival = A" and the P3 overhead labels. | Inbox 2026-12-15 10:00. The names are still data (`__rd.signs().landmarks`, used by the locked P3 tests). | user |
 | 2026-12-15 | The curb is a real low step in the physics that the car climbs onto the sidewalk; there it slows to about 70 % (C11). Task P10-F6-T5. | Inbox 2026-12-15 10:00. | user |
 | 2026-12-15 | P10-F6-T4: a pedestrian steps aside to 3.2 m from the road edge, behind the sidewalk's wall, when the car's line over the next 1.2 s comes within 1.7 m; `TrafficSystem.step` takes the car's speed (optional, add-only), and a snapshot may carry `aside`. | Every spot on the sidewalk can be under the car; behind the wall none can. | agent |

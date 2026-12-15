@@ -391,30 +391,40 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
     return [x0 - r, x1 + r, z0 - r, z1 + r];
   });
   const G = 50;
+  // Each edge is filed by the boxes of its segments, not by its own box: a 30 km diagonal highway would fill 100,000
+  // cells (0.9 s of the city's start). Two edges within the gap have segment boxes that overlap, so they share a cell.
   const grid = new Map<number, number[]>();
-  boxes.forEach((b, i) => {
-    for (let ci = Math.floor(b[0] / G); ci <= Math.floor(b[1] / G); ci++) {
-      for (let cj = Math.floor(b[2] / G); cj <= Math.floor(b[3] / G); cj++) {
-        const k = cellKey(ci, cj);
-        const l = grid.get(k);
-        if (l) l.push(i); else grid.set(k, [i]);
+  const cellsOf: number[][] = edges.map((e, i) => {
+    const r = half[i] + SPLIT_GAP / 2;
+    const own: number[] = [];
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      for (let ci = Math.floor((Math.min(a.x, b.x) - r) / G); ci <= Math.floor((Math.max(a.x, b.x) + r) / G); ci++) {
+        for (let cj = Math.floor((Math.min(a.z, b.z) - r) / G); cj <= Math.floor((Math.max(a.z, b.z) + r) / G); cj++) {
+          const key = cellKey(ci, cj);
+          const l = grid.get(key);
+          if (!l) grid.set(key, [i]);
+          else if (l[l.length - 1] !== i) l.push(i);
+          else continue;
+          own.push(key);
+        }
       }
     }
+    return own;
   });
   // conflicting pairs: [lower, higher]. Shared-node edges also split when they diverge past SPLIT_DY at a steep
   // cross-slope (> 25%, ruling out normal 12% hills along a road) while still within SPLIT_GAP (loop ramps, split-grade forks).
   const pairs: [number, number][] = [];
-  for (const [key, cell] of grid) {
-    const ci = Math.floor(key / 100_000) - 50_000, cj = (key % 100_000) - 50_000;
-    for (const i of cell) {
-      for (const j of cell) {
-        if (j <= i) continue;
+  const seen = new Int32Array(edges.length).fill(-1); // seen[j] = i: the pair (i, j) is done
+  for (let i = 0; i < edges.length; i++) {
+    for (const key of cellsOf[i]) {
+      for (const j of grid.get(key)!) {
+        if (j <= i || seen[j] === i) continue;
+        seen[j] = i;
         const e = edges[i], f = edges[j];
         if (e.layer !== f.layer) continue;
         const bi = boxes[i], bj = boxes[j];
         if (bi[0] > bj[1] || bj[0] > bi[1] || bi[2] > bj[3] || bj[2] > bi[3]) continue;
-        // each pair once: in the cell that holds the low corner of the two boxes' overlap (both are filed there)
-        if (Math.floor(Math.max(bi[0], bj[0]) / G) !== ci || Math.floor(Math.max(bi[2], bj[2]) / G) !== cj) continue;
         const shared = e.from === f.from || e.from === f.to || e.to === f.from || e.to === f.to;
         const gapLim = SPLIT_GAP + half[i] + half[j];
         if (!shared) {
