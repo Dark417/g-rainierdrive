@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · open
+
+- Review: `reports/review/Codex Review P10 Round 1.md` (1 P1, 5 P2, 2 P3). P1 first, then P2, then P3; one commit each, mark each. Findings 2, 3, 4, 8 are tool logic and tests (cloud is fine); regenerating data with them needs the PC: mark that part `needs PC`.
+- Still waiting for the user (Jarvis `261215-0816-rd-p10-r2`): soft edges C10–C15 and the P5 car-list test card. Do not edit locked tests before it is confirmed. After the fixes, hand off and stop.
+
 ## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
 
 PR #12 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off; it replaces "no merge before review round 7" in the 02:25 Progress entry). These are the first tasks on the next lane, before P10 code. From `reports/review/Codex Review PR12 Round 6.md`: the code of these five is fixed in `tools/fetch-roads.ts`, the road data still has to be regenerated (`needs PC`, Geofabrik extracts):
