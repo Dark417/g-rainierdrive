@@ -16,3 +16,4 @@
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): the loop every agent follows: roles, steps 0 to 6, task order, stop conditions, when to ask the user |
 | [Decisions](decisions.md) | Before changing something a past decision covers: one row per decision, newest on top |
 | [P10 Plan (proposal)](proposals/P10%20Plan.md) | Planning P10 polish: features F1 to F5 (approved 2026-12-14), F6 soft road edges and F7 far backdrop (proposed, cards C10 to C15 open), acceptance checks, order and lanes, and the check of today's far scenery |
+| [Detail Plan (proposal)](proposals/Detail%20Plan.md) | Planning the "small island" level of visual detail: light first, kit and generator, hero zones, vertical slice at the Space Needle, cards D1 to D7 (open) |

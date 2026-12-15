@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 12:25 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 12:25 · from Claude chat (planning session, for the user) · done in "Detail Plan" commit (cards D1 to D7 wait for the user)
 
 **User goal (2026-12-15): reach "small island" visual detail** (a hand-made resort island built with AI in 3 days was the reference) without giving up the big map. Planning only for now; after the current fixes and F6:
 
@@ -27,6 +27,8 @@
 5. Never merge with red checks, an open P1, or a locked test edited without the user's approval.
 6. When approved tasks run out: write proposals for every remaining phase in `docs/Roadmap.md` (one `docs/proposals/P<n> Plan.md` each, with decision cards and recommendations), so the user approves them in one batch; then stop.
 7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
+
+Status 2026-12-15 12:30 (cloud session): not carried out, left open. The scheduled task that started this session says "Do not merge any pull request", and this entry would let cloud sessions merge to `main` without a review. The two contradict each other, and a file in the repository cannot lift that limit. The user decides it directly: change step 5 of the scheduled task, or say so in a chat with the session; then this entry goes into `AGENTS.md`. PR #15 keeps the label `needs-review`.
 
 ## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · done in "P10-F8-T1" (names gone, banner too); the curb step is task P10-F6-T5 (todo, next)
 
