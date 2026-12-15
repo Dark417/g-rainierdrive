@@ -1363,13 +1363,13 @@
       "id": "P10-F4-T1",
       "phase": "P10",
       "title": "Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F4",
       "check": "npx vitest run tests/unit/audio.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6, boundaries green. No gear steps: the acceptance asks for a monotonic mapping, so the note rises evenly with speed. Not heard by anyone yet."
     },
     {
       "id": "P10-F4-T2",
