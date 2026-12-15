@@ -2,10 +2,20 @@
 import type { KinematicBoxHandle, PhysicsWorld, Vec3 } from '../sim';
 import type { NpcVehicle } from './vehicles';
 
+/** What `sync` remembers between ticks: cars without a box, and each car's last position relative to the player. JSON-safe. */
+export interface TrafficColliderSnapshot {
+  ghosts: number[];
+  lastRel: { id: number; x: number; z: number }[];
+}
+
 export interface TrafficColliderPool {
   /** Updates the pool to match the nearest NPCs within range; unused boxes are parked far below ground. */
   sync(vehicles: readonly NpcVehicle[], playerPos: Vec3): void;
   activeCount(): number;
+  /** Deep copy of the jump history (F9 replay, review PR12 round 6 finding 4). */
+  snapshot(): TrafficColliderSnapshot;
+  /** Replaces the jump history; null forgets it, so the next `sync` sees no jump. Boxes move at the next `sync`. */
+  restore(s: TrafficColliderSnapshot | null): void;
   dispose(): void;
 }
 
@@ -88,6 +98,12 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
       active = chosen.length;
     },
     activeCount: () => active,
+    snapshot: () => ({ ghosts: [...ghosts], lastRel: [...lastRel].map(([id, r]) => ({ id, x: r.x, z: r.z })) }),
+    restore(s) {
+      ghosts.clear();
+      for (const id of s?.ghosts ?? []) ghosts.add(id);
+      lastRel = new Map((s?.lastRel ?? []).map((r) => [r.id, { x: r.x, z: r.z }]));
+    },
     dispose() {
       for (const b of pool) b.remove();
       pool.length = 0;

@@ -70,6 +70,21 @@ describe('F9 replay restores NPC traffic (Fix #12)', () => {
     expect(c.trafficStats!().vehicles).toBeGreaterThan(0);
   }, 240_000);
 
+  it('the snapshot carries the collider history, and restoring it in a fresh scene gives it back unchanged (review PR12 round 6)', async () => {
+    const a = await freshCity();
+    for (let t = 0; t < 120; t++) a.step(NONE);
+    type Snap = { vehicles: { cars: { id: number }[] }; colliders: { ghosts: number[]; lastRel: { id: number }[] } };
+    const snap = JSON.parse(JSON.stringify(a.trafficSnapshot!())) as Snap;
+    expect(snap.colliders.lastRel.map((r) => r.id).sort()).toEqual(snap.vehicles.cars.map((c) => c.id).sort());
+    snap.colliders.ghosts = [snap.vehicles.cars[0].id]; // as if this car had jumped onto the player
+    const b = await freshCity();
+    for (let t = 0; t < 60; t++) b.step(NONE);
+    expect(b.checkTraffic!(snap)).toBeNull();
+    b.restoreTraffic!(snap);
+    expect((b.trafficSnapshot!() as Snap).colliders).toEqual(snap.colliders);
+    expect(b.checkTraffic!({ ...snap, colliders: { ghosts: [null], lastRel: [] } })).toMatch(/colliders/);
+  }, 120_000);
+
   it('a malformed traffic snapshot is refused before the car moves (review PR12 round 2, P3)', () => {
     const spawn = vi.fn();
     const restoreTraffic = vi.fn();

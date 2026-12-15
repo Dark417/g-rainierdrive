@@ -112,4 +112,37 @@ describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
       physics.dispose();
     }
   });
+
+  it('a pool restored from a snapshot keeps the car without a box and sees the same next jump (review PR12 round 6, F9 replay)', async () => {
+    const physics = await createPhysicsWorld();
+    try {
+      const player = { x: 0, y: 1, z: 0 };
+      const npc = (id: number, x: number, z: number): NpcVehicle => ({
+        id, edgeId: 0, dir: 1, lane: 0,
+        position: { x, y: 0, z }, heading: 0, speed: 0, color: 0xcc3333, modelId: 'generic', body: 'sedan' as const, visualSize: [1.85, 1.45, 4.5] as [number, number, number],
+      });
+      const a = createTrafficColliders(physics, 4);
+      a.sync([npc(1, 6, -1), npc(2, -6, 1)], player);
+      a.sync([npc(1, 0.5, -2.5), npc(2, -6, 1)], player); // car 1 jumped onto the player: no box
+      expect(a.activeCount()).toBe(1);
+      const snap = JSON.parse(JSON.stringify(a.snapshot()));
+
+      const b = createTrafficColliders(physics, 4);
+      b.sync([npc(1, 40, 0)], player); // other traffic before the replay: its history must not count
+      b.restore(snap);
+      b.sync([npc(1, 0.5, -2.6), npc(2, -0.5, 2.5)], player); // car 2 jumps in the first replayed tick
+      a.sync([npc(1, 0.5, -2.6), npc(2, -0.5, 2.5)], player);
+      expect(a.activeCount()).toBe(0);
+      expect(b.activeCount()).toBe(0);
+      expect(b.snapshot()).toEqual(a.snapshot());
+
+      b.restore(null); // no history (a snapshot without it): no jump, both get a box
+      b.sync([npc(1, 0.5, -2.6), npc(2, -0.5, 2.5)], player);
+      expect(b.activeCount()).toBe(2);
+      a.dispose();
+      b.dispose();
+    } finally {
+      physics.dispose();
+    }
+  });
 });

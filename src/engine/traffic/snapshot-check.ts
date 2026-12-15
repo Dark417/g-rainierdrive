@@ -56,3 +56,14 @@ export function checkPedestrianSnapshot(s: unknown, geomCount: number): string |
   }
   return null;
 }
+
+/** Checks the optional `TrafficColliderSnapshot` (absent = no history). */
+export function checkColliderSnapshot(s: unknown): string | null {
+  if (s === undefined) return null;
+  const c = s as Rec | null;
+  if (!c || typeof c !== 'object' || !Array.isArray(c.ghosts) || !all(c.ghosts, num)) return 'colliders.ghosts must be car ids';
+  if (!Array.isArray(c.lastRel) || !all(c.lastRel, (r) => !!r && num((r as Rec).id) && num((r as Rec).x) && num((r as Rec).z))) {
+    return 'colliders.lastRel must be {id, x, z} entries';
+  }
+  return null;
+}

@@ -357,13 +357,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
-      trafficSnapshot: () => traffic?.snapshot?.() ?? null,
+      trafficSnapshot: () => (traffic?.snapshot ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot() } : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
         if (!traffic?.restore) return;
         traffic.restore(s as TrafficSnapshot);
         const { pose } = scene.active.state();
+        // History before the sync (no jump against the old traffic, cars without a box stay so) and after it (the next
+        // step compares with the recorded tick, not with this extra sync).
+        const history = (s as TrafficSnapshot).colliders ?? null;
+        trafficColliders!.restore(history && { ...history, lastRel: [] });
         syncTrafficColliders(pose.position);
+        if (history) trafficColliders!.restore(history);
         trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
       },
       step(input) {
