@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:25 · P10-F5-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: in progress P10-F4-T1. F5 is done (T1, T2): 9 cars in the menu and in NPC traffic, pickups with an open bed. F4-T1 steps: (1) pure mapping speed / throttle → pitch, gains; (2) Web Audio graph, safe without AudioContext; (3) `tests/unit/audio.test.ts`.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/traffic-models.test.ts` green; e2e `cars.spec` and `traffic.spec` green 6/6 (the T1 entry said cars.spec was green before it had run; it is now)
+- Review: n.a.
+- Next: P10-F4-T1 engine audio module
+- Blocked: inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright.
+- For the user: card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red.
+
 ## 2026-12-15 03:23 · P10-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.

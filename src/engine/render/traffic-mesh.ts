@@ -28,7 +28,8 @@ const SHAPES = {
 } as const;
 
 /**
- * Renders up to `maxVehicles` NPC cars (body + cabin) and `maxPedestrians` people (torso + head) using 4 InstancedMeshes.
+ * Renders up to `maxVehicles` NPC cars (body + cabin, and a dark bed on pickups) and `maxPedestrians` people (torso + head)
+ * using 5 InstancedMeshes.
  */
 export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): TrafficMeshHandle {
   const group = new Group();
@@ -45,6 +46,14 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   carCabins.frustumCulled = false;
   carCabins.count = 0;
 
+  // pickups only: the open bed behind the cabin, a thin dark slab on the body
+  const bedGeo = new BoxGeometry(1, 0.03, 1);
+  const bedMat = new MeshLambertMaterial({ color: 0x1a1a1a });
+  const carBeds = new InstancedMesh(bedGeo, bedMat, maxVehicles);
+  carBeds.name = 'beds';
+  carBeds.frustumCulled = false;
+  carBeds.count = 0;
+
   const pedBodyGeo = new BoxGeometry(0.46, 1.15, 0.34);
   const pedBodyMat = new MeshLambertMaterial({ color: 0xffffff });
   const pedBodies = new InstancedMesh(pedBodyGeo, pedBodyMat, maxPedestrians);
@@ -57,7 +66,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   pedHeads.frustumCulled = false;
   pedHeads.count = 0;
 
-  group.add(carBodies, carCabins, pedBodies, pedHeads);
+  group.add(carBodies, carCabins, carBeds, pedBodies, pedHeads);
 
   const dummy = new Object3D();
   const color = new Color();
@@ -80,6 +89,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       const nv = Math.min(vehicles.length, maxVehicles);
       carBodies.count = nv;
       carCabins.count = nv;
+      let beds = 0;
       for (let i = 0; i < nv; i++) {
         const v = vehicles[i];
         const pos = v.drawPose?.position ?? v.position;
@@ -105,7 +115,18 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
         );
         dummy.updateMatrix();
         carCabins.setMatrixAt(i, dummy.matrix);
+
+        if (v.body === 'pickup') {
+          const front = l * (sh.cabinZ + sh.cabinLen / 2);
+          const bedOff = (front + l / 2) / 2;
+          dummy.scale.set(w * 0.86, 1, (l / 2 - front) * 0.88);
+          dummy.position.set(pos.x - Math.sin(heading) * bedOff, pos.y + 0.2 + bodyH, pos.z + Math.cos(heading) * bedOff);
+          dummy.updateMatrix();
+          carBeds.setMatrixAt(beds++, dummy.matrix);
+        }
       }
+      carBeds.count = beds;
+      carBeds.instanceMatrix.needsUpdate = true;
       carBodies.instanceMatrix.needsUpdate = true;
       if (carBodies.instanceColor) carBodies.instanceColor.needsUpdate = true;
       carCabins.instanceMatrix.needsUpdate = true;
@@ -135,6 +156,8 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       bodyMat.dispose();
       cabinGeo.dispose();
       cabinMat.dispose();
+      bedGeo.dispose();
+      bedMat.dispose();
       pedBodyGeo.dispose();
       pedBodyMat.dispose();
       pedHeadGeo.dispose();

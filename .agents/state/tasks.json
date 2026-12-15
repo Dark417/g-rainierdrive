@@ -1343,21 +1343,21 @@
       "group": "P10-F5",
       "check": "npx vitest run tests/unit/car-catalog.test.ts",
       "passes": true,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6 (3 red before the change); unit 379/379, e2e cars.spec green, P0/P1 acceptance green except P0 'npm run playtest' (city-underpasses, red before this task). P5 acceptance is red by design of the user's list: it requires Outback, Forester, Model 3 and a wagon (card in Progress). Pickup = body + forward cabin + open bed (floor, 2 rails, tailgate); sizes are the public real ones; the shared 4.6 m collision box is shorter than a Tundra (5.93 m)."
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6 (3 red before the change); unit 379/379, e2e cars.spec green, P0/P1 acceptance green except P0 'npm run playtest' (city-underpasses, red before this task). P5 acceptance is red by design of the user's list: it requires Outback, Forester, Model 3 and a wagon (card in Progress). Pickup = body + forward cabin + open bed (floor, 2 rails, tailgate); sizes are the public real ones; the shared 4.6 m collision box is shorter than a Tundra (5.93 m). | correction: e2e cars.spec had not started when T1 was committed (a dev server held Vite's lock); run afterwards: green 5/5."
     },
     {
       "id": "P10-F5-T2",
       "phase": "P10",
       "title": "NPC traffic uses every catalog model; all 9 models appear in a 200-car sample",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F5-T1"
       ],
       "tier": "normal",
       "group": "P10-F5",
       "check": "npx vitest run tests/unit/traffic-models.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 2/2; e2e traffic.spec green. The simulation already drew from the whole catalog; new is the pickup bed in traffic-mesh.ts (one more instanced draw call). No same-lane overlap between long pickups in the 200-car sample (stopping gap 6.5 m, Tundra 5.93 m)."
     },
     {
       "id": "P10-F4-T1",
