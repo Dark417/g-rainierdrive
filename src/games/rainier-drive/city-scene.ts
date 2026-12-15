@@ -397,7 +397,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const prev = v.state();
         syncOriginAndChunks(prev.pose.position, true);
         if (traffic) {
-          traffic.step(SIM_DT, prev.pose.position, prev.heading);
+          traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
           syncTrafficColliders(prev.pose.position);
         }
         v.applyInput(onRoad(prev.pose.position) ? input : onSidewalk(input, prev.speed, v.topSpeed));

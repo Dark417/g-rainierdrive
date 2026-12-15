@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 96 / 106**
+**Done 97 / 106**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,7 +104,7 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (7/17)
+- [ ] **P10** (8/17)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
@@ -121,11 +121,11 @@
     - [x] `P10-F3-T1` Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog
     - [x] `P10-F3-T2` Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals
     - [ ] `P10-F3-T3` P10 browser play-test (noon, dusk, night, rain shots), docs sync, P3-P10 regression, eval (READY: P10)
-  - [ ] **P10-F6** (1/4)
+  - [ ] **P10-F6** (2/4)
     - [x] `P10-F6-T1` Soft road edges, part 1: edge kinds soft / hard and a drivable strip beside soft edges in buildCorridor (option, off by default)
     - [ ] `P10-F6-T2` Soft road edges, part 2: strip on in the city, curb and sidewalk look, 70 % speed on it, on-road invariant, P1-P9 drives green
     - [ ] `P10-F6-T3` Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick
-    - [ ] `P10-F6-T4` Pedestrians step aside for a car on the sidewalk, no contact
+    - [x] `P10-F6-T4` Pedestrians step aside for a car on the sidewalk, no contact
   - [ ] **P10-F7** (0/2)
     - [ ] `P10-F7-T1` Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region
     - [ ] `P10-F7-T2` Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city

@@ -16,7 +16,8 @@ export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle, Pedestrian
 export interface TrafficOptions extends VehicleTrafficOptions, Pick<PedestrianOptions, 'maxPedestrians'> {}
 
 export interface TrafficSystem {
-  step(dt: number, playerPos: Vec3, playerHeading: number): void;
+  /** `playerSpeed` (m/s along the nose): pedestrians step aside for the car when it is given. */
+  step(dt: number, playerPos: Vec3, playerHeading: number, playerSpeed?: number): void;
   vehicles(): readonly NpcVehicle[];
   pedestrians(): readonly Pedestrian[];
   stats(): { vehicles: number; pedestrians: number };
@@ -77,9 +78,9 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
     return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders);
   };
   return {
-    step(dt, playerPos, playerHeading) {
+    step(dt, playerPos, playerHeading, playerSpeed) {
       cars.step(dt, playerPos, playerHeading);
-      peds.step(dt, playerPos);
+      peds.step(dt, playerPos, playerSpeed === undefined ? undefined : { heading: playerHeading, speed: playerSpeed });
     },
     vehicles: () => cars.vehicles(),
     pedestrians: () => peds.pedestrians(),

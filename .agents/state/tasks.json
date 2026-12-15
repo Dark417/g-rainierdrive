@@ -1508,7 +1508,7 @@
       "group": "P10-F6",
       "check": "npx vitest run tests/unit/sidewalk.test.ts",
       "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: sidewalks are on in the city; check green 4/4 (70 % after 2 s on the sidewalk). P1 to P9 headless 55/55 incl. the 1-hour drive, playtest PASS 30/30 with `on-road` on the three city laps (0 ticks off the road). OPEN: start time. In the cloud the page is ready after 10.1 to 11.4 s, 7.1 to 9.2 s before (4 loads each); cityWorld + scene headless 11.3 s against 9.2 s. Budget of card A not met, so the task is not ticked. Where it goes, downtown square: strip cells 0.33 s, outline pieces and cuts 0.29 s, nodes 0.14 s, union +0.25 s, trimesh +0.1 s (162,687 triangles, 78,291 before), the rest garbage collection. Ideas, cheapest first: keep the last heights in `cells` (neighbour cells share corners); no strip cells over a crossing street; build the strips of squares the car is not in later."
     },
     {
       "id": "P10-F6-T3",
@@ -1528,15 +1528,15 @@
       "id": "P10-F6-T4",
       "phase": "P10",
       "title": "Pedestrians step aside for a car on the sidewalk, no contact",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F6-T2"
       ],
       "tier": "normal",
       "group": "P10-F6",
       "check": "npx vitest run tests/unit/pedestrian-dodge.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: check green 5/5: 10, 15 and 21 m/s, more than 20 people step aside each run, closest over 0.25 m; they jump 2.15 m away from the road, behind the wall (no car gets there), and walk back at 1.5 m/s."
     },
     {
       "id": "P10-F7-T1",
@@ -1565,6 +1565,6 @@
       "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
     }
   ],
-  "done": 96,
+  "done": 97,
   "total": 106
 }

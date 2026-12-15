@@ -56,6 +56,7 @@ export function checkPedestrianSnapshot(s: unknown, geomCount: number): string |
     if (!num(p.id) || !num(p.edgeId) || !idx(p.geomIdx, geomCount)) return bad('id, edgeId or geomIdx');
     if (!vec(p.position) || !num(p.heading) || !num(p.speed) || !num(p.color)) return bad('position, heading, speed or color');
     if (!num(p.s) || !sign(p.dir) || !sign(p.side)) return bad('s, dir or side');
+    if (p.aside !== undefined && !num(p.aside)) return bad('aside');
   }
   return null;
 }
