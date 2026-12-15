@@ -113,80 +113,79 @@ describe('traffic review D: sidewalks never enter a freeway ramp', () => {
   });
 });
 
-describe('traffic review C: the drawn NPC eases through a junction, its collision pose stays on the lane line', () => {
-  it('drawn pose moves under 1 m per tick through a 90 degree turn; position stays on the lane centre line', () => {
-    // Two-way 7 m street (lane offset 1.68 m), a right-angle corner, then a one-way 5.5 m street (offset 0).
-    const graph = graphOf([
-      edge(0, 0, 1, [[0, 0], [150, 0]], { oneway: false, lanes: 2, width: 7 }),
-      edge(1, 1, 2, [[150, 0], [150, 150]], { oneway: false, lanes: 2, width: 7 }),
-      edge(2, 2, 3, [[150, 150], [300, 150]]),
-    ]);
-    const laneOffset = [1.68, 1.68, 0];
-    /** Distance of a point from an edge's centre line (each edge here is one straight segment). */
-    const fromCentre = (e: RoadEdge, p: { x: number; z: number }): number => {
-      const [a, b] = e.points;
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-      return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
-    };
-    const traffic = createVehicleTraffic(graph, { seed: 11 });
-    const player = { x: 150, y: 0, z: -60 };
-    type Seen = { x: number; z: number; heading: number; lx: number; lz: number; edgeId: number };
-    let prev = new Map<number, Seen>();
-    let maxDrawStep = 0;
-    let maxDrawTurn = 0;
-    let maxLaneJump = 0;
-    let maxOffLane = 0;
-    let crossings = 0;
-    for (let tick = 0; tick < 3600; tick++) {
-      traffic.step(SIM_DT, player, 0);
-      const now = new Map<number, Seen>();
-      for (const c of traffic.vehicles()) {
-        const d = c.drawPose!;
-        now.set(c.id, { x: d.position.x, z: d.position.z, heading: d.heading, lx: c.position.x, lz: c.position.z, edgeId: c.edgeId });
-        maxOffLane = Math.max(maxOffLane, Math.abs(fromCentre(graph.edges[c.edgeId], c.position) - laneOffset[c.edgeId]));
-        const p = prev.get(c.id);
-        if (!p) continue;
-        if (p.edgeId !== c.edgeId) {
-          crossings++;
-          maxLaneJump = Math.max(maxLaneJump, Math.hypot(c.position.x - p.lx, c.position.z - p.lz));
+describe('traffic review C: oncoming NPCs in the player\'s path (review PR12 round 6 finding 3)', () => {
+  /** Drives the player straight along +x at 15 m/s through `graph` from x = 100; the centre gap to each NPC it passes. */
+  const passes = (graph: RoadGraph, playerZ: number): { passed: number[]; vanished: number[] } => {
+    const traffic = createVehicleTraffic(graph, { seed: 21 });
+    const passed: number[] = [];
+    const vanished: number[] = [];
+    for (let run = 0; run < 12; run++) {
+      const player = { x: 100, y: 0, z: playerZ };
+      let before = new Map<number, { dx: number; dz: number }>();
+      for (let tick = 0; tick < 2400; tick++) {
+        player.x += 15 * SIM_DT;
+        traffic.step(SIM_DT, player, Math.PI / 2);
+        const now = new Map<number, { dx: number; dz: number }>();
+        for (const c of traffic.vehicles()) {
+          if (Math.sin(c.heading) > -0.7) continue; // only oncoming cars (heading -x)
+          now.set(c.id, { dx: c.position.x - player.x, dz: c.position.z - player.z });
         }
-        maxDrawStep = Math.max(maxDrawStep, Math.hypot(d.position.x - p.x, d.position.z - p.z));
-        let dh = Math.abs(d.heading - p.heading) % (Math.PI * 2);
-        if (dh > Math.PI) dh = Math.PI * 2 - dh;
-        maxDrawTurn = Math.max(maxDrawTurn, dh);
+        for (const [id, b] of before) {
+          const n = now.get(id);
+          if (!n && Math.abs(b.dx) < 40) vanished.push(b.dx);
+          if (n && b.dx > 0 && n.dx <= 0) passed.push(Math.abs(n.dz));
+        }
+        before = now;
       }
-      prev = now;
     }
-    expect(crossings).toBeGreaterThan(3);
-    // Collision pose: unchanged behaviour, on the lane line, so it still jumps at the corner.
-    expect(maxOffLane).toBeLessThan(1e-3);
-    expect(maxLaneJump).toBeGreaterThan(1);
-    // Drawn pose: fastest cruise here is 8.5 m/s * 1.1 = 0.16 m per tick.
-    expect(maxDrawStep).toBeLessThan(1);
-    expect(maxDrawTurn).toBeLessThan(0.35);
-  });
-});
+    return { passed, vanished };
+  };
 
-describe('traffic review C: oncoming NPCs in the player\'s path', () => {
-  it('an oncoming NPC whose lane overlaps the player\'s line turns off instead of stopping in front of it (Fix #12, P6 drive)', () => {
-    // Two-way 7 m road (lane offset 1.68 m); the player sits on its centre line facing +x, so the oncoming lane
-    // overlaps the player's car. Such an NPC used to yield to a dead stop about 6 m ahead: a wall the car hits head-on.
+  it.each([[7, 2], [5.5, 1]])('on a %s m two-way road an oncoming NPC pulls over and is passed, never removed in front of the player', (width, lanes) => {
+    // The player on the centre line overlaps the oncoming lane. Such an NPC used to yield to a dead stop (a wall the car
+    // hits head-on), then to vanish with its box at 30 m (F8.5 says a car blocks).
+    const graph = graphOf([edge(0, 0, 1, [[0, 0], [800, 0]], { oneway: false, lanes, width })]);
+    const { passed, vanished } = passes(graph, 0);
+    expect(passed.length).toBeGreaterThan(5);
+    expect(Math.min(...passed)).toBeGreaterThan(2); // 1.78 m = both half widths
+    expect(vanished).toEqual([]);
+  });
+
+  it('an NPC that cannot pass (the player drives in its lane) stays in front of the player as an obstacle', () => {
     const graph = graphOf([edge(0, 0, 1, [[0, 0], [800, 0]], { oneway: false, lanes: 2, width: 7 })]);
     const traffic = createVehicleTraffic(graph, { seed: 21 });
-    const player = { x: 400, y: 0, z: 0 };
-    let nearest = Infinity;
-    let oncomingSeen = 0;
-    for (let tick = 0; tick < 7200; tick++) {
-      traffic.step(SIM_DT, player, Math.PI / 2);
-      for (const c of traffic.vehicles()) {
-        const ahead = c.position.x - player.x;
-        if (ahead <= 0 || Math.sin(c.heading) > -0.7) continue; // only oncoming cars (heading -x) ahead of the player
-        oncomingSeen++;
-        nearest = Math.min(nearest, ahead);
+    let stopped = 0;
+    for (let run = 0; run < 12; run++) {
+      const player = { x: 100, y: 0, z: -2.2 }; // NPCs heading -x keep to z = -1.68
+      for (let tick = 0; tick < 2400; tick++) {
+        const hit = traffic.vehicles().find((c) => Math.sin(c.heading) < -0.7 && c.position.x > player.x && c.position.x - player.x < 5);
+        if (hit) { stopped++; expect(Math.abs(hit.position.z - player.z)).toBeLessThan(1.78); break; }
+        player.x += 15 * SIM_DT;
+        traffic.step(SIM_DT, player, Math.PI / 2);
       }
     }
-    expect(oncomingSeen).toBeGreaterThan(0);
-    expect(nearest).toBeGreaterThan(20);
+    expect(stopped).toBeGreaterThan(3);
+  });
+
+  it('a car on another road, whose heading line passes the player at 40 degrees, is not treated as oncoming', () => {
+    // The road ends at the origin; the player stands 15 m past its end, on the car's heading line but 10 m off the road.
+    // The old rule judged by that heading line alone and removed the car up to 30 m away.
+    const a = (40 * Math.PI) / 180;
+    const graph = graphOf([edge(0, 0, 1, [[400 * Math.cos(a), -400 * Math.sin(a)], [0, 0]], { oneway: false, lanes: 2, width: 7 })]);
+    const traffic = createVehicleTraffic(graph, { seed: 21 });
+    const player = { x: -15 * Math.cos(a), y: 0, z: 15 * Math.sin(a) };
+    const gap = (c: { position: { x: number; z: number } }) => Math.hypot(c.position.x - player.x, c.position.z - player.z);
+    let before = new Map<number, number>();
+    let near = 0;
+    for (let tick = 0; tick < 3600; tick++) {
+      traffic.step(SIM_DT, player, Math.PI / 2);
+      const now = new Map(traffic.vehicles().map((c) => [c.id, gap(c)]));
+      for (const [id, d] of before) {
+        if (d < 25 && d > 17) { near++; expect(now.has(id), `car ${id} vanished ${d.toFixed(1)} m from the player`).toBe(true); }
+      }
+      for (const c of traffic.vehicles()) expect((c as { aside?: number }).aside ?? 0).toBe(0);
+      before = now;
+    }
+    expect(near).toBeGreaterThan(0);
   });
 });

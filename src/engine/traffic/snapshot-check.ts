@@ -33,6 +33,7 @@ export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | nu
     const vs = c.visualSize as unknown[];
     if (!Array.isArray(vs) || vs.length !== 3 || !all(vs, num)) return bad('visualSize');
     if (!num(c.s) || !num(c.cruise) || !num(c.offset) || !num(c.blockedSec)) return bad('s, cruise, offset or blockedSec');
+    if (c.aside !== undefined && !num(c.aside)) return bad('aside');
     if (!Array.isArray(c.plan) || !all(c.plan as unknown[], (l) => !!l && idx((l as Rec).edgeId, edgeCount) && sign((l as Rec).dir))) return bad('plan');
     const dp = c.drawPose as Rec | undefined | null;
     if (dp !== undefined && (!dp || !vec(dp.position) || !num(dp.heading))) return bad('drawPose');

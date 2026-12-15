@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 02:13 · Fix #12: review round 6 finding 3 (oncoming NPCs pull over and keep their collider) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. An oncoming NPC in the player's path pulls over and stays a solid car; nothing vanishes in front of the player.
+- Status: in progress. All 10 findings are marked (1, 2, 7, 8, 9: code fixed, data needs PC). Left: P10 planning docs commit, `city-underpasses` look, handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: typecheck; unit 373/373; acceptance P0 to P9 86/88 (`--testTimeout=30000`), all drives green; the two red ones are red on 8ec0572 too (see the entry below)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: P10 planning docs (inbox 22:55).
+- Blocked: data regeneration for findings 1, 2, 7, 8, 9: needs the PC
+- Watch out: none
+- For the user: none
+
 ## 2026-12-15 02:13 · Fix #12: road humps at profile points fixed on streets too (P2 lap green again) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: the shared weight at inner points of an edge now applies to all roads. The P2 lap, red since the new road data, finishes again.

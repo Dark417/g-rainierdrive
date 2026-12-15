@@ -52,6 +52,7 @@ interface InternalNpc extends NpcVehicle {
   cruise: number;
   offset: number; // signed lateral offset to the right of travel direction (m)
   blockedSec: number; // time stalled nose-to-nose near player to prevent permanent gridlock
+  aside?: number; // m pulled over to the right of `offset` for an oncoming player; absent = 0
   plan: OutLink[]; // edges chosen ahead of the car, nearest first, so it can follow a leader across joints
   /** Drawn pose at the end of the previous edge minus the lane pose at the start of this one; fades out over TURN_BLEND_M. */
   turn?: { x: number; y: number; z: number; h: number } | null;
@@ -79,9 +80,13 @@ const CAR_BRAKE_ZONE = 22; // m car-following deceleration distance
 const ACCEL = 4.5; // m/s^2
 const BRAKE = 9.0; // m/s^2
 const GRID_CELL = 150;
-/** An oncoming NPC this near ahead (m) and this close sideways (m) to the player's line leaves the road. */
-const HEAD_ON_M = 30;
-const HEAD_ON_LAT_M = 2.2;
+// An NPC whose own lane leads to the oncoming player within PULL_OVER_M pulls over to its right, keeping its box (F8.5),
+// until PASS_CLEAR_M (centre to centre; the two cars are 1.78 m wide together) lies between them.
+const PULL_OVER_M = 60;
+const PASS_CLEAR_M = 2.4;
+const PULL_OVER_RATE = 2.5; // m/s sideways
+const PULL_OVER_EDGE_M = 0.5; // m from the road edge to the centre of a car pulled over as far as it goes
+const PASSED_M = 6; // m behind the NPC at which the player has passed it
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
 function baseCruiseSpeed(highway: string): number {
@@ -199,7 +204,7 @@ export interface VehicleTrafficSnapshot {
   rng: number;
   nextId: number;
   spawnCooldown: number;
-  cars: (NpcVehicle & { s: number; cruise: number; offset: number; blockedSec: number; plan: { edgeId: number; dir: 1 | -1 }[] })[];
+  cars: (NpcVehicle & { s: number; cruise: number; offset: number; blockedSec: number; aside?: number; plan: { edgeId: number; dir: 1 | -1 }[] })[];
 }
 
 export interface VehicleTrafficHandle {
@@ -409,6 +414,58 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     return null;
   };
 
+  /**
+   * Where the player is on the lane `c` follows (its edge, then its planned ones, up to PULL_OVER_M ahead): metres to
+   * the right of the centre line, and whether it drives the other way there. Null when it is not on that road. Measured
+   * along the road, so a bend or a crossing road does not count as the player's line (review PR12 round 6 finding 3).
+   */
+  const playerOnLane = (c: InternalNpc, p: Vec3, pfx: number, pfz: number): { right: number; oncoming: boolean } | null => {
+    let before = -c.s; // lane distance from the car to the start of the edge at hand
+    let cur: OutLink = c;
+    for (let k = 0; ; k++) {
+      const g = geoms[cur.edgeId];
+      const pts = g.edge.points;
+      const len = geomLen(g);
+      let best = Infinity;
+      let hit: { right: number; oncoming: boolean } | null = null;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const l = Math.hypot(dx, dz);
+        if (l < 1e-6) continue;
+        const along = ((p.x - a.x) * dx + (p.z - a.z) * dz) / l;
+        const t = Math.max(0, Math.min(l, along));
+        const d = Math.hypot(p.x - a.x - (dx / l) * t, p.z - a.z - (dz / l) * t);
+        if (d >= best || d > g.edge.width / 2 + 1 || Math.abs(p.y - a.y - ((b.y - a.y) * t) / l) > 3) continue;
+        const s = cur.dir === 1 ? g.cum[i - 1] + t : len - g.cum[i - 1] - t;
+        const ahead = before + s;
+        if (ahead < -PASSED_M || ahead > PULL_OVER_M) continue;
+        best = d;
+        const ux = (dx / l) * cur.dir, uz = (dz / l) * cur.dir;
+        hit = { right: (p.x - a.x) * -uz + (p.z - a.z) * ux, oncoming: ux * pfx + uz * pfz < -0.7 };
+      }
+      if (hit) return hit;
+      before += len;
+      if (before > PULL_OVER_M) return null;
+      if (k >= c.plan.length) {
+        const next = pickNextEdge(cur);
+        if (!next) return null;
+        c.plan.push(next);
+      }
+      cur = c.plan[k];
+    }
+  };
+
+  /** Metres `c` should pull over for the player: 0 when nothing is oncoming in its lane or there is no room to pass. */
+  const pullOver = (c: InternalNpc, p: Vec3, pfx: number, pfz: number): number => {
+    const edge = geoms[c.edgeId].edge;
+    if (edge.oneway) return 0; // a wrong-way player: the NPC only stops
+    const on = playerOnLane(c, p, pfx, pfz);
+    const most = edge.width / 2 - PULL_OVER_EDGE_M;
+    if (!on?.oncoming || on.right > most - 1) return 0; // the player is at that road edge itself
+    return Math.max(0, Math.min(most, on.right + PASS_CLEAR_M) - c.offset);
+  };
+
   const despawn2 = despawnRadius * despawnRadius;
 
   return {
@@ -470,17 +527,21 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             const fx = Math.sin(c.heading), fz = -Math.cos(c.heading);
             const fwd = pdx * fx + pdz * fz;
             const lat = Math.abs(pdx * (-fz) + pdz * fx);
-            // Oncoming in the player's own path: a car stopped there is a wall the player hits head-on (P6 drive,
-            // PR #12: the player on a two-lane road's centre line overlaps both lanes). It turns off: removed.
-            if (fwd > 0 && fwd < HEAD_ON_M && lat < HEAD_ON_LAT_M && fx * pfx + fz * pfz < -0.7) {
-              toRemove.add(c.id);
-              continue;
-            }
             if (fwd > -1.5 && fwd < 22 && lat < 3.2) {
               const frac = Math.max(0, (fwd - 7.5) / 14.5);
               targetSpeed = Math.min(targetSpeed, c.cruise * frac);
               if (fwd < 6.5) c.speed = 0;
             }
+          }
+
+          // Pull over for an oncoming player in this car's path: the player on a two-lane road's centre line overlaps
+          // both lanes, and a car stopped there is a wall it hits head-on (P6 drive, PR #12).
+          const near = pdx * pdx + pdz * pdz < PULL_OVER_M * PULL_OVER_M;
+          const aside = c.aside ?? 0;
+          if (near || aside > 0) {
+            const want = near ? pullOver(c, playerPos, pfx, pfz) : 0;
+            const next = aside + Math.max(-PULL_OVER_RATE * dt, Math.min(PULL_OVER_RATE * dt, want - aside));
+            c.aside = next > 0 ? next : undefined;
           }
 
           // Smooth speed update
@@ -543,14 +604,14 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
               c.plan[0] = next; // keep the choice while waiting
             } else {
               c.plan.shift();
-              const end = drawPoseAt(c, edgeLen, sampleEdge(g, c.dir, edgeLen, c.offset));
+              const end = drawPoseAt(c, edgeLen, sampleEdge(g, c.dir, edgeLen, c.offset + (c.aside ?? 0)));
               c.edgeId = next.edgeId;
               c.dir = next.dir;
               c.lane = nextLane;
               c.offset = laneCountAndOffset(nextGeom.edge, nextLane).offset;
               c.cruise = baseCruiseSpeed(nextGeom.edge.highway) * (0.9 + rng() * 0.2);
               c.s = targetS;
-              const start = sampleEdge(nextGeom, c.dir, 0, c.offset);
+              const start = sampleEdge(nextGeom, c.dir, 0, c.offset + (c.aside ?? 0));
               let h = end.heading - start.heading;
               if (h > Math.PI) h -= Math.PI * 2;
               else if (h < -Math.PI) h += Math.PI * 2;
@@ -558,7 +619,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             }
           }
 
-          const sample = sampleEdge(geoms[c.edgeId], c.dir, c.s, c.offset);
+          const sample = sampleEdge(geoms[c.edgeId], c.dir, c.s, c.offset + (c.aside ?? 0));
           c.position = sample.position;
           c.heading = sample.heading;
           c.drawPose = drawPoseAt(c, c.s, sample);
