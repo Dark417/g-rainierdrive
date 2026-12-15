@@ -83,3 +83,30 @@ test('city: the sky is bright at noon and dark at 23:00, with 0 errors', async (
   expect(values[1]).toBeLessThan(50);
   expect(errors).toEqual([]);
 });
+
+test('city at 22:00: the street lamps are there before the first step and without any input (review P10 round 1 finding 6)', async ({ page }) => {
+  test.setTimeout(180_000);
+  // stop the game the moment its debug API appears, so no physics step runs
+  await page.addInitScript(() => {
+    let rd: typeof window.__rd;
+    Object.defineProperty(window, '__rd', { get: () => rd, set: (v) => { rd = v; rd.pause(); } });
+  });
+  await page.goto('/?scene=city&tiles=off&time=22:00');
+  await page.waitForFunction(() => window.__rd?.scene() === 'city', undefined, { timeout: 90_000 });
+  await page.waitForTimeout(1500);
+  /** Pixels in the colour of a lamp head (0xffdfa8), which nothing else has. */
+  const heads = await page.evaluate(() => {
+    const c = document.querySelector('canvas')!;
+    const o = document.createElement('canvas');
+    o.width = c.width;
+    o.height = c.height;
+    const g = o.getContext('2d')!;
+    g.drawImage(c, 0, 0);
+    const d = g.getImageData(0, 0, o.width, o.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && Math.abs(d[i] - d[i + 1] - 32) < 14 && Math.abs(d[i + 1] - d[i + 2] - 55) < 20) n++;
+    return n;
+  });
+  console.log(`lamp head pixels: ${heads}`);
+  expect(heads).toBeGreaterThan(20);
+});

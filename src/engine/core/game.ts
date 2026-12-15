@@ -67,6 +67,8 @@ export interface Scene {
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;
+  /** Street lights were just switched on: brings them to the active vehicle before the picture is drawn. Moves nothing else. */
+  streetLightsOn?(): void;
   /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
   reset?(): void;
   dispose(): void;

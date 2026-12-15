@@ -412,6 +412,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         labelLayer?.update(pose.position);
         lampLayer?.update(pose.position);
       },
+      streetLightsOn: () => lampLayer?.update(scene.active.state().pose.position),
       reset() {
         const v = scene.active;
         v.spawn(corridor.nearestValidPose(v.state().pose.position), 0);

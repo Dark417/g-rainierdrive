@@ -191,6 +191,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
 
   const environment = extras.createEnvironment?.(options.time, options.weather) ?? null;
   let environmentAt = -Infinity;
+  let streetLights = false;
   const hud = extras.createHud();
   let landmarkTick = 0;
   let landmarksNear: string[] | undefined;
@@ -238,7 +239,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     }
     if (environment && performance.now() - environmentAt >= ENVIRONMENT_EVERY_MS) {
       environmentAt = performance.now();
-      view.setEnvironment(environment.look());
+      const look = environment.look();
+      view.setEnvironment(look);
+      // the scene places the lamps while it steps: without this the first frame of a night, or a paused one, has none
+      if (look.streetLights && !streetLights) scene.streetLightsOn?.();
+      streetLights = look.streetLights;
     }
     view.render();
     if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
