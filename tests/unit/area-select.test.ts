@@ -1,6 +1,6 @@
 // P10-F1-T1 (tool): which OSM ways become off-road areas. The data file itself is checked by areas-data.test.ts once it exists.
 import { describe, expect, it } from 'vitest';
-import { areasJson, VIEWPOINTS, areaM2, distanceM, isSimple, selectAreas, type ClosedWay } from '../../tools/lib/area-select';
+import { areasJson, VIEWPOINTS, areaM2, distanceM, isSimple, readAreaWays, selectAreas, type ClosedWay } from '../../tools/lib/area-select';
 
 const M = 1 / 111_200; // degrees of latitude per metre
 /** A closed rectangle, `w` by `h` metres, with its south-west corner there. */
@@ -26,6 +26,28 @@ describe('area geometry', () => {
     expect(isSimple([[0, 0], [1, 1], [0, 1], [1, 0]])).toBe(false); // bow tie
     expect(isSimple([[0, 0], [0, 2], [1, 1], [2, 2], [2, 0], [0, 1]])).toBe(false); // crosses the first edge
     expect(isSimple([[0, 0], [1, 1]])).toBe(false);
+  });
+});
+
+describe('readAreaWays', () => {
+  it('keeps a candidate near a viewpoint whose far corners lie outside the box, with its whole ring (review PR15 round 2 finding 4)', () => {
+    const NEAR = 0.006; // degrees, as tools/fetch-areas.ts
+    const box = (v: { lat: number; lon: number }): [number, number, number, number] => [v.lat - NEAR, v.lon - NEAR, v.lat + NEAR, v.lon + NEAR];
+    const ways = [
+      way(1, { amenity: 'parking' }, rect(spot.lat + 223 * M, spot.lon, 40, 600)), // its near edge 223 m away, its far one outside the box
+      way(2, { amenity: 'parking' }, rect(spot.lat + 900 * M, spot.lon, 40, 40)), // wholly outside
+      way(3, { building: 'yes' }, rect(spot.lat + 50 * M, spot.lon, 40, 40)),
+      ...atSpots.slice(1),
+    ];
+    // one extract: nodes first, then ways, as in the file; node id = 10 * way id + corner
+    const scan = (h: { node?(id: number, lat: number, lon: number): void; way?(id: number, refs: () => number[], tag: (k: string) => string | undefined): void }): void => {
+      for (const w of ways) w.ring.slice(0, 4).forEach(([lat, lon], k) => h.node?.(w.id * 10 + k, lat, lon));
+      for (const w of ways) h.way?.(w.id, () => [0, 1, 2, 3, 0].map((k) => w.id * 10 + k), (k) => w.tags[k]);
+    };
+    const got = readAreaWays([scan], VIEWPOINTS.map(box));
+    expect(got.map((w) => w.id)).toEqual([1, 901, 902]);
+    expect(got[0].ring).toEqual(ways[0].ring);
+    expect(selectAreas(got, {}).find((a) => a.name === spot.name)!.id).toBe(1);
   });
 });
 

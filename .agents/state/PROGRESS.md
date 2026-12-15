@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:30 · Fix #15 finding 4 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 median hole · ✅ 2 pedestrians · ✅ 3 silhouette and terrain swap · ✅ 4 viewpoint candidates · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · `area-select.test.ts` 8/8, typecheck green; the tool ran on two small made-up extracts: fails with the old code, 4 areas with the new
+- Review: round 2 (Codex on the PC), finding 4 fixed
+- Next: full check, then label `needs-review`
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
 ## 2026-12-15 13:26 · Fix #15 finding 3 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).

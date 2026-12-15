@@ -1,6 +1,7 @@
 // Picks the off-road areas (P10-F1, card C2 = B) from closed OSM ways: parking lots and squares inside the fine zones,
 // and one area at each hand-listed viewpoint. No network, no files, so it is tested without the extracts.
 import { createEnu } from '../../src/engine/geo';
+import type { PbfHandlers } from './pbf';
 
 export type AreaKind = 'parking' | 'square' | 'viewpoint';
 export interface ClosedWay { id: number; tags: Record<string, string>; ring: [number, number][] }
@@ -102,6 +103,40 @@ const kindOf = (t: Record<string, string>): AreaKind | null => {
 
 /** Could this way matter at all? Lets the reader skip the rest early. A park counts only at a viewpoint of its name. */
 export const isCandidate = (t: Record<string, string>): boolean => kindOf(t) !== null || VIEWPOINTS.some((v) => v.name === t.name);
+
+const TAGS = ['name', 'amenity', 'parking', 'place', 'tourism', 'layer'];
+
+/**
+ * The closed candidate ways whose bounding box touches one of `boxes` ([S, W, N, E]), each with all its corners, also
+ * those outside the boxes (review PR15 round 2 finding 4). `scans` = one per extract, `scanPbf` bound to its file.
+ * Reads each twice: the ways first, to know which nodes they need.
+ */
+export function readAreaWays(scans: ((h: PbfHandlers, opts?: { nodesOnly?: boolean }) => unknown)[], boxes: [number, number, number, number][]): ClosedWay[] {
+  const found = new Map<number, { tags: Record<string, string>; refs: number[] }>();
+  for (const scan of scans) {
+    scan({
+      way(id, refs, tag) {
+        const tags: Record<string, string> = {};
+        for (const k of TAGS) { const v = tag(k); if (v !== undefined) tags[k] = v; }
+        if (!isCandidate(tags)) return;
+        const r = refs();
+        if (r.length >= 4 && r[0] === r[r.length - 1]) found.set(id, { tags, refs: r });
+      },
+    });
+  }
+  const nodes = new Map<number, [number, number] | null>();
+  for (const w of found.values()) for (const n of w.refs) nodes.set(n, null);
+  for (const scan of scans) scan({ node(id, lat, lon) { if (nodes.has(id)) nodes.set(id, [lat, lon]); } }, { nodesOnly: true });
+  const out: ClosedWay[] = [];
+  for (const [id, { tags, refs }] of found) {
+    const ring = refs.map((n) => nodes.get(n));
+    if (!ring.every((p): p is [number, number] => !!p)) continue;
+    const lats = ring.map((p) => p[0]), lons = ring.map((p) => p[1]);
+    const S = Math.min(...lats), W = Math.min(...lons), N = Math.max(...lats), E = Math.max(...lons);
+    if (boxes.some(([s, w, n, e]) => S <= n && N >= s && W <= e && E >= w)) out.push({ id, tags, ring });
+  }
+  return out;
+}
 
 /**
  * `zones` = fine zones as [S, W, N, E]. A zone area lies wholly inside its zone. At a viewpoint: the way of its name
