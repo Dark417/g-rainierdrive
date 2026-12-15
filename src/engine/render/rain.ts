@@ -1,6 +1,7 @@
 // Tasks P10-F3-T2: falling rain around the camera. One LineSegments whose pattern repeats every TILE metres, so it can
 // follow the camera in whole tiles and still stand still over the ground while the car drives through it.
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments } from 'three';
+import { createRng } from '../core';
 
 const TILE = 16; // m
 const REACH = 1; // tiles on each side of the camera's
@@ -15,7 +16,7 @@ export interface Rain {
   update(dt: number, camera: { x: number; y: number; z: number }): void;
 }
 
-export function createRain(random: () => number = Math.random): Rain {
+export function createRain(random: () => number = createRng(1)): Rain {
   const pos: number[] = [];
   for (let k = 0; k < DROPS; k++) {
     const x = random() * TILE, y = random() * HEIGHT, z = random() * TILE;

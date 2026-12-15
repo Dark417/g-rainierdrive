@@ -51,9 +51,8 @@ export function backdropRegionAt(data: BackdropJson, enu: TileProjector, x: numb
   return best;
 }
 
-const FOOT_Y = -400; // the curtain's lower edge, under every horizon
-const NEAR_HILL = [0.42, 0.53, 0.62], FAR_HAZE = [0.61, 0.72, 0.82], SNOW = [0.8, 0.86, 0.93]; // sRGB, 0..1
-const SNOW_FROM_M = 2000, SNOW_FULL_M = 3000;
+const FOOT_Y = -3000; // the curtain's lower edge: under the horizon also from a town 1,100 m up
+const NEAR_HILL = [0.42, 0.53, 0.62], FAR_HAZE = [0.61, 0.72, 0.82]; // sRGB, 0..1
 
 /** One region's curtains as one mesh: world positions (heights as seen from the region's centre), each vertex's height above the sea (`alts`), vertex colours (sRGB) and triangles, farthest band first. */
 export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): { positions: Float32Array; colors: Float32Array; indices: Uint32Array; alts: Float32Array } {
@@ -67,9 +66,9 @@ export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): 
       // roads carry no curvature drop, so the drop counts from the region's centre, not from the world's origin
       pos.push(p.x, alt - curvatureDrop(d), p.z, p.x, FOOT_Y - curvatureDrop(d), p.z);
       alts.push(alt, FOOT_Y);
-      const haze = Math.min(1, d / far), snow = 0.7 * Math.max(0, Math.min(1, (alt - SNOW_FROM_M) / (SNOW_FULL_M - SNOW_FROM_M)));
+      const haze = Math.min(1, d / far);
       const hill = [0, 1, 2].map((c) => NEAR_HILL[c] + haze * (FAR_HAZE[c] - NEAR_HILL[c]));
-      col.push(...hill.map((v, c) => v + snow * (SNOW[c] - v)), ...hill);
+      col.push(...hill, ...hill);
       const a = first + k * 2, b = first + ((k + 1) % n) * 2;
       idx.push(a, a + 1, b, b, a + 1, b + 1);
     }

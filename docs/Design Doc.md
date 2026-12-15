@@ -316,6 +316,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
   - 转向角随速度线性收小：`maxSteer * lerp(1, steerAtTopSpeed, speed / topSpeed)`。
   - 松油门靠 `drag` 和 `rollingResistance` 滑行停下。
   - 重心放低，避免翻车。
+  - 四轮离地时转动有阻尼（3 /s）：市区路口有 25% 的坎，车速 20 m/s 会飞起来，没有阻尼会翻着落地（P10）。
   - 拉手刹时后轮断开驱动（Rapier 的轮子有驱动力时忽略刹车）。
   - 非有限数的输入当 0。
 - **不做**：不读键盘；不知道走廊；不知道外观。
@@ -404,7 +405,7 @@ export interface Corridor extends WorldConstraint {
 - `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
 - 分层（P2-3，`layered: true`）：边先分路面组。同一 `layer`、没有共用节点、带子（加 0.3 m）平面上不到 5 m、最近处高差超过 1 m 的两条边不能同组：高的那条子层加一，重复到没有冲突（确定性的贪心）；组 = layer × 100 + 子层。带子和路口圆盘按组各并集一次，节点的圆盘进它所有边的组；`polygonLayer` 仍是 OSM 层。每组的路面高度 H_g(x, z) 是中心线小段纵断面的加权平均：小段过了端点沿自己的坡度外推；权重在半宽（路宽/2 + 0.3 m）内为 1，再往外 5 m 内 smoothstep 到 0。不同组在点上互相混合：两组各自的平均相差 0.9 m 以内全混，1.1 m 以上不混；两组在同一个节点相接时，节点圆盘内全混、外 5 m 渐出；混合关系取 max-min 传递闭包（每条链受中间组自己权重的限制）。`contains` 要 `(x, z)` 在某组的多边形里，并且 `p.y` 在那组 H 之上 -1 到 +4 m；`surfaceHeight` 取离 `p.y` 最近的组。开口：一组 A 的墙按 0.5 m 一小段检查，落在另一组 B 的多边形内部（离 B 边界 0.2 m 以上）、并且小段起点、中点、终点上 |H_A − H_B| < 0.1 m 的小段去掉，剩下的相邻小段合回一段；墙再按每 2 m 的探针拆开，让 `wallY` 沿墙线性插值时离 H 不超过 0.05 m。`surface()`：每条边每组一条带子（宽 = 路宽 + 2 × 0.3 m，从节点圆盘外开始），截面按 2 m 探针二分到线性误差 ≤ 0.05 m（最短 0.25 m），每段列数加倍到 16，相邻行拉链三角化；每个节点每组一个扇，k 圈（1、2、3、4、6、8 里第一个够用的，第 j 圈 12j 个点）。所有顶点都取 H_g，所以同组的块在节点处一致。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格、H 和 `wallY` 用到时才建。分层走廊的 `addColliders` 见下一条（P2-4）。
 - 软路边（P10-F6，`softStrip` 选项，`soft-edges.ts`）：每条 soft 边外加一条带子，只加进轮廓和路面网格，不改路面高度、路面组和车道，所以路面与不加时逐位相同；带子离 hard 路面和别的路面组（高差 4 m 内）留 1.5 m。`onRoad(p)` 说一点在路上还是在带子上；`region()` 多给 `roadIndices`（前面是路，后面是带子）和 `edgeLines`（画在路边的线）。限速 70% 在游戏层（`sidewalk.ts`）。
-- 路缘台阶（P10-F6-T5，`softStrip.curb`，城市 0.12 m）：带子比路面高 `curb`，路缘斜面宽 0.18 m（34 度；轮子射线不认 60 度以上的面）。离另一条路的边 6 m 内与路面齐平，9 m 起全高，所以路口和横穿的路上没有坎。`surfaceHeight(p)` 含台阶，`surfaceHeight(p, group)` 不含；`curbRise(p)` 只给台阶高度（地形贴路用）。
+- 路缘台阶（P10-F6-T5，`softStrip.curb`，城市 0.08 m，低于车底 0.12 m，否则车底先撞上路缘会翻车）：带子比路面高 `curb`，路缘斜面宽 0.18 m（24 度；轮子射线不认 60 度以上的面）。离另一条路的边 6 m 内与路面齐平，9 m 起全高，所以路口和横穿的路上没有坎。`surfaceHeight(p)` 含台阶，`surfaceHeight(p, group)` 不含；`curbRise(p)` 只给台阶高度（地形贴路用）。
 - 中央分隔带（P10-F6-T3，`softStrip.medians`）：同名、同路面组、反向（20 度内）的两条单行 soft 路，间隔 0.3 到 10 m、高差不超过 0.25 × (10.6 − 间隔) 时，中间补成齐平的路面（归 id 小的那条边）。`region().median` 是画在上面的草（宽 3 m 起）和砖，没有碰撞体。间隔上限 10 m：路面高度只在路边 5.3 m 内有定义。
 - 分层的 `addColliders`（P2-4）：路面 = `surface()` 整个一个静态 trimesh（49 万个三角形，建 0.44 s，带车一步约 0.07 ms；分块对轮子射线的保护没有好处，见下）；墙 = 一个复合碰撞体，每段一个盒子：高 3 m，底在路面下 1 m，沿墙的坡度倾斜（平放的盒子在 12% 的长墙高的一端会沉到路面下），摩擦 0；变薄和转角多伸 0.5 m 的规则同平的走廊，要让开的路面 = 自己那一组，加上在那里路面高度落在盒子高度范围里的别的组（拐角的邻居按端点相同找）。没有地面板。轮子射线的保护一次藏起整个碰撞体：撞到陡于 60 度的三角形（真实数据 551 个，K2）时那一步四个轮子都不着地。
 - `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
@@ -441,7 +442,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;         
 - P2 落地补充（已并入 `engine/scenery`）：
   - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
   - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
-  - 远景剪影（`backdrop.ts`，P10-F7）：`data/backdrop.json` 给 9 个区域（中心城市）各三圈山脊（30 到 60、60 到 110、110 到 190 km），`buildBackdropStrip` 把它变成一个竖幕网格，每区域约 2,200 个三角形。山脊点放在真实位置，所以在区域里任何地方看，方位和高度角都对（6 个城市误差 0.2 度内）。
+  - 远景剪影（`backdrop.ts`，P10-F7）：`data/backdrop.json` 给 9 个区域（中心城市）各三圈山脊（30 到 60、60 到 110、110 到 190 km），`buildBackdropStrip` 把它变成一个竖幕网格，每区域约 2,200 个三角形。山脊点放在真实位置，所以在区域里任何地方看，方位和高度角都对（6 个城市误差 0.2 度内）。场景里由 `backdrop-layer.ts` 画（只画最近的区域，一次 draw call）：离镜头 30 km 外是剪影，30 km 内且有远景地形的地方换成真地形（C14）；没有地形的地方（俄勒冈、东华盛顿）剪影留到 2 km。远景地形瓦片只在 30 km 内显示，不再扣地球曲率；剪影从 30 km 起才扣，所以交接处高度一致。
   - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
   - P3 路牌与地标名：`createSignLayer(signs, radius)`（`signs.ts`，2D canvas 生成绿底白字街名牌与高速出口牌，200–250 m 空间索引按需挂载）；`createLandmarkLabelLayer(items)`（`labels.ts`，靠近地标 800–1000 m 内按距离缩放显示头顶地标名）。
 - `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。

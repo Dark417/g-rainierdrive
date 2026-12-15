@@ -1,6 +1,7 @@
 // P10-F6-T5: the curb is a real low step (user, 2026-12-15): the car climbs it onto the sidewalk and comes down again,
 // drivers on the road do not feel it, and it is level with the road where another street joins or crosses.
 import { afterEach, describe, expect, it } from 'vitest';
+import { createRng } from '../../src/engine/core';
 import { createEnu } from '../../src/engine/geo';
 import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
 import { createCar, type Vehicle } from '../../src/engine/vehicle';
@@ -50,7 +51,7 @@ const yaw = (h: number) => ({ x: 0, y: Math.sin(-h / 2), z: 0, w: Math.cos(-h / 
 const EDGE = 3.5;
 
 describe('curb', () => {
-  it('surfaceHeight: the road, a leaning face, then the sidewalk 12 cm up; level near the cross street, no gap where a way is cut', () => {
+  it('surfaceHeight: the road, a leaning face, then the sidewalk 8 cm up; level near the cross street, no gap where a way is cut', () => {
     const c = build(town());
     const h = (x: number, z: number): number => c.surfaceHeight({ x, y: 10.5, z })! - 10;
     for (const z of [300, 100, 60, 20]) {
@@ -65,7 +66,7 @@ describe('curb', () => {
     expect(c.curbRise!({ x: 0, y: 10.5, z: 300 })).toBe(0);
   });
 
-  it('8 and 20 m/s at 30 to 90 degrees: the car gets onto the sidewalk, upright, and stands 12 cm higher', async () => {
+  it('8 and 20 m/s at 30 to 90 degrees: the car gets onto the sidewalk, upright, and stands a curb higher', async () => {
     const c = build(town(), 4);
     const { car, run } = await carOn(c);
     car.spawn({ position: { x: 0, y: 10.7, z: 250 }, rotation: yaw(0) });
@@ -89,7 +90,7 @@ describe('curb', () => {
         expect(fast, at).toBeGreaterThan(speed * 0.8);
       }
     }
-    // all four wheels up: the ride height is the same, 12 cm higher; then down again
+    // all four wheels up: the ride height is the same, a curb higher; then down again
     car.spawn({ position: { x: EDGE + 2, y: onRoad + CURB_M, z: 250 }, rotation: yaw(0) });
     run(120, { brake: 0.2 });
     expect(car.state().pose.position.y - onRoad).toBeCloseTo(CURB_M, 2);
@@ -110,6 +111,38 @@ describe('curb', () => {
     expect(car.state().pose.position.x).toBeGreaterThan(EDGE + 1);
   }, 60_000);
 
+  it('300 hits at 25 m/s on the walls behind downtown sidewalks: the curb does not trip the car', async () => {
+    const { corridor } = cityWorld();
+    const r = corridor.region!(0, 0)!, W = r.walls;
+    physics = await createPhysicsWorld();
+    physics.addStaticTrimesh(r.positions, r.indices);
+    physics.addStaticBoxes(r.boxes, { friction: 0 });
+    physics.step();
+    const car = createCar(physics, carPhysics), rng = createRng(11);
+    let hits = 0, flips = 0;
+    while (hits < 300) {
+      const q = Math.floor((rng() * W.length) / 4), k = q * 4;
+      const [x1, z1, x2, z2] = [W[k], W[k + 1], W[k + 2], W[k + 3]], y = (r.wallY[q * 2] + r.wallY[q * 2 + 1]) / 2;
+      const len = Math.hypot(x2 - x1, z2 - z1), mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      if (len < 6 || Math.min(mx, mz) < 80 || Math.max(mx, mz) > 1920) continue;
+      const tx = (x2 - x1) / len, tz = (z2 - z1) / len;
+      let nx = -tz, nz = tx;
+      const room = (): boolean => corridor.contains({ x: mx + nx * 7, y: y + 0.8, z: mz + nz * 7 }, 2);
+      if (!room()) { nx = -nx; nz = -nz; }
+      if (!room()) continue;
+      const from = { x: mx + nx * 7, y: y + 0.8, z: mz + nz * 7 }, h = corridor.surfaceHeight(from);
+      if (h === null || Math.abs(h - y) > 1) continue;
+      const a = ((30 + rng() * 60) * Math.PI) / 180, s = rng() < 0.5 ? 1 : -1;
+      car.spawn({ position: { ...from, y: h + 1 }, rotation: yaw(Math.atan2(s * tx * Math.cos(a) - nx * Math.sin(a), -(s * tz * Math.cos(a) - nz * Math.sin(a)))) }, 25);
+      let low = 1;
+      for (let i = 0; i < 180; i++) { car.applyInput({ throttle: 1, brake: 0, steer: 0, handbrake: 0 }); physics.step(); car.postStep(); low = Math.min(low, car.state().upright); }
+      hits++;
+      if (low < 0.3) flips++;
+    }
+    console.log(`${flips} of ${hits} hits flipped the car`);
+    expect(flips).toBeLessThan(5); // 0.12 m: about 10
+  }, 120_000);
+
   it('downtown: the road mesh is the same to the bit, and no curb stands on a road', () => {
     const { graph, corridor } = cityWorld();
     const plain = buildCorridor(graph, { spawnY: 0.6, layered: true });
@@ -127,7 +160,7 @@ describe('curb', () => {
       for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) {
         const [x, y, z] = [0, 1, 2].map((a) => w[0] * v[0][a] + w[1] * v[1][a] + w[2] * v[2][a]);
         checked++;
-        if (corridor.curbRise!({ x, y, z }) > 0.1) raised++;
+        if (corridor.curbRise!({ x, y, z }) > CURB_M * 0.9) raised++;
         if (!corridor.onRoad!({ x, y, z })) continue;
         const h = plain.surfaceHeight({ x, y: y + 0.3, z });
         if (h !== null && y - h > 0.05 && y - h < 1) {

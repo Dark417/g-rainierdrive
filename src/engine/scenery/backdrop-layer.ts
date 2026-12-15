@@ -17,6 +17,9 @@ const BARE_M = 2_000; // without terrain a ridge stays a curtain until this clos
  */
 export const backdropDrop = (d: number): number => Math.max(0, curvatureDrop(d) - curvatureDrop(BACKDROP_SWAP_M));
 
+/** Snow: up to `most` of this colour from 2,000 to 3,000 m above the sea, by the height of the pixel (a curtain has no vertices there). */
+const SNOW = { color: new Color().setRGB(0.8, 0.86, 0.93, SRGBColorSpace), from: 2000, full: 3000, most: 0.7 };
+
 interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
 const gapTo = (b: Box, x: number, z: number): number => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
 
@@ -32,6 +35,13 @@ export interface BackdropLayer {
 export function createBackdropLayer(data: BackdropJson, enu: TileProjector): BackdropLayer {
   const group = new Group();
   const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlt;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
+  };
   const mesh = new Mesh(new BufferGeometry(), mat);
   mesh.frustumCulled = false; // it goes all the way round
   mesh.userData = { daylight: 'sky', clearOnly: true };
@@ -49,6 +59,7 @@ export function createBackdropLayer(data: BackdropJson, enu: TileProjector): Bac
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(s.positions, 3));
     geo.setAttribute('color', new BufferAttribute(s.colors, 3));
+    geo.setAttribute('alt', new BufferAttribute(s.alts, 1));
     mesh.geometry.dispose();
     mesh.geometry = geo;
     all = s.indices;

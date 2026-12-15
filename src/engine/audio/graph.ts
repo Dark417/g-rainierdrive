@@ -1,5 +1,6 @@
 // Tasks P10-F4-T1: engine, wind and city sound from Web Audio oscillators and noise; no audio files (card C7 = A).
 // Without an AudioContext (Node, old browsers) every call is a silent no-op.
+import { createRng } from '../core';
 import { mixFor, type AudioInput, type AudioMix } from './mix';
 
 export interface AudioState {
@@ -67,7 +68,8 @@ function buildGraph(ctx: AudioContext, level: number): Graph {
   // wind and city: the same noise loop through two filters
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * NOISE_S), ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const random = createRng(1);
+  for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
   noise.loop = true;

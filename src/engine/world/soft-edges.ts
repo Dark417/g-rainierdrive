@@ -39,7 +39,7 @@ const MIN_BENT = 0.8; // smallest cell where the surface bends
 const MIN_OWN = 2; // smallest cell with a curb that lies partly over its own road, inside a bend
 const SIDES = 12;
 /**
- * The curb's face leans over CURB_RUN m (0.12 m high: 34 degrees; a wheel ray does not take a face over 60 degrees for
+ * The curb's face leans over CURB_RUN m (0.08 m high: 24 degrees; a wheel ray does not take a face over 60 degrees for
  * ground). The strip lies level with the road where another road's edge is within FLUSH_0 m and has its full height from
  * FLUSH_1 on: no step lies across a side street, whose cells reach up to 5.7 m over it (MIN_OVER, corner to corner).
  */
