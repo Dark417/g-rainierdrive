@@ -3,12 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done ea189c7, 4315241, 3c24391, e2008a0, 5d384ad (data regeneration: needs PC), finding 3 in "Fix #12: oncoming NPCs pull over and keep their collider"
 
 - Review round 6: `reports/review/Codex Review PR12 Round 6.md` (8 P2, 2 P3). In a cloud run: fix 3, 4, 5, 6, 10 and the code parts of 1, 2, 7, 8, 9 (`tools/fetch-roads.ts` logic + tests); mark the data regeneration itself `needs PC` (Overpass and Geofabrik are refused from the cloud). One commit each `Fix #12: ...`.
 - Order: this entry first, then the 22:55 entry (P10 planning docs), then hand off.
 
-## 2026-12-14 22:55 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 22:55 · from Claude chat (planning session, for the user) · done in "Fix #12: P10 plan: fun first, far backdrop check, soft road edges"
 
 The user's game direction (2026-12-14, verbatim intent). Planning only on this lane: no code.
 

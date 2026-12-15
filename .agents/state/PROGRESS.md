@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 02:13 · Fix #12: P10 plan: fun first, far backdrop check, soft road edges (inbox 22:55) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 planning only, no code: the user's game direction of 2026-12-14 in Requirements, memory and decisions; `docs/proposals/P10 Plan.md` gets F6 (soft road edges), F7 (far backdrop), section 7 (check of today's far scenery) and cards C10 to C15.
+- Status: in progress. Both inbox entries done. Left: a look at `city-underpasses`, final check, handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: docs only
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: final check and handoff.
+- Blocked: none
+- Watch out: none
+- For the user: cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 (the planning chat sends them to Jarvis).
+
 ## 2026-12-15 02:13 · Fix #12: review round 6 finding 3 (oncoming NPCs pull over and keep their collider) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6. An oncoming NPC in the player's path pulls over and stays a solid car; nothing vanishes in front of the player.

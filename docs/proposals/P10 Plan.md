@@ -1,6 +1,8 @@
 # P10 Plan (proposal)
 
-> Status: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (car list from the user 2026-12-14, Jarvis `261214-1602-both-small-cards`; see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
+> **Added 2026-12-15, not approved yet**: F6 (soft road edges), F7 (far backdrop outside Puget Sound), section 7 (check of today's far scenery), cards C10 to C15. From the user's game direction of 2026-12-14 (inbox 22:55).
+>
+> Status of F1 to F5: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (car list from the user 2026-12-14, Jarvis `261214-1602-both-small-cards`; see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
 
 ## Index
 
@@ -10,6 +12,7 @@
 - [4. Order and Lanes](#4-order-and-lanes)
 - [5. Decision Cards](#5-decision-cards)
 - [6. Phase Exit](#6-phase-exit)
+- [7. Check: Near Detailed, Far as a Backdrop](#7-check-near-detailed-far-as-a-backdrop)
 
 ---
 
@@ -17,6 +20,8 @@
 
 - Roadmap P10 "精修": polish on top of a drivable WA + OR. Every item is asked before it starts (Roadmap: "每一项开工前问你").
 - Five items from the Roadmap: off-road areas, building collision, day/night + weather + headlights, sound, more car models.
+- Added 2026-12-14 by the user: soft road edges (F6), and the rule "near detailed, far as a backdrop" (section 7; F7 fills the gap).
+- Principle for every feature here: fun and "looks right" beat realism; main things first, roadside detail can be skipped (`docs/Requirements.md` section 1).
 - Not in P10: walking (P11), paraglider (P12). The Roadmap allows moving P11/P12 ahead; see card C1.
 - Every feature keeps the engine / game split (Design Doc section 4): engine parts in `src/engine/*`, rules and data in `src/games/rainier-drive`.
 
@@ -99,6 +104,39 @@ Each feature is one lane and one pull request. "Touches" lists the files, so two
 - Touches: `src/games/rainier-drive/cars.ts`, `src/games/rainier-drive/car-visual.ts`, `src/games/rainier-drive/car-menu.ts`, `src/engine/render/traffic-mesh.ts` (only if NPC models change), tests.
 - Cards: C8 (which models; procedural or downloaded models).
 
+### F6 Soft Road Edges (GTA style), proposed
+
+- Player sees:
+  - The median between opposite lanes is a low curb with grass or brick on it; the car bumps over it and is on the other side.
+  - At the sidewalk the car slows a little and goes on; slight clipping into the curb model is fine.
+  - Bridges, motorway barriers and water still stop the car.
+- Why it is not small: today `corridor.ts` puts an invisible wall on every outline of the road surface. There is no surface and no ground collider beyond it, so "just remove the wall" drops the car into nothing.
+- Approach, two steps:
+  - **Step 1, sidewalk strip**: the drivable outline grows by a fixed strip (about 3 m) on soft edges; the wall moves to its outer side. A rule in the game layer slows the car while its centre is past the old edge. No new physics type.
+  - **Step 2, medians**: where two carriageways of one road run side by side with a gap up to about 12 m at nearly the same height, the gap becomes surface; a low curb and grass or brick are drawn, with no collider.
+  - Each edge is `soft` or `hard`, from data the graph has: bridge, tunnel, motorway class, layer. Water is not in the graph: step 1 needs a water test (terrain height at or below 0.5 m, or OSM water polygons).
+- Acceptance:
+  - A headless car at 15 m/s crosses the median of a named street (to pick in the task) and is on the opposite carriageway within 3 s, upright, 0 `on-surface` violations.
+  - On the sidewalk strip the top speed drops to the value of card C11 within 2 s; back on the road it recovers.
+  - 100 hits at 25 m/s on each hard kind (bridge rail, motorway barrier, water edge): the car never leaves the corridor.
+  - NPC cars stay on their lanes: the P4 acceptance test stays green. Pedestrians walk on the strip today (`pedestrians.ts`); step 1 must say what happens when the car meets one (card C15).
+  - `in-corridor` and `no-tunnel` keep their ids and use the new outline (card C13). Autopilot drives P1 to P9 stay green.
+  - City start time stays within the City start time card A budget; the surface grows by two strips per street.
+- Touches: `src/engine/world/corridor.ts` (add-only: edge kind, strip, median pieces), `src/engine/render/*` (curb and median look), `src/games/rainier-drive/city-scene.ts` (slowdown), `src/engine/testkit/invariants.ts` only if C13 = B, tests.
+- Cards: C10 to C13, C15.
+- Relation to F1: both add drivable polygons to `corridor.ts`. The first one builds the "extra polygon" path; the second reuses it. Never two lanes at once.
+
+### F7 Far Backdrop Where There Is None, proposed
+
+- Player sees: mountains on the horizon in Oregon and eastern Washington too (Mount Hood from Portland, Adams and St. Helens from I-5 South), as silhouettes. Today the far terrain stops at 46.45 N and 121.02 W.
+- Approach: one small set of horizon silhouettes, not more terrain: per region, a ring of ridge heights computed once from z8 or z9 elevation tiles, drawn as a haze-coloured strip. Real terrain loads only within the threshold (card C14). Not a wider z10 box: that grows with area (88 tiles today, about 8 times that for WA + OR).
+- Acceptance:
+  - From 6 named spots (Space Needle, Portland, Hood River, Bend, Spokane, Olympia) the nearest big peak is in view at its true bearing and elevation angle, within 0.2 degrees (pure math test).
+  - The backdrop adds at most 20,000 triangles and one draw call per region; scene start time unchanged within 0.2 s.
+  - No visible jump when the real terrain takes over (screenshot pair at the threshold).
+- Touches: `src/engine/scenery/far.ts` (add-only), `src/engine/scenery/open-data.ts`, `tools/fetch-scenery.ts`, `data/scenery-areas.json`, tests.
+- Cards: C14.
+
 ## 4. Order and Lanes
 
 | Order | Feature | Lane | Can run beside | Why this order |
@@ -110,7 +148,8 @@ Each feature is one lane and one pull request. "Touches" lists the files, so two
 | 4 | F2 Building collision | cloud or PC | F3 | needs F1 to matter |
 | 5 | F3 Day/night, weather, lights | cloud or PC | F1, F2 | largest render change; frame budget checked on the PC |
 
-- Shared files changed by one lane only at a time: `src/games/rainier-drive/city-scene.ts` (F1, F2, F3), `src/shell.ts` (F3, F4), `src/engine/render/traffic-mesh.ts` (F3, F5), `AGENTS.md` section 4, `docs/Tasks.md`, `.agents/state/tasks.json`.
+- **Proposed place of F6 and F7 (card C10)**: F5 → F4 → **F6** → F1 → F2 → F3 → F7. F6 changes how every street feels, so it goes before the areas and buildings that sit behind the same edges; F5 and F4 are small and share no file with it.
+- Shared files changed by one lane only at a time: `src/engine/world/corridor.ts` (F1, F6); `src/games/rainier-drive/city-scene.ts` (F1, F2, F3), `src/shell.ts` (F3, F4), `src/engine/render/traffic-mesh.ts` (F3, F5), `AGENTS.md` section 4, `docs/Tasks.md`, `.agents/state/tasks.json`.
 - At most 3 lanes at once (AGENTS.md section 9).
 
 ## 5. Decision Cards
@@ -129,9 +168,37 @@ Each card: question, options with cost, recommendation. The user answers through
 | C8 | Car models | A: procedural, from parts as today (no new data). B: downloaded glTF models (licence, size, a new external source). Which models: a list from the user. | A, list from the user |
 | C9 | Browser sign legibility check (optional) | A: add a projected-size check of drawn sign sprites (`__rd` hook, small). B: keep it to screenshot review. | B unless signs regress again |
 
+### Cards for F6 and F7 (open)
+
+| Card | Question | Options (cost) | Recommendation |
+|---|---|---|---|
+| C10 | Where does F6 (soft edges) go in the P10 order? | A: third, after F5 and F4 (F5, F4, F6, F1, F2, F3, F7). B: first of all (most fun soonest; the biggest change to the locked drive tests comes first too). C: after F1 to F3 as approved (latest). | A |
+| C11 | Slowdown on a sidewalk or a median curb | A: gentle, top speed about 70 % while on it. B: light, about 85 %, almost only a feel. C: strong, about 40 %, pushes the player back to the road. | A |
+| C12 | Which edges stay hard walls? | A: bridges and elevated roads, tunnels, motorway and ramp outer edges, water; everything else soft. B: as A, but medians of motorways are crossable too where the ground is level. C: only bridges, tunnels and water; motorway edges soft as well (needs ground beside motorways, the most work). | A, then B if it feels too closed |
+| C13 | How do `in-corridor` and the locked tests change? They assume walls at the road edge. | A: keep the ids and the test files; "corridor" now means road plus soft strip. The wall-hit tests of P1 and P2 read the walls from the corridor, so they test the moved walls without an edit; the flat P1 corridor keeps today's edges. B: a new invariant `on-road` beside `in-corridor`, for the autopilot only. C: edit the locked tests to aim at hard edges only (needs your approval per file). | A, plus B for autopilot drives; C only if a locked test turns out to fail by design |
+| C14 | From what distance does real mountain terrain replace the silhouette? | A: 30 km (Rainier turns real near Enumclaw and Ashford). B: 60 km (real from Tacoma on; more to load while driving). C: never; silhouettes and today's far terrain only. | A |
+| C15 | The car meets a pedestrian on the sidewalk | A: the pedestrian steps aside (no contact, no harm). B: no reaction, the car passes through. C: the pedestrian blocks the car like an NPC car. | A |
+
 ## 6. Phase Exit
 
 - Every approved feature's acceptance checks green; `npm run verify:phase` green.
 - Browser play-test on the PC (hardware GPU) PASS, frame budget unchanged.
 - The 11 P9 road-data findings closed, or moved to an approved follow-up.
 - Tag `p10-done` after the phase review by another vendor on the PC.
+
+## 7. Check: Near Detailed, Far as a Backdrop
+
+The user's rule (2026-12-14): far scenery stays mostly fixed and cheap; only past a distance threshold does the real thing load. Checked 2026-12-15 by reading the code and computing the numbers below; the picture itself was not checked (no scenery cache in the cloud session).
+
+| What | Today | Matches? |
+|---|---|---|
+| Near terrain and imagery | Quadtree by distance: z17 within 250 m (fine zones), z16 500 m, z15 1.5 km, z14 4 km, z13 10 km (`tiles.ts` `SPLIT_DIST`) | ✅ |
+| Where near detail exists | Only inside the `near` box, 47.41 to 47.65 N (Seattle to SeaTac) | ❌ outside it, the road runs over the 600 m grid; Rainier never turns into real detail, even at Paradise |
+| Far terrain | Fixed mesh, z10, about 600 m per square, one image per tile, never reloaded (`far.ts`) | ✅ fixed |
+| Cost at start | 88 tiles built at once: 147,928 vertices, 281,600 triangles, one draw call per tile that has land. Loads after the first frame, but the loading progress waits for it | 🟡 fixed but not small: about 10 times what a silhouette ring needs |
+| Draw distance | Camera far plane 220 km, sky dome 205 km, no fog on the far terrain | ✅ |
+| Rainier from downtown | In the far mesh: 96 km away, 2.15 degrees above the horizon from the Space Needle, 2.4 from I-5, 2.7 from SeaTac. Snow stays white on purpose (at most 18 % haze), lower hills fade up to 45 % | ✅ visible where no building is in front; 🟡 drawn as a crisp white peak, not as the soft silhouette ("虚影") asked for |
+| Oregon, eastern Washington | No far terrain: the box ends at 46.45 N and 121.02 W | ❌ no Mount Hood from Portland (Rainier would be 165 km away there) |
+
+- The gap is therefore two things: no backdrop outside Puget Sound (F7), and Rainier's look from the city. The second is one number in `far.ts` (the haze limit for snow) and belongs in F7's task list as a small first task, judged on a screenshot.
+- Not proposed: replacing the z10 mesh around Puget Sound. It works and it is fixed; its cost is paid once at start. Measure it on the PC before changing it.
