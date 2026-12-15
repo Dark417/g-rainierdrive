@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 23:55 · Fix #12: endurance drives green on the new road data (NPC box jump, head-on NPCs, lap restart) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: the regenerated road data changed traffic timing, and three latent faults turned the P6..P9 autopilot drives red. (1) Past a junction an NPC's lane pose jumps sideways by the change in lane offset (5.9 m); its box landed inside the player's car, which stopped and sank (P9, 1st Ave S): the collider pool gives no box to an NPC that jumped to within 5 m until it is 5 m away. (2) The bot drives a two-lane road's centre line, overlapping the oncoming lane; an oncoming NPC yielded to a dead stop in front of it and the car hit it head-on (P6, SR 706): such an NPC (ahead within 30 m, line within 2.2 m) now turns off. (3) `followRoute({ start })` took the first of two equally near segments; on a road the P9 loop drives both ways that was the opposite pass and `progress()` stayed 0: ties now pick the pass the car faces.
+- Status: P6..P9 acceptance and health-check green; next: review report marks, fps.spec, `npm run verify`, P9-5.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13 green; `npm run health-check` 200/200; `npm run verify:logic` 354/355 (only the `corridor.test.ts` build-time limit under parallel load, 1.76 s > 1.5 s; 7/7 alone). The three new unit tests were red before their fix.
+- Review: needs-review (round 5 not run).
+- Next: commit the 11 findings' marks in `reports/review/Codex Review P2-P9.md`; `npx playwright test tests/e2e/fps.spec.ts`; `npm run verify`; P9-5.
+- Blocked: none
+- Watch out: the long drives are chaotic: any change to traffic or physics moves every later NPC, so a latent fault can turn up somewhere else. Two seen but not hit any more: a 0.7 m step in the SR 99 1st Ave S Bridge deck near (47.5441, -122.3339) (old loop data, launched the car at 21 m/s once), and the car squeezed between two NPC boxes flipped once (P7, Aurora at N 85th St).
+- For the user: none
+
 ## 2026-12-14 23:22 · Fix #12: I-5 corridor south of SeaTac no longer imports the SR 509 spur · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: acceptance P6 failed on the regenerated data: Rainier route point 224 (47.4168, -122.2972) is on the SR 99 bridge over the new SR 509 Expressway spur, which the "SeaTac -> Tacoma -> Olympia" corridor pulled in; the locked P6 test samples the road with y = 0 and found the spur. The corridor now goes via I-5 at S 200th St; only `wa` data changed.

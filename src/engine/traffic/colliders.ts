@@ -15,6 +15,15 @@ const NPC_HALF: Vec3 = { x: 0.88, y: 1.35, z: 2.2 };
 const NPC_CENTER_Y_OFFSET = 0.85;
 const ACTIVE_RADIUS_SQ = 90 * 90;
 const DEEP_OVERLAP_SQ = 1.4 * 1.4;
+/**
+ * An NPC whose position relative to the player moves more than JUMP_M between two syncs has jumped: past a junction
+ * the lane pose moves sideways by the change in lane offset (5.9 m from a wide road onto a one-lane one). A box that
+ * jumps to within GHOST_CLEAR_M of the player can land inside the player's car, which then stopped dead and sank
+ * through the road (P9 endurance, PR #12). Such an NPC gets no box until it is GHOST_CLEAR_M away. Normal driving moves
+ * the relative position under 1.5 m per tick (both cars at 45 m/s).
+ */
+const JUMP_M = 2.5;
+const GHOST_CLEAR_M = 5;
 
 /** Allocates a fixed pool of `maxColliders` kinematic boxes so colliding with nearby NPCs blocks the player (D7). */
 export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12): TrafficColliderPool {
@@ -25,16 +34,26 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
     slotOwner.push(null);
   }
   let active = 0;
+  let lastRel = new Map<number, { x: number; z: number }>();
+  const ghosts = new Set<number>();
 
   return {
     sync(vehicles, playerPos) {
       const near: { v: NpcVehicle; d2: number }[] = [];
+      const rel = new Map<number, { x: number; z: number }>();
       for (const v of vehicles) {
         const dx = v.position.x - playerPos.x;
         const dz = v.position.z - playerPos.z;
         const d2 = dx * dx + dz * dz;
+        rel.set(v.id, { x: dx, z: dz });
+        const before = lastRel.get(v.id);
+        if (before && Math.hypot(dx - before.x, dz - before.z) > JUMP_M && d2 < GHOST_CLEAR_M * GHOST_CLEAR_M) ghosts.add(v.id);
+        else if (ghosts.has(v.id) && d2 >= GHOST_CLEAR_M * GHOST_CLEAR_M) ghosts.delete(v.id);
+        if (ghosts.has(v.id)) continue;
         if (d2 <= ACTIVE_RADIUS_SQ && d2 >= DEEP_OVERLAP_SQ) near.push({ v, d2 });
       }
+      for (const id of ghosts) if (!rel.has(id)) ghosts.delete(id);
+      lastRel = rel;
       near.sort((a, b) => a.d2 - b.d2);
       const chosen = near.slice(0, pool.length);
       const wanted = new Map<number, NpcVehicle>();
@@ -73,6 +92,8 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
       for (const b of pool) b.remove();
       pool.length = 0;
       slotOwner.length = 0;
+      lastRel.clear();
+      ghosts.clear();
       active = 0;
     },
   };

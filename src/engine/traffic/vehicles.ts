@@ -79,6 +79,9 @@ const CAR_BRAKE_ZONE = 22; // m car-following deceleration distance
 const ACCEL = 4.5; // m/s^2
 const BRAKE = 9.0; // m/s^2
 const GRID_CELL = 150;
+/** An oncoming NPC this near ahead (m) and this close sideways (m) to the player's line leaves the road. */
+const HEAD_ON_M = 30;
+const HEAD_ON_LAT_M = 2.2;
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
 function baseCruiseSpeed(highway: string): number {
@@ -409,7 +412,8 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   const despawn2 = despawnRadius * despawnRadius;
 
   return {
-    step(dt, playerPos, _playerHeading) {
+    step(dt, playerPos, playerHeading) {
+      const pfx = Math.sin(playerHeading), pfz = -Math.cos(playerHeading);
       // 1. Despawn vehicles outside despawnRadius
       for (let i = list.length - 1; i >= 0; i--) {
         const c = list[i];
@@ -466,6 +470,12 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             const fx = Math.sin(c.heading), fz = -Math.cos(c.heading);
             const fwd = pdx * fx + pdz * fz;
             const lat = Math.abs(pdx * (-fz) + pdz * fx);
+            // Oncoming in the player's own path: a car stopped there is a wall the player hits head-on (P6 drive,
+            // PR #12: the player on a two-lane road's centre line overlaps both lanes). It turns off: removed.
+            if (fwd > 0 && fwd < HEAD_ON_M && lat < HEAD_ON_LAT_M && fx * pfx + fz * pfz < -0.7) {
+              toRemove.add(c.id);
+              continue;
+            }
             if (fwd > -1.5 && fwd < 22 && lat < 3.2) {
               const frac = Math.max(0, (fwd - 7.5) / 14.5);
               targetSpeed = Math.min(targetSpeed, c.cruise * frac);

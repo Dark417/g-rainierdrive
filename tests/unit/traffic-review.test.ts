@@ -167,3 +167,26 @@ describe('traffic review C: the drawn NPC eases through a junction, its collisio
     expect(maxDrawTurn).toBeLessThan(0.35);
   });
 });
+
+describe('traffic review C: oncoming NPCs in the player\'s path', () => {
+  it('an oncoming NPC whose lane overlaps the player\'s line turns off instead of stopping in front of it (Fix #12, P6 drive)', () => {
+    // Two-way 7 m road (lane offset 1.68 m); the player sits on its centre line facing +x, so the oncoming lane
+    // overlaps the player's car. Such an NPC used to yield to a dead stop about 6 m ahead: a wall the car hits head-on.
+    const graph = graphOf([edge(0, 0, 1, [[0, 0], [800, 0]], { oneway: false, lanes: 2, width: 7 })]);
+    const traffic = createVehicleTraffic(graph, { seed: 21 });
+    const player = { x: 400, y: 0, z: 0 };
+    let nearest = Infinity;
+    let oncomingSeen = 0;
+    for (let tick = 0; tick < 7200; tick++) {
+      traffic.step(SIM_DT, player, Math.PI / 2);
+      for (const c of traffic.vehicles()) {
+        const ahead = c.position.x - player.x;
+        if (ahead <= 0 || Math.sin(c.heading) > -0.7) continue; // only oncoming cars (heading -x) ahead of the player
+        oncomingSeen++;
+        nearest = Math.min(nearest, ahead);
+      }
+    }
+    expect(oncomingSeen).toBeGreaterThan(0);
+    expect(nearest).toBeGreaterThan(20);
+  });
+});

@@ -87,4 +87,29 @@ describe('traffic kinematic collider pool (P4-2, D7, F8.5)', () => {
       physics.dispose();
     }
   });
+
+  it('gives no box to an NPC that jumped next to the player until it is 5 m away (Fix #12, P9 endurance)', async () => {
+    const physics = await createPhysicsWorld();
+    try {
+      const pool = createTrafficColliders(physics, 2);
+      const player = { x: 0, y: 1, z: 0 };
+      const npc = (x: number, z: number): NpcVehicle => ({
+        id: 1, edgeId: 0, dir: 1, lane: 0,
+        position: { x, y: 0, z }, heading: 0, speed: 0, color: 0xcc3333, modelId: 'generic', body: 'sedan' as const, visualSize: [1.85, 1.45, 4.5] as [number, number, number],
+      });
+      pool.sync([npc(6, -1)], player); // beside the player, one lane over
+      expect(pool.activeCount()).toBe(1);
+      pool.sync([npc(0.5, -2.5)], player); // lane pose jumped 5.6 m sideways onto the player's car
+      expect(pool.activeCount()).toBe(0);
+      pool.sync([npc(0.5, -3.5)], player); // still overlapping: still no box
+      expect(pool.activeCount()).toBe(0);
+      pool.sync([npc(0.5, -6)], player); // clear of the car: the box is back
+      expect(pool.activeCount()).toBe(1);
+      pool.sync([npc(0.5, -6.5)], player);
+      expect(pool.activeCount()).toBe(1);
+      pool.dispose();
+    } finally {
+      physics.dispose();
+    }
+  });
 });

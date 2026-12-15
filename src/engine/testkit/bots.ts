@@ -60,28 +60,51 @@ const MAX_STEER = 0.55;
 const STEER_AT_TOP = 0.05;
 const TOP_SPEED = 30;
 
+/** Segments within this much (m) of the nearest one tie for `start`; the car's heading picks among them. */
+const START_TIE_M = 1;
+
 /**
  * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end (its last
  * point: `progress()` then reads 1).
  * A route whose last point is within 1 m of its first is closed: curvature wraps across the seam.
  * `progress()` = fraction of the route length passed; monotonic, found by searching forward from the last point only.
  * `start`: begin at the route segment nearest this point (a closed route is rotated to begin there, an open one is cut
- * there); `progress()` then counts from it. Without it the bot begins at the first point.
+ * there); `progress()` then counts from it. Without it the bot begins at the first point. A route that passes the same
+ * two-way road both ways has two segments equally near: the one that runs the way the car faces on the first call wins
+ * (Fix #12: the P9 lap restart took the opposite pass and `progress()` stayed at 0).
  */
 export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number; routeLength: number } {
   const cruise = opts.cruise ?? 22;
-  let pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
+  const pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
   const closed = pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 1;
-  if (opts.start && pts.length > 2) {
-    let k = 0;
-    let best = Infinity;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const d = segDist(opts.start, pts[i], pts[i + 1]);
-      if (d < best) { best = d; k = i; }
-    }
-    pts = closed ? [...pts.slice(k), ...pts.slice(1, k + 1)] : pts.slice(k);
-  }
+  if (!opts.start || pts.length <= 2) return followPoints(pts, cruise, closed);
+  const start = opts.start;
+  const dist = pts.slice(0, -1).map((p, i) => segDist(start, p, pts[i + 1]));
+  const best = Math.min(...dist);
+  const ties = dist.flatMap((d, i) => (d <= best + START_TIE_M ? [i] : []));
+  const from = (k: number) => followPoints(closed ? [...pts.slice(k), ...pts.slice(1, k + 1)] : pts.slice(k), cruise, closed);
+  // Without a tie the first nearest segment, as before; ties wait for the car's heading.
+  const firstNearest = dist.indexOf(best);
+  if (ties.every((k) => Math.abs(wrap(segHeading(pts, k) - segHeading(pts, firstNearest))) < Math.PI / 2)) return from(firstNearest);
+  let inner: ReturnType<typeof followPoints> | null = null;
+  const pick = (heading: number): number => {
+    let k = ties[0];
+    for (const i of ties) if (Math.abs(wrap(segHeading(pts, i) - heading)) < Math.abs(wrap(segHeading(pts, k) - heading))) k = i;
+    return k;
+  };
+  const bot: Bot = (s, tick) => (inner ??= from(pick(s.heading)))(s, tick);
+  return Object.defineProperties(bot, {
+    progress: { value: () => (inner ? inner.progress() : 0) },
+    routeLength: { get: () => (inner ??= from(firstNearest)).routeLength },
+  }) as Bot & { progress(): number; routeLength: number };
+}
 
+/** Heading of route segment k, in the car's convention (0 = -z, clockwise from above). */
+function segHeading(pts: Vec3[], k: number): number {
+  return Math.atan2(pts[k + 1].x - pts[k].x, -(pts[k + 1].z - pts[k].z));
+}
+
+function followPoints(pts: Vec3[], cruise: number, closed: boolean): Bot & { progress(): number; routeLength: number } {
   // Resample every DS metres.
   const xs: number[] = [pts[0].x];
   const zs: number[] = [pts[0].z];
