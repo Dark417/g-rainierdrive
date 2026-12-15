@@ -1,6 +1,6 @@
 // P10-F7-T2: the far backdrop in the scene: ridges from BACKDROP_SWAP_M on are curtains (`backdrop.ts`), nearer ones the far
 // terrain mesh, where there is one (card C14).
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, type Material, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D } from 'three';
 import { backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
 import { curvatureDrop } from './far';
 import type { TileProjector } from './tiles';
@@ -9,6 +9,7 @@ import type { TileProjector } from './tiles';
 export const BACKDROP_SWAP_M = 30_000;
 const MOVE_M = 500; // looked at again after the camera moved this far
 const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
+const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
 const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
 
 /**
@@ -34,11 +35,21 @@ export interface BackdropLayer {
 
 export function createBackdropLayer(data: BackdropJson, enu: TileProjector): BackdropLayer {
   const group = new Group();
+  // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
+  // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
+  // `boxes` = minX, minZ, maxX, maxZ of the tiles that reach into the circle; the rest are empty.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, boxes: Array.from({ length: MAX_TILES }, () => new Vector4(1, 1, 0, 0)) };
   const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
   mat.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlt;')
+    s.uniforms.clipEye = { value: clip.eye };
+    s.uniforms.clipBoxes = { value: clip.boxes };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipBoxes[${MAX_TILES}];`)
+      .replace('void main() {', `void main() {
+if (distance(vPlan, clipEye) < ${clip.radius}.0) {
+  for (int i = 0; i < ${MAX_TILES}; i++) if (all(greaterThanEqual(vPlan, clipBoxes[i].xy)) && all(lessThanEqual(vPlan, clipBoxes[i].zw))) discard;
+}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
   };
@@ -51,10 +62,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
-  // The one switch: terrain is drawn inside this circle, the silhouettes outside it (a tile is 27 km wide: whole tiles
-  // would show a summit 40 km away twice). Shared by the terrain's shader and `real` below.
-  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M };
-  const inside = (x: number, z: number): boolean => Math.hypot(x - clip.eye.x, z - clip.eye.y) < clip.radius;
   const clipTerrain = (m: Material): void => {
     m.userData.clip = clip;
     m.onBeforeCompile = (s) => {
@@ -102,20 +109,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
         if (!region || dist(near) < dist(region) - KEEP_M) show(near);
       }
-      for (const t of tiles) t.obj.visible = gapTo(t.box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
+      let used = 0;
+      for (const { obj, box } of tiles) {
+        obj.visible = gapTo(box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
+        if (obj.visible && used < MAX_TILES) clip.boxes[used++].set(box.minX, box.minZ, box.maxX, box.maxZ);
+      }
+      for (; used < MAX_TILES; used++) clip.boxes[used].set(1, 1, 0, 0);
       const attr = mesh.geometry.getAttribute('position'), P = attr.array;
       for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
       attr.needsUpdate = true;
-      /** Whether the ridge point is not drawn as a curtain from here. */
-      const real = (v: number): boolean => {
-        const x = P[v * 3], z = P[v * 3 + 2];
-        return Math.hypot(x - cam.x, z - cam.z) < BARE_M || (inside(x, z) && tiles.some((t) => gapTo(t.box, x, z) === 0));
-      };
+      const dist = (v: number): number => Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z);
       const keep: number[] = [];
       for (let k = 0; k < all.length; k += 6) {
         const a = all[k], b = all[k + 2];
         if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
-        if (real(a) && real(b)) continue;
+        const da = dist(a), db = dist(b);
+        if (da < BARE_M && db < BARE_M) continue;
+        // wholly clipped (both ends in one tile): not worth drawing
+        if (da < clip.radius && db < clip.radius && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
         for (let m = 0; m < 6; m++) keep.push(all[k + m]);
       }
       mesh.geometry.setIndex(keep);
