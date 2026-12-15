@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55) · claude/p10-f5-cars
+- Done: review round 3 of PR #15, all 6 findings (pedestrians and freeways, sharp bends, silhouette cut at 30 km, terrain in rain and fog, switch follows the camera, unused start-up index). New browser tests read the backdrop's rendered pixels.
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, `Scenery.update`). Not merged: open tasks, three checks need the PC.
+- Next: PC: review round 4, road and area data; user: the five questions in Progress.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 12:55) · claude/p10-f5-cars
 - Done: review round 2 of PR #15, all 4 findings (median hole, pedestrians beside a median, terrain and silhouette swap, viewpoint candidates). The user's review-and-merge rule is in `AGENTS.md`. Proposals for P11 (on foot) and P12 (paraglider, with computed flight times).
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 user row, 2 agent rows). Not merged: the lane has open tasks and three checks need the PC.
