@@ -293,4 +293,30 @@ describe('buildCorridor layered', () => {
       }
     }
   });
+  it('a region gets the triangles of a sharp-turn miter filed in the next region, without building that one (review PR12 round 4 finding 1)', () => {
+    // 21 m wide road (6 lanes) turning 120 degrees at x = -16, 16 m west of the region seam x = 0: the outer miter
+    // reaches 2 x half-width = 21.6 m east, to x = 5.6, but the bounding box of the centre line + half-width + 4 m stops at -1.5.
+    // A short road at x = 300 to 600 makes region (0, 0) exist.
+    const g = graphOf(
+      { 1: [-16, 0], 2: [-16 - 200 * Math.cos(Math.PI / 6), -100], 3: [-16 - 200 * Math.cos(Math.PI / 6), 100], 4: [300, 0], 5: [600, 0] },
+      [{ id: 10, nodes: [2, 1, 3], lanes: 6 }, { id: 11, nodes: [4, 5] }],
+      { 10: new Array(21).fill(0), 11: new Array(16).fill(0) },
+    );
+    expect(g.edges.find((e) => e.width === 21)).toBeTruthy();
+    const c = buildCorridor(g, { layered: true });
+    const reg = c.region!(0, 0)!;
+    expect(reg).toBeTruthy();
+    const inTri = (P: Float32Array, I: Uint32Array, x: number, z: number): boolean => {
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, d] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3], P[v * 3 + 2]]);
+        const s1 = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        const s2 = (d[0] - b[0]) * (z - b[1]) - (d[1] - b[1]) * (x - b[0]);
+        const s3 = (a[0] - d[0]) * (z - d[1]) - (a[1] - d[1]) * (x - d[0]);
+        if ((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)) return true;
+      }
+      return false;
+    };
+    // 2 m east of the seam, on the miter: the road surface is there, so region (0, 0) must hold a triangle over it
+    expect(inTri(reg.positions, reg.indices, 2, 0) || inTri(reg.overlap!.positions, reg.overlap!.indices, 2, 0)).toBe(true);
+  });
 });

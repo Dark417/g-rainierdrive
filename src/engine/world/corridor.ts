@@ -1323,7 +1323,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
     };
     graph.edges.forEach((e, i) => {
-      const pad = e.width / 2 + 4;
+      // a mitred section reaches up to 2 x the half-width (`section` in makeMesh caps the scale at 2): review PR12 round 4
+      const pad = 2 * halfOf(i) + 4;
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (const q of e.points) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
       file(re, x0 - pad, x1 + pad, z0 - pad, z1 + pad, i);

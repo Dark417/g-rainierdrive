@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 20:55 · in progress: Fix #12 review round 4 (all 3 findings fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 345/345 green (new sharp-turn test red before the fix)
+- Review: needs-fixes: round 4 3/3 fixed; needs a re-review (round 5) on the PC.
+- Next: steps: [x] finding 3 snapshot holes, [x] finding 2 `phase` on P9/P10 tasks, [x] finding 1 region filing covers the miter, [ ] card A already in 33673a3: rerun P9 acceptance, [ ] C8 list into decisions + P10-F5 tasks, [ ] handoff.
+- Blocked: P9-5: fps.spec needs the PC GPU; 11 road-data findings need OSM access from the PC; merge: cloud does not merge.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: none yet (see the handoff entry).
+
 ## 2026-12-14 20:35 · in progress: Fix #12 review round 4 (findings 3, 2 fixed) · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
