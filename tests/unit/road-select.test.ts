@@ -1,6 +1,6 @@
 // Review PR12 round 6, findings 1, 2, 7, 8, 9: the logic of tools/fetch-roads.ts on small made-up maps (the Geofabrik
 // extracts are only on the PC).
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -121,5 +121,19 @@ describe('writing the files (finding 9)', () => {
     expect([readFileSync(a, 'utf8'), readFileSync(b, 'utf8')]).toEqual(['new a', 'new b']);
     expect(readdirSync(dir).sort()).toEqual(['a.json', 'b.json']);
     expect(existsSync(`${a}.tmp`)).toBe(false);
+  });
+
+  it('puts every file back when a later rename fails, as on Windows with a file that is open (review P10 round 1 finding 4)', () => {
+    dir = mkdtempSync(join(tmpdir(), 'roads-'));
+    const [a, b, c] = ['a.json', 'b.json', 'c.json'].map((f) => join(dir, f));
+    writeFileSync(a, 'old a');
+    writeFileSync(c, 'old c'); // b is new
+    const set = [{ path: a, text: 'new a' }, { path: b, text: 'new b' }, { path: c, text: 'new c' }];
+    expect(() => writeSet(set, (from, to) => {
+      if (to === c) throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+      renameSync(from, to);
+    })).toThrow('EPERM');
+    expect(readdirSync(dir).sort()).toEqual(['a.json', 'c.json']);
+    expect([readFileSync(a, 'utf8'), readFileSync(c, 'utf8')]).toEqual(['old a', 'old c']);
   });
 });

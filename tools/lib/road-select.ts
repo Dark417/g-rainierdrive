@@ -1,6 +1,6 @@
 // Road selection for tools/fetch-roads.ts, kept free of network and files so it can be tested on small made-up maps
 // (review PR12 round 6): matching OSRM node routes to OSM ways, joining cut motorways, ids, the final network checks.
-import { renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 export interface OsmWay { id: number; refs: number[]; tags: Record<string, string> }
 /** One way segment refs[i]..refs[i + 1], driven along the way (1) or against it (-1). */
@@ -277,8 +277,33 @@ export function duplicateIds(ids: number[]): number[] {
   return [...new Set(ids.filter((id) => seen.has(id) || !seen.add(id)))];
 }
 
-/** Writes every file beside its target first and renames them only when all are written: no mixed set on a failure (finding 9). */
-export function writeSet(files: { path: string; text: string }[]): void {
-  for (const f of files) writeFileSync(`${f.path}.tmp`, f.text);
-  for (const f of files) renameSync(`${f.path}.tmp`, f.path);
+/**
+ * Replaces all files or none (finding 9; review P10 round 1 finding 4): every new file is written beside its target and
+ * every old one copied before the first rename, and a rename that fails (EPERM on Windows while a program has the file
+ * open) puts the old files back. `rename` is for tests.
+ */
+export function writeSet(files: { path: string; text: string }[], rename: (from: string, to: string) => void = renameSync): void {
+  const old = files.map((f) => existsSync(f.path));
+  let keepOld = false;
+  let replaced = 0;
+  try {
+    for (const f of files) writeFileSync(`${f.path}.tmp`, f.text);
+    files.forEach((f, i) => { if (old[i]) copyFileSync(f.path, `${f.path}.old`); });
+    for (const f of files) { rename(`${f.path}.tmp`, f.path); replaced++; }
+  } catch (e) {
+    const stuck: string[] = [];
+    files.slice(0, replaced).forEach((f, i) => {
+      try { if (old[i]) copyFileSync(`${f.path}.old`, f.path); else rmSync(f.path); } catch { stuck.push(f.path); }
+    });
+    if (stuck.length) {
+      keepOld = true;
+      throw new Error(`${(e as Error).message}; these files are new and the rest old, copy their .old files back by hand: ${stuck.join(', ')}`, { cause: e });
+    }
+    throw e;
+  } finally {
+    for (const f of files) {
+      rmSync(`${f.path}.tmp`, { force: true });
+      if (!keepOld) rmSync(`${f.path}.old`, { force: true });
+    }
+  }
 }
