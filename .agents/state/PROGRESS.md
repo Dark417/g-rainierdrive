@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 06:40 · in progress: playtest `city-underpasses`, the last two crossings · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: the last cloud-side item of the open inbox entry (02:54): `npm run playtest` green.
+- Status: in progress `city-underpasses`. Steps: (1) I-5 ramp 89 beside ramp 6 at (1800, 3120); (2) I-405 ramp 14776 under NW Glisan St at (-26298, 232738); (3) unit test per cause; (4) playtest, unit and acceptance drives P1 to P9.
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: b6b0ec6 · `npm run playtest`: 29 of 30 scenarios green, red `city-underpasses`; a run that does not stop at the first failure: exactly 2 of 1,101 crossings fail, the two above
+- Review: needs-review (self-check only)
+- Next: the steps above
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; still refused from the cloud on 2026-12-15); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: see the 04:45 entry.
+- For the user: unchanged from the 04:45 entry (P5 test card, cards C10 to C15, a PC session for the data).
+
 ## 2026-12-15 04:45 · handoff: P10 F5, F4, F3 (T1, T2) done; the rest needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
