@@ -1,5 +1,7 @@
 # Detail Plan (proposal)
 
+> **Approved 2026-12-15** (inbox 17:15): D1 to D5 and D7 = A, D6 = B first. S0 and S1 are tasks P10-F12; S2 and S3 become a phase before P11.
+>
 > Goal from the user (inbox 2026-12-15 12:25): the visual detail of a small hand-made resort island, without giving up the big map. Planning only: no code and no tasks until the cards in section 7 are answered.
 
 ## Index

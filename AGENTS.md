@@ -186,6 +186,7 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **No `gh` (some cloud tools)**: push anyway; write `PR: none (no gh)` in the Progress entry and "open a pull request for <branch>" in its "For the user" line. Never stack a new branch on an unmerged one.
 - **Phase gate** (`.githooks/commit-msg`): a commit whose task id would put a third unmerged phase on the branch is refused. Stop, label `needs-review`, hand off.
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green: never with a red check, an open P1, or a locked test edited without the user's approval.
+  - PC only (user, 2026-12-15): `tests/e2e/fps.spec.ts` and the P2 browser acceptance tests "shows terrain" and "Downtown has its buildings" may be red for a merge from the cloud; the PC runs them with the review.
 - **Review, then merge** (user, 2026-12-15): the pull request label is the state, and it hands the lane over between cloud and PC.
   1. Lane done (its tasks done, full check green): open the pull request if missing, label it `needs-review`, write the time in its body. Go on with tasks that do not depend on the merge, or hand off.
   2. The PC review job (hourly, Codex, skill `review-code`) reviews every open pull request labelled `needs-review`: report in `reports/review/` on the lane, an open inbox entry, label `needs-fixes`, or `reviewed` when there is no P1 or P2.

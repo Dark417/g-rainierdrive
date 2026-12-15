@@ -95,4 +95,22 @@ describe('plain ground (tiles off)', () => {
     for (let v = 0; v < m; v++) maxDiff = Math.max(maxDiff, Math.abs(fromOverlap.positions[v * 3 + 1] - fromNeighbours.positions[v * 3 + 1]));
     expect(maxDiff).toBeLessThan(1e-3);
   }, 60_000);
+
+  it('leaves out only the cells that terrain tiles cover, and their skirt (P10-F9-T3)', () => {
+    const { enu, corridor } = cityWorld();
+    const index = partitionCorridorChunks(corridor);
+    const S = index.chunkSize;
+    const p = enu.toLocal({ lat: 47.56497, lon: -122.32264 });
+    const chunk = index.chunks.get(`${Math.floor(p.x / S)},${Math.floor(p.z / S)}`)!;
+    const o = { x: 0, y: 0, z: 0 };
+    const xMid = (chunk.cx + 0.5) * S;
+    const full = buildChunkGround(chunk, S, o)!;
+    const half = buildChunkGround(chunk, S, o, [], (x) => x < xMid)!;
+    expect(half.positions).toEqual(full.positions); // same heights where both exist
+    let west = 0;
+    for (const k of half.indices) if (half.positions[k * 3] < xMid - 1e-3) west++;
+    expect(west).toBe(0);
+    expect(half.indices.length).toBe(full.indices.length / 2);
+    expect(buildChunkGround(chunk, S, o, [], () => true)).toBeNull();
+  }, 60_000);
 });

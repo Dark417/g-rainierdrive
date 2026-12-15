@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done in "P10-F9-T3" (answers recorded; the new features are tasks P10-F9 to P10-F12)
 
 The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". Every open card takes its **recommended option**:
 - **Detail Plan, P11 and P12 approved** with every card at its recommendation (Detail D1–D7, P11 W1–W6, P12 G1–G6; G2 = B: real terrain at Rainier right after P10).

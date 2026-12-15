@@ -1,5 +1,7 @@
 # P12 Plan (proposal)
 
+> **Approved 2026-12-15** (inbox 17:15): G1, G3, G4, G6 = A, G2 = B (F1 is task P10-F10-T4), G5 = A if F3 feels good. Tasks are written when the phase starts.
+>
 > Paraglider: take off from a mountain and look at the land from above. Planning only, written 2026-12-15 by a cloud run (inbox 2026-12-15 12:20, item 6). No code and no tasks until the cards in section 7 are answered.
 
 ## Index

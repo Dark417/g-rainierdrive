@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:20 · P10-F9-T3 and the user's answers (inbox 17:15) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); close this lane: PR #15 merges without P10-F1 and F2, the new features go to new lanes.
+- Status: in progress: full check for the merge of PR #15. Done: the answers are in `docs/decisions.md`, the new features are tasks P10-F9 to F12, plain ground outside the cached terrain (P10-F9-T3), two unused files deleted
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review since 15:48 (Plano time) · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green, `ground.test.ts` and `hud.test.ts` 6/6; the full check runs next
+- Review: round 3 fixed (6 of 6); round 4 not run by the PC yet. Rule: no review for 60 minutes = merge on green, then `review-pending`
+- Next: full check, merge PR #15, then P10-F9-T1 (teleport by click) on a new lane `claude/p10-f9-map`
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; P10-F12-T1: needs PC (GPU); regenerating road data (inbox 02:54): needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min). Plain ground with a real scenery cache was not looked at
+- For the user: none
+
 ## 2026-12-15 17:01 · handoff: false backdrop walls fixed · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
