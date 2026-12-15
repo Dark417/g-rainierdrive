@@ -384,12 +384,12 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     medians.set(i, out);
     return out;
   };
-  /** Cells of a median between its road edges moved `inset` m inwards, stretch by stretch; `take` gets each stretch's width. */
-  const medianCells = (i: number, yAt: (x: number, z: number) => number, inset: number, take: (gap: number) => number[] | null, drawn = false): void => {
+  /** Cells of a median between its road edges moved `inset` m inwards, stretch by stretch; `take` gets each stretch's least and greatest width. */
+  const medianCells = (i: number, yAt: (x: number, z: number) => number, inset: number, take: (gap: number, widest: number) => number[] | null, drawn = false): void => {
     for (const m of mediansOf(i)) {
       for (let k = 1; k < m.looks.length; k++) {
         const p = m.looks[k - 1], q = m.looks[k], gap = Math.min(p.gap, q.gap);
-        const out = gap > 2 * inset + 0.2 ? take(gap) : null;
+        const out = gap > 2 * inset + 0.2 ? take(gap, Math.max(p.gap, q.gap)) : null;
         if (!out) continue;
         const to = (s: number, t: number): [number, number] => {
           const g = p.gap + s * (q.gap - p.gap), u = (inset + t * (g - 2 * inset)) / g;
@@ -569,7 +569,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
           for (let m = 0; m < n; m++) cells(b, height, to, test, m / n, (m + 1) / n, 0, 1, out, groupOf[i], (s) => foot(s, 0));
         }
       }
-      medianCells(i, height, 0.1, (gap) => (gap > 2 * width ? out : null)); // (narrower: the two strips cover it)
+      medianCells(i, height, 0.1, (_, widest) => (widest > 2 * width ? out : null)); // (narrower all along: the two strips cover it)
       return out;
     },
     medianTop(i, yAt) {

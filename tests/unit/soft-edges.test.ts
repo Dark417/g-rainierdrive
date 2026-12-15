@@ -77,6 +77,35 @@ describe('soft edges on made-up roads', () => {
     expect(c.contains({ x: -150, y: 10.5, z: 100 + 3.5 + 2.5 })).toBe(true); // beside the side street
     expect(c.contains({ x: -5.5, y: 10.5, z: 105.5 })).toBe(true); // the corner between the two streets
   });
+
+  it('a median that gets wider has ground wherever the corridor says so (review PR15 round 2 finding 1)', () => {
+    // two carriageways of one street, 7 m wide each; the gap between them grows from 5.4 to 7.3 m within one look across
+    const g = graphOf(
+      { 1: [0, 120], 2: [0, -120], 3: [14.3, -120], 4: [14.3, -6], 5: [12.4, 0], 6: [12.4, 120] },
+      [{ id: 1, nodes: [2, 1], name: 'Wide Street', oneway: true }, { id: 2, nodes: [6, 5, 4, 3], name: 'Wide Street', oneway: true }],
+    );
+    const c = buildCorridor(g, { spawnY: 0.6, layered: true, softStrip: { width: 2.8, medians: true } });
+    const { positions: P, indices: I } = c.surface();
+    const covered = (x: number, z: number): boolean => {
+      for (let t = 0; t < I.length; t += 3) {
+        const side = [0, 1, 2].map((m) => { const a = I[t + m] * 3, b = I[t + ((m + 1) % 3)] * 3; return (P[b] - P[a]) * (z - P[a + 2]) - (P[b + 2] - P[a + 2]) * (x - P[a]); });
+        if (side.every((v) => v >= -1e-6) || side.every((v) => v <= 1e-6)) return true;
+      }
+      return false;
+    };
+    const holes: string[] = [];
+    let wide = 0;
+    for (let z = -20; z <= 20; z += 0.25) {
+      for (let x = 3.6; x < 11; x += 0.05) {
+        const p = { x, y: 10.5, z };
+        if (!c.contains(p) || c.surfaceHeight(p) === null) continue;
+        wide++;
+        if (!covered(x, z)) holes.push(`${x.toFixed(2)}, ${z.toFixed(2)}`);
+      }
+    }
+    expect(wide).toBeGreaterThan(15_000);
+    expect(holes).toEqual([]);
+  });
 });
 
 let world: PhysicsWorld | null = null;
