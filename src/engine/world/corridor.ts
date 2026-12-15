@@ -347,6 +347,8 @@ function ringSegments(rings2d: Pair[][][]): number[] {
  */
 const SPLIT_GAP = BLEND_MARGIN;
 const SPLIT_DY = 1;
+/** A pair that is level at its closest spot still splits when another spot within the gap is this far apart in height (m). */
+const FAR_DY = 2;
 const GROUP_STRIDE = 100;
 
 /** Closest points of segments a-b and c-d in plan: distance and the heights there. */
@@ -407,6 +409,7 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
         const gapLim = SPLIT_GAP + half[i] + half[j];
         if (!shared) {
           let best = { d: Infinity, y1: 0, y2: 0 };
+          let far = { d: Infinity, y1: 0, y2: 0 }; // the spot with the largest height difference over FAR_DY
           for (let k = 1; k < e.points.length; k++) {
             const a = e.points[k - 1], b = e.points[k];
             const ax0 = Math.min(a.x, b.x) - gapLim, ax1 = Math.max(a.x, b.x) + gapLim;
@@ -416,9 +419,11 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
               if (Math.max(p.x, q.x) < ax0 || Math.min(p.x, q.x) > ax1 || Math.max(p.z, q.z) < az0 || Math.min(p.z, q.z) > az1) continue;
               const c = segSeg(a, b, p, q);
               if (c.d < best.d) best = c;
+              if (c.d < gapLim && Math.abs(c.y1 - c.y2) > Math.max(FAR_DY, Math.abs(far.y1 - far.y2))) far = c;
             }
           }
-          if (best.d < gapLim && Math.abs(best.y1 - best.y2) > SPLIT_DY) pairs.push(best.y1 > best.y2 ? [j, i] : [i, j]);
+          if (!(best.d < gapLim && Math.abs(best.y1 - best.y2) > SPLIT_DY)) best = far;
+          if (best.d < Infinity) pairs.push(best.y1 > best.y2 ? [j, i] : [i, j]);
         } else {
           let maxDy = 2;
           let conflict: [number, number] | null = null;

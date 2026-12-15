@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 04:30 · Fix #12: banked road under a Spokane bridge · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish) lane; this entry: the red playtest scenario `city-underpasses`, left open at the merge of PR #12.
+- Status: in progress: final check, then handoff. The scenario is still red, at 2 or 3 of 334 crossings (4 before).
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · acceptance P1, P2, P3, P4, P6, P7, P8, P9 (vitest, `--testTimeout=120000`) green 52/52; `npx vitest run tests/unit/corridor-layers.test.ts` green (11/11, the new test red before)
+- Review: n.a.
+- Next: `npm run verify`, handoff
+- Blocked: P10-F1-T1 data: needs PC (Geofabrik extracts), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: see the handoff entry that follows
+- For the user: card **P5 locked tests vs. your car list** (entry 2026-12-15 P10-F3-T2)
+
 ## 2026-12-15 03:56 · WIP P10-F1-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.

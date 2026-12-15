@@ -320,3 +320,23 @@ describe('buildCorridor layered', () => {
     expect(inTri(reg.positions, reg.indices, 2, 0) || inTri(reg.overlap!.positions, reg.overlap!.indices, 2, 0)).toBe(true);
   });
 });
+
+// P10 (playtest city-underpasses, N Maple St in Spokane and an I-405 ramp in Portland): the roads were compared only at
+// their closest spot; where that was level, a spot farther on with 6 m between them made a bank that rolled the car.
+describe('roads of one layer that start level and drift apart in height', () => {
+  it('get surfaces of their own, so neither road banks toward the other', () => {
+    const g = graphOf(
+      { 1: [0, -200], 2: [0, 200], 3: [8.5, 180], 4: [10, 0], 5: [10, -150] },
+      [{ id: 1, nodes: [1, 2] }, { id: 2, nodes: [3, 4, 5] }],
+      { 1: Array.from({ length: 21 }, () => 0), 2: Array.from({ length: 18 }, (_, i) => Math.min(6, i * 0.7)) },
+    );
+    const c = buildCorridor(g, { layered: true });
+    const low = g.edges.findIndex((e) => e.points[0].x < 1 && e.points[0].z < -100);
+    expect(Math.abs(yOn(g.edges[low === 0 ? 1 : 0], 10, 0) - yOn(g.edges[low], 0, 0))).toBeGreaterThan(4); // the test's own premise
+    for (const z of [-60, -30, 0, 20]) {
+      const across = [-3.3, -1.5, 0, 1.5, 3.3].map((x) => c.surfaceHeight({ x, y: 0, z }, c.edgeGroup[low])!);
+      expect(Math.max(...across) - Math.min(...across), `cross-section at z ${z}: ${across.map((v) => v.toFixed(2))}`).toBeLessThan(0.1);
+    }
+    expect(new Set(c.edgeGroup).size).toBe(2);
+  });
+});
