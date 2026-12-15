@@ -219,7 +219,6 @@ const SURFACE_PAD = 0.3;
  */
 const BLEND_MARGIN = 5;
 const JOINT_M = 3; // m before and after an inner joint of an edge over which one segment hands over to the next
-const FAST_ROAD = /^(motorway|trunk)(_link)?$/; // a hump the car drives over in town throws it at highway speed
 const SEG_FIELDS = 10;
 /** Another group's blend counts fully where it is within CROSS_DY0 of the group's own blend, not past CROSS_DY1. */
 const CROSS_DY0 = 0.9;
@@ -595,10 +594,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       edgeBox.push(x0 - reach, x1 + reach, z0 - reach, z1 + reach);
     });
     segStart.push(segGroupArr.length);
-    // 1 where a fast road's segment goes on into the next one of the same edge, turning less than 60 degrees. Streets keep
-    // both segments: at their junctions the doubled weight holds them closer to their own profile against a steep cross street.
+    // 1 where the segment goes on into the next one of the same edge, turning less than 60 degrees
     const nextJoint = new Uint8Array(segGroupArr.length);
-    for (let i = 0; i + 1 < segStart.length; i++) for (let k = segStart[i]; k + 1 < segStart[i + 1] && FAST_ROAD.test(graph.edges[i].highway); k++) {
+    for (let i = 0; i + 1 < segStart.length; i++) for (let k = segStart[i]; k + 1 < segStart[i + 1]; k++) {
       const a = k * SEG_FIELDS, b = a + SEG_FIELDS;
       const dot = (segsArr[a + 3] * segsArr[b + 3] + segsArr[a + 4] * segsArr[b + 4]) * Math.sqrt(segsArr[a + 6] * segsArr[b + 6]);
       if (dot > 0.5) nextJoint[k] = 1;

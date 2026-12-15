@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 02:13 · Fix #12: road humps at profile points fixed on streets too (P2 lap green again) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: the shared weight at inner points of an edge now applies to all roads. The P2 lap, red since the new road data, finishes again.
+- Status: in progress. Done: 6, 4, 5, 10, deck humps, tool logic of 1, 2, 7, 8, 9. Finding 3 and the P10 planning docs are the next two commits, then handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: with finding 3 in the tree: `npx vitest run tests/acceptance/P0 .. P9 --testTimeout=30000` 86/88 (all drives green: P1, P2 lap, P6, P7, P8, P9); unit 373/373 after the replay test was moved to a drive that meets traffic. The two red ones are red on 8ec0572 too: P2 world crossings test (time limit: 37 s here) and the P0 playtest test (scenario `city-underpasses`)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: none
+- Watch out: `city-underpasses` fails under edge 8600 on ramp 89 near (1803, 3120): same on 8ec0572.
+- For the user: none
+
 ## 2026-12-15 01:43 · Fix #12: review round 6 findings 1, 2, 7, 8, 9 (road data tool logic; data needs PC) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6. `tools/fetch-roads.ts`: look-ahead where printed OSRM ids are ambiguous, motorways cut by a city box joined on, no wrong-way gap repair, ids that cannot clash with the loop file, checks before writing, all files replaced together. Logic in `tools/lib/road-select.ts`.

@@ -12,7 +12,7 @@ const TICKS = 2400;
 const script = (t: number): ControlInput => ({
   throttle: t % 600 < 520 ? 0.7 : 0,
   brake: t % 600 >= 520 ? 0.6 : 0,
-  steer: 0.35 * Math.sin(t / 90),
+  steer: 0.5 * Math.sin(t / 90),
   handbrake: 0,
 });
 
@@ -66,7 +66,7 @@ describe('F9 replay restores NPC traffic (Fix #12)', () => {
     const endC = c.active.state().pose.position;
     console.log(`replay without traffic off by ${dist(end, endC).toFixed(2)} m`);
     expect(Number.isFinite(endC.x) && Number.isFinite(endC.z)).toBe(true);
-    expect(dist(end, endC)).toBeGreaterThan(1); // without the snapshot the traffic differs, so the drive does (96 m here)
+    expect(dist(end, endC)).toBeGreaterThan(1); // without the snapshot the traffic differs, so the drive does (30 m here)
     expect(c.trafficStats!().vehicles).toBeGreaterThan(0);
   }, 240_000);
 
