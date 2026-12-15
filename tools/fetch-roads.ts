@@ -223,7 +223,7 @@ async function main() {
   const around = stepsByNode(ways.values());
   const claimed = (s: Step): boolean => (owner.get(s.w.id)?.[s.i] ?? 0) !== 0;
   const usable = (s: Step): boolean => isPublic(s.w) && !excluded(s.w);
-  const motorways = new Map<FileId, Step[]>();
+  const motorways: Step[] = [];
   for (const a of AREAS) {
     const [s0, w0, n0, e0] = a.bbox;
     const inside = (n: number) => { const c = coords.get(n); return !!c && c[0] >= s0 && c[0] <= n0 && c[1] >= w0 && c[1] <= e0; };
@@ -233,20 +233,18 @@ async function main() {
         const step: Step = { w, i, dir: 1 };
         if (!inside(w.refs[i]) || !inside(w.refs[i + 1]) || claimed(step)) continue;
         claim(w, i, a.file);
-        if (/^motorway/.test(w.tags.highway) && claimed(step)) motorways.set(a.file, [...(motorways.get(a.file) ?? []), step]);
+        if (/^motorway/.test(w.tags.highway) && claimed(step)) motorways.push(step);
       }
     }
   }
-  for (const [file, area] of motorways) {
-    const r = joinMotorways({
-      around, claimed, usable,
-      claim: (s) => claim(s.w, s.i, file),
-      unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
-      loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
-      metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
-    }, area, JOIN_M);
-    console.log(`motorways cut by the ${file} boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
-  }
+  const r = joinMotorways({
+    around, claimed, usable,
+    claim: (s, from) => claim(s.w, s.i, FILES[owner.get(from.w.id)![from.i] - 1]),
+    unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
+    loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
+    metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
+  }, motorways, JOIN_M);
+  console.log(`motorways cut by the boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
 
   // 6. Pieces: maximal runs of claimed segments with one owner.
   interface Piece { file: FileId; w: OsmWay; nodes: number[] }

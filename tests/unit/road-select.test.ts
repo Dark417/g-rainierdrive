@@ -82,6 +82,16 @@ describe('motorways cut by a street-network box (finding 2)', () => {
     expect(r).toMatchObject({ extended: 0, dropped: 0, owner: ['1,0', '1,1', '4,0'] });
   });
 
+  it('an extension goes with the piece it was made for (review P10 round 1 finding 3)', () => {
+    // The box has 5 -> 6; the corridor starts at 8 (300 m on). Backwards nothing is in reach: the piece is cut, and 6 -> 8 with it.
+    const ways = [way(1, [1, 2, 3, 4, 5, 6, 7, 8, 9])];
+    const r = run(ways, [[1, 4]], [[1, 7]], 300);
+    expect(r).toMatchObject({ extended: 1, dropped: 3, owner: ['1,7'] });
+    // and of a two-ended piece with a ramp in the middle of the extension only the part after the way in stays
+    const ramp = [...ways, way(2, [60, 7], 'motorway_link', { oneway: 'yes' }), way(3, [61, 60], 'primary')];
+    expect(run(ramp, [[1, 4], [2, 0]], [[1, 7], [3, 0]], 300).owner).toEqual(['1,6', '1,7', '2,0', '3,0']);
+  });
+
   it('a street counts as an exit only when it is imported and may be driven that way (review P10 round 1 finding 2)', () => {
     // 2 -> 3 -> 4 -> ramp -> 40; main line on to 6 (no import there); streets 40-41 and 40-42 in OSM
     const ways = (oneway: string) => [way(4, [1, 2], 'primary'), way(1, [2, 3, 4, 5, 6]), way(2, [4, 40], 'motorway_link', { oneway: 'yes' }), way(3, [40, 41], 'primary', { oneway }), way(5, [40, 42], 'primary')];

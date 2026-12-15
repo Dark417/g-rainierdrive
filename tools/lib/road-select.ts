@@ -154,7 +154,8 @@ export interface JoinNet {
   around(n: number): Step[];
   /** The segment is imported (by any route or area). */
   claimed(s: Step): boolean;
-  claim(s: Step): void;
+  /** Imports the segment; `from` = the area segment it extends. */
+  claim(s: Step, from: Step): void;
   unclaim(s: Step): void;
   /** The segment may be imported at all. */
   usable(s: Step): boolean;
@@ -167,7 +168,8 @@ export interface JoinNet {
  * A street-network box cuts motorways and ramps at its edge (finding 2). Each cut end is extended along the motorway,
  * forwards or backwards, to an imported motorway within `maxM`, else to the nearest exit within it; an area piece that
  * reaches neither is dropped. An exit is an imported road that may be driven on from there: a street that is only in
- * OSM leaves the end open (review P10 round 1 finding 2). `area` = the motorway segments the boxes claimed.
+ * OSM leaves the end open (review P10 round 1 finding 2). An extension is dropped by the same rule when the piece it was
+ * made for goes (finding 3); so all boxes are joined in one call, as one's extension may rest on another's piece. `area` = the motorway segments the boxes claimed.
  */
 export function joinMotorways(net: JoinNet, area: Step[], maxM: number): { extended: number; dropped: number } {
   // way = 1: leaving a node forwards; -1: arriving at it. `far` is the other end of a step seen that way.
@@ -181,7 +183,9 @@ export function joinMotorways(net: JoinNet, area: Step[], maxM: number): { exten
     if (goesOn(n, way, other)) return false;
     return steps(n, way).some((t) => far(t, way) !== other && net.usable(t)); // none in OSM: a real end
   };
-  const directions = area.flatMap((s) => ([1, -1] as const).map((dir): Step => ({ ...s, dir })).filter(legal));
+  const bothWays = (s: Step): Step[] => ([1, -1] as const).map((dir): Step => ({ ...s, dir })).filter(legal);
+  const directions = area.flatMap(bothWays);
+  const mine = [...directions]; // what may be dropped again: the area's segments and the extensions
   let extended = 0;
   for (const s of directions) for (const way of [1, -1] as const) {
     if (!open(s, way)) continue;
@@ -212,12 +216,16 @@ export function joinMotorways(net: JoinNet, area: Step[], maxM: number): { exten
     const end = hit ?? exit;
     if (end === null) continue;
     extended++;
-    for (let n = end; n !== start;) { const t = back.get(n)!; net.claim(t); n = far(t, way === 1 ? -1 : 1); }
+    for (let n = end; n !== start;) {
+      const t = back.get(n)!;
+      if (!net.claimed(t)) { net.claim(t, s); mine.push(...bothWays(t)); }
+      n = far(t, way === 1 ? -1 : 1);
+    }
   }
   let dropped = 0;
   for (let again = true; again;) {
     again = false;
-    for (const s of directions) if (net.claimed(s) && (open(s, 1) || open(s, -1))) { net.unclaim(s); dropped++; again = true; }
+    for (const s of mine) if (net.claimed(s) && (open(s, 1) || open(s, -1))) { net.unclaim(s); dropped++; again = true; }
   }
   return { extended, dropped };
 }
