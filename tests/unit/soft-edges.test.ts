@@ -106,6 +106,36 @@ describe('soft edges on made-up roads', () => {
     expect(wide).toBeGreaterThan(15_000);
     expect(holes).toEqual([]);
   });
+
+  it('a sharp bend has ground at the reported height wherever the corridor says so (review PR15 round 3 finding 2)', () => {
+    for (const deg of [60, 100, 115, 125, 145, 172]) {
+      for (const leg of [60, 6, 3]) { // a short leg goes on into another bend
+        const a = (deg * Math.PI) / 180, end: [number, number] = [leg * Math.sin(a), -leg * Math.cos(a)];
+        const line: [number, number][] = [[0, 60], [0, 0], end, ...(leg < 60 ? [[end[0] + 60, end[1]] as [number, number]] : [])];
+        const g = graphOf(Object.fromEntries(line.map((q, i) => [i + 1, q])), [{ id: 1, nodes: line.map((_, i) => i + 1) }]);
+        for (const softStrip of [undefined, { width: 2.8 }, { width: 2.8, curb: 0.08 }]) {
+          const c = buildCorridor(g, { spawnY: 0.6, layered: true, softStrip });
+          const { positions, indices } = c.surface();
+          const at = triangles(positions, indices);
+          const bad: string[] = [];
+          let seen = 0;
+          for (let x = -10; x <= 10; x += 0.25) {
+            for (let z = -10; z <= 10; z += 0.25) {
+              const h = c.surfaceHeight({ x, y: 10.5, z });
+              if (h === null || !c.contains({ x, y: 10.5, z })) continue;
+              seen++;
+              const ys = at(x, z);
+              // the curb's leaning face is made of straight pieces
+              if (!ys.length || Math.abs(Math.max(...ys) - h) > 0.085) bad.push(`${x}, ${z}: ${ys.length ? Math.max(...ys) - h : 'hole'}`);
+            }
+          }
+          const what = `${deg} degrees, leg ${leg} m, strip ${JSON.stringify(softStrip)}`;
+          expect(seen, what).toBeGreaterThan(1000);
+          expect(bad, what).toEqual([]);
+        }
+      }
+    }
+  });
 });
 
 let world: PhysicsWorld | null = null;

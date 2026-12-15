@@ -22,6 +22,18 @@ function leftNormal(a: Vec3, b: Vec3): { x: number; z: number } {
 }
 
 /**
+ * Whether the joint at b is too sharp for one mitred section: past 120 degrees the mitre is longer than twice the half
+ * width. With `h` (half width): also past 90 degrees where the mitre is longer than a segment beside the joint.
+ * Surface meshes end their strip there and lay a round piece over the joint, like the outline does.
+ */
+export function isSharp(a: Vec3, b: Vec3, c: Vec3, h = 0): boolean {
+  const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - b.x, vz = c.z - b.z;
+  const t = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
+  if (t > (2 * Math.PI) / 3) return true;
+  return h > 0 && t > Math.PI / 2 && h * Math.tan(t / 2) > Math.min(Math.hypot(ux, uz), Math.hypot(vx, vz));
+}
+
+/**
  * Offsets a polyline sideways by d metres. Positive d = left of the direction of travel
  * (heading north, +d moves west), negative d = right. Joins are mitred; where the miter
  * would be longer than 2|d| the join is bevelled (two points). Returns [] for fewer than

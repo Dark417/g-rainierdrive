@@ -5,7 +5,7 @@
 import polygonClipping from 'polygon-clipping';
 import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
-import { ribbon } from './offset';
+import { isSharp, ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
 import { createOnRoad, createSoftEdges, type SoftStrip } from './soft-edges';
 
@@ -929,8 +929,20 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       });
       edgesAt = at;
     }
+    /** The road of edge i; a joint too sharp to mitre ends one part of it and starts the next, with a fan round it as at a node. */
     const strip = (e: RoadGraph['edges'][number], i: number): void => {
-      const pts = dpts[i], cum = dcum[i];
+      let from = 0;
+      for (let k = 1; k < dpts[i].length - 1; k++) {
+        if (!isSharp(dpts[i][k - 1], dpts[i][k], dpts[i][k + 1])) continue;
+        part(e, i, from, k);
+        fan(dpts[i][k], halfOf(i) + SURFACE_PAD, groupOf[i]);
+        from = k;
+      }
+      part(e, i, from, dpts[i].length - 1);
+    };
+    const part = (e: RoadGraph['edges'][number], i: number, first: number, last: number): void => {
+      const whole = first === 0 && last === dpts[i].length - 1;
+      const pts = whole ? dpts[i] : dpts[i].slice(first, last + 1), cum = whole ? dcum[i] : dcum[i].slice(first, last + 1);
       if (pts.length < 2) return;
       const l = groupOf[i];
       const half = halfOf(i);
@@ -965,9 +977,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         return probes.some((q) => bends(l, ...vert(a, q), ...vert(b, q)));
       };
       // the strip starts where its sides leave the node's fan (the fan covers everything nearer the node)
-      const len = cum[cum.length - 1];
+      const len = dcum[i][dcum[i].length - 1];
       const inFan = (n: number): number => Math.sqrt(Math.max(0, (nodeHalf.get(n)! + SURFACE_PAD) ** 2 - half * half));
-      const s0 = Math.min(inFan(e.from), len), s1 = Math.max(len - inFan(e.to), 0);
+      const s0 = Math.max(Math.min(inFan(e.from), len), cum[0]), s1 = Math.min(Math.max(len - inFan(e.to), 0), cum[cum.length - 1]);
       if (s1 - s0 < 0.05) return;
       const ends = [s0, ...cum.filter((s) => s > s0 + 0.05 && s < s1 - 0.05), s1];
       const ss: number[] = [s0];
@@ -1005,11 +1017,48 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
       onStrip = false;
     };
+    /** A round piece of surface: the fewest rings (ring j has 12 j sides) whose lines follow the height. */
+    const fan = (c: Vec3, R: number, l: number): void => {
+      /** Point of ring j (of k rings) at a fraction f of the turn. */
+      const ptOf = (k: number, j: number, f: number): [number, number, number] => {
+        const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
+        const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
+        return [x, yOf(l, x, z, c.y), z];
+      };
+      // ring j (of k) has 12 j vertices, plus its first again at the end, so neighbouring rings can be zipped
+      const ring = (k: number, j: number): [number, number, number][] =>
+        Array.from({ length: JUNCTION_SIDES * j + 1 }, (_, a) => ptOf(k, j, a / (JUNCTION_SIDES * j)));
+      const follows = (k: number): boolean => {
+        let prev = [ptOf(k, 0, 0)];
+        for (let j = 1; j <= k; j++) {
+          const cur = ring(k, j);
+          for (let a = 0; a + 1 < cur.length; a++) {
+            if (bends(l, ...cur[a], ...cur[a + 1])) return false;
+            const q = prev[Math.min(prev.length - 1, Math.round((a / (cur.length - 1)) * (prev.length - 1)))];
+            if (bends(l, ...q, ...cur[a])) return false;
+          }
+          prev = cur;
+        }
+        return true;
+      };
+      const k = FAN_RINGS.find(follows) ?? FAN_RINGS[FAN_RINGS.length - 1];
+      const centre = pos.length / 3;
+      pos.push(...ptOf(k, 0, 0));
+      let prev = { ids: [centre, centre], qs: [0, 1] };
+      for (let j = 1; j <= k; j++) {
+        const first = pos.length / 3, n = JUNCTION_SIDES * j;
+        const cur = { ids: [] as number[], qs: [] as number[] };
+        for (let a = 0; a < n; a++) { cur.ids.push(first + a); cur.qs.push(a / n); pos.push(...ptOf(k, j, a / n)); }
+        cur.ids.push(first); cur.qs.push(1);
+        zip(prev, cur, l);
+        prev = cur;
+      }
+    };
     for (const i of edgeIds ?? graph.edges.keys()) {
       strip(graph.edges[i], i);
       if (soft) addCells(soft.edgeCells(i, (x, z) => heightAt(groupOf[i], x, z)), groupOf[i], graph.edges[i].points[0].y);
     }
-    // fans: per node and layer, the fewest rings (ring j has 12 j sides) whose lines follow the height
+    // fans: per node and layer
     for (const n of nodeIds ?? nodeHalf.keys()) {
       const r = nodeHalf.get(n)!;
       if (!edgesAt.has(n)) continue;
@@ -1018,43 +1067,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         const l = nodeLayers.get(n)![0];
         addCells(soft.nodeCells(n, (x, z) => heightAt(l, x, z)), l, c.y);
       }
-      const R = r + SURFACE_PAD;
-      for (const l of nodeLayers.get(n)!) {
-        /** Point of ring j (of k rings) at a fraction f of the turn. */
-        const ptOf = (k: number, j: number, f: number): [number, number, number] => {
-          const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
-          const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
-          return [x, yOf(l, x, z, c.y), z];
-        };
-        // ring j (of k) has 12 j vertices, plus its first again at the end, so neighbouring rings can be zipped
-        const ring = (k: number, j: number): [number, number, number][] =>
-          Array.from({ length: JUNCTION_SIDES * j + 1 }, (_, a) => ptOf(k, j, a / (JUNCTION_SIDES * j)));
-        const follows = (k: number): boolean => {
-          let prev = [ptOf(k, 0, 0)];
-          for (let j = 1; j <= k; j++) {
-            const cur = ring(k, j);
-            for (let a = 0; a + 1 < cur.length; a++) {
-              if (bends(l, ...cur[a], ...cur[a + 1])) return false;
-              const q = prev[Math.min(prev.length - 1, Math.round((a / (cur.length - 1)) * (prev.length - 1)))];
-              if (bends(l, ...q, ...cur[a])) return false;
-            }
-            prev = cur;
-          }
-          return true;
-        };
-        const k = FAN_RINGS.find(follows) ?? FAN_RINGS[FAN_RINGS.length - 1];
-        const centre = pos.length / 3;
-        pos.push(...ptOf(k, 0, 0));
-        let prev = { ids: [centre, centre], qs: [0, 1] };
-        for (let j = 1; j <= k; j++) {
-          const first = pos.length / 3, n = JUNCTION_SIDES * j;
-          const cur = { ids: [] as number[], qs: [] as number[] };
-          for (let a = 0; a < n; a++) { cur.ids.push(first + a); cur.qs.push(a / n); pos.push(...ptOf(k, j, a / n)); }
-          cur.ids.push(first); cur.qs.push(1);
-          zip(prev, cur, l);
-          prev = cur;
-        }
-      }
+      for (const l of nodeLayers.get(n)!) fan(c, r + SURFACE_PAD, l);
     }
     return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer), strip: triStrip };
   }

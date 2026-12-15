@@ -4,7 +4,7 @@
 import polygonClipping from 'polygon-clipping';
 import type { Pair, Polygon } from 'polygon-clipping';
 import type { Vec3 } from '../sim';
-import { offsetPolyline, ribbon } from './offset';
+import { isSharp, offsetPolyline, ribbon } from './offset';
 import type { RoadEdge, RoadGraph } from './roadgraph';
 
 /**
@@ -484,6 +484,18 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     }
   };
 
+  /** Cells of the ring of strip round c, outside a road of half width r0. */
+  const ringCells = (b: Beside, mid: Vec3, r0: number, yAt: (x: number, z: number) => number, out: number[], g: number): void => {
+    // straight between two corners of the 12-gon, so a split cell leaves no crack beside a whole one
+    const map = (k: number, r0: number, r1: number) => (u: number, q: number): [number, number] => {
+      const r = r0 + q * (r1 - r0), a = (k / SIDES) * 2 * Math.PI, c = ((k + 1) / SIDES) * 2 * Math.PI;
+      return [mid.x + r * (Math.cos(a) + u * (Math.cos(c) - Math.cos(a))), mid.z + r * (Math.sin(a) + u * (Math.sin(c) - Math.sin(a)))];
+    };
+    // chords: the road's own fan has 12 sides too, turned a little
+    const flat = Math.cos(Math.PI / SIDES);
+    for (let k = 0; k < SIDES; k++) cells(b, yAt, map(k, (r0 + pad) * flat - 0.1, (b.h + pad) / flat), map(k, r0 + 0.05, b.h - 0.05), 0, 1, 0, 1, out, g, (u) => map(k, r0 + 0.02, r0 + 0.02)(u, 0));
+  };
+
   return {
     width,
     edgePieces(i) {
@@ -546,8 +558,8 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
         return y;
       };
       // the sideways vector at each point of the line: mitred, at most 2 long, as in the road's own mesh
+      const nrm = (a: Vec3, c: Vec3): [number, number] => { const l = Math.hypot(c.x - a.x, c.z - a.z); return [(c.z - a.z) / l, -(c.x - a.x) / l]; };
       const side = pts.map((p, k): [number, number] => {
-        const nrm = (a: Vec3, c: Vec3): [number, number] => { const l = Math.hypot(c.x - a.x, c.z - a.z); return [(c.z - a.z) / l, -(c.x - a.x) / l]; };
         if (k === 0) return nrm(p, pts[1]);
         if (k === pts.length - 1) return nrm(pts[k - 1], p);
         const u = nrm(pts[k - 1], p), v = nrm(p, pts[k + 1]);
@@ -556,8 +568,17 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
         const scale = Math.min(2, 1 / Math.max(0.5, (x * u[0] + z * u[1]) / l));
         return [(x / l) * scale, (z / l) * scale];
       });
+      // too sharp to mitre: the strip ends square there, and a ring goes round the joint, as the outline does
+      const sharp = pts.map((p, k) => k > 0 && k < pts.length - 1 && isSharp(pts[k - 1], p, pts[k + 1], b.h));
+      /** Segment k (its end is pts[k]) as a road of half width r; flat where it ends at joint `flat`. */
+      const leg = (k: number, r: number, flat = -1): Cut => {
+        const a = pts[k - 1], dx = pts[k].x - a.x, dz = pts[k].z - a.z;
+        return { ax: a.x, az: a.z, dx, dz, l2: dx * dx + dz * dz, r, flatA: flat === k - 1, flatB: flat === k };
+      };
       for (let k = 1; k < pts.length; k++) {
-        const a = pts[k - 1], c = pts[k], na = side[k - 1], nc = side[k];
+        const a = pts[k - 1], c = pts[k], na = sharp[k - 1] ? nrm(a, c) : side[k - 1], nc = sharp[k] ? nrm(a, c) : side[k];
+        // on the inner side of a sharp joint it lies over the next segment's road
+        const on: Beside = sharp[k - 1] || sharp[k] ? { ...b, roads: [...b.roads, ...(sharp[k - 1] ? [leg(k - 1, half)] : []), ...(sharp[k] ? [leg(k + 1, half)] : [])] } : b;
         const n = Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / CELL_M);
         for (const sgn of [1, -1]) {
           const map = (q0: number, q1: number) => (s: number, q: number): [number, number] => {
@@ -566,8 +587,9 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
           };
           const to = map(half + pad - 0.1, half + width + pad), test = map(half + 0.05, half + width - 0.05);
           const foot = map(half + 0.02, half + 0.02);
-          for (let m = 0; m < n; m++) cells(b, height, to, test, m / n, (m + 1) / n, 0, 1, out, groupOf[i], (s) => foot(s, 0));
+          for (let m = 0; m < n; m++) cells(on, height, to, test, m / n, (m + 1) / n, 0, 1, out, groupOf[i], (s) => foot(s, 0));
         }
+        if (sharp[k]) ringCells({ ...b, roads: [...b.roads, leg(k, b.h - 0.3, k), leg(k + 1, b.h - 0.3, k)] }, c, half, height, out, groupOf[i]);
       }
       medianCells(i, height, 0.1, (_, widest) => (widest > 2 * width ? out : null)); // (narrower all along: the two strips cover it)
       return out;
@@ -581,14 +603,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
       const b = roundNode(n);
       const out: number[] = [];
       if (!b) return out;
-      // straight between two corners of the 12-gon, so a split cell leaves no crack beside a whole one
-      const map = (k: number, r0: number, r1: number) => (u: number, q: number): [number, number] => {
-        const r = r0 + q * (r1 - r0), a = (k / SIDES) * 2 * Math.PI, c = ((k + 1) / SIDES) * 2 * Math.PI;
-        return [b.c.x + r * (Math.cos(a) + u * (Math.cos(c) - Math.cos(a))), b.c.z + r * (Math.sin(a) + u * (Math.sin(c) - Math.sin(a)))];
-      };
-      // chords: the road's own fan has 12 sides too, turned a little
-      const flat = Math.cos(Math.PI / SIDES);
-      for (let k = 0; k < SIDES; k++) cells(b, yAt, map(k, (b.r0 + pad) * flat - 0.1, (b.h + pad) / flat), map(k, b.r0 + 0.05, b.h - 0.05), 0, 1, 0, 1, out, groupOf[at.get(n)![0]], (u) => map(k, b.r0 + 0.02, b.r0 + 0.02)(u, 0));
+      ringCells(b, b.c, b.r0, yAt, out, groupOf[at.get(n)![0]]);
       return out;
     },
   };
