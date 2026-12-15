@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 23:22 · Fix #12: I-5 corridor south of SeaTac no longer imports the SR 509 spur · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: acceptance P6 failed on the regenerated data: Rainier route point 224 (47.4168, -122.2972) is on the SR 99 bridge over the new SR 509 Expressway spur, which the "SeaTac -> Tacoma -> Olympia" corridor pulled in; the locked P6 test samples the road with y = 0 and found the spur. The corridor now goes via I-5 at S 200th St; only `wa` data changed.
+- Status: P6 fixed; P7..P9 acceptance running (P9 endurance: NPC collider fix is the next commit).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-data.test.ts tests/acceptance/P6` 11/11 green; all 21 teleports reach each other (scratch reachability check).
+- Review: needs-review (round 5 not run).
+- Next: NPC collider fix (P9 endurance), acceptance P7..P9, health-check, fps.spec, `npm run verify`, P9-5.
+- Blocked: none
+- Watch out: the two entries below stamped 2026-12-15 00:45 and 00:55 were written at about 23:00 and 23:10 on 2026-12-14 (wrong clock reading); their order is right.
+- For the user: none
+
 ## 2026-12-15 00:55 · Fix #12: state road data from real OSM ways (road-data findings) · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: user card A: `tools/fetch-roads.ts` regenerates `data/{rainier,wa,or,local}-{roads,heights}.json` from OSM ways of the Geofabrik WA + OR extracts (real bridge / layer / one-way tags, shared node ids, Portland / Tacoma / Spokane street networks, ferry dock roads, I-205, Bridge of the Gods, Hood River Bridge, US 101 to the California line).

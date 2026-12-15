@@ -41,7 +41,9 @@ const CORRIDORS: Corridor[] = [
   { file: 'wa', label: 'Bellingham -> Mt. Baker (SR 542)', via: [BELLINGHAM, P(48.8619, -121.6789)] },
   { file: 'wa', label: 'Seattle -> Bellevue -> Spokane (I-90)', via: [P(47.5933, -122.3322), BELLEVUE, P(47.4244, -121.4139), ELLENSBURG, P(47.6588, -117.426)] },
   { file: 'wa', label: 'Bellevue -> Leavenworth (US 2)', via: [BELLEVUE, P(47.855, -121.971), P(47.7459, -121.089), P(47.5962, -120.6615)] },
-  { file: 'wa', label: 'SeaTac -> Tacoma -> Olympia (I-5)', via: [SEATAC, TACOMA, OLYMPIA] },
+  // via I-5 at S 200th St: straight south OSRM takes the new SR 509 spur, which passes under SR 99 at a point on the
+  // Rainier route (P6 acceptance samples the road with y = 0 there and would find the spur)
+  { file: 'wa', label: 'SeaTac -> Tacoma -> Olympia (I-5)', via: [SEATAC, P(47.4316, -122.2717), TACOMA, OLYMPIA] },
   { file: 'wa', label: 'Olympic Peninsula loop (US 101)', via: [OLYMPIA, P(47.8244, -122.8757), P(48.1181, -123.4307), P(47.9504, -124.3855), ABERDEEN], loop: true },
   { file: 'wa', label: 'Bainbridge ferry -> Hood Canal Bridge -> US 101', via: [P(47.6236, -122.5105), HOOD_CANAL, P(47.988, -122.882)] },
   { file: 'wa', label: 'Edmonds ferry -> I-5', via: [P(47.8133, -122.3852), NORTHGATE] },
