@@ -132,6 +132,14 @@ describe('F9 replay restores NPC traffic (Fix #12)', () => {
       (s) => { delete s.pedestrians.peds[0].geomIdx; },
       (s) => { s.pedestrians.peds[0].side = 0; },
     ];
+    // Recorded on other road data (edge ids moved) or before snapshots had a version: refused the same way (round 6).
+    for (const network of ['6001-deadbeef', undefined]) {
+      const pose = JSON.stringify(b.active.state().pose);
+      const before = JSON.stringify(b.trafficSnapshot!());
+      expect(() => api.replay({ ...base, traffic: { ...snap, network } } as DebugRecording)).toThrow(/another road network/);
+      expect(JSON.stringify(b.active.state().pose)).toBe(pose);
+      expect(JSON.stringify(b.trafficSnapshot!())).toBe(before);
+    }
     for (const breakIt of breaks) {
       const broken = JSON.parse(JSON.stringify(snap)) as typeof snap;
       breakIt(broken);

@@ -30,19 +30,46 @@ export interface TrafficSystem {
 }
 
 export interface TrafficSnapshot {
+  /** `roadNetworkId` of the graph the edge ids belong to (review PR12 round 6 finding 5). */
+  network: string;
   vehicles: VehicleTrafficSnapshot;
   pedestrians: PedestrianTrafficSnapshot;
   /** The collider pool's jump history, added by the scene that owns the pool (review PR12 round 6 finding 4). */
   colliders?: TrafficColliderSnapshot;
 }
 
+/**
+ * Fingerprint of a road graph: edge order, end nodes, width and shape (cm). Car and pedestrian snapshots point at edges by
+ * index, so they only mean something on the same network: regenerated road data moves every index.
+ */
+export function roadNetworkId(graph: Pick<RoadGraph, 'edges'>): string {
+  let h = 0x811c9dc5;
+  const add = (v: number): void => {
+    h = Math.imul(h ^ (v | 0), 0x01000193); // low 32 bits
+    h = Math.imul(h ^ Math.floor(v / 0x1_0000_0000), 0x01000193); // the rest (OSM node ids pass 2^32)
+  };
+  for (const e of graph.edges) {
+    add(e.from);
+    add(e.to);
+    add(Math.round(e.width * 100));
+    add(e.oneway ? 1 : 0);
+    for (const p of e.points) { add(Math.round(p.x * 100)); add(Math.round(p.z * 100)); }
+  }
+  return `${graph.edges.length}-${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 /** Combined traffic system (NPC vehicles + urban sidewalk pedestrians). */
 export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {}): TrafficSystem {
   const cars = createVehicleTraffic(graph, opts);
   const peds = createPedestrianTraffic(graph, { seed: opts.seed, maxPedestrians: opts.maxPedestrians });
+  let networkId: string | null = null;
+  const network = (): string => (networkId ??= roadNetworkId(graph));
   const check = (s: unknown): string | null => {
     const t = s as Partial<TrafficSnapshot> | null;
     if (!t || typeof t !== 'object') return 'traffic must be an object with vehicles and pedestrians';
+    if (t.network !== network()) {
+      return `traffic was recorded on another road network (${t.network ?? 'no version'}, this one is ${network()}); remove \`traffic\` from the recording to replay it without the recorded cars`;
+    }
     return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders);
   };
   return {
@@ -57,7 +84,7 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
       cars.reset();
       peds.reset();
     },
-    snapshot: () => ({ vehicles: cars.snapshot!(), pedestrians: peds.snapshot!() }),
+    snapshot: () => ({ network: network(), vehicles: cars.snapshot!(), pedestrians: peds.snapshot!() }),
     check,
     restore(s) {
       const err = check(s);
