@@ -525,7 +525,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   const regionPieces = new Map<number, Map<number, Polygon[]>>();
   const regionCells = new Map<number, [number, number]>();
   const cellOf = (v: number): number => Math.floor(v / REGION_M);
-  const addPiece = (l: number, p: Polygon): void => {
+  /** Soft edges: which edge or node a road piece belongs to. */
+  const pieceOf = new Map<Polygon, { edge?: number; node?: number }>();
+  const addPiece = (l: number, p: Polygon, of: { edge?: number; node?: number }): void => {
+    if (soft) pieceOf.set(p, of);
     if (!layered) {
       const list = pieces.get(l);
       if (list) list.push(p); else pieces.set(l, [p]);
@@ -548,7 +551,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     if ((degree.get(e.from) ?? 0) > 1) pts.unshift(beyond(pts[1], pts[0]));
     if ((degree.get(e.to) ?? 0) > 1) pts.push(beyond(pts[pts.length - 2], pts[pts.length - 1]));
     const ring = ribbon(pts, e.width / 2).map((p): Pair => [round(p.x), round(p.z)]);
-    if (ring.length >= 3) addPiece(groupOf[i], [ring]);
+    if (ring.length >= 3) addPiece(groupOf[i], [ring], { edge: i });
   });
   for (const [id, r] of nodeHalf) {
     const c = graph.nodes.get(id)!.pos;
@@ -557,7 +560,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const a = (i / JUNCTION_SIDES) * 2 * Math.PI + JUNCTION_TURN;
       ring.push([round(c.x + r * Math.cos(a)), round(c.z + r * Math.sin(a))]);
     }
-    for (const l of nodeLayers.get(id)!) addPiece(l, [ring]);
+    for (const l of nodeLayers.get(id)!) addPiece(l, [ring], { node: id });
   }
 
   // 3. union per layer, 4. simplify.
@@ -977,11 +980,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       for (let k = 0; k + 1 < rows.length; k++) zip(rows[k], rows[k + 1], l);
     };
     /** The soft strip's surface: separate cells, each corner on the group's height function. */
-    const addCells = (cells: [number, number][][], l: number, y: number): void => {
+    const addCells = (cells: number[], l: number, y: number): void => {
       onStrip = true;
-      for (const c of cells) {
+      for (let c = 0; c < cells.length; c += 12) {
         const v = pos.length / 3;
-        for (const [x, z] of c) pos.push(x, yOf(l, x, z, y), z);
+        for (let k = 0; k < 12; k++) pos.push(Number.isNaN(cells[c + k]) ? y : cells[c + k]);
         tri(v, v + 1, v + 2, l);
         tri(v, v + 2, v + 3, l);
       }
@@ -1187,7 +1190,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       for (const n of regionNodes!.get(key) ?? []) add(nodeLayers.get(n)![0], soft.nodePieces(n));
     }
     for (const g of groups) {
-      const u = unionRings([...byGroup.get(g)!, ...(strips.get(g) ?? [])]);
+      // a road piece that an uncut strip covers is left out: half the pieces to join
+      const road = !soft ? byGroup.get(g)! : byGroup.get(g)!.filter((p) => {
+        const { edge, node } = pieceOf.get(p)!;
+        return edge !== undefined ? !soft.wholeEdge(edge) : !soft.wholeNode(node!);
+      });
+      const u = unionRings([...road, ...(strips.get(g) ?? [])]);
       let clipped: MultiPolygon;
       try {
         clipped = polygonClipping.intersection(u as MultiPolygon, box);

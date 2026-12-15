@@ -12,7 +12,7 @@ const TICKS = 2400;
 const script = (t: number): ControlInput => ({
   throttle: t % 600 < 520 ? 0.7 : 0,
   brake: t % 600 >= 520 ? 0.6 : 0,
-  steer: 0.5 * Math.sin(t / 90),
+  steer: 0.25 * Math.sin(t / 90), // this drive meets NPC cars; at 0.5 the car goes over the sidewalk (P10-F6) and meets none
   handbrake: 0,
 });
 

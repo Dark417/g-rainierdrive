@@ -27,7 +27,7 @@ const CLEAR = 1.5;
 const LEVEL_DY = 4;
 const CELL_M = 8; // longest surface cell along the road
 const MIN_CUT = 0.8; // smallest cell where a cut runs through (less than CLEAR: no surface reaches the other road)
-const MIN_OVER = 2; // smallest cell over a crossing street, which lies on the same surface
+const MIN_OVER = 4; // smallest cell over a crossing street, which lies on the same surface
 const MIN_BENT = 0.8; // smallest cell where the surface bends
 const SIDES = 12;
 
@@ -63,9 +63,12 @@ export interface SoftEdges {
   edgePieces(i: number): Polygon[];
   /** The same round node n, where only soft edges of one group meet; [] elsewhere. */
   nodePieces(n: number): Polygon[];
-  /** Surface cells (four corners x, z; a-b-c-d in turn) of the strip beside edge i. `yAt` = the surface height, NaN where unknown. */
-  edgeCells(i: number, yAt: (x: number, z: number) => number): [number, number][][];
-  nodeCells(n: number, yAt: (x: number, z: number) => number): [number, number][][];
+  /** Whether those pieces are uncut, so they cover the road's own outline there and can stand in for it. */
+  wholeEdge(i: number): boolean;
+  wholeNode(n: number): boolean;
+  /** Surface cells (four corners x, y, z in turn, 12 numbers a cell) of the strip beside edge i. `yAt` = the surface height, NaN where unknown. */
+  edgeCells(i: number, yAt: (x: number, z: number) => number): number[];
+  nodeCells(n: number, yAt: (x: number, z: number) => number): number[];
   /** The curb of edge i: pieces `x1, z1, x2, z2` along the road edge where the strip begins; not across a junction. */
   curb(i: number): number[];
 }
@@ -252,7 +255,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
    */
   const cells = (
     b: Beside, yAt: (x: number, z: number) => number, to: (s: number, q: number) => [number, number], test: (s: number, q: number) => [number, number],
-    s0: number, s1: number, q0: number, q1: number, out: [number, number][][],
+    s0: number, s1: number, q0: number, q1: number, out: number[],
   ): void => {
     const at5 = (f: typeof to): [number, number][] => [f(s0, q0), f(s1, q0), f(s1, q1), f(s0, q1), f((s0 + s1) / 2, (q0 + q1) / 2)];
     const probe = at5(test);
@@ -267,8 +270,9 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     }
     const corner = at5(to);
     const ds = Math.hypot(corner[1][0] - corner[0][0], corner[1][1] - corner[0][1]), dq = Math.hypot(corner[3][0] - corner[0][0], corner[3][1] - corner[0][1]);
+    let ys: number[] | null = null;
     if (Math.max(ds, dq) <= least) {
-      const ys = corner.map(([x, z]) => yAt(x, z));
+      ys = corner.map(([x, z]) => yAt(x, z));
       // a warped or curved cell (a NaN height: no)
       if (Math.abs(ys[4] - (ys[0] + ys[1] + ys[2] + ys[3]) / 4) > tol || Math.abs(ys[0] + ys[2] - ys[1] - ys[3]) > 4 * tol) least = MIN_BENT;
     }
@@ -278,7 +282,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
       for (const [a, c] of ss) for (const [d, e] of qs) cells(b, yAt, to, test, a, c, d, e, out);
       return;
     }
-    out.push(corner.slice(0, 4));
+    for (let k = 0; k < 4; k++) out.push(corner[k][0], ys![k], corner[k][1]);
   };
 
   return {
@@ -287,6 +291,8 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
       const b = beside(i);
       return b ? cutOut(runs(b.pts, b.h), b.cuts) : [];
     },
+    wholeEdge: (i) => beside(i)?.cuts.length === 0,
+    wholeNode: (n) => roundNode(n)?.cuts.length === 0,
     nodePieces(n) {
       const b = roundNode(n);
       return b ? cutOut([[gon(b.c.x, b.c.z, b.h, false)]], b.cuts) : [];
@@ -316,7 +322,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     },
     edgeCells(i, yAt) {
       const b = beside(i);
-      const out: [number, number][][] = [];
+      const out: number[] = [];
       if (!b) return out;
       const half = graph.edges[i].width / 2, { pts } = b;
       // the sideways vector at each point of the line: mitred, at most 2 long, as in the road's own mesh
@@ -346,7 +352,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     },
     nodeCells(n, yAt) {
       const b = roundNode(n);
-      const out: [number, number][][] = [];
+      const out: number[] = [];
       if (!b) return out;
       // straight between two corners of the 12-gon, so a split cell leaves no crack beside a whole one
       const map = (k: number, r0: number, r1: number) => (u: number, q: number): [number, number] => {

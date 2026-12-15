@@ -36,7 +36,7 @@ The Space Needle to SeaTac loop sits inside a living 3D Seattle with street sign
 - Street signs at intersections and highway exit signs appear as you approach them.
 - Look south on a clear road and Mount Rainier sits on the horizon.
 - The car starts beside the Space Needle, pointing along the road. Press `T` anytime to jump straight to Space Needle, Pike Place, Stadiums, or SeaTac.
-- You cannot leave the road: the edge is a wall, and you slide along it. When you pass under an overpass or inside a covered section, a bright outline keeps your car visible.
+- City streets have sidewalks you can drive on, a little slower than on the road. Behind them, and at the edge of bridges, tunnels, highways and the shore, there is a wall you slide along. When you pass under an overpass or inside a covered section, a bright outline keeps your car visible.
 - Look around with the mouse, scroll the wheel to zoom from close-up to a city overview, press `H` for controls, and press `U` to hide all UI for clean scenery views.
 - The screen shows your speed in mph, the road name, a minimap in the bottom-left corner, and a full-screen map on `M`.
 - It is the same time of day as in Seattle right now, so it gets dark in the evening. Add `?time=noon`, `?time=21:30` or `?time=game` (a day in 24 minutes) to the address to change it, and `?weather=rain` or `?weather=fog` for weather.

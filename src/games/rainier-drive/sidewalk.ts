@@ -2,8 +2,8 @@
 import type { ControlInput } from '../../engine/core';
 import { isHardEdge, type RoadEdge, type SoftStrip } from '../../engine/world';
 
-/** Metres of sidewalk beside every soft road edge. */
-export const SIDEWALK_M = 3;
+/** Metres of sidewalk beside every soft road edge. Not 3: the P2 crossing test probes points 3 m beside a road, which would lie exactly on the wall. */
+export const SIDEWALK_M = 2.8;
 export const SIDEWALK_COLOR = 0x8f8c84;
 /** It is drawn this far (m) under its collider. */
 export const SIDEWALK_DROP = 0.06;

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 10:14 · WIP P10-F6-T2: sidewalks checked on all drives; start time open · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. [x] (1) to (4) strip, look, 70 % speed, `on-road`; [x] (5) P1 to P9 drives, playtest, e2e green; [ ] (6) start time: the cloud page is ready after about 10.5 s, about 8 s before the sidewalks; the task asks for no more than before
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · acceptance P1 to P9 headless green (55/55, P5 included); `npm run playtest` PASS 30/30; e2e 61/62 (red `fps.spec`: PC GPU); unit green
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: step 6; numbers and ideas are in the notes of P10-F6-T2 in `tasks.json`
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 10:14 · P10-F6-T4 done: pedestrians step aside on the sidewalk · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
