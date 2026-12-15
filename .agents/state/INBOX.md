@@ -3,6 +3,20 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
+
+PR #12 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off; it replaces "no merge before review round 7" in the 02:25 Progress entry). These are the first tasks on the next lane, before P10 code. From `reports/review/Codex Review PR12 Round 6.md`: the code of these five is fixed in `tools/fetch-roads.ts`, the road data still has to be regenerated (`needs PC`, Geofabrik extracts):
+
+1. Finding 1 (P2): motorway dead ends from node matching (I-205 S after the I-84 exit, I-5 S at the I-105 exit).
+2. Finding 2 (P2): motorways and ramps cut by the city import box (I-5 S from downtown Portland).
+3. Finding 7 (P2): OSRM gap repair could use a wrong-way one-way ramp.
+4. Finding 8 (P2): a split Seattle-loop way could overwrite the loop's heights.
+5. Finding 9 (P3): files replaced one by one could leave a mixed network.
+
+One PC run covers all five: `npx tsx tools/fetch-roads.ts` (if it stops with a list of motorway dead ends, fix their cause), then `npx vitest run tests/unit/road-data.test.ts`, acceptance P0 to P9, `npm run health-check`, `npm run verify`.
+
+Also open at the merge (02:25 Progress entry): playtest scenario `city-underpasses` is red (the P0 playtest acceptance test fails on it); `fps.spec.ts` needs the PC GPU; review round 7 was not run, its findings become new tasks.
+
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done ea189c7, 4315241, 3c24391, e2008a0, 5d384ad (data regeneration: needs PC), finding 3 in "Fix #12: oncoming NPCs pull over and keep their collider"
 
 - Review round 6: `reports/review/Codex Review PR12 Round 6.md` (8 P2, 2 P3). In a cloud run: fix 3, 4, 5, 6, 10 and the code parts of 1, 2, 7, 8, 9 (`tools/fetch-roads.ts` logic + tests); mark the data regeneration itself `needs PC` (Overpass and Geofabrik are refused from the cloud). One commit each `Fix #12: ...`.
