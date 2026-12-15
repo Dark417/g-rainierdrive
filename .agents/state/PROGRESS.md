@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 22:55 · Fix #12: start mark: OSM road data regeneration (11 findings) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: regenerate the OSRM-based road files (Rainier, WA, OR, local) from real OSM ways (user card A) and fix the 11 road-data findings of `reports/review/Codex Review P2-P9.md`.
+- Status: in progress. Steps: (1) `tools/lib/pbf.ts` minimal OSM PBF reader (no new dependency); (2) one generator `tools/fetch-roads.ts`: route choice from OSRM node annotations, ways and tags from the Geofabrik WA + OR extracts (`data/cache/geofabrik/`), street networks by area for Portland, Tacoma, Spokane, ferry docks, Columbia bridges, US-101 to the state line; (3) regenerate, rerun tests/acceptance/P6..P9 and `npm run health-check`; (4) one commit per finding.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: f819b95 · `npx playwright test tests/e2e/fps.spec.ts` green on the PC GPU (before the data change; rerun after).
+- Review: needs-review (round 5 not run).
+- Next: the steps above; then `npm run verify`, P9-5.
+- Blocked: none
+- Watch out: Overpass (overpass-api.de) answered 502 "at capacity" from the PC at 22:32; the Geofabrik extracts are used instead. OSRM prints node ids above 1e10 with 10 significant digits, so route nodes are matched to OSM ids with that rounding.
+- For the user: none
+
 ## 2026-12-14 21:15 · Fix #12: review round 4 fixed, C8 list, handoff · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: inbox 20:05 done: review round 4 (3/3 fixed), card A (already in 33673a3, rechecked), C8 car list recorded; no P10 code on this lane.
