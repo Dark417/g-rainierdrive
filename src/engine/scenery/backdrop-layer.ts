@@ -7,7 +7,7 @@ import type { TileProjector } from './tiles';
 
 /** Card C14 = A: real terrain replaces the silhouette from this distance (m). */
 export const BACKDROP_SWAP_M = 30_000;
-const MOVE_M = 500; // looked at again after the camera moved this far
+const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far
 const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
 const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
 const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
@@ -28,6 +28,7 @@ export interface BackdropLayer {
   readonly group: Group;
   /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
   setTerrain(tiles: readonly Object3D[]): void;
+  /** Every frame, with where the camera is (not where it is going). */
   update(cam: { x: number; z: number }): void;
   region(): string;
   dispose(): void;
@@ -101,20 +102,20 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       at = null;
     },
     update(cam) {
-      if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
-      at = { x: cam.x, z: cam.z };
       clip.eye.set(cam.x, cam.z);
-      const near = backdropRegionAt(data, enu, cam.x, cam.z);
-      if (near !== region) {
-        const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
-        if (!region || dist(near) < dist(region) - KEEP_M) show(near);
-      }
       let used = 0;
       for (const { obj, box } of tiles) {
         obj.visible = gapTo(box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
         if (obj.visible && used < MAX_TILES) clip.boxes[used++].set(box.minX, box.minZ, box.maxX, box.maxZ);
       }
       for (; used < MAX_TILES; used++) clip.boxes[used].set(1, 1, 0, 0);
+      if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
+      at = { x: cam.x, z: cam.z };
+      const near = backdropRegionAt(data, enu, cam.x, cam.z);
+      if (near !== region) {
+        const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
+        if (!region || dist(near) < dist(region) - KEEP_M) show(near);
+      }
       const attr = mesh.geometry.getAttribute('position'), P = attr.array;
       for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
       attr.needsUpdate = true;
@@ -125,8 +126,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
         const da = dist(a), db = dist(b);
         if (da < BARE_M && db < BARE_M) continue;
-        // wholly clipped (both ends in one tile): not worth drawing
-        if (da < clip.radius && db < clip.radius && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
+        // wholly clipped (both ends in one tile) until the next look: not worth drawing
+        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
         for (let m = 0; m < 6; m++) keep.push(all[k + m]);
       }
       mesh.geometry.setIndex(keep);

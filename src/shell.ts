@@ -226,7 +226,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
-    scene.scenery.update(preloadFocus(view.cameraPos(), s.heading, s.speed));
+    const eye = view.cameraPos();
+    scene.scenery.update(preloadFocus(eye, s.heading, s.speed), eye);
     if (!initialLoaded) {
       if (scene.scenery.ready()) {
         initialLoaded = true;

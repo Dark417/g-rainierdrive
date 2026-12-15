@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | `Scenery.update(focus, eye?)`: a second, optional argument, where the camera is now. | Tiles load for the place 4 s ahead; the 30 km switch between silhouette and terrain counts from the camera (review PR15 round 3 finding 5). Add-only: without it `focus` counts for both. | agent |
 | 2026-12-15 | Far terrain is cut in its shader 30 km from the eye instead of hidden tile by tile; silhouettes use the same circle. Replaces the tile rule of P10-F7-T2. | A tile is 27 km wide, so Rainier was drawn as terrain and as silhouette from 43 km on (review PR15 round 2 finding 3). | agent |
 | 2026-12-15 | A pedestrian does not step aside when the car drives beyond the safe spot (the next carriageway past a median). | Stepping out put 32 of them in front of a car that would have passed (review PR15 round 2 finding 2). | agent |
 | 2026-12-15 | Review first, then merge; with the PC off, a cloud session merges a done lane on green after 60 minutes and the review is made up later as a task (`review-pending`). Handover by pull request labels; details in `AGENTS.md` section 9. Replaces "a cloud session does not merge". | The user's words: "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来" (inbox 2026-12-15 12:20; the scheduled task of 13:00 says to follow it). | user |

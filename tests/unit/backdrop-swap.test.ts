@@ -4,6 +4,7 @@ import { ShaderLib, type BufferGeometry, type Material, type Mesh, type Object3D
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
 import { BACKDROP_SWAP_M, createBackdropLayer } from '../../src/engine/scenery/backdrop-layer';
+import { createOpenDataScenery } from '../../src/engine/scenery/open-data';
 import { destination, type BackdropJson } from '../../src/engine/scenery/backdrop';
 import { tileToLatLon } from '../../src/engine/scenery/tiles';
 import real from '../../data/backdrop.json';
@@ -142,6 +143,29 @@ describe('backdrop and real terrain', () => {
     mat.onBeforeCompile(sh as never, null as never);
     expect(sh.fragmentShader).toContain('discard');
     expect(Object.values(sh.uniforms).some((u) => u.value === mat.userData.clip.eye)).toBe(true);
+  }, 60_000);
+
+  it('the switch follows the camera itself every frame, not the place the car is heading for (review PR15 round 3 finding 5)', async () => {
+    const eyeOf = (m: Mesh): { x: number; y: number } => {
+      const sh = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader };
+      (m.material as Material).onBeforeCompile(sh as never, null as never);
+      return sh.uniforms.clipEye.value as { x: number; y: number };
+    };
+    const layer = createBackdropLayer(cone(), enu), tiles = await terrain();
+    layer.setTerrain(tiles);
+    layer.update({ x: 0, z: 0 });
+    layer.update({ x: 300, z: 260 }); // less than the 500 m after which the silhouettes are looked at again
+    for (const m of [layer.group.children[0], tiles[0]] as Mesh[]) expect(eyeOf(m)).toMatchObject({ x: 300, y: 260 });
+
+    const open = createOpenDataScenery(enu, { backdrop: cone() });
+    open.update({ x: 120, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }); // 30 m/s: the tiles to load are 120 m ahead
+    const curtains: Mesh[] = [];
+    (open.object3d as Object3D).traverse((o) => { if ((o as Mesh).isMesh && (o as Mesh).geometry.getAttribute('alt')) curtains.push(o as Mesh); });
+    expect(curtains.length).toBe(1);
+    expect(eyeOf(curtains[0])).toMatchObject({ x: 0, y: 0 });
+    await open.manifestPromise;
+    expect(eyeOf(curtains[0])).toMatchObject({ x: 0, y: 0 });
+    open.dispose();
   }, 60_000);
 
   it('where there is no terrain the silhouette stays until 2 km, and the next region takes over on the way', () => {

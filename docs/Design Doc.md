@@ -426,7 +426,7 @@ export interface SceneryStats {
 }
 export interface Scenery {
   readonly object3d: unknown;                    // three.Object3D
-  update(cameraPos: Vec3): void;
+  update(focus: Vec3, eye?: Vec3): void;
   heightAt(x: number, z: number): number | null; // 瓦片没加载好时返回 null
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;

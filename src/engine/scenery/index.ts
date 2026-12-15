@@ -10,7 +10,8 @@ export interface SceneryStats {
 
 export interface Scenery {
   readonly object3d: unknown; // three.Object3D; null for the flat ground (the game draws it as a box)
-  update(cameraPos: Vec3): void;
+  /** `focus` = the place to load for (ahead of the car); `eye` = where the camera is now, `focus` when not given. */
+  update(focus: Vec3, eye?: Vec3): void;
   heightAt(x: number, z: number): number | null; // null while tiles are not loaded
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;

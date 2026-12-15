@@ -402,6 +402,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let readyKeys = new Set<string>();
   let hasUpdated = false;
   let lastFocus: Vec3 = { x: 0, y: 0, z: 0 };
+  let lastEye: Vec3 = lastFocus;
   let disposed = false;
 
   const manifestPromise: Promise<Manifest | null> = (async () => {
@@ -662,10 +663,11 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     buildingCount = visible;
   };
 
-  const update = (cameraPos: Vec3): void => {
+  const update = (cameraPos: Vec3, eye: Vec3 = cameraPos): void => {
     lastFocus = cameraPos;
+    lastEye = eye;
     skyDome.position.set(cameraPos.x, 0, cameraPos.z);
-    backdrop?.update(cameraPos);
+    backdrop?.update(eye);
     if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
     const leaves = selectQuadtreeTiles(cameraPos, enu, {
       nearBbox: manifest.areas.near,
@@ -760,7 +762,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   });
 
   // Trigger initial update as soon as manifest loads
-  manifestPromise.then(() => { if (!disposed) update(lastFocus); });
+  manifestPromise.then(() => { if (!disposed) update(lastFocus, lastEye); });
 
   return {
     object3d: root,
@@ -770,7 +772,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     setDetail(zone) {
       if (detail === zone) return;
       detail = zone;
-      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus);
+      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus, lastEye);
     },
     ready,
     progress,
