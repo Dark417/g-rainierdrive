@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · open
+
+User answers (Jarvis `261215-0816-rd-p10-r2`, confirmed), all A:
+- **P5 car-list card = A**: the agent may edit `tests/acceptance/P5/*`: replace only the car id list with the user's 9 cars and the `wagon` line with `pickup`. Separate commit, row in `docs/decisions.md` (By: user).
+- **C10 = A**: F6 soft edges is next (after F5 and F4, which are done). **C11 = A**: about 70 % top speed on a sidewalk or curb. **C12 = A**: hard walls stay at bridges and elevated roads, tunnels, motorway and ramp outer edges, water; all other edges soft. **C13 = A**: keep the ids and test files, "corridor" = road plus soft strip; add `on-road` for autopilot drives. **C14 = A**: real terrain replaces the silhouette from 30 km. **C15 = A**: pedestrians step aside, no contact.
+- Rows in `docs/decisions.md`; write the F6 and backdrop tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`); then implement in order after the review fixes. Open a PR for this lane if none exists (`gh api repos/Dark417/g-rainierdrive/pulls -f head=claude/p10-f5-cars -f base=main ...`).
+
 ## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · open
 
 - Review: `reports/review/Codex Review P10 Round 1.md` (1 P1, 5 P2, 2 P3). P1 first, then P2, then P3; one commit each, mark each. Findings 2, 3, 4, 8 are tool logic and tests (cloud is fine); regenerating data with them needs the PC: mark that part `needs PC`.
