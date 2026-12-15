@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: review round 6 of PR #12: findings 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in the tool (`tools/lib/road-select.ts`), data regeneration left for the PC. Found on the way: humps in the road surface at the inner points of every edge (car took off at 22 m/s); fixed, which also turned the P2 lap green (red since the new road data). Inbox 22:55: P10 plan with F6 (soft road edges), F7 (far backdrop), the far-scenery check and cards C10 to C15; no P10 code.
+- Decisions: see `docs/decisions.md` (3 user rows from the inbox; agent rows: snapshot `colliders` and `network`, NPC pull-over, hand-over at inner points, road-select module).
+- Next: PC: regenerate the road data, then Codex review round 7; user: cards C10 to C15.
+
 ## 2026-12-14 · Claude Code (Opus 5.5) on PC · antigravity/p9-all-roads-9.1
 - Done: inbox 21:15 (C8 list, 9 cars). Road data regenerated from OSM ways of the Geofabrik WA + OR extracts (`tools/fetch-roads.ts`, `tools/lib/pbf.ts`; Overpass was at capacity); Mukilteo-Clinton ferry, Kingston dock, US 101 to the state line; the 11 road-data findings of the P2-P9 report fixed and marked. Acceptance follow-ups on the new data: I-5 corridor avoids the SR 509 spur (P6), NPC box jump onto the player, head-on NPCs, `followRoute` start ties (P9 lap restart). P6..P9 13/13, health-check 200/200, fps.spec green on the GPU, `npm run verify` green; P9-5 done (board 89/100).
 - Decisions: see `docs/decisions.md` (C8 final list, by user; road data card A carried out).

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 02:25 · Fix #12: handoff: review round 6 done in code, P10 plan extended; data regeneration needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6 (10 findings) and the P10 planning docs (inbox 00:50 and 22:55).
+- Status: handed off. All 10 findings marked: 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in `tools/fetch-roads.ts`, the data itself not regenerated. Both inbox entries done. Extra: humps in the road surface at inner points of edges fixed. PR #12 not merged.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 4507dd6 · `npm run verify` red on one test only: typecheck, unit 373/373, e2e 55/56 (`fps.spec.ts`, needs the PC GPU). Acceptance P0 to P9 (vitest, `--testTimeout=30000`): 86/88, every autopilot drive green (P1, P2 lap, P6, P7, P8, P9 hour). Red: (a) P2 world 'at a crossing each level...' only on the time limit (37 s here), passes with `--testTimeout=120000`, same on 8ec0572; (b) P0 'npm run playtest passes': scenario `city-underpasses`, same on 8ec0572.
+- Review: needs-review: Codex review round 7 not run (after the data regeneration, so it is reviewed once).
+- Next: on the PC: (1) `npx tsx tools/fetch-roads.ts`; if it stops with a list of motorway dead ends, fix their cause; (2) `npx vitest run tests/unit/road-data.test.ts`, acceptance P0 to P9, `npm run health-check`, `npm run verify`; (3) `city-underpasses`; (4) review round 7.
+- Blocked: data for findings 1, 2, 7, 8, 9: needs the Geofabrik extracts on the PC
+- Watch out: (1) `city-underpasses` fails under edge 8600 on ramp 89 near (1803, 3120), 47.5924, -122.3253: four stacked I-5 / I-90 ramps get deck heights only 1 to 2 m apart, so the car wedges; not studied further. (2) Run all of P0 to P9 after a road or traffic change: the last sessions ran only P6 to P9 and missed the red P2 lap. (3) F9 recordings with `traffic` from before today are refused on purpose. (4) Seen once, not studied: a recording that starts on I-5, far from the start point, replayed 21 m off in a fresh scene, with or without its traffic. (5) The long drives stay chaotic: a small change moves every NPC.
+- For the user: (1) cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5: place of soft edges in the P10 order, slowdown, which edges stay hard, how the tests change, real-terrain distance, pedestrians on the sidewalk. (2) A PC session for the road data. (3) No merge before review round 7.
+
 ## 2026-12-15 02:13 · Fix #12: P10 plan: fun first, far backdrop check, soft road edges (inbox 22:55) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 planning only, no code: the user's game direction of 2026-12-14 in Requirements, memory and decisions; `docs/proposals/P10 Plan.md` gets F6 (soft road edges), F7 (far backdrop), section 7 (check of today's far scenery) and cards C10 to C15.

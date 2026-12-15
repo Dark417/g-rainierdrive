@@ -2,6 +2,7 @@
 
 > Reviewer: Codex CLI (`codex review --base af6d2d8`) on the PC, 2026-12-15 00:23–00:30; covers rounds 4–5 fixes and the PC OSM road-data session up to 32f6874. Its own run: typecheck, 355 unit, 56 e2e, 13 P6–P9 acceptance green.
 > Result: 0 P1, 8 P2, 2 P3. Not clean. The fixer marks each: fixed, rejected with the reason, or needs the user. Road-data fixes need the PC (OSM access).
+> Fixes 2026-12-15 (cloud run): all 10 marked below. Findings 1, 2, 7, 8, 9 share one commit (one new module, one rewrite of the route walk); their data still has to be regenerated on the PC.
 
 | # | Sev | Finding | File | Status |
 |---|---|---|---|---|
