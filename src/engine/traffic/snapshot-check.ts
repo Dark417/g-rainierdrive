@@ -13,6 +13,11 @@ const head = (o: unknown, list: string): boolean => {
   return !!s && typeof s === 'object' && num(s.rng) && num(s.nextId) && num(s.spawnCooldown) && Array.isArray(s[list]);
 };
 type Rec = Record<string, unknown>;
+/** Like `Array.every`, but a hole counts as `undefined` (review PR12 round 4 finding 3: `every` skips holes). */
+const all = (a: unknown[], ok: (v: unknown) => boolean): boolean => {
+  for (let i = 0; i < a.length; i++) if (!ok(a[i])) return false;
+  return true;
+};
 
 /** Checks a `VehicleTrafficSnapshot` against a graph with `edgeCount` edges. */
 export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | null {
@@ -26,9 +31,9 @@ export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | nu
     if (!vec(c.position) || !num(c.heading) || !num(c.speed) || !num(c.color)) return bad('position, heading, speed or color');
     if (typeof c.modelId !== 'string' || !(c.body === 'sedan' || c.body === 'suv' || c.body === 'wagon')) return bad('modelId or body');
     const vs = c.visualSize as unknown[];
-    if (!Array.isArray(vs) || vs.length !== 3 || !vs.every(num)) return bad('visualSize');
+    if (!Array.isArray(vs) || vs.length !== 3 || !all(vs, num)) return bad('visualSize');
     if (!num(c.s) || !num(c.cruise) || !num(c.offset) || !num(c.blockedSec)) return bad('s, cruise, offset or blockedSec');
-    if (!Array.isArray(c.plan) || !(c.plan as unknown[]).every((l) => !!l && idx((l as Rec).edgeId, edgeCount) && sign((l as Rec).dir))) return bad('plan');
+    if (!Array.isArray(c.plan) || !all(c.plan as unknown[], (l) => !!l && idx((l as Rec).edgeId, edgeCount) && sign((l as Rec).dir))) return bad('plan');
     const dp = c.drawPose as Rec | undefined | null;
     if (dp !== undefined && (!dp || !vec(dp.position) || !num(dp.heading))) return bad('drawPose');
     const t = c.turn as Rec | undefined | null;
