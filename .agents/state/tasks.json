@@ -1266,6 +1266,7 @@
     },
     {
       "id": "P9-1",
+      "phase": "P9",
       "title": "Local city street grids (Portland, Tacoma, Spokane) & scenic rural roads merged into cityWorld()",
       "status": "done",
       "depends": [
@@ -1279,6 +1280,7 @@
     },
     {
       "id": "P9-2",
+      "phase": "P9",
       "title": "Verify Portland/Tacoma/Spokane dense urban intersections & multi-city sidewalk pedestrians",
       "status": "done",
       "depends": [
@@ -1292,6 +1294,7 @@
     },
     {
       "id": "P9-3",
+      "phase": "P9",
       "title": "Two-state place & street search + teleport in #bigmap and __rd API",
       "status": "done",
       "depends": [
@@ -1305,6 +1308,7 @@
     },
     {
       "id": "P9-4",
+      "phase": "P9",
       "title": "Full-map 200-segment random road health-check tool & 1-hour endurance acceptance",
       "status": "done",
       "depends": [
@@ -1318,6 +1322,7 @@
     },
     {
       "id": "P9-5",
+      "phase": "P9",
       "title": "P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)",
       "status": "blocked",
       "depends": [
@@ -1330,6 +1335,7 @@
     },
     {
       "id": "P10-F5-T1",
+      "phase": "P10",
       "title": "7 more procedural car models in data/cars.json + car-visual parts; car menu lists 13",
       "status": "todo",
       "depends": [],
@@ -1341,6 +1347,7 @@
     },
     {
       "id": "P10-F5-T2",
+      "phase": "P10",
       "title": "NPC traffic uses every catalog model; at least 10 distinct models in a 200-car sample",
       "status": "todo",
       "depends": [
@@ -1354,6 +1361,7 @@
     },
     {
       "id": "P10-F4-T1",
+      "phase": "P10",
       "title": "Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)",
       "status": "todo",
       "depends": [],
@@ -1365,6 +1373,7 @@
     },
     {
       "id": "P10-F4-T2",
+      "phase": "P10",
       "title": "Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e",
       "status": "todo",
       "depends": [
@@ -1378,6 +1387,7 @@
     },
     {
       "id": "P10-F1-T1",
+      "phase": "P10",
       "title": "Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)",
       "status": "todo",
       "depends": [],
@@ -1389,6 +1399,7 @@
     },
     {
       "id": "P10-F1-T2",
+      "phase": "P10",
       "title": "Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back",
       "status": "todo",
       "depends": [
@@ -1402,6 +1413,7 @@
     },
     {
       "id": "P10-F2-T1",
+      "phase": "P10",
       "title": "Building collision: static boxes for footprints touching a drivable area, per road chunk, capped",
       "status": "todo",
       "depends": [
@@ -1415,6 +1427,7 @@
     },
     {
       "id": "P10-F2-T2",
+      "phase": "P10",
       "title": "Building collision regression: P9 endurance memory, health-check, start time",
       "status": "todo",
       "depends": [
@@ -1428,6 +1441,7 @@
     },
     {
       "id": "P10-F3-T1",
+      "phase": "P10",
       "title": "Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog",
       "status": "todo",
       "depends": [],
@@ -1439,6 +1453,7 @@
     },
     {
       "id": "P10-F3-T2",
+      "phase": "P10",
       "title": "Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals",
       "status": "todo",
       "depends": [
@@ -1452,6 +1467,7 @@
     },
     {
       "id": "P10-F3-T3",
+      "phase": "P10",
       "title": "P10 browser play-test (noon, dusk, night, rain shots), docs sync, P3-P10 regression, eval (READY: P10)",
       "status": "todo",
       "depends": [
