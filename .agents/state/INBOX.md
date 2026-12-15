@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · open
+
+1. **Review round 4 first**: `reports/review/Codex Review PR12 Round 4.md` (2 P2, 1 P3). Verify, fix, one commit each `Fix #12: ...`, mark each in the report.
+2. **Card "P9 endurance invariants" = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): the agent may edit the locked `tests/acceptance/P9/all-roads.acceptance.test.ts` as the card says (per-tick `INVARIANTS_P2`, route restarts from the car's position). Row in `docs/decisions.md` (By: user), run `npx vitest run tests/acceptance/P9`, set P9-4 passing if green.
+3. **P10 C8 car list** (same round): Toyota Camry, Toyota RAV4, Toyota Tacoma, Subaru Outback, Subaru Forester, Tesla Model Y, Tesla Cybertruck. Record it in `docs/decisions.md` and in the P10-F5 tasks.
+4. Still no P10 code on this lane. Hand off and stop.
+
 ## 2026-12-14 01:22 · from Claude chat (planning session, for the user) · done 54bdab7 + handoff (findings 211550f, c1b5b30, 135d280, edc2f68, 5efa4a6)
 
 1. **Review round 3 first**: `reports/review/Codex Review PR12 Round 3.md` (0 P1, 4 P2, 1 P3). Verify each, fix the confirmed ones, one commit each `Fix #12: ...`, mark each in the report. Finding 3: set P9-5 back to `blocked` (needs `fps.spec` on the PC GPU) and regenerate the task board.
