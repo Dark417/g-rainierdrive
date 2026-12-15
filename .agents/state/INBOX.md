@@ -3,6 +3,19 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 12:25 · from Claude chat (planning session, for the user) · open
+
+**User goal (2026-12-15): reach "small island" visual detail** (a hand-made resort island built with AI in 3 days was the reference) without giving up the big map. Planning only for now; after the current fixes and F6:
+
+- Research (web) how small-scope stylized scenes get their look in three.js: modular kits, procedural generators, instancing, baked vs runtime generation, lighting/post (shadows, SSAO, fog, tone mapping), LOD and impostors. Cite sources.
+- Write `docs/proposals/Detail Plan.md`: the strategy and a vertical slice. Starting point to check, not decided:
+  1. **Hero zones** get island-level detail (Seattle Center, Downtown + Pike Place, SeaTac terminal, Paradise at Rainier); the rest of WA + OR stays generic and cheap.
+  2. **Kit + generator**: parametric modules (building facades by type, curbs and sidewalks, crosswalks, street lamps, real-style road signs, trees, benches, hydrants, bus stops, parked cars), placed by rules from OSM tags, seeded by the OSM id so every run builds the same city.
+  3. **Bake vs runtime**: generic chunks generated at runtime (deterministic, cached in memory/IndexedDB; the state is too big to store); hero landmarks built once by a script into small glTF files (Space Needle etc.), hero zones optionally pre-baked for fast start.
+  4. **Look**: one art style for everything; lighting and post effects first (cheapest big win).
+  5. **Vertical slice**: about 500 m around the Space Needle to island level first; measure fps and memory; then grow the kit.
+- Decision cards with recommendations (art style; hero zone list; bake vs runtime; budget fps/memory; landmark models made by script vs downloaded with license; order relative to the rest of P10/P11). The planning chat sends them to Jarvis.
+
 ## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · open
 
 **Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
