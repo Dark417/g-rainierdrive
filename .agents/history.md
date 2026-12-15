@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p10-f5-cars
+- Done: health-check and browser play-test on the lane; false backdrop walls beside roads fixed (found in the Tacoma screenshot), with two new unit tests and a scan of all roads.
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, curtain steps). Not merged: open tasks, checks that need the PC.
+- Next: PC: review round 4, road and area data; user: the five questions in Progress.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55) · claude/p10-f5-cars
 - Done: review round 3 of PR #15, all 6 findings (pedestrians and freeways, sharp bends, silhouette cut at 30 km, terrain in rain and fog, switch follows the camera, unused start-up index). New browser tests read the backdrop's rendered pixels.
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, `Scenery.update`). Not merged: open tasks, three checks need the PC.

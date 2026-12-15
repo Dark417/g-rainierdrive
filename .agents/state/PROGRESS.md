@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:01 · handoff: false backdrop walls fixed · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Done in this run: the two checks the last run left out (health-check, browser play-test), and the fault its screenshots showed: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90). On 10,252 road cells of 1 km: 859 false walls before, 7 after (at most 4.6 degrees, over 2 km away), none within 300 m. Every P10 task that does not need the PC is done
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green; unit 469/469; acceptance P0 to P9 headless 88/88; health-check 200/200 (on 171e5d3); playtest:browser PASS, 13 shots; all browser tests 82/87, then `backdrop.spec` adapted and green (2/2). Red: `fps.spec` (needs the PC GPU), P2 browser acceptance "shows terrain" and "Downtown has its buildings" (need the scenery cache), P1 browser acceptance "loads in under 5 s" (5.05 to 5.2 s in the cloud; the code before this run also fails it some of the time; that scene builds no backdrop)
+- Review: round 3 fixed (6 of 6), needs round 4 on the PC, now with this fix
+- Next: on the PC: (1) review round 4 of PR #15 and the red checks above; with the scenery cache look once at `?weather=fog` near Paradise and at Rainier from 25 to 35 km; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; refused from the cloud again today); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: far ridges seen from away from the region's centre (Tacoma, looking at Rainier) can end in a short upright edge with a narrow gap: the price of the fix. The play-test verdict does not look at the pictures: open `shots/`. Not merged on purpose: five P10 tasks are open and not all checks are green. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min). The whole browser suite takes 11 min
+- For the user: (1) Merging from the cloud: `fps.spec` and two P2 browser tests can never be green there, so "merge on green" never happens with the PC off. A: these three count as "PC only", the cloud may merge with them red and the PC runs them later with the review; B: only the PC merges. Recommended: A. (2) PR #15 waits for five tasks that need map data from the PC. A: run the two data tools on the PC, then finish P10 on this lane; B: merge this lane after the review and do F1, F2 and the P10 exit on a new one. Recommended: B, the lane is already large. (3) Cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`). (4) With the scenery cache there is no ground beside roads outside Puget Sound, and near Rainier the car drives below the rough terrain; card G2 = B repairs Rainier, plain ground elsewhere is a small task: yes or no? (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
 ## 2026-12-15 16:06 · WIP Fix #15: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90).
