@@ -88,6 +88,20 @@ describe('statewide road data from OSM ways (findings P7-P9)', () => {
     const { enu, graph } = cityWorld();
     const at = (lat: number, lon: number) => graph.nearestNode(enu.toLocal({ lat, lon }));
     const hub = at(47.6205, -122.3493); // Space Needle
+    const bridgeName = (label: string) => ({ 'I-5 Interstate Bridge': 'Interstate Bridge', 'I-205 Glenn Jackson Bridge': 'Glenn L. Jackson Memorial Bridge' })[label] ?? label;
+    const byNode = new Map<number, typeof graph.edges>();
+    for (const e of graph.edges) for (const n of [e.from, e.to]) byNode.set(n, [...(byNode.get(n) ?? []), e]);
+    /** Metres of a node route driven on edges of the bridge called `name`, in their allowed direction. */
+    const metresOn = (nodes: number[], name: string): number => {
+      let m = 0;
+      for (let i = 1; i < nodes.length; i++) {
+        const [p, q] = [nodes[i - 1], nodes[i]];
+        const steps = (byNode.get(p) ?? []).filter((e) => (e.from === p && e.to === q) || (!e.oneway && e.to === p && e.from === q));
+        const e = steps.sort((x, y) => x.length - y.length)[0];
+        if (e?.bridge && e.name === name) m += e.length;
+      }
+      return m;
+    };
     const reach = (lat: number, lon: number, label: string, both = true) => {
       const id = at(lat, lon);
       const p = graph.nodes.get(id)!.pos, q = enu.toLocal({ lat, lon });
@@ -110,6 +124,13 @@ describe('statewide road data from OSM ways (findings P7-P9)', () => {
     for (const [label, a, b] of crossings) {
       reach(a[0], a[1], `${label} (OR end)`);
       reach(b[0], b[1], `${label} (WA end)`);
+      // bank to bank over this bridge, in each direction: a route over the next bridge would satisfy `reach` too (round 6)
+      const na = at(a[0], a[1]), nb = at(b[0], b[1]);
+      const pa = graph.nodes.get(na)!.pos, pb = graph.nodes.get(nb)!.pos;
+      const span = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+      for (const [dir, from, to] of [['north', na, nb], ['south', nb, na]] as const) {
+        expect(metresOn(graph.route(from, to), bridgeName(label)), `${label} ${dir}bound: metres of the route on the bridge`).toBeGreaterThan(span * 0.6);
+      }
     }
   }, 120_000);
 });

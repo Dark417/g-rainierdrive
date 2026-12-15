@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:13 · Fix #12: review round 6 finding 10 (Columbia bridges test checks each bridge) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. The Columbia crossings test now requires the bank-to-bank route, in each direction, to run on that bridge's own edges.
+- Status: in progress. Done: 6, 4, 5, 10. Finding 3 (oncoming NPCs pull over, keep their collider) is written with red-first unit tests; P4 and P6..P9 acceptance is running on it. Left: 1, 2, 7, 8, 9 (tool logic + tests), P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-data.test.ts` green (7/7); red on data without the Hood River Bridge main span
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit when its acceptance run is green.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
 ## 2026-12-15 01:10 · Fix #12: review round 6 finding 5 (road-network version in the F9 snapshot) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6. Traffic snapshots carry a fingerprint of the road network; one recorded on other road data is refused before anything moves.
