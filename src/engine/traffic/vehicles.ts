@@ -418,6 +418,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
    * Where the player is on the lane `c` follows (its edge, then its planned ones, up to PULL_OVER_M ahead): metres to
    * the right of the centre line, and whether it drives the other way there. Null when it is not on that road. Measured
    * along the road, so a bend or a crossing road does not count as the player's line (review PR12 round 6 finding 3).
+   * Only reads: choosing edges here would use random numbers and so change traffic even when nothing is oncoming.
    */
   const playerOnLane = (c: InternalNpc, p: Vec3, pfx: number, pfz: number): { right: number; oncoming: boolean } | null => {
     let before = -c.s; // lane distance from the car to the start of the edge at hand
@@ -446,12 +447,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       }
       if (hit) return hit;
       before += len;
-      if (before > PULL_OVER_M) return null;
-      if (k >= c.plan.length) {
-        const next = pickNextEdge(cur);
-        if (!next) return null;
-        c.plan.push(next);
-      }
+      if (before > PULL_OVER_M || k >= c.plan.length) return null;
       cur = c.plan[k];
     }
   };
