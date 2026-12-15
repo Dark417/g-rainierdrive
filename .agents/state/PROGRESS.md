@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 21:15 · Fix #12: review round 4 fixed, C8 list, handoff · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05 done: review round 4 (3/3 fixed), card A (already in 33673a3, rechecked), C8 car list recorded; no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 5) · Base: main@e8d7f94
+- Verified: 6427a2e · `npm run verify:logic` 345/345 green; `npx vitest run tests/acceptance/P9` 4/4 green; e2e not run this session (last: 55/56, fps.spec needs the GPU).
+- Review: needs-review: `reports/review/Codex Review PR12 Round 4.md` all 3 findings marked fixed; a round 5 review on the PC is next.
+- Next: PC session: Codex review round 5 of PR #12; `npx playwright test tests/e2e/fps.spec.ts` on the GPU, if green set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 (Tacoma + Cybertruck, menu 8) on a new lane from `main`, e.g. `claude/p10-f5-cars`.
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access (Overpass and Geofabrik refused from the cloud). Merge: a cloud session does not merge (AGENTS.md section 9).
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). Edges are now filed in regions out to `2 x halfOf + 4` m (round 4 finding 1); a new body type `pickup` (P10-F5-T1) must also go into `src/engine/traffic/snapshot-check.ts`.
+- For the user: (1) PC: review round 5, fps.spec, OSM data, merge PR #12. (2) C8: your 7 cars map to 2 new models (Tacoma, Cybertruck); Tesla Model 3 is not on your list but is in today's catalog. Card: A keep Model 3 (menu 8, no saved-choice change; recommended) / B drop it (menu 7; a saved `rd.car` of Model 3 falls back to the default car). Answer in the inbox before P10-F5-T1.
+
 ## 2026-12-14 20:55 · in progress: Fix #12 review round 4 (all 3 findings fixed) · Claude Code on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.

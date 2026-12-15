@@ -1,6 +1,6 @@
 # P10 Plan (proposal)
 
-> Status: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (models picked by the agent, see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
+> Status: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (car list from the user 2026-12-14, Jarvis `261214-1602-both-small-cards`; see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
 
 ## Index
 

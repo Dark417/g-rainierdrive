@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: inbox 20:05. Review round 4: finding 3 (snapshot check refuses holes), finding 2 (`phase` on every P9/P10 task), finding 1 (regions file edges out to the largest miter, sharp-turn regression test); all red-first. Card A was already in 33673a3: P9 acceptance rerun 4/4. C8 car list from the user written into decisions, Tasks, tasks.json (F5 adds Tacoma and Cybertruck; menu 8).
+- Decisions: see `docs/decisions.md` (C8 list, by user; Model 3 kept as the agent's reading).
+- Next: PC: Codex review round 5 of PR #12, fps.spec (P9-5), OSM data, merge, tag `p9-done`; then P10-F5-T1 on a new lane.
+
 ## 2026-12-14 · Claude Code on Cloud (live, second request) · antigravity/p9-all-roads-9.1
 - Done: user asked to run the PC steps; this session has no PC link, Overpass/Geofabrik are refused and there is no GPU. Fixed the GitHub Codex re-review finding instead: `createRefCache` never evicts an entry still loading (regression test red before); verify:logic 341/341, e2e 55/56 (fps.spec).
 - Decisions: none new (implementation detail in the report).

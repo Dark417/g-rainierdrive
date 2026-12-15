@@ -1175,8 +1175,8 @@
 
 | 编号 | 做什么 | 依赖 | 模型 | 组 |
 |---|---|---|---|---|
-| P10-F5-T1 | 新增 7 个程序生成车型（Toyota Corolla、Prius、Highlander；Subaru Crosstrek、Impreza；Tesla Model S、Model X，C8 = A）到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 13 个 | — | Sonnet | P10-F5 |
-| P10-F5-T2 | NPC 车流从全部 13 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改） | P10-F5-T1 | Sonnet | P10-F5 |
+| P10-F5-T1 | 新增 2 个程序生成车型（Toyota Tacoma、Tesla Cybertruck；新车身 `pickup`），车型清单 = 用户给的 7 个（Toyota Camry、RAV4、Tacoma；Subaru Outback、Forester；Tesla Model Y、Cybertruck，C8 = A，Jarvis `261214-1602-both-small-cards`），其中 5 个已有；Tesla Model 3 暂留（用户可删）。到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 8 个 | — | Sonnet | P10-F5 |
+| P10-F5-T2 | NPC 车流从全部 8 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改） | P10-F5-T1 | Sonnet | P10-F5 |
 | P10-F4-T1 | 新模块 `src/engine/audio/`（无游戏规则）：引擎声随速度与油门变调、风声随速度、城区环境声；全部用 Web Audio 振荡器与噪声生成，无音频文件（C7 = A） | — | Sonnet | P10-F4 |
 | P10-F4-T2 | 游戏接入声音：第一次按键后以低音量开启，`N` 静音（C6 = A；`M` 仍是大地图）；`__rd.audio()`（add-only）报告状态；更新 AGENTS.md 第 4 节与帮助面板按键 | P10-F4-T1 | Sonnet | P10-F4 |
 | P10-F1-T1 | `tools/fetch-areas.ts`（新，需网络，PC 上跑）-> `data/areas.json`：只取三个精细区（Seattle Center、Downtown + Pike Place、SeaTac）内 OSM `amenity=parking`、`place=square` 多边形，加手写观景台清单 Kerry Park、Crater Lake Rim Village、Columbia Gorge Vista House（C2 = B）；文件 < 500 KB | — | Sonnet | P10-F1 |
@@ -1189,14 +1189,14 @@
 
 ### P10-F5-T1
 
-- **目标**：新增 7 个程序生成车型（Toyota Corolla、Prius、Highlander；Subaru Crosstrek、Impreza；Tesla Model S、Model X，C8 = A）到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 13 个。
-- **验收**：`tests/unit/car-catalog.test.ts`（新）：13 个车型都有 brand/model/body/visualSize/colors，物理参数全部共用；每个车型在 P1 环线开 600 tick 0 违约；P0、P1 验收保持绿。车型清单由用户可改（For the user）。
+- **目标**：新增 2 个程序生成车型（Toyota Tacoma、Tesla Cybertruck；新车身 `pickup`），车型清单 = 用户给的 7 个（Toyota Camry、RAV4、Tacoma；Subaru Outback、Forester；Tesla Model Y、Cybertruck，C8 = A，Jarvis `261214-1602-both-small-cards`），其中 5 个已有；Tesla Model 3 暂留（用户可删）。到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 8 个。
+- **验收**：`tests/unit/car-catalog.test.ts`（新）：8 个车型都有 brand/model/body/visualSize/colors（`pickup` 车身也进回放快照检查 `snapshot-check.ts`），物理参数全部共用；每个车型在 P1 环线开 600 tick 0 违约；P0、P1 验收保持绿。车型清单由用户可改（For the user）。
 - **检查命令**：`npx vitest run tests/unit/car-catalog.test.ts`
 
 ### P10-F5-T2
 
-- **目标**：NPC 车流从全部 13 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改）。
-- **验收**：`tests/unit/traffic-models.test.ts`（新）：固定种子生成 200 辆 NPC 车，至少 10 个不同车型；`tests/e2e/traffic.spec.ts` 仍绿。
+- **目标**：NPC 车流从全部 8 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改）。
+- **验收**：`tests/unit/traffic-models.test.ts`（新）：固定种子生成 200 辆 NPC 车，8 个车型全部出现；`tests/e2e/traffic.spec.ts` 仍绿。
 - **检查命令**：`npx vitest run tests/unit/traffic-models.test.ts`
 
 ### P10-F4-T1

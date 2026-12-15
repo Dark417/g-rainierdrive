@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done 8d7348e, 336c709, 6427a2e (round 4), 33673a3 (card A, P9 acceptance 4/4 rerun), C8 + handoff in the commit after 6427a2e
 
 1. **Review round 4 first**: `reports/review/Codex Review PR12 Round 4.md` (2 P2, 1 P3). Verify, fix, one commit each `Fix #12: ...`, mark each in the report.
 2. **Card "P9 endurance invariants" = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): the agent may edit the locked `tests/acceptance/P9/all-roads.acceptance.test.ts` as the card says (per-tick `INVARIANTS_P2`, route restarts from the car's position). Row in `docs/decisions.md` (By: user), run `npx vitest run tests/acceptance/P9`, set P9-4 passing if green.
