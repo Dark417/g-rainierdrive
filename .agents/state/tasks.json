@@ -1633,15 +1633,15 @@
       "id": "P10-F10-T1",
       "phase": "P10",
       "title": "Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T1"
       ],
       "tier": "normal",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/hero-route.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. `game.routes.hero` = 168 km: I-5, SR 167, SR 512, SR 161, SR 7, SR 706. Lanes come from OSM on over nine tenths of it; the width is lanes x 3.5 m everywhere, because the data has no `width` yet. The tools now keep `width` and `shoulder` (add-only fields); the data gets them at the next PC run. Guard rails and land use from OSM became P10-F10-T6."
     },
     {
       "id": "P10-F10-T2",
@@ -1702,6 +1702,21 @@
       "notes": "2026-12-15: from the user (inbox 17:15)."
     },
     {
+      "id": "P10-F10-T6",
+      "phase": "P10",
+      "title": "Guard rails and land use along the hero route from OSM instead of rules",
+      "status": "blocked",
+      "depends": [
+        "P10-F10-T2",
+        "P10-F10-T3"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/roadside-data.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: split from P10-F10-T1. Needs PC (Geofabrik extracts)."
+    },
+    {
       "id": "P10-F11-T1",
       "phase": "P10",
       "title": "Motorcycle for the player: own physics feel (lean, lighter), in the car menu",
@@ -1756,6 +1771,6 @@
       "notes": "2026-12-15: from the user (inbox 17:15)."
     }
   ],
-  "done": 108,
-  "total": 120
+  "done": 109,
+  "total": 121
 }
