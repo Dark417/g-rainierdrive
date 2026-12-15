@@ -5,6 +5,9 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | Country roads have a level paved shoulder instead of a sidewalk with a curb (`SoftStrip.curbed`, add-only); same drivable outline. Country = under 900 m of road in a 400 m square and outside a town's centre. | A grey sidewalk along SR 706 looked wrong; real ones have shoulders (inbox 17:15). | agent |
+| 2026-12-15 | Trees and guard rails are placed by rule and seed, for all roads, not only the hero route; pictures only, no colliders. | Same code and cost everywhere; the corridor's walls already stop the car before them. OSM data replaces the rules in P10-F10-T6. | agent |
+| 2026-12-15 | `TELEPORTS` and `ORIGIN` moved from `roads.ts` to `teleports.ts` (still exported from `roads.ts`). | The roads now ask whether a place is a town, and the towns come from the place list: an import cycle otherwise. | agent |
 | 2026-12-15 | Road data may carry `width` (m) and `shoulder` per way, only where OSM has them (add-only); the graph takes a mapped width when it fits the lanes (2.7 to 5.5 m each). Nothing changes until the data is made again on the PC. | Inbox 17:15: real widths and shoulders. The check catches feet without a unit and typos. | agent |
 | 2026-12-15 | Big map: a click on a gold diamond opens the landmark's card, a click anywhere else teleports; with a card open the next click beside it only closes it. | Both were asked for on the same map (inbox 17:15); the card has its own "Go there". | agent |
 | 2026-12-15 | Plain ground beside roads is left out per 50 m grid cell where the scenery cache has near terrain (`buildChunkGround`, optional `covered`, add-only). | A 2 km chunk can lie half inside the cached area; whole chunks would leave a gap or cover the terrain. | agent |

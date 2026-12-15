@@ -10,7 +10,13 @@ import {
   createLampFinder,
   createSignLayer,
   createStreetLampLayer,
+  createBarrierFinder,
+  createBarrierLayer,
+  createTreeFinder,
+  createTreeLayer,
+  type BarrierLayer,
   type StreetLampLayer,
+  type TreeLayer,
   type RoadHeightSample,
   type Scenery,
   type SignLayerHandle,
@@ -37,8 +43,9 @@ import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
-import { buildChunkGround } from './ground';
-import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
+import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
+import { forest } from './forest';
+import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
 
 const FOG_NEAR_OFF = 300;
@@ -157,7 +164,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     // plain ground at road height. Off until the scenery manifest answers; chunks loaded before that get theirs then.
     let groundOn = !!tilesOff;
     let tileCovered: ((x: number, z: number) => boolean) | undefined;
-    const grounds = new Map<string, { build(): void; remove(): void }>();
+    const grounds = new Map<string, { build(): void; remove(): void; at(x: number, z: number): number | null }>();
+    const country = createCountry(graph, enu);
+    let groundsBuilt = 0; // counts up: what stands on the ground is placed again
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       immediateM: 50,
       deferEvery: 60,
@@ -166,11 +175,19 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
             onLoad(chunk, shiftedPos, shiftedLines) {
               const cut = chunk.roadIndices ?? chunk.indices.length;
               const mesh = cut > 0 ? view.addRemovableMesh!(shiftedPos, chunk.indices.subarray(0, cut), { color: 0x6e6e6e }) : null;
-              let walk: { remove(): void } | null = null;
+              const walks: { remove(): void }[] = [];
               if (cut < chunk.indices.length) {
                 const low = shiftedPos.slice(); // a little lower than the road: where both lie over a junction the road shows
                 for (let k = 1; k < low.length; k += 3) low[k] -= SIDEWALK_DROP;
-                walk = view.addRemovableMesh!(low, chunk.indices.subarray(cut), { color: SIDEWALK_COLOR });
+                // sidewalk in towns, shoulder in the country, by the middle of each triangle
+                const town: number[] = [], rural: number[] = [];
+                for (let k = cut; k < chunk.indices.length; k += 3) {
+                  const [a, b, c] = chunk.indices.subarray(k, k + 3), P = chunk.positions;
+                  (country((P[a * 3] + P[b * 3] + P[c * 3]) / 3, (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3) ? rural : town).push(a, b, c);
+                }
+                for (const [part, color] of [[town, SIDEWALK_COLOR], [rural, SHOULDER_COLOR]] as const) {
+                  if (part.length > 0) walks.push(view.addRemovableMesh!(low, new Uint32Array(part), { color }));
+                }
               }
               const planted: { remove(): void }[] = [];
               if (chunk.median && chunk.median.indices.length > 0) {
@@ -183,6 +200,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
               }
               const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
               let groundMesh: { remove(): void } | null = null;
+              let groundAt: ((x: number, z: number) => number) | null = null;
               const ground = {
                 build() {
                   if (groundMesh || chunk.positions.length === 0) return;
@@ -198,18 +216,24 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                     }
                   }
                   const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin, around, tileCovered);
-                  if (g) groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
+                  if (!g) return;
+                  groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
+                  const S = chunkIndex.chunkSize;
+                  groundAt = (x, z) => groundHeight(g.positions, S, x - chunk.cx * S, z - chunk.cz * S) + origin.y;
+                  groundsBuilt++;
                 },
+                at: (x: number, z: number) => groundAt?.(x, z) ?? null,
                 remove() {
                   groundMesh?.remove();
                   groundMesh = null;
+                  groundAt = null;
                 },
               };
               grounds.set(chunk.key, ground);
               if (groundOn) ground.build();
               return () => {
                 mesh?.remove();
-                walk?.remove();
+                for (const w of walks) w.remove();
                 for (const m of planted) m.remove();
                 lines?.remove();
                 ground.remove();
@@ -286,10 +310,22 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let signLayer: SignLayerHandle | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
     let lampLayer: StreetLampLayer | null = null;
+    let treeLayer: TreeLayer | null = null;
+    let railLayer: BarrierLayer | null = null;
+    let treeGround = '';
+    /** Trees around the car; placed again at once when the ground under them was built or got finer. */
+    const updateTrees = (p: Vec3): void => {
+      if (!treeLayer) return;
+      const now = `${groundsBuilt},${scenery.stats?.().tiles ?? 0}`;
+      treeLayer.update(p, now !== treeGround);
+      treeGround = now;
+    };
     const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
     if (view) {
+      let taken = (_x: number, _z: number): boolean => false;
       if (!tilesOff) {
         const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
+        taken = (x, z) => isInsideLandmark(landmarks, x, z);
         const roadHeight = makeRoadHeightQuery(graph, (p) => {
           const h = corridor.surfaceHeight(p); // terrain follows the road, not the curb
           return h === null ? null : h - (corridor.curbRise?.(p) ?? 0);
@@ -345,6 +381,16 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(signLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
+      treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
+        const S = chunkIndex.chunkSize;
+        const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
+        return ground ?? t.roadY - GROUND_DROP;
+      });
+      view.attach(treeLayer.group);
+      updateTrees(start.position);
+      railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad));
+      view.attach(railLayer.group);
+      railLayer.update(start.position);
       trafficMesh = createTrafficMesh(44, 56);
       view.attach(trafficMesh.object3d);
       carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
@@ -425,6 +471,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           road = roadLabel(graph.nearestEdge(pose.position).edge);
           signLayer?.update(pose.position, scene.active.state().heading);
           lampLayer?.update(pose.position);
+          updateTrees(pose.position);
+          railLayer?.update(pose.position);
         }
       },
       refresh() {
@@ -438,6 +486,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         road = roadLabel(graph.nearestEdge(pose.position).edge);
         signLayer?.update(pose.position, scene.active.state().heading);
         lampLayer?.update(pose.position);
+        updateTrees(pose.position);
+        railLayer?.update(pose.position);
       },
       streetLightsOn: () => lampLayer?.update(scene.active.state().pose.position),
       reset() {
@@ -451,6 +501,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         trafficColliders?.dispose();
         signLayer?.dispose();
         lampLayer?.dispose();
+        treeLayer?.dispose();
+        railLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();
         car.dispose();

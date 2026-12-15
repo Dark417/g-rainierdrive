@@ -9,3 +9,4 @@ export { DEFAULT_CHUNK_SIZE, chunkKey, createRoadChunkManager, partitionCorridor
 export type { ChunkRenderHooks, RoadChunkData, RoadChunkIndex, RoadChunkManager, RoadChunkManagerOptions } from './chunks';
 export { DEFAULT_ORIGIN_THRESHOLD, createFloatingOrigin } from './floating-origin';
 export type { FloatingOrigin, OriginShiftResult } from './floating-origin';
+export { createStreetMetres } from './street-metres';

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:53 · P10-F10-T2, T3: shoulders, guard rails, trees · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: both done; the full check of the lane is running
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, roadside, trees, curb, median, soft-edges, sidewalk, teleport unit tests 29/29; pictures of 8 places looked at; full check running
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: full check, then P10-F10-T4 (real terrain at Rainier)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
 ## 2026-12-15 17:53 · P10-F10-T1: hero route · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).

@@ -21,6 +21,8 @@ export interface SoftStrip {
   hard?(e: RoadEdge): boolean;
   /** Height (m) of the strip above the road, a curb the car climbs (P10-F6-T5); 0 when not given. */
   curb?: number;
+  /** Soft edges with that curb; on the others the strip is a shoulder, level with the road (P10-F10-T2). All when not given. */
+  curbed?(e: RoadEdge): boolean;
   /** Fill the gap between the two carriageways of one street, up to MEDIAN_MAX m, so the car can cross it (P10-F6-T3). */
   medians?: boolean;
 }
@@ -153,7 +155,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
   const chain = graph.edges.map((_, i) => i);
   const chainOf = (i: number): number => { while (chain[i] !== i) i = chain[i] = chain[chain[i]]; return i; };
   if (opts.curb) for (const l of at.values()) if (l.length === 2) chain[chainOf(l[0])] = chainOf(l[1]);
-  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, hard, has a median
+  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, no curb, has a median
   const NEAR = 50, FIELDS = 9;
   const squares = new Map<string, Float64Array>();
   const squareAt = (g: number, ci: number, cj: number): Float64Array => {
@@ -165,7 +167,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     const add = (ax: number, az: number, dx: number, dz: number, r: number, i: number): void => {
       if (Math.max(ax, ax + dx) + r < x0 || Math.min(ax, ax + dx) - r > x1 || Math.max(az, az + dz) + r < z0 || Math.min(az, az + dz) - r > z1) return;
       const l2 = dx * dx + dz * dz;
-      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] ? 1 : 0, across(i).length > 0 ? 1 : 0);
+      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] || opts.curbed?.(graph.edges[i]) === false ? 1 : 0, across(i).length > 0 ? 1 : 0);
     };
     for (const e of graph.edgesNear(x0 - 20, z0 - 20, x1 + 20, z1 + 20)) {
       if (groupOf[e.id] !== g) continue;
