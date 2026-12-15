@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:56 · WIP P10-F1-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress: playtest scenario `city-underpasses` (open since the merge, inbox 02:54). Done: F5, F4, F3-T1, F3-T2. F1-T1: tool and its tests done, the data is not made.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/area-select.test.ts` green (6/6), typecheck green. `tools/fetch-areas.ts` itself never ran: no extract in the cloud
+- Review: n.a.
+- Next: `city-underpasses`, then final check and handoff
+- Blocked: P10-F1-T1 data: needs PC (Geofabrik extracts), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4). (4) Night frame rate on the PC GPU is not measured.
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Look and listen once: the sound, and the night at `?time=22:00`.
+
 ## 2026-12-15 03:55 · P10-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.

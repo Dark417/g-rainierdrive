@@ -1395,7 +1395,7 @@
       "group": "P10-F1",
       "check": "npx vitest run tests/unit/areas-data.test.ts",
       "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15: needs PC: OSM areas come from Overpass or the Geofabrik extracts, both refused from the cloud."
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15: needs PC: OSM areas come from Overpass or the Geofabrik extracts, both refused from the cloud. | 2026-12-15 cloud: tool written (tools/fetch-areas.ts, tools/lib/area-select.ts, tests/unit/area-select.test.ts 6/6). Left for the PC: run npx tsx tools/fetch-areas.ts, write tests/unit/areas-data.test.ts (the check of this task: closed simple polygons, name and kind, inside its zone or within 300 m of its viewpoint, three viewpoints, under 500 KB; areaM2, distanceM and isSimple are exported for it), commit data/areas.json."
     },
     {
       "id": "P10-F1-T2",
