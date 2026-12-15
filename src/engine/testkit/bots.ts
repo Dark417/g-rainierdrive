@@ -92,10 +92,13 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
     for (const i of ties) if (Math.abs(wrap(segHeading(pts, i) - heading)) < Math.abs(wrap(segHeading(pts, k) - heading))) k = i;
     return k;
   };
+  // Asked for before the first tick, the length is the first nearest segment's, without choosing it: only a tick locks
+  // the start (review PR12 round 6 finding 6: reading the length first put the bot on the opposite pass).
+  let early: number | null = null;
   const bot: Bot = (s, tick) => (inner ??= from(pick(s.heading)))(s, tick);
   return Object.defineProperties(bot, {
     progress: { value: () => (inner ? inner.progress() : 0) },
-    routeLength: { get: () => (inner ??= from(firstNearest)).routeLength },
+    routeLength: { get: () => inner?.routeLength ?? (early ??= from(firstNearest).routeLength) },
   }) as Bot & { progress(): number; routeLength: number };
 }
 

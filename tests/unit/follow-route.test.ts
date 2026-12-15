@@ -185,12 +185,13 @@ describe('followRoute { start } (P1-12: the autopilot starts wherever the car is
     expect(from.progress()).toBeLessThan(0.05); // the route now begins at the nearest segment, at most 50 m behind the car
   });
 
-  it('on a road the route takes both ways, starts on the pass that runs the way the car faces (Fix #12, P9 lap restart)', () => {
+  it.each([false, true])('on a road the route takes both ways, starts on the pass that runs the way the car faces (Fix #12, P9 lap restart); routeLength read first: %s', (lengthFirst) => {
     // out and back on one two-way road: 0 -> 1000 m north, then the same points back south; the car is on the way back
     const out = line([0, 0], [0, -1000]);
     const route: Vec3[] = [...out, [0, -1000] as P, ...[...out].reverse().slice(0, -1), [0, 0] as P].map(([x, z]) => ({ x, y: 0, z }));
     const southbound = state(0, -500, Math.PI, 15);
     const back = followRoute(route, { start: southbound.pose.position });
+    if (lengthFirst) expect(back.routeLength).toBeGreaterThan(1900);
     let s = southbound;
     for (let tick = 0; tick < 240; tick++) {
       const u = back(s, tick);
