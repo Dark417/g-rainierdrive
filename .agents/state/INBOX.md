@@ -3,21 +3,21 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · done in "P10-F8-T1" (names gone, banner too); the curb step is task P10-F6-T5 (todo, next)
 
 User game direction (2026-12-15), in addition to the 08:55 answers:
 - **Sidewalks are drivable.** The car can drive onto the sidewalk; the curb ("马路牙子") is a real physical step the car climbs, and on the sidewalk it slows down (C11 = A, about 70 %). Build this into F6 (soft edges): curb as a low step in the physics, not only a speed factor.
 - **No name labels in the 3D view**: hide the floating landmark names (Space Needle and the others) and the floating road-name labels. Keep **road signs** that look like real street signs (street name on a sign post at intersections, highway signs). This changes the 2026-12-13 decision "landmark name on arrival = A" and the P3 labels: if unclear whether the 2D arrival banner also goes, hide it too and say so in Progress. Locked P3 tests that require these labels: write a decision card, do not edit them.
 - Rows in `docs/decisions.md` (By: user); tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`), done right after the review fixes.
 
-## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done 4eb3fef (P5 list), tasks F6 and F7 written; F6-T1, F6-T4 done, the rest goes on as tasks
 
 User answers (Jarvis `261215-0816-rd-p10-r2`, confirmed), all A:
 - **P5 car-list card = A**: the agent may edit `tests/acceptance/P5/*`: replace only the car id list with the user's 9 cars and the `wagon` line with `pickup`. Separate commit, row in `docs/decisions.md` (By: user).
 - **C10 = A**: F6 soft edges is next (after F5 and F4, which are done). **C11 = A**: about 70 % top speed on a sidewalk or curb. **C12 = A**: hard walls stay at bridges and elevated roads, tunnels, motorway and ramp outer edges, water; all other edges soft. **C13 = A**: keep the ids and test files, "corridor" = road plus soft strip; add `on-road` for autopilot drives. **C14 = A**: real terrain replaces the silhouette from 30 km. **C15 = A**: pedestrians step aside, no contact.
 - Rows in `docs/decisions.md`; write the F6 and backdrop tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`); then implement in order after the review fixes. Open a PR for this lane if none exists (`gh api repos/Dark417/g-rainierdrive/pulls -f head=claude/p10-f5-cars -f base=main ...`).
 
-## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · done 2946284, fb421dd, 57185c6, e0ff1cc, 911a200, faf2f76, 5e65576, 777b956 (new road data: needs PC)
 
 - Review: `reports/review/Codex Review P10 Round 1.md` (1 P1, 5 P2, 2 P3). P1 first, then P2, then P3; one commit each, mark each. Findings 2, 3, 4, 8 are tool logic and tests (cloud is fine); regenerating data with them needs the PC: mark that part `needs PC`.
 - Still waiting for the user (Jarvis `261215-0816-rd-p10-r2`): soft edges C10–C15 and the P5 car-list test card. Do not edit locked tests before it is confirmed. After the fixes, hand off and stop.

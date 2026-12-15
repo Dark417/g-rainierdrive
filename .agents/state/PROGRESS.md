@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 10:29 · handoff: review round 1 fixed, sidewalks on; next the start time and the curb step · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off at the 2-hour limit. Done in this run: findings 1 to 8 of review P10 round 1; P5 locked tests (card A); P10-F6-T1, P10-F6-T4, P10-F8-T1; tasks F6, F7, F8 written. P10-F6-T2 works (sidewalks in the city, all drives green) and is not ticked: step 6, the start time, is open
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: f688340 · `npm run playtest` PASS (30 scenarios); typecheck green; unit 440/440 and acceptance P1 to P9 headless 55/55 before P10-F8-T1 (which touches only the picture), the files it touches again after it 39/39; e2e 61/62 on f6e7009 (red `fps.spec`: PC GPU), `city.spec` 5/5 on f688340; browser acceptance P3 and P5 3/3. Not run: browser acceptance P0 to P2, P4, P6 to P9
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: P10-F6-T2 step 6: start time (numbers and ideas in its notes in `tasks.json`): page ready in the cloud after 8.6 s alone (7.7 before), 10.1 to 11.4 s in a row of loads (7.1 to 9.2 before), limit of `city.spec` 10 s. Then P10-F6-T5 (real curb step, hints in its notes), P10-F6-T3 (medians), P10-F7-T1 (cloud can reach the elevation tiles). On the PC: `npm run playtest` (finding 1 flipped only there), then road data (inbox 02:54) and area data (P10-F1-T1)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one; run P1 to P9 again (about 13 min) after touching strips or curbs. Sidewalk width 3 m puts the P2 crossing test's probe exactly on the wall. F9 recordings with traffic from before finding 5 are refused. One Vite dev server per project: stop your own before Playwright. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) Drive onto a sidewalk once: 2.8 m wide, 70 % of top speed; the curb is still flat, the real step is P10-F6-T5. (2) Buildings beside the sidewalk have no collision yet (P10-F2). (3) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (4) A PC session: playtest rerun, road and area data, review round 2
+
 ## 2026-12-15 10:22 · P10-F8-T1 done: no floating names in the 3D view · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
