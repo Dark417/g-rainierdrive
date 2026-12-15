@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:26 · P10-F6-T1 done: soft road edges, part 1; start P10-F6-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. F6-T1 done: `buildCorridor` can add a drivable strip beside soft edges (`softStrip`, off by default), the road itself is the same to the bit. F6-T2 steps: [ ] (1) strip on in the city, hard at water; [ ] (2) sidewalk and curb drawn, lamps, buildings and terrain follow the road, not the strip; [ ] (3) 70 % speed on the strip; [ ] (4) `on-road` invariant; [ ] (5) P1 to P9 drives, playtest, start time
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npm run verify:logic` green, `tests/unit/soft-edges.test.ts` 5/5; on 777b956: playtest PASS 30/30, health check 200/200, e2e 60/62 (red `fps.spec`: PC GPU; `wa-map.spec` once under load, green alone)
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: the steps above; if a locked drive flips, the strip stays off in the city and the task is handed over
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 09:11 · P5 locked tests take the user's 9 cars (card P5 = A) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

@@ -1488,13 +1488,13 @@
       "id": "P10-F6-T1",
       "phase": "P10",
       "title": "Soft road edges, part 1: edge kinds soft / hard and a drivable strip beside soft edges in buildCorridor (option, off by default)",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "hard",
       "group": "P10-F6",
       "check": "npx vitest run tests/unit/soft-edges.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: check green 5/5. Downtown square (0, 0): road surface identical on all sampled points, ground under all strip points; triangles 78,291 -> 186,376, walls 17,614 -> 16,912, build of that square about 4.5 -> 4.9 to 6.7 s (noisy machine): measure the start time in F6-T2. 240 wall hits at 25 m/s: none leaves. Seen, also without the strip: about 5 % of such hits hop more than 3 m up (600 hits: 30 plain, 38 with strip; none leaves)."
     },
     {
       "id": "P10-F6-T2",
@@ -1565,6 +1565,6 @@
       "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
     }
   ],
-  "done": 95,
+  "done": 96,
   "total": 106
 }

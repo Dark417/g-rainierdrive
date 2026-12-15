@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | P10-F6-T1: hard edges = bridge, tunnel, covered, OSM layer other than 0, motorway, motorway ramp, trunk ramp; a trunk road itself (Aurora Ave) is soft. The strip is added to the outline and the surface only: road heights, surface groups and lanes do not see it, so the road is the same to the bit. It stays 1.5 m away from hard roads and from roads of another surface group within 4 m of height. Off by default (`softStrip` option); water is the caller's (`SoftStrip.hard`). | C12 names ramps and motorways, not trunk roads. The long autopilot drives flip on changes of a few cm, so the road surface must not move. | agent |
 | 2026-12-15 | P10 C10 = A: soft road edges (F6) come next, then F1, F2, F3, and the far backdrop (F7) last. | Jarvis `261215-0816-rd-p10-r2`, relayed by the inbox entry 2026-12-15 08:55. F6 changes how every street feels. | user |
 | 2026-12-15 | P10 C11 = A: on a sidewalk or a median curb the top speed is about 70 %. | Same round. | user |
 | 2026-12-15 | P10 C12 = A: hard walls stay at bridges and elevated roads, tunnels, the outer edges of motorways and ramps, and water; every other edge is soft. | Same round. | user |

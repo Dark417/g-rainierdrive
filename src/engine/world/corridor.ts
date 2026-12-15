@@ -7,6 +7,7 @@ import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
 import { ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
+import { createSoftEdges, type SoftStrip } from './soft-edges';
 
 /** Design Doc 4.5. What the world allows a vehicle; the car uses the corridor. */
 export interface WorldConstraint {
@@ -464,14 +465,18 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
  * `spawnY`: height of the returned pose above the road (the vehicle's spawn height; world does not know the car).
  * `layered`: one union per `edge.layer`, contains and surfaceHeight look at p.y (docs/Tasks.md P2-3). Without it the
  * output is the flat P1 corridor.
+ * `softStrip` (layered only, P10-F6-T1): the corridor also holds a strip beside every soft edge, at the height the road's
+ * surface has there; the walls stand on its outer side. The road surface and its heights are the same with and without it.
  */
-export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean } = {}): Corridor {
+export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean; softStrip?: SoftStrip } = {}): Corridor {
   const spawnY = opts.spawnY ?? 1;
   const layered = opts.layered ?? false;
   // surface group of each edge (flat: all 0); unions, walls and heights are per group
   const groupOf = layered ? surfaceGroups(graph, SURFACE_PAD) : graph.edges.map(() => 0);
   const layerOfGroup = (g: number): number => Math.floor((g + GROUP_STRIDE / 2) / GROUP_STRIDE);
   const edgeIndex = new Map(graph.edges.map((e, i) => [e, i]));
+  const soft = layered && opts.softStrip ? createSoftEdges(graph, groupOf, opts.softStrip, SURFACE_PAD, MESH_TOL, segSeg) : null;
+  const softGrow = soft ? 2 * soft.width : 0; // a strip reaches this far past the box of its road at most (mitred)
 
   // 1. a ribbon per edge; 2. a 12-gon at every node, radius = half the widest incident edge.
   // Where edges meet, each ribbon runs 0.5 m past the node: end caps that lie exactly on top of each other
@@ -522,8 +527,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     }
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of p[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    for (let ci = cellOf(x0); ci <= cellOf(x1); ci++) {
-      for (let cj = cellOf(z0); cj <= cellOf(z1); cj++) {
+    for (let ci = cellOf(x0 - softGrow); ci <= cellOf(x1 + softGrow); ci++) {
+      for (let cj = cellOf(z0 - softGrow); cj <= cellOf(z1 + softGrow); cj++) {
         const key = cellKey(ci, cj);
         let byGroup = regionPieces.get(key);
         if (!byGroup) { regionPieces.set(key, (byGroup = new Map())); regionCells.set(key, [ci, cj]); }
@@ -962,12 +967,28 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       });
       for (let k = 0; k + 1 < rows.length; k++) zip(rows[k], rows[k + 1], l);
     };
-    for (const i of edgeIds ?? graph.edges.keys()) strip(graph.edges[i], i);
+    /** The soft strip's surface: separate cells, each corner on the group's height function. */
+    const addCells = (cells: [number, number][][], l: number, y: number): void => {
+      for (const c of cells) {
+        const v = pos.length / 3;
+        for (const [x, z] of c) pos.push(x, yOf(l, x, z, y), z);
+        tri(v, v + 1, v + 2, l);
+        tri(v, v + 2, v + 3, l);
+      }
+    };
+    for (const i of edgeIds ?? graph.edges.keys()) {
+      strip(graph.edges[i], i);
+      if (soft) addCells(soft.edgeCells(i, (x, z) => heightAt(groupOf[i], x, z)), groupOf[i], graph.edges[i].points[0].y);
+    }
     // fans: per node and layer, the fewest rings (ring j has 12 j sides) whose lines follow the height
     for (const n of nodeIds ?? nodeHalf.keys()) {
       const r = nodeHalf.get(n)!;
       if (!edgesAt.has(n)) continue;
       const c = graph.nodes.get(n)!.pos;
+      if (soft) {
+        const l = nodeLayers.get(n)![0];
+        addCells(soft.nodeCells(n, (x, z) => heightAt(l, x, z)), l, c.y);
+      }
       const R = r + SURFACE_PAD;
       for (const l of nodeLayers.get(n)!) {
         /** Point of ring j (of k rings) at a fraction f of the turn. */
@@ -1140,8 +1161,21 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     const rings = new Map<number, Pair[][][]>();
     const full = new Map<number, SegIndex>();
     const edge = new Map<number, SegIndex>();
+    const strips = new Map<number, Polygon[]>();
+    if (soft) {
+      if (!regionEdges) fileEdgesAndNodes();
+      const touches = (p: Polygon): boolean => {
+        const xs = p[0].map((q) => q[0]), zs = p[0].map((q) => q[1]);
+        return Math.min(...xs) <= x1 && Math.max(...xs) >= x0 && Math.min(...zs) <= z1 && Math.max(...zs) >= z0;
+      };
+      const add = (g: number, list: Polygon[]): void => {
+        for (const p of list) if (touches(p)) { const l = strips.get(g); if (l) l.push(p); else strips.set(g, [p]); }
+      };
+      for (const i of regionEdges!.get(key) ?? []) add(groupOf[i], soft.edgePieces(i));
+      for (const n of regionNodes!.get(key) ?? []) add(nodeLayers.get(n)![0], soft.nodePieces(n));
+    }
     for (const g of groups) {
-      const u = unionRings(byGroup.get(g)!);
+      const u = unionRings([...byGroup.get(g)!, ...(strips.get(g) ?? [])]);
       let clipped: MultiPolygon;
       try {
         clipped = polygonClipping.intersection(u as MultiPolygon, box);
@@ -1433,13 +1467,13 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     };
     graph.edges.forEach((e, i) => {
       // a mitred section reaches up to 2 x the half-width (`section` in makeMesh caps the scale at 2): review PR12 round 4
-      const pad = 2 * halfOf(i) + 4;
+      const pad = 2 * halfOf(i) + 4 + softGrow;
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (const q of e.points) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
       file(re, x0 - pad, x1 + pad, z0 - pad, z1 + pad, i);
     });
     for (const [n, r] of nodeHalf) {
-      const c = graph.nodes.get(n)!.pos, R = r + SURFACE_PAD + 1;
+      const c = graph.nodes.get(n)!.pos, R = r + SURFACE_PAD + 1 + softGrow;
       file(rn, c.x - R, c.x + R, c.z - R, c.z + R, n);
     }
     regionEdges = re;
@@ -1467,7 +1501,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     for (const ei of regionEdges!.get(cellKey(reg.ci, reg.cj)) ?? []) {
       const e = graph.edges[ei];
       const g = groupOf[ei];
-      const pad = e.width / 2 + 2;
+      const pad = e.width / 2 + 2 + (soft?.width ?? 0);
       for (let i = 1; i < e.points.length; i++) {
         const a = e.points[i - 1], b = e.points[i];
         const x0 = Math.min(a.x, b.x) - pad, x1 = Math.max(a.x, b.x) + pad;
