@@ -25,6 +25,8 @@ export interface RoadChunkData {
   readonly overlap?: { readonly positions: Float32Array; readonly indices: Uint32Array };
   /** With soft edges: the first `roadIndices` of `indices` are road, the rest is the strip beside it. */
   readonly roadIndices?: number;
+  /** With medians: what is drawn on them (world space, no collider); the first `grassIndices` are grass, the rest brick. */
+  readonly median?: { readonly positions: Float32Array; readonly indices: Uint32Array; readonly grassIndices: number };
 }
 
 export interface RoadChunkIndex {
@@ -132,7 +134,7 @@ export function partitionCorridorChunks(corridor: Corridor, chunkSize = DEFAULT_
       else for (let k = 0; k < r.walls.length / 4; k++) {
         lines.push(r.walls[k * 4], r.wallY[k * 2] + LINE_LIFT, r.walls[k * 4 + 1], r.walls[k * 4 + 2], r.wallY[k * 2 + 1] + LINE_LIFT, r.walls[k * 4 + 3]);
       }
-      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap, roadIndices: r.roadIndices };
+      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap, roadIndices: r.roadIndices, median: r.median };
     };
     return { chunkSize, chunks: new LazyChunks(make, keys), total: keys.size };
   }

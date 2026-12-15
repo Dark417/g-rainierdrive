@@ -21,7 +21,12 @@ export interface SoftStrip {
   hard?(e: RoadEdge): boolean;
   /** Height (m) of the strip above the road, a curb the car climbs (P10-F6-T5); 0 when not given. */
   curb?: number;
+  /** Fill the gap between the two carriageways of one street, up to MEDIAN_MAX m, so the car can cross it (P10-F6-T3). */
+  medians?: boolean;
 }
+
+/** The look of a median: the ground between two carriageways, cells like `edgeCells`; `brick` where it is narrow, else grass. */
+export interface MedianTop { grass: number[]; brick: number[] }
 
 /** A strip ends this far (m) from the edge of a road it may not touch: room for that road's wall and its own. */
 const CLEAR = 1.5;
@@ -41,6 +46,16 @@ const SIDES = 12;
 const CURB_RUN = 0.18;
 const FLUSH_0 = 6;
 const FLUSH_1 = 9;
+/**
+ * Medians. The surface height is known up to 5.3 m beside a road and passes from one carriageway's to the other's where
+ * both reach, so a gap is at most MEDIAN_MAX wide and that passage at most MEDIAN_SLOPE steep.
+ */
+const MEDIAN_MAX = 10;
+const MEDIAN_REACH = 10.6;
+const MEDIAN_SLOPE = 0.25;
+const MEDIAN_STEP = 6; // m between two looks across
+const MEDIAN_BRICK = 3; // m; a narrower one is brick
+const MEDIAN_KERB = 0.35; // m of bare curb beside the grass or brick
 
 /** A cut: everything within `r` of segment a-b; an end at a node the street shares is flat, so the cut stays on the far side. */
 interface Cut { ax: number; az: number; dx: number; dz: number; l2: number; r: number; flatA: boolean; flatB: boolean }
@@ -82,6 +97,8 @@ export interface SoftEdges {
   nodeCells(n: number, yAt: (x: number, z: number) => number): number[];
   /** How far (m) the strip lies above the road's height at (x, z) of group g: 0 on a road and at junctions, up to `curb`. */
   rise(g: number, x: number, z: number): number;
+  /** What is drawn on the median beside edge i (each median belongs to one of its two roads). */
+  medianTop(i: number, yAt: (x: number, z: number) => number): MedianTop;
   /** The curb of edge i: pieces `x1, z1, x2, z2` along the road edge where the strip begins; not across a junction. */
   curb(i: number): number[];
 }
@@ -136,8 +153,8 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
   const chain = graph.edges.map((_, i) => i);
   const chainOf = (i: number): number => { while (chain[i] !== i) i = chain[i] = chain[chain[i]]; return i; };
   if (opts.curb) for (const l of at.values()) if (l.length === 2) chain[chainOf(l[0])] = chainOf(l[1]);
-  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, hard
-  const NEAR = 50, FIELDS = 8;
+  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, hard, has a median
+  const NEAR = 50, FIELDS = 9;
   const squares = new Map<string, Float64Array>();
   const squareAt = (g: number, ci: number, cj: number): Float64Array => {
     const key = `${g},${ci},${cj}`;
@@ -148,7 +165,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     const add = (ax: number, az: number, dx: number, dz: number, r: number, i: number): void => {
       if (Math.max(ax, ax + dx) + r < x0 || Math.min(ax, ax + dx) - r > x1 || Math.max(az, az + dz) + r < z0 || Math.min(az, az + dz) - r > z1) return;
       const l2 = dx * dx + dz * dz;
-      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] ? 1 : 0);
+      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] ? 1 : 0, across(i).length > 0 ? 1 : 0);
     };
     for (const e of graph.edgesNear(x0 - 20, z0 - 20, x1 + 20, z1 + 20)) {
       if (groupOf[e.id] !== g) continue;
@@ -168,18 +185,18 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
   let edgeDist = 0;
   const curbAt = (g: number, x: number, z: number): number => {
     const segs = squareAt(g, Math.floor(x / NEAR), Math.floor(z / NEAR));
-    let d1 = Infinity, c1 = -1, h1 = 0, d2 = Infinity; // nearest road, and the nearest other one
+    let d1 = Infinity, c1 = -1, h1 = 0, d2 = Infinity, m1 = 0, m2 = 0; // nearest road, and the nearest other one
     for (let o = 0; o < segs.length; o += FIELDS) {
       const ex = x - segs[o], ez = z - segs[o + 1], dx = segs[o + 2], dz = segs[o + 3];
       const t = Math.max(0, Math.min(1, (ex * dx + ez * dz) * segs[o + 4]));
       const d = Math.sqrt((ex - t * dx) ** 2 + (ez - t * dz) ** 2) - segs[o + 5], c = segs[o + 6];
       if (d < d1) {
-        if (c !== c1) d2 = d1;
-        d1 = d; c1 = c; h1 = segs[o + 7];
-      } else if (d < d2 && c !== c1) d2 = d;
+        if (c !== c1) { d2 = d1; m2 = m1; }
+        d1 = d; c1 = c; h1 = segs[o + 7]; m1 = segs[o + 8];
+      } else if (d < d2 && c !== c1) { d2 = d; m2 = segs[o + 8]; }
     }
     edgeDist = d1;
-    if (h1 === 1 || d1 > width + 2) return 0;
+    if (h1 === 1 || d1 > width + 2 || (m1 === 1 && m2 === 1 && d1 + d2 < MEDIAN_REACH)) return 0; // (a median is level)
     const t = Math.max(0, Math.min(1, (d2 - FLUSH_0) / (FLUSH_1 - FLUSH_0)));
     return opts.curb! * t * t * (3 - 2 * t);
   };
@@ -291,6 +308,107 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     return res;
   };
 
+  /** A look across from edge i: the two road edges of the gap, the gap's width, and the road on the far side. */
+  interface Across { a: Vec3; b: Vec3; gap: number; to: number }
+  const looks = new Map<number, (Across | null)[]>();
+  /** The looks across along edge i, null where it has no median; [] for a road without any. */
+  const across = (i: number): (Across | null)[] => {
+    const known = looks.get(i);
+    if (known) return known;
+    const e = graph.edges[i];
+    const out: (Across | null)[] = [];
+    const pts = opts.medians && !hard[i] && e.oneway && (e.name || e.ref) ? lineOf(i) : [];
+    if (pts.length) {
+      const cum = [0];
+      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z));
+      const L = cum[cum.length - 1];
+      const at = (s: number): Vec3 => {
+        let k = 1;
+        while (k < pts.length - 1 && cum[k] < s) k++;
+        const t = Math.max(0, Math.min(1, (s - cum[k - 1]) / (cum[k] - cum[k - 1]))), a = pts[k - 1], b = pts[k];
+        return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+      };
+      const reach = e.width / 2 + MEDIAN_MAX + 15;
+      const others = graph.edgesNear(...boxOf(pts, reach)).filter((f) =>
+        f.id !== i && f.oneway && !hard[f.id] && groupOf[f.id] === groupOf[i] && (e.name ? f.name === e.name : f.ref === e.ref));
+      const n = others.length ? Math.max(1, Math.ceil(L / MEDIAN_STEP)) : -1;
+      for (let m = 0; m <= n; m++) {
+        const p = at((L * m) / n), q0 = at(Math.max(0, (L * m) / n - 1.5)), q1 = at(Math.min(L, (L * m) / n + 1.5));
+        const ul = Math.hypot(q1.x - q0.x, q1.z - q0.z), ux = (q1.x - q0.x) / ul, uz = (q1.z - q0.z) / ul;
+        let best: Across | null = null;
+        for (const f of others) {
+          for (let k = 1; k < f.points.length; k++) {
+            const c = f.points[k - 1], d = f.points[k], dx = d.x - c.x, dz = d.z - c.z, l = Math.hypot(dx, dz);
+            if (l === 0 || (dx * ux + dz * uz) / l > -0.94) continue; // the other way, within 20 degrees
+            // where the line across from p meets it: v along it, w metres to the right of p
+            const v = -((c.x - p.x) * ux + (c.z - p.z) * uz) / (dx * ux + dz * uz);
+            if (v < -0.5 / l || v > 1 + 0.5 / l) continue;
+            const w = (c.x + v * dx - p.x) * -uz + (c.z + v * dz - p.z) * ux;
+            const gap = Math.abs(w) - e.width / 2 - f.width / 2;
+            if (gap <= 0.3 || gap > MEDIAN_MAX || (best && gap >= best.gap)) continue;
+            const y = c.y + v * (d.y - c.y);
+            if (Math.abs(y - p.y) > MEDIAN_SLOPE * (MEDIAN_REACH - gap)) continue;
+            const sgn = Math.sign(w), qa = sgn * (e.width / 2), qb = sgn * (e.width / 2 + gap);
+            best = { a: { x: p.x - uz * qa, y: p.y, z: p.z + ux * qa }, b: { x: p.x - uz * qb, y, z: p.z + ux * qb }, gap, to: f.id };
+          }
+        }
+        out.push(best);
+      }
+      if (!out.some((x, k) => x && out[k + 1])) out.length = 0;
+    }
+    looks.set(i, out);
+    return out;
+  };
+  interface Median { looks: Across[]; cuts: Cut[]; roads: Cut[] }
+  const medians = new Map<number, Median[]>();
+  /** The medians that edge i fills: stretches where the gap goes on evenly. Of two roads the one with the lower id fills it. */
+  const mediansOf = (i: number): Median[] => {
+    const known = medians.get(i);
+    if (known) return known;
+    const out: Median[] = [];
+    let run: Across[] = [];
+    const close = (): void => {
+      if (run.length > 1) {
+        const mid = run.map(({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }));
+        const near = around(mid, Math.max(...run.map((l) => l.gap)) / 2 + 0.5, groupOf[i], [i]);
+        out.push({ looks: run, ...near });
+      }
+      run = [];
+    };
+    for (const l of across(i)) {
+      const last = run[run.length - 1];
+      if (last && l && (Math.abs(l.gap - last.gap) > 2 || (l.b.x - last.b.x) * (l.a.x - last.a.x) + (l.b.z - last.b.z) * (l.a.z - last.a.z) <= 0)) close();
+      if (l && i < l.to) run.push(l); else close();
+    }
+    close();
+    medians.set(i, out);
+    return out;
+  };
+  /** Cells of a median between its road edges moved `inset` m inwards, stretch by stretch; `take` gets each stretch's width. */
+  const medianCells = (i: number, yAt: (x: number, z: number) => number, inset: number, take: (gap: number) => number[] | null, drawn = false): void => {
+    for (const m of mediansOf(i)) {
+      for (let k = 1; k < m.looks.length; k++) {
+        const p = m.looks[k - 1], q = m.looks[k], gap = Math.min(p.gap, q.gap);
+        const out = gap > 2 * inset + 0.2 ? take(gap) : null;
+        if (!out) continue;
+        const to = (s: number, t: number): [number, number] => {
+          const g = p.gap + s * (q.gap - p.gap), u = (inset + t * (g - 2 * inset)) / g;
+          const ax = p.a.x + s * (q.a.x - p.a.x), az = p.a.z + s * (q.a.z - p.a.z), bx = p.b.x + s * (q.b.x - p.b.x), bz = p.b.z + s * (q.b.z - p.b.z);
+          return [ax + u * (bx - ax), az + u * (bz - az)];
+        };
+        if (!drawn) { cells({ pts: [], h: 0, cuts: m.cuts, roads: m.roads }, yAt, to, to, 0, 1, 0, 1, out, -1, () => [0, 0]); continue; }
+        // nothing is drawn on a street that crosses: its road counts as a cut, and small cells that still touch it go
+        const c: number[] = [];
+        cells({ pts: [], h: 0, cuts: [...m.cuts, ...m.roads], roads: [] }, yAt, to, to, 0, 1, 0, 1, c, -1, () => [0, 0]);
+        for (let o = 0; o < c.length; o += 12) {
+          const onRoad = (x: number, z: number): boolean => { curbAt(groupOf[i], x, z); return edgeDist < 0; };
+          if ([0, 3, 6, 9].some((v) => onRoad(c[o + v], c[o + v + 2])) || onRoad((c[o] + c[o + 6]) / 2, (c[o + 2] + c[o + 8]) / 2)) continue;
+          for (let v = 0; v < 12; v++) out.push(c[o + v]);
+        }
+      }
+    }
+  };
+
   /** `pts` cut into runs on which an offset of h never crosses itself; a 12-gon covers each joint between two runs. */
   const runs = (pts: Vec3[], h: number): Polygon[] => {
     const out: Polygon[] = [];
@@ -321,7 +439,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
    * Cells of the (s, q) rectangle mapped by `to`, split where a cut or another street's road runs through them or the
    * surface bends. `test` maps the same rectangle onto the outline proper, so the last 0.3 m of surface past it do not count.
    */
-  const cells = (
+  const cells = ( // g = surface group, for the curb; -1 = no curb
     b: Beside, yAt: (x: number, z: number) => number, to: (s: number, q: number) => [number, number], test: (s: number, q: number) => [number, number],
     s0: number, s1: number, q0: number, q1: number, out: number[], g: number, foot: (s: number) => [number, number],
   ): void => {
@@ -345,7 +463,7 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
       if (Math.abs(ys[4] - (ys[0] + ys[1] + ys[2] + ys[3]) / 4) > tol || Math.abs(ys[0] + ys[2] - ys[1] - ys[3]) > (least === MIN_OVER ? 1 : 4) * tol) least = MIN_BENT;
     }
     let up: number[] | null = null; // the curb's height at the corners
-    if (opts.curb && Math.max(ds, dq) <= least) {
+    if (opts.curb && g !== -1 && Math.max(ds, dq) <= least) {
       let on = 0;
       up = corner.slice(0, 4).map(([x, z]) => { const h = curbAt(g, x, z); if (edgeDist < 0) on++; return h * face(); });
       if (on > 0 && up.some((h) => h > 0.01)) { // partly over this road itself, at a bend: no step on the road
@@ -370,7 +488,16 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     width,
     edgePieces(i) {
       const b = beside(i);
-      return b ? cutOut(runs(b.pts, b.h), b.cuts) : [];
+      if (!b) return [];
+      const out = cutOut(runs(b.pts, b.h), b.cuts);
+      for (const m of mediansOf(i)) { // 0.3 m into both roads, so that the outlines join
+        const side = (from: 'a' | 'b', to: 'a' | 'b'): Pair[] => m.looks.map((l): Pair => {
+          const t = 0.3 / l.gap;
+          return [round(l[from].x - t * (l[to].x - l[from].x)), round(l[from].z - t * (l[to].z - l[from].z))];
+        });
+        out.push(...cutOut([[[...side('a', 'b'), ...side('b', 'a').reverse()]]], m.cuts));
+      }
+      return out;
     },
     wholeEdge: (i) => beside(i)?.cuts.length === 0,
     wholeNode: (n) => roundNode(n)?.cuts.length === 0,
@@ -442,7 +569,13 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
           for (let m = 0; m < n; m++) cells(b, height, to, test, m / n, (m + 1) / n, 0, 1, out, groupOf[i], (s) => foot(s, 0));
         }
       }
+      medianCells(i, height, 0.1, (gap) => (gap > 2 * width ? out : null)); // (narrower: the two strips cover it)
       return out;
+    },
+    medianTop(i, yAt) {
+      const top: MedianTop = { grass: [], brick: [] };
+      medianCells(i, yAt, MEDIAN_KERB, (gap) => (gap < MEDIAN_BRICK ? top.brick : top.grass), true);
+      return top;
     },
     nodeCells(n, yAt) {
       const b = roundNode(n);

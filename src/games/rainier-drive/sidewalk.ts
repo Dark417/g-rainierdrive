@@ -7,6 +7,10 @@ export const SIDEWALK_M = 2.8;
 /** The curb: the sidewalk lies this far (m) above the street, a step the car climbs; level with it at crossings (user, 2026-12-15). */
 export const CURB_M = 0.12;
 export const SIDEWALK_COLOR = 0x8f8c84;
+/** Medians (P10-F6-T3): drawn this far (m) above their level surface, so the planted part stands a little over the bare curb around it. */
+export const MEDIAN_LIFT = 0.07;
+export const GRASS_COLOR = 0x5c7a45;
+export const BRICK_COLOR = 0x8c5a48;
 /** It is drawn this far (m) under its collider. */
 export const SIDEWALK_DROP = 0.06;
 /** Card C11 = A: top speed on the sidewalk, as a part of the car's. */
@@ -18,6 +22,7 @@ const BRAKE = 0.7;
 export const SIDEWALK: SoftStrip = {
   width: SIDEWALK_M,
   curb: CURB_M,
+  medians: true,
   hard: (e: RoadEdge) => isHardEdge(e) || e.points.some((p) => p.y < SHORE_Y),
 };
 

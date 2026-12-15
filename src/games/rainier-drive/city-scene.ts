@@ -38,7 +38,7 @@ import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
 import { buildChunkGround } from './ground';
-import { SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
+import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
 
 const FOG_NEAR_OFF = 300;
 const FOG_FAR_OFF = 1500;
@@ -170,6 +170,15 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                 for (let k = 1; k < low.length; k += 3) low[k] -= SIDEWALK_DROP;
                 walk = view.addRemovableMesh!(low, chunk.indices.subarray(cut), { color: SIDEWALK_COLOR });
               }
+              const planted: { remove(): void }[] = [];
+              if (chunk.median && chunk.median.indices.length > 0) {
+                const { positions, indices, grassIndices } = chunk.median;
+                const high = new Float32Array(positions.length);
+                for (let k = 0; k < high.length; k++) high[k] = positions[k] - (chunk.positions[k % 3] - shiftedPos[k % 3]) + (k % 3 === 1 ? MEDIAN_LIFT : 0);
+                for (const [part, color] of [[indices.subarray(0, grassIndices), GRASS_COLOR], [indices.subarray(grassIndices), BRICK_COLOR]] as const) {
+                  if (part.length > 0) planted.push(view.addRemovableMesh!(high, part, { color }));
+                }
+              }
               const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
               let groundMesh: { remove(): void } | null = null;
               const ground = {
@@ -199,6 +208,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
               return () => {
                 mesh?.remove();
                 walk?.remove();
+                for (const m of planted) m.remove();
                 lines?.remove();
                 ground.remove();
                 if (grounds.get(chunk.key) === ground) grounds.delete(chunk.key);

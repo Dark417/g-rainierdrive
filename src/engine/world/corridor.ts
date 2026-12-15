@@ -59,6 +59,8 @@ export interface Corridor extends WorldConstraint {
     roadIndices?: number;
     /** With soft edges: lines to draw at the road edges (walls of hard edges, curbs of soft ones), `x1, y1, z1, x2, y2, z2`. */
     edgeLines?: Float32Array;
+    /** With medians (P10-F6-T3): what is drawn on them, at the surface's height; the first `grassIndices` are grass, the rest brick. */
+    median?: { positions: Float32Array; indices: Uint32Array; grassIndices: number };
   } | null;
   /** The squares (ci, cj) that have road. */
   regionKeys?(): [number, number][];
@@ -1719,6 +1721,28 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     return (reg.edgeLines = new Float32Array(out));
   }
 
+  /** The medians' look: cells whose middle lies in the region. */
+  function regionMedian(reg: Region): { positions: Float32Array; indices: Uint32Array; grassIndices: number } {
+    const pos: number[] = [], idx: number[] = [];
+    const tops = (regionEdges!.get(cellKey(reg.ci, reg.cj)) ?? []).map((i) => soft!.medianTop(i, (x, z) => heightAt(groupOf[i], x, z)));
+    let grassIndices = 0;
+    for (const kind of ['grass', 'brick'] as const) {
+      for (const top of tops) {
+        const c = top[kind];
+        for (let k = 0; k < c.length; k += 12) {
+          if (cellOf((c[k] + c[k + 6]) / 2) !== reg.ci || cellOf((c[k + 2] + c[k + 8]) / 2) !== reg.cj) continue;
+          const v = pos.length / 3;
+          for (let m = 0; m < 12; m++) pos.push(c[k + m]);
+          // facing up, whichever way round the cell lies
+          const up = (c[k + 5] - c[k + 2]) * (c[k + 6] - c[k]) - (c[k + 3] - c[k]) * (c[k + 8] - c[k + 2]) > 0;
+          idx.push(...(up ? [v, v + 1, v + 2, v, v + 2, v + 3] : [v, v + 2, v + 1, v, v + 3, v + 2]));
+        }
+      }
+      if (kind === 'grass') grassIndices = idx.length;
+    }
+    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), grassIndices };
+  }
+
   function layeredColliders(world: PhysicsWorld): void {
     const s = surface();
     world.addStaticTrimesh(s.positions, s.indices);
@@ -1744,6 +1768,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         return {
           ...road, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY, overlap: reg.overlap,
           ...(soft ? { roadIndices, edgeLines: regionLines(reg) } : {}),
+          ...(opts.softStrip?.medians && soft ? { median: regionMedian(reg) } : {}),
         };
       }
       : undefined,
