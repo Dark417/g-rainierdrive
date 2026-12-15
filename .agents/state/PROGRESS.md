@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 23:58 · Fix #12: 11 road-data findings marked fixed in the P2-P9 review report · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: `reports/review/Codex Review P2-P9.md`: the 11 findings that waited for a PC session (user card A) now say fixed, with the commit and the check for each; a header note gives the acceptance results on the new data.
+- Status: road data and findings done; next fps.spec on this GPU, `npm run verify`, P9-5.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: a39bc1b · `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13 green; `npm run health-check` 200/200.
+- Review: needs-review (round 5 not run).
+- Next: `npx playwright test tests/e2e/fps.spec.ts`; if green `npm run verify` and P9-5 passing.
+- Blocked: none
+- Watch out: none new (see the entry below).
+- For the user: none
+
 ## 2026-12-14 23:55 · Fix #12: endurance drives green on the new road data (NPC box jump, head-on NPCs, lap restart) · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: the regenerated road data changed traffic timing, and three latent faults turned the P6..P9 autopilot drives red. (1) Past a junction an NPC's lane pose jumps sideways by the change in lane offset (5.9 m); its box landed inside the player's car, which stopped and sank (P9, 1st Ave S): the collider pool gives no box to an NPC that jumped to within 5 m until it is 5 m away. (2) The bot drives a two-lane road's centre line, overlapping the oncoming lane; an oncoming NPC yielded to a dead stop in front of it and the car hit it head-on (P6, SR 706): such an NPC (ahead within 30 m, line within 2.2 m) now turns off. (3) `followRoute({ start })` took the first of two equally near segments; on a road the P9 loop drives both ways that was the opposite pass and `progress()` stayed 0: ties now pick the pass the car faces.
