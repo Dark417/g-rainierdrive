@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 13:07 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15.md`, 0 P1, 3 P2, 1 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #15: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
+
 ## 2026-12-15 12:25 · from Claude chat (planning session, for the user) · done in "Detail Plan" commit (cards D1 to D7 wait for the user)
 
 **User goal (2026-12-15): reach "small island" visual detail** (a hand-made resort island built with AI in 3 days was the reference) without giving up the big map. Planning only for now; after the current fixes and F6:
