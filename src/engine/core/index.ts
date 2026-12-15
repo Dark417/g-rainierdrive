@@ -1,6 +1,6 @@
 export { SIM_HZ, SIM_DT, MAX_FRAME_DT, createLoop, createLoopCore } from './loop';
 export type { ControlInput, Stepper, LoopOptions, LoopCore } from './loop';
-export { createRng } from './rng';
+export { createRng, createRngWithState } from './rng';
 export { createKeyboardInput } from './input';
 export type { KeyboardInput } from './input';
 export type {
@@ -13,6 +13,7 @@ export type {
   WorldConstraint,
   Scenery,
   SceneView,
+  VehicleAppearance,
   LatLon,
 } from './game';
 export { createDebugApi, createFrameStats, createStepRecorder, REPORT_STEPS } from './debug';

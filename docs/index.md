@@ -14,3 +14,5 @@
 | [Project Study](project-study.md) | Setting up the autonomous loop, tests, or writing the GDD / feel spec: research findings specific to this game |
 | [Developer Guide](Developer%20Guide.md) | Finding your way around: directory layout, how each AI tool loads the rules, run and test commands, URL parameters |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): the loop every agent follows: roles, steps 0 to 6, task order, stop conditions, when to ask the user |
+| [Decisions](decisions.md) | Before changing something a past decision covers: one row per decision, newest on top |
+| [P10 Plan (proposal)](proposals/P10%20Plan.md) | Planning P10 polish: features F1 to F5 (approved 2026-12-14), F6 soft road edges and F7 far backdrop (proposed, cards C10 to C15 open), acceptance checks, order and lanes, and the check of today's far scenery |

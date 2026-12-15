@@ -1,7 +1,7 @@
-# Rainier Drive Tasks：P0 到 P2
+# Rainier Drive Tasks：P0 到 P4
 
-> 把 Design Doc 的 P0（物理试验场）和 P1（道路走廊）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
-> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3 起到时再拆。
+> 把 Design Doc 的 P0（物理试验场）、P1（道路走廊）、P2（西雅图景色）、P3（路牌与界面）和 P4（路上的车和人）拆成一个 task 一个 commit 的清单，给开发 agent 照着做。
+> 依据：Design Doc 第 2 节全部决策（2026-12-09 确认）。P2 拆于 2026-12-10（第 4 节）；P3、P4 拆于 2026-12-12（第 6、7 节）。
 > 第 2 节（P0）已按 Design Doc v2 重拆（2026-12-09）；它的表只列 P0-1 到 P0-12，返工任务 P0-13 到 P0-17 只有详细小节，P0-18 的说明在 `reports/eval/P0.md`，状态都以 `.agents/state/tasks.json` 为准。第 3 节（P1）已按 v2 重拆（2026-12-10）。第 0、1、4 节已对齐 v2（2026-12-10）；仍有冲突时以第 3 节「P1 通用约定」为准。
 
 ## Index
@@ -12,6 +12,8 @@
 - [3. P1 道路走廊](#3-p1-道路走廊)
 - [4. P2 西雅图景色](#4-p2-西雅图景色)
 - [5. 给实现者的风险清单](#5-给实现者的风险清单)
+- [6. P3 路牌、地标、传送与界面](#6-p3-路牌地标传送与界面)
+- [7. P4 路上的车和人](#7-p4-路上的车和人)
 
 ---
 
@@ -624,6 +626,7 @@
 | ID | 任务 | 依赖 | 模型 | 组 |
 |---|---|---|---|---|
 | P2-0 | P1 评审留下的小项 | — | Sonnet | P2-a |
+| P2-M | 小地图（可缩放）和按 `M` 的大地图（用户要求提前） | P2-0 | Sonnet | P2-m |
 | P2-1 | 路网加 `layer`；沿路高程 `data/loop-heights.json` | P2-0 | Sonnet | P2-a |
 | P2-2 | 道路图带高度：纵断面、桥和隧道、净空 | P2-1 | Opus | P2-a |
 | P2-3 | 分层走廊：按层并集、换层口、路面网格、带高度的 `contains` | P2-2 | Opus | P2-a |
@@ -677,6 +680,27 @@
 - **不做**：评审的第 2 条（F1 的测试没有钉住 5.5 m 加宽）：加宽留到 P2-3 分层走廊时一起重新评估，见 P2-3。
 - **验收**：`npm run verify` 通过；`npm run playtest` PASS。
 
+### P2-M
+
+**小地图和大地图**（用户 2026-12-10 要求提前做；原属 P3 的第 3 项）
+
+- **目标**：左下角一个 GTA 式的小地图，能缩放；按 `M` 打开大地图。不用很细，至少主干路。
+- **文件**：`src/games/rainier-drive/minimap.ts`（新，2D canvas，不用 three）、`bindings.ts`（键名）、`src/shell.ts`（挂上去、监听按键）、`index.html`（必要时）、`tests/unit/minimap.test.ts`、`tests/e2e/minimap.spec.ts`、`README.md` 第 3 节的按键表。
+- **做什么**
+  1. **小地图**：左下角约 220 px 的圆角方块，半透明深色底。车在中心，是一个箭头；地图跟着车头转（车头永远朝上），角上一个小的 N 标记指北。
+     - 路：从道路图画。motorway、trunk、primary 粗线、亮色；其余的路细线、暗色，缩得远时不画（一屏超过约 2 km 就只画主干路）。环线（`game.routes.loop`）用一种醒目的颜色叠在上面。
+     - 缩放：`=`（或 `+`）放大，`-` 缩小，5 档，一屏的宽度从约 300 m 到约 5 km；记在 `localStorage`。
+     - 传送点（Space Needle、I-5、SeaTac）画成小圆点。
+  2. **大地图**：按 `M` 打开或关上，盖住大半个屏幕，北朝上，默认缩到看得见整个路网。
+     - 同样的画法；车是箭头（按真实朝向转）；传送点带名字。
+     - 滚轮缩放、按住左键拖动平移；`Esc` 或再按 `M` 关上。
+     - 开着大地图时游戏照常跑（不暂停），但鼠标拖动不再转镜头。
+  3. 换算和筛选写成不依赖 DOM 的纯函数（世界坐标 ↔ 地图像素、按缩放档选要画的道路等级、某个视野里有哪些边），画的部分薄薄一层。每帧只画视野里的边（用网格或预先按等级分好的折线），保证不掉帧。
+  4. `physics` 场景没有路网：不显示小地图，`M` 无效。`corridor` 和以后的 `city` 都显示。
+  5. `window.__rd` 加 `map(): { open: boolean; zoom: number }`，给测试用。
+- **不做**：点地图传送（P3 的传送菜单）、路名文字、建筑、高度。
+- **验收**：`minimap.test.ts`（换算往返；车头朝东时正前方的点落在小地图正上方；最远一档只选主干路；视野筛选不漏掉穿过视野但端点都在外面的边）；`minimap.spec.ts`（`corridor` 场景里 `#minimap` 可见且不是纯色；按 `=` 后 `__rd.map().zoom` 变化；按 `M` 后 `#bigmap` 可见、再按一次隐藏；`physics` 场景里没有 `#minimap`）；`npm run verify` 通过。
+
 ### P2-1
 
 **路网加 `layer`；沿路高程**
@@ -704,8 +728,11 @@
   4. **平滑**：每条非桥非隧道的边，端点固定，内部点做窗口约 60 m 的滑动平均，然后限制坡度不超过 12%（超了就从两端向内削）。
   5. **净空**：找出所有"平面上相交、没有共用节点、`layer` 不同"的边对。交点处上层必须比下层高至少 5.5 m：不够时抬上层（下层是隧道时改为压低下层）。抬高沿路以 6% 的坡度向两边散开，可以越过节点传到相邻的边（对"点和相邻关系"做一次多源最短路式的传播即可）。
   6. `nearestEdge(p)`：图带高度时，距离里加上 `|p.y - 路面高度|`，所以桥上桥下能分清；`p.y` 为 0 且图不带高度时和现在一样。
+  7. **全图限坡**（2026-12-10 补，改掉第 4 步"端点固定"）：节点高度不再钉在原始地形上。第 3、4 步之后，把所有边的所有点当成一张点图，做全图限坡，再做净空，反复到两条都成立。真实数据上每一段坡度不超过 12%。
+     - 原因：端点固定时，真实数据有 968 段超过 12%（共 12.3 km），最陡 68%，车开不上去。
+     - 后果：有些路会高出原始地形，后面的任务让地形去贴路。
 - **不做**：横坡、超高；走廊。
-- **验收**：`profile.test.ts`，全部用合成数据：平地上一座 200 m 的桥跨过一条路，桥面在交点处比下面的路高至少 5.5 m、两端和地面齐、坡度不超过 6.5%；一条隧道从一条路下面穿过，比地面低至少 5.5 m；带噪声（±1 m）的缓坡平滑后相邻点坡度不超过 12% 且端点不动；同一输入两次结果逐位相同；不给 `heights` 时结果和 P1 的图 `toEqual`。真实数据：`cityWorld` 还没有，所以这里只加一条 `roadgraph.test.ts` 的用例，用 `data/loop-roads.json` + `data/loop-heights.json` 建图不抛错，所有点的 `y` 有限。
+- **验收**：真实数据（`roadgraph.test.ts`）：每段坡度 ≤ 12.5%，不同层交叉处净空 ≥ 5.5 m，建两次逐位相同。`profile.test.ts`，全部用合成数据：平地上一座 200 m 的桥跨过一条路，桥面在交点处比下面的路高至少 5.5 m、两端和地面齐、坡度不超过 6.5%；一条隧道从一条路下面穿过，比地面低至少 5.5 m；带噪声（±1 m）的缓坡平滑后相邻点坡度不超过 12% 且端点不动；同一输入两次结果逐位相同；不给 `heights` 时结果和 P1 的图 `toEqual`。真实数据：`cityWorld` 还没有，所以这里只加一条 `roadgraph.test.ts` 的用例，用 `data/loop-roads.json` + `data/loop-heights.json` 建图不抛错，所有点的 `y` 有限。
 
 ### P2-3
 
@@ -717,7 +744,13 @@
   1. 带子和路口圆盘按 `edge.layer` 分组，每层各做一次并集（沿用现在的 100 m 分块办法）。一个节点连着几层的边，它的圆盘就进这几层。
   2. 每层的环各出墙段。**换层口**：节点连着两层以上时，某一层的墙段如果中点离这个节点不超过"圆盘半径 + 1 m"，并且落在另一层多边形的内部（离那一层的边界 0.2 m 以上），就去掉。
   3. `surface()`：每条边一条三角带（左右两个顶点同高，宽度 = 路宽 + 两侧各 0.3 m），每个节点一个圆盘扇形（高度 = 节点高度）。`indices` 的三角形朝上（法线 +y）。
-  4. `surfaceHeight(p)`、带高度的 `contains`（约定 4）、`wallY`。`nearestValidPose(p)` 用图的带高度的 `nearestEdge`，位置的 `y` = 路面高度 + `spawnY`。
+  4. `surfaceHeight(p)`、带高度的 `contains`（约定 4）、`wallY`。
+  5. **2026-12-10 补**（第一版留下的两个路面问题）：
+     - 换层口不再限"圆盘半径 + 1 m"：墙段落在另一层多边形内部，且两层在该处的路面高度差小于 1 m，就去掉。原因：27 段墙（605 m）立在浅角度汇入的路面上。
+     - **同一层的路面在平面上只有一个高度**：每层一个高度函数（附近各边纵断面按距离加权混合），网格顶点、`surfaceHeight`、`wallY`、`contains` 都用它。原因：同层的带子在约 307 处以不同高度重叠（最多 2 m），做成碰撞体会是保险杠高度的薄边。
+     - **同层但高差超过 1 m 的相邻路拆成不同的子层**（没有共用节点、平面相距不到 3 m），中间立墙。原因：真实数据有 128 对这样的边（75 处，最大高差 15 m），混成一个面会出现几百 % 的崖坡。
+     - 路面网格预算 60 万个三角形；节点接缝小于 0.08 m；换层口两侧路面相差小于 0.10 m。
+     - 圆盘不再是平的：带子和圆盘相接处的高度差小于 0.05 m。原因：有坡的路口会出现 0.5 m 以上的台阶。`nearestValidPose(p)` 用图的带高度的 `nearestEdge`，位置的 `y` = 路面高度 + `spawnY`。
   5. `polygons` 仍然是全部层的多边形连在一起；另加只读的 `polygonLayer: number[]`。
   6. 不给 `layered` 时，行为和输出与现在逐位相同。
   7. 单车道 5.5 m 的加宽（P1-14）让 8 处本该分开的路连通了（`reports/playtest/261210-1919/replays/f-links-open-paths.json`）。分层之后重新数一遍 `city` 世界里这类连通；还剩的，在备注里列出位置，由 planner 决定。
@@ -898,3 +931,324 @@
 | R11 | SwiftShader 下帧率很低 | e2e 里 30 秒开不出 200 m | sim 按步数推进，不受帧率影响；必要时 e2e 等待改成按 `state().step` 判断 |
 | R12 | Playwright 浏览器下载 | `npx playwright install` 失败 | 走 npm 的代理设置；不行就用系统 Chromium，`executablePath` 指过去 |
 | R13 | 整圈测试太慢 | `tests/acceptance/P1/drive.acceptance.test.ts` 的整圈用例超过 10 分钟 | 只把车 300 m 内的墙段加进世界（按需增删） |
+
+---
+
+## 6. P3 路牌、地标、传送与界面
+
+> 2026-12-12 拆。目标：景色里有可读的街名牌、高速出口牌和地标名，能滚轮拉近拉远，按 `T` 传送到 4 个核心地标，按 `H` 看按键说明，按 `U` 一键隐藏全部界面。（小地图和 `M` 大地图已提前在 P2-M 完成。）
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P3-1 | 镜头滚轮缩放（近景到 ~30 m 城市全景，F3.4） | P2-16 | Sonnet | P3-a |
+| P3-2 | 4 处传送点（Space Needle、Pike Place、Stadiums、SeaTac）与 `T` 传送菜单（F7.1、F7.2） | P3-1 | Sonnet | P3-a |
+| P3-3 | 按键说明面板（`H` / `?`）与一键隐藏界面（`U`）（F1.5、F6.6） | P3-2 | Sonnet | P3-a |
+| P3-4 | 路口街名牌与高速出口牌（200 m 内 canvas 贴图渲染，F6.4） | P3-3 | Sonnet | P3-b |
+| P3-5 | 地标头顶名字（F6.5）与 Pike Place / Stadiums 地标模型（F4.5） | P3-4 | Sonnet | P3-b |
+| P3-6 | P3 试玩扩展、文档同步、P3 验收全过 | P3-5 | Sonnet | P3-b |
+
+### P3-1
+
+- **目标**：滚轮拉近看车、拉远看城市全景（约 30 m 高），大地图或菜单打开时滚轮不缩放镜头（F3.4）。
+- **文件**：`src/engine/render/chase-math.ts`、`src/engine/render/chase-camera.ts`、`src/engine/render/view.ts`、`src/engine/core/debug.ts`、`src/shell.ts`、`tests/unit/camera.test.ts`。
+- **做什么**：`ChaseState` 加 `zoom`（默认 1，范围 `0.5..3.75`，对应 ~4 m 到 ~30 m 高）；`applyZoom(state, delta)`；`createChaseCamera.zoom(delta)` 与 `View.zoom(delta)`、`View.cameraZoom()`；`shell.ts` 监听 `wheel` 缩放（大地图/面板打开时忽略）；`window.__rd.cameraZoom()`。
+
+### P3-2
+
+- **目标**：按 `T` 打开传送菜单，选 Space Needle / Pike Place / Stadiums / SeaTac 立刻落到当地安全路面并刷新镜头（F7.1、F7.2）。
+- **文件**：`src/games/rainier-drive/roads.ts`、`src/games/rainier-drive/teleport-menu.ts`、`src/games/rainier-drive/index.ts`、`src/shell.ts`、`tests/unit/teleport.test.ts`。
+- **做什么**：`TELEPORTS` 补齐 `pikePlace` 和 `stadiums`；导出 `TeleportId`、`TELEPORT_MENU_ITEMS`；UI 浮层 `#teleport-menu`（带 `data-teleport="<id>"` 按钮、数字键 1–4 快捷选择、`Esc`/`T` 关闭）。
+
+### P3-3
+
+- **目标**：按 `H`/`?` 随时查看按键说明，按 `U` 一键隐藏/恢复全部界面（F1.5、F6.6）。
+- **文件**：`src/games/rainier-drive/ui-controls.ts`、`src/games/rainier-drive/index.ts`、`index.html`、`src/shell.ts`、`src/engine/core/debug.ts`、`tests/unit/ui-controls.test.ts`、`tests/e2e/p3-ui.spec.ts`。
+- **做什么**：纯状态 `createUiState()` 统一管理 `{ hidden, helpOpen, teleportOpen }`；DOM 面板 `#help-overlay` 和底部轻量提示；`body.ui-hidden` 隐藏全部 UI（`#hud`、`#minimap`、`#attribution`、`#help-overlay`、`#teleport-menu`、`#bigmap`、`#ui-hint`）；暴露 `window.__rd.ui()`。
+
+### P3-4
+
+- **目标**：路口显示绿底白字街名牌，高速出口显示出口牌，200 m 内可见且字可读（F6.4）。
+- **文件**：`src/games/rainier-drive/signs.ts`、`src/engine/scenery/signs.ts`、`src/engine/scenery/index.ts`、`src/games/rainier-drive/city-scene.ts`、`src/engine/core/game.ts`、`src/engine/core/debug.ts`、`tests/unit/signs.test.ts`。
+- **做什么**：纯函数 `extractRoadSigns(graph)` 提取路口双路名街牌与高速 `motorway_link`/`trunk_link` 出口牌；`nearbySigns(signs, pos, radius)`；`src/engine/scenery/signs.ts` 用 2D canvas 生成可读文字贴图并按 200 m 视距动态显示；`Scene.signs?()` 与 `window.__rd.signs()` 返回当前可见路牌与地标名。
+
+### P3-5
+
+- **目标**：靠近地标时头顶出现清晰名字（F6.5），并补齐 Pike Place Market、Lumen Field、T-Mobile Park 的识别特征（F4.5）。
+- **文件**：`src/games/rainier-drive/landmarks.ts`、`src/engine/scenery/labels.ts`、`src/engine/scenery/index.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/unit/landmarks.test.ts`。
+- **做什么**：导出 `LANDMARK_LABELS`（Space Needle、Seattle Great Wheel、SeaTac Airport、Pike Place Market、Lumen Field、T-Mobile Park）；`createLandmarkLabels` 在 800 m 内按高度显示头顶文字牌；为 Pike Place 和体育场补组合几何模型；将附近可见地标名接入 `Scene.signs()` / `window.__rd.signs()`。
+
+### P3-6
+
+- **目标**：扩展浏览器试玩检查 4 处传送点的可读路牌与 UI，同步文档，跑通 P3 全部验收测试。
+- **文件**：`tools/playtest/browser.ts`、`README.md`、`AGENTS.md`、`docs/Developer Guide.md`、`docs/Design Doc.md`、`docs/Roadmap.md`。
+- **验收**：`npm run verify:logic && npx vitest run tests/acceptance/P3 && npx playwright test tests/acceptance/P3` 全绿。
+
+---
+
+## 7. P4 路上的车和人
+
+> 2026-12-12 拆。目标：城市是活的——NPC 车沿道路图开、不追尾、玩家撞上会被挡住（D7 运动学碰撞盒）；城区人行道有行人走、高速上绝对没有；控制总数用 `InstancedMesh` 绘制，帧率不掉。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P4-1 | `engine/traffic` NPC 车辆（300 m 环生成/销毁、沿车道走、路口转弯、跟车减速，F8.1/F8.2/F8.4） | P3-6 | Sonnet | P4-a |
+| P4-2 | `engine/sim` 运动学碰撞盒 + `engine/traffic` 近处 NPC 碰撞盒池（D7，F8.5） | P4-1 | Sonnet | P4-a |
+| P4-3 | `engine/traffic` 城区人行道行人（仅城区街道，高速零行人，F8.3/F8.4） | P4-1 | Sonnet | P4-a |
+| P4-4 | `engine/render` `InstancedMesh` 交通绘制 + `city-scene.ts` 接入 + `__rd.trafficStats()` + e2e | P4-2、P4-3 | Sonnet | P4-b |
+| P4-5 | P4 5 分钟交通试玩场景、文档同步、P4 验收与阶段评审 | P4-4 | Sonnet | P4-b |
+
+### P4-1
+
+- **目标**：纯逻辑 NPC 车沿 `RoadGraph` 行驶（不依赖 three），在玩家 300 m 环内生成、出 380 m 销毁、受数量上限控制、路口按单行规则转弯、前车过近自动减速不追尾。
+- **文件**：`src/engine/traffic/vehicles.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic.test.ts`。
+
+### P4-2
+
+- **目标**：`PhysicsWorld.addKinematicBox()` 提供 Rapier 运动学碰撞盒；`createTrafficColliders(physics, maxColliders)` 为离玩家最近的若干辆 NPC 动态更新碰撞盒，玩家撞上去会被挡住不穿模（D7、F8.5）。
+- **文件**：`src/engine/sim/world.ts`、`src/engine/sim/index.ts`、`src/engine/traffic/colliders.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic-collision.test.ts`。
+
+### P4-3
+
+- **目标**：行人仅在城区非高速街道（排除 `motorway`、`motorway_link`、`trunk`、`trunk_link`）人行道上行走，受距离与总数上限控制（F8.3、F8.4）。
+- **文件**：`src/engine/traffic/pedestrians.ts`、`src/engine/traffic/index.ts`、`tests/unit/traffic.test.ts`。
+
+### P4-4
+
+- **目标**：`src/engine/render/traffic-mesh.ts` 用 `InstancedMesh` 合并绘制全部 NPC 车与行人；接入 `city-scene.ts`、`Scene.trafficStats()` 与 `window.__rd.trafficStats()`；新增 `tests/e2e/traffic.spec.ts`。
+- **文件**：`src/engine/render/traffic-mesh.ts`、`src/engine/render/index.ts`、`src/engine/core/game.ts`、`src/engine/core/debug.ts`、`src/games/rainier-drive/city-scene.ts`、`tests/e2e/traffic.spec.ts`。
+
+### P4-5
+
+- **目标**：在 `tools/playtest/scenarios.ts` 增加 P4 5 分钟交通稳定性场景，同步文档，跑通 `verify:logic` + P4 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P4.md` 与 `READY: P4`。
+
+---
+
+## 8. P5 选车
+
+> 2026-12-12 拆。目标：六款常见车型（Toyota Camry/RAV4、Subaru Outback/Forester、Tesla Model 3/Model Y）按真实尺寸低模呈现并可换色；所有车共用同一份物理参数和碰撞盒，换任何车型回放轨迹完全一致；菜单可选车、换颜色、选出发点；NPC 车同样随机使用这六款车型与颜色。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P5-1 | `data/cars.json` 六款车目录 + `cars.ts` 查询与默认配置 + 接入 `game.vehicles`（F9.1、F9.2） | P4-5 | Sonnet | P5-a |
+| P5-2 | `engine/render` 低模分体车型渲染（sedan/suv/wagon + 真实尺寸 + 动态换色 + 遮挡剪影）+ 场景热切换（F9.1–F9.3） | P5-1 | Sonnet | P5-a |
+| P5-3 | NPC 交通使用六款车型与目录随机配色（`engine/traffic` + `traffic-mesh.ts` 按车型缩放，F9.4） | P5-1 | Sonnet | P5-a |
+| P5-4 | 选车/开始菜单（`C` 键 `#car-menu`：车型、颜色、出发点、`localStorage` 记忆）+ `__rd.vehicle()`/`setVehicle()` + e2e（F1.4、F9.1–F9.2） | P5-2、P5-3 | Sonnet | P5-b |
+| P5-5 | 文档同步、P5 浏览器试玩截图、P5 全部验收与阶段评审（`reports/eval/P5.md`、`READY: P5`） | P5-4 | Sonnet | P5-b |
+
+### P5-1
+
+- **目标**：在 `data/cars.json` 中补全 6 款车的目录数据（id、brand、model、body、visualSize、model3d、colors），实现 `src/games/rainier-drive/cars.ts`，接入 `game.vehicles` 并通过 `tests/unit/cars.test.ts` 验证。
+
+### P5-2
+
+- **目标**：`src/engine/render/car-mesh.ts` 按 `sedan` / `suv` / `wagon` 外形和 `visualSize` 构建低模组合车体（车身、车厢、前后灯、四轮、可选遮挡青色剪影），支持实时 `setAppearance` 换车型和换色而不重建物理刚体；接入 `city-scene.ts`、`corridor-scene.ts`、`physics-scene.ts`，通过回放一致性测试验证换任意车后物理轨迹完全一致（F9.3）。
+
+### P5-3
+
+- **目标**：`engine/traffic/vehicles.ts` 接收可选车型目录，每辆生成的 NPC 随机携带 `modelId`、`body`、`visualSize` 与目录配色；`src/engine/render/traffic-mesh.ts` 按每辆 NPC 的 `body` 和 `visualSize` 缩放车身与车厢实例（F9.4）。
+
+### P5-4
+
+- **目标**：实现 `#car-menu`（按 `C` 开关，`?menu=1` 可默认展开，含 6 款车型、颜色色块、4 个出发点与 Drive 按钮，记忆选择到 `localStorage`），更新 `#ui-hint` 与 `#help-overlay`，暴露 `window.__rd.vehicle()` 与 `window.__rd.setVehicle(id, color?)`，新增 `tests/e2e/cars.spec.ts`。
+
+### P5-5
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P5'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P5 验收 + `playtest:browser` 实景截图，输出 `reports/eval/P5.md` 与 `READY: P5`。
+
+## 9. P6 开到 Rainier
+
+> 2026-12-12 拆。目标：从 52 km 的西雅图环线扩到 150 km 的 SeaTac → Mount Rainier Paradise 长途驾驶，中间不重新加载；路网按 2 km 分块加载/卸载，floating origin（D6）同步平移画面与物理避免远距抖动，山路坡度与急弯稳健可开，按住 `Shift` 时间 4 倍速，传送点新增 Paradise。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P6-1 | SeaTac → Rainier Paradise 真实路网与高程数据（`tools/fetch-rainier.ts`、`data/rainier-roads.json`、`data/rainier-heights.json`）接入 `cityWorld()`、`TELEPORTS.paradise`、`game.routes.rainier`（F7.3、F10.1、F10.2） | P5-5 | Sonnet | P6-a |
+| P6-2 | `engine/world/chunks.ts` 2 km 路网分块划分与按需加载/卸载管理器（碰撞体 + 渲染网格按块增删，数量有界）（F10.1） | P6-1 | Opus | P6-a |
+| P6-3 | Floating origin（D6）：`PhysicsWorld.shiftOrigin` + `engine/world/floating-origin.ts`（5 km 阈值、固定 tick 平移）接入 `city-scene.ts`（物理/渲染/镜头/交通/场景统一偏置）+ `scene.chunkStats()` / `__rd.chunks()` | P6-2 | Opus | P6-a |
+| P6-4 | 山路坡度与急弯稳健性调优 + 自动驾驶跑通 SeaTac → Paradise 全程 0 违约（`tests/acceptance/P6/rainier.acceptance.test.ts` 全绿）（F10.1、F10.2） | P6-3 | Sonnet | P6-b |
+| P6-5 | 4 倍速加速档（按住 `Shift`、`engine/core/loop.ts` `timeScale`、HUD 标记、`__rd.timeScale()`）+ Paradise 加入 `#teleport-menu`（`5`）与 `#car-menu` + e2e 与浏览器验收（F7.3、F10.3） | P6-3 | Sonnet | P6-b |
+| P6-6 | 文档同步、P6 浏览器试玩截图（含 Paradise 视角）、P6 全部验收与回归 + 阶段评审（`reports/eval/P6.md`、`READY: P6`） | P6-4、P6-5 | Sonnet | P6-b |
+
+### P6-1
+
+- **目标**：编写 `tools/fetch-rainier.ts` 从 OSRM 与 AWS Terrarium 公开数据拉取 SeaTac → Mount Rainier Paradise 真实道路几何与高程（~140 km，海拔升至 >1,600 m），落盘 `data/rainier-roads.json` 与 `data/rainier-heights.json`，无缝拼接到 `cityWorld()` 的 SeaTac 节点，新增 `TELEPORTS.paradise` 与 `game.routes.rainier`，通过 `tests/unit/rainier-data.test.ts` 验证。
+
+### P6-2
+
+- **目标**：实现 `src/engine/world/chunks.ts`：按 2,000 m × 2,000 m 网格划分 `RoadGraph` 边，实现 `createRoadChunkManager` 在玩家半径内加载分块（独立 Rapier trimesh + 护栏碰撞体 + 渲染路面/桥侧/白线）、超出卸载半径即卸载释放，保证活跃分块数严格有界，通过 `tests/unit/chunks.test.ts` 验证。
+
+### P6-3
+
+- **目标**：实现 D6 floating origin：`src/engine/sim/world.ts` 支持刚体与静态碰撞体原点平移（或按块相对当前原点重建），`src/engine/world/floating-origin.ts` 在车离当前原点 >5,000 m 时于固定 tick 触发平移；接入 `city-scene.ts`（所有渲染对象、车、镜头、交通、地标、背景均使用 `worldPos - origin` 渲染，上层逻辑与 `__rd.state()` 保持 f64 世界坐标）；暴露 `scene.chunkStats()` 与 `__rd.chunks()`，通过 `tests/unit/floating-origin.test.ts` 验证。
+
+### P6-4
+
+- **目标**：验证并调优车辆爬坡、悬架与自动驾驶 `followRoute` 在 Rainier 山路（7%–10% 连续长坡与发卡弯）的稳定性，使 `tests/acceptance/P6/rainier.acceptance.test.ts` 全程 140 km 0 违约跑通。
+
+### P6-5
+
+- **目标**：`engine/core/loop.ts` 支持 `timeScale?: () => number`（固定 `SIM_DT` 下按倍率推进步数）；`src/shell.ts` 按住 `Shift` 切换 4 倍速、HUD 显示 `4×` 标记、`__rd.timeScale()` 暴露当前倍率；`teleport-menu.ts` 新增 `5: Paradise (Mt. Rainier)`（同步到 `#car-menu` 和 `CONTROLS_HELP`）；新增 `tests/e2e/rainier.spec.ts` 并跑通 `tests/acceptance/P6/browser.acceptance.spec.ts`。
+
+### P6-6
+
+- **目标**：`tools/playtest/browser.ts` 升级 `PHASE='P6'` 并新增 Paradise 截图检查点，同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通 `verify:logic` + P2/P3/P4/P5/P6 验收 + `playtest:browser`，输出 `reports/eval/P6.md` 与 `READY: P6`。
+
+## 10. P7 整个 WA 的主干路
+
+> 2026-12-12 拆。目标：扩展到华盛顿州全州主干路（I-5、I-90、US-2、US-101 环奥林匹克半岛、SR-542 Mt. Baker 等），换用覆盖 WA+OR 的 Lambert Conformal Conic 等角投影；大地图（`M`）支持全州视图点击城市直接传送；新增 Tacoma、Bellevue、Olympia、Spokane、Bellingham、Leavenworth、Mt Baker、Olympic 传送点与 Puget Sound 渡轮传送；按城乡密度调节 NPC 车流。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P7-1 | Lambert Conformal Conic 等角投影（`src/engine/geo/lcc.ts` 接入 `createEnu`），覆盖 WA+OR 500+ km 距离误差 <0.3%、往返 <1 cm | P6-6 | Sonnet | P7-a |
+| P7-2 | 华盛顿州主干路网与高程数据（`tools/fetch-wa.ts` -> `data/wa-roads.json` + `data/wa-heights.json`：I-90 Spokane、I-5 Bellingham/Mt Baker、US-2 Bellevue/Leavenworth、I-5 Tacoma/Olympia、US-101 Olympic 半岛环线）合入 `cityWorld()` + 8 个 WA 传送点 + `game.routes.{spokane,bellingham,olympic}`（F7.3、F10.4） | P7-1 | Sonnet | P7-a |
+| P7-3 | Puget Sound 渡轮系统（`src/games/rainier-drive/ferries.ts`：Seattle <-> Bainbridge、Edmonds <-> Kingston、Mukilteo <-> Clinton；码头附近 `F` 键渡轮与 `__rd.ferry(id)`） | P7-2 | Sonnet | P7-b |
+| P7-4 | 全州交互大地图（`minimap.ts` `#bigmap` 缩放至全州、显示城市标签并支持点击 `[data-map-city]` 直接传送）+ 传送菜单更新 + 城乡 NPC 密度调节（F10.7） | P7-2 | Sonnet | P7-b |
+| P7-5 | 全州自动驾驶验收（`tests/acceptance/P7/wa.acceptance.test.ts`）+ `tests/e2e/wa-map.spec.ts` + `tests/acceptance/P7/browser.acceptance.spec.ts` 全绿 | P7-3、P7-4 | Sonnet | P7-b |
+| P7-6 | 偏远地区景色检查、`tools/playtest/browser.ts`（`PHASE='P7'` + Spokane/Olympic 截图）、文档同步、回归与评审（`reports/eval/P7.md`、`READY: P7`） | P7-5 | Sonnet | P7-b |
+
+### P7-1
+
+- **目标**：在 `src/engine/geo/lcc.ts` 实现双标准纬线（44.5°N / 47.5°N）球面 Lambert Conformal Conic 投影并接入 `createEnu`，保持 `toLocal` / `toLatLon` 接口不变，保证 WA+OR 全域 500+ km 距离误差 <0.3% 且往返误差 <1 cm。
+
+### P7-2
+
+- **目标**：编写 `tools/fetch-wa.ts` 从 OSRM 与 AWS Terrarium 拉取 WA 州际/国道/州道骨干网络（Seattle->Spokane、Seattle->Bellingham->Mt Baker、Bellevue->Leavenworth、SeaTac->Tacoma->Olympia、US-101 Olympic 半岛一圈与 Bainbridge/Kingston/Clinton 渡轮码头连线），落盘 `data/wa-roads.json` 与 `data/wa-heights.json` 并无缝合入 `cityWorld()`，新增 8 个 WA 传送点与 `game.routes.{bellingham,spokane,olympic}`。
+
+### P7-3
+
+- **目标**：实现 `src/games/rainier-drive/ferries.ts`（Seattle Colman Dock <-> Bainbridge、Edmonds <-> Kingston、Mukilteo <-> Clinton 渡轮航线），车靠近码头时 HUD 提示按 `F` 乘船传送至对岸码头，并暴露 `__rd.ferry(id)`。
+
+### P7-4
+
+- **目标**：扩展 `src/games/rainier-drive/minimap.ts` 的 `#bigmap` 面板，在全州视野绘制城市/地标按钮（`[data-map-city="<id>"]`），点击即传送并关闭大地图；更新 `#teleport-menu`；完善城乡 NPC 交通密度区分。
+
+### P7-5
+
+- **目标**：跑通 `tests/acceptance/P7/wa.acceptance.test.ts`（投影、8 传送点、Spokane/Bellingham/Olympic 路线、Seattle->Bellingham 全程自动驾驶 0 违约）与 `tests/e2e/wa-map.spec.ts` + `tests/acceptance/P7/browser.acceptance.spec.ts`。
+
+### P7-6
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P7'`），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通全量单元测试、回归验收与 `playtest:browser`，输出 `reports/eval/P7.md` 与 `READY: P7`。
+
+## 11. P8 整个 OR 的主干路
+
+> 2026-12-12 拆。目标：用同一套管线把俄勒冈州（Oregon）主干路与 WA 在 Columbia River 州界拼成一张两州连通的路网（I-5、I-84 Columbia Gorge、US-26 Mt. Hood、US-97 Bend -> Crater Lake、OR-58 Eugene、US-101 俄勒冈全海岸从 Astoria 到加州界），新增 7 个 OR 传送点并把全州地图扩至两州。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P8-1 | 俄勒冈州主干路与高程数据（`tools/fetch-or.ts` -> `data/or-roads.json` + `data/or-heights.json`，含 Columbia River I-5 大桥与 Astoria–Megler 大桥）合入 `cityWorld()` + 7 个 OR 传送点 + `game.routes.{portland,craterLake,us101Oregon}`（F7.3、F10.5） | P7-6 | Sonnet | P8-a |
+| P8-2 | 两州交互大地图（`minimap.ts` `#bigmap` 补全 7 个 OR 城市/景点标签与点击传送）+ `tests/e2e/oregon-map.spec.ts` + P8 浏览器验收绿（F10.7） | P8-1 | Sonnet | P8-a |
+| P8-3 | WA -> OR 跨 Columbia River 自动驾驶验收（`tests/acceptance/P8/oregon.acceptance.test.ts` 全绿，0 违约） | P8-1 | Sonnet | P8-b |
+| P8-4 | US-101 海岸与 Crater Lake 实景截图检查（`tools/playtest/browser.ts` `PHASE='P8'`）、文档同步、回归与阶段评审（`reports/eval/P8.md`、`READY: P8`） | P8-2、P8-3 | Sonnet | P8-b |
+
+### P8-1
+
+- **目标**：编写 `tools/fetch-or.ts` 从 OSRM 与 z12 AWS Terrarium 拉取俄勒冈州主干路（Olympia->Portland->Eugene I-5、Portland->Columbia Gorge I-84、Portland->Mt. Hood->Bend->Crater Lake->Eugene、Aberdeen->Astoria–Megler Bridge->Cannon Beach->US-101 至加州界），落盘 `data/or-roads.json` 与 `data/or-heights.json` 并合入 `cityWorld()`，新增 7 个 OR 传送点与 `game.routes.{portland,craterLake,us101Oregon}`。
+
+### P8-2
+
+- **目标**：在 `minimap.ts` 的 `TELEPORT_NAMES` 中补全 7 个 OR 城市/景点名称，`#bigmap` 全图覆盖 WA+OR 两州并支持点击 `[data-map-city]` 直接传送，跑通 `tests/e2e/oregon-map.spec.ts` 与 `tests/acceptance/P8/browser.acceptance.spec.ts`。
+
+### P8-3
+
+- **目标**：跑通 `tests/acceptance/P8/oregon.acceptance.test.ts`（7 个 OR 传送点、Crater Lake >1,700 m、Mt. Hood >1,100 m、US-101 >450 km、Olympia WA -> Portland OR 跨 Columbia River 大桥自动驾驶 0 违约）。
+
+### P8-4
+
+- **目标**：更新 `tools/playtest/browser.ts`（`PHASE='P8'`，加入 `crater-lake` 与 `cannon-beach` 截图点），同步 `README.md`、`Developer Guide.md`、`Design Doc.md`、`decisions.md`，跑通核心单元测试、P3–P8 浏览器验收与 `playtest:browser`，输出 `reports/eval/P8.md` 与 `READY: P8`。
+
+## 12. P9 两个州的全部道路
+
+> 2026-12-12 拆。目标：在两州主干路基础上补齐主要城市（Portland、Tacoma、Spokane）密集街网与特色乡道，行人扩到所有城区，支持按地名/路名搜索并直接传送，提供全图随机路段体检脚本，并验证 1 小时连续自动驾驶稳定性与内存有界。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P9-1 | 城市密集街网与乡道数据（`tools/fetch-local-roads.ts` -> `data/local-roads.json` + `data/local-heights.json`，含 Portland、Tacoma、Spokane 市区网格及 Chuckanut Dr / Deception Pass / Hood River 等乡道）合入 `cityWorld()`，保持加载速度与内存有界（F10.6） | P8-4 | Sonnet | P9-a |
+| P9-2 | Portland / Tacoma / Spokane 密集路口走廊抽查 + 城区行人扩到所有城区验证（`tests/unit/local-roads.test.ts`） | P9-1 | Sonnet | P9-a |
+| P9-3 | 两州地名与路名搜索传送（`src/games/rainier-drive/places.ts`、`minimap.ts` `[data-map-search]` / `[data-map-result]`、`__rd.searchPlaces()` / `__rd.teleportToPlace()`）+ `tests/e2e/place-search.spec.ts` + P9 浏览器验收绿（F10.7） | P9-1 | Sonnet | P9-b |
+| P9-4 | 全图随机路段体检脚本（`tools/health-check.ts`，`npm run health-check` 随机抽 200 段逐段试驾）+ 1 小时耐力与内存稳定验收（`tests/acceptance/P9/all-roads.acceptance.test.ts` 全绿） | P9-2、P9-3 | Sonnet | P9-b |
+| P9-5 | `tools/playtest/browser.ts`（`PHASE='P9'` + Portland/Tacoma 街景检查）、文档同步（`README.md`、`AGENTS.md`、`Developer Guide.md`、`decisions.md`）、P3–P9 回归与评审（`reports/eval/P9.md`、`READY: P9`） | P9-4 | Sonnet | P9-b |
+
+## 13. P10 精修
+
+> 2026-12-14 拆，依据已批准的 `docs/proposals/P10 Plan.md`（Jarvis `261214-0115-rd-p10-plan`）。顺序 F5 → F4 → F1 → F2 → F3；每个 feature 一条 lane、一个 PR，从 PR #12 合并后的 `main` 开新 lane（不在 `antigravity/p9-all-roads-9.1` 上写 P10 代码）。卡片答案见 `docs/decisions.md` 2026-12-14 各行。
+> P9 仍欠的 11 个路网数据问题在单独的 PC lane 做（提案第 2 节），不属于 P10 任务。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P10-F5-T1 | 车型清单 = 用户最终 9 个（inbox 2026-12-14 21:15）：Tesla Model Y、Cybertruck；Toyota Camry、RAV4、4Runner、Highlander、Tacoma、Tundra；Subaru Ascent。新增 6 个程序生成车型（Cybertruck、Tacoma、Tundra 用新车身 `pickup`；4Runner、Highlander、Ascent 用 `suv`），删去 Model 3、Outback、Forester（存档里的 `rd.car` 是已删车型时回到默认车）。到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 9 个 | — | Sonnet | P10-F5 |
+| P10-F5-T2 | NPC 车流从全部 9 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改） | P10-F5-T1 | Sonnet | P10-F5 |
+| P10-F4-T1 | 新模块 `src/engine/audio/`（无游戏规则）：引擎声随速度与油门变调、风声随速度、城区环境声；全部用 Web Audio 振荡器与噪声生成，无音频文件（C7 = A） | — | Sonnet | P10-F4 |
+| P10-F4-T2 | 游戏接入声音：第一次按键后以低音量开启，`N` 静音（C6 = A；`M` 仍是大地图）；`__rd.audio()`（add-only）报告状态；更新 AGENTS.md 第 4 节与帮助面板按键 | P10-F4-T1 | Sonnet | P10-F4 |
+| P10-F1-T1 | `tools/fetch-areas.ts`（新，需网络，PC 上跑）-> `data/areas.json`：只取三个精细区（Seattle Center、Downtown + Pike Place、SeaTac）内 OSM `amenity=parking`、`place=square` 多边形，加手写观景台清单 Kerry Park、Crater Lake Rim Village、Columbia Gorge Vista House（C2 = B）；文件 < 500 KB | — | Sonnet | P10-F1 |
+| P10-F1-T2 | 区域作为可行驶多边形并入走廊（`corridor.ts` add-only：额外多边形与外墙），`city-scene.ts` 加载；路网不变（NPC 车仍只走路） | P10-F1-T1 | Opus | P10-F1 |
+| P10-F2-T1 | 楼的碰撞：只给接触可行驶区域（路面 + F1 区域）的楼体轮廓生成静态盒（C3 = B），经现有 chunk 管理器按块加载（`chunks.ts` add-only），`engine/scenery/buildings.ts` 导出轮廓 | P10-F1-T2 | Opus | P10-F2 |
+| P10-F2-T2 | 回归：P9 一小时耐力与内存（堆增长 < 250 MB）、`npm run health-check`、city 启动时间在加上楼碰撞后仍达标 | P10-F2-T1 | Sonnet | P10-F2 |
+| P10-F3-T1 | 游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数 | — | Opus | P10-F3 |
+| P10-F3-T2 | 车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果 | P10-F3-T1 | Sonnet | P10-F3 |
+| P10-F3-T3 | `tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md` | P10-F3-T2、P10-F2-T2、P10-F4-T2、P10-F5-T2 | Sonnet | P10-F3 |
+
+### P10-F5-T1
+
+- **目标**：车型清单 = 用户最终 9 个（inbox 2026-12-14 21:15，替换 20:05 的 7 个）：Tesla Model Y、Cybertruck；Toyota Camry、RAV4、4Runner、Highlander、Tacoma、Tundra；Subaru Ascent。Camry、RAV4、Model Y 已有；新增 6 个（Cybertruck、Tacoma、Tundra 用新车身 `pickup`；4Runner、Highlander、Ascent 用 `suv`）；删去 Model 3、Outback、Forester（Model 3 卡片 = B）。到 `data/cars.json`，`car-visual.ts` 只加外观部件；共用物理参数与碰撞箱不变；`C` 菜单列出 9 个。
+- **验收**：`tests/unit/car-catalog.test.ts`（新）：9 个车型都有 brand/model/body/visualSize/colors（`pickup` 车身也进回放快照检查 `snapshot-check.ts`），物理参数全部共用；存档 `rd.car` 为已删车型（如 `tesla-model-3`）时回到默认车；每个车型在 P1 环线开 600 tick 0 违约；P0、P1 验收保持绿。
+- **检查命令**：`npx vitest run tests/unit/car-catalog.test.ts`
+
+### P10-F5-T2
+
+- **目标**：NPC 车流从全部 9 个车型里挑（`engine/traffic` 的 `models` 选项与 `traffic-mesh.ts` 只在需要时改）。
+- **验收**：`tests/unit/traffic-models.test.ts`（新）：固定种子生成 200 辆 NPC 车，9 个车型全部出现；`tests/e2e/traffic.spec.ts` 仍绿。
+- **检查命令**：`npx vitest run tests/unit/traffic-models.test.ts`
+
+### P10-F4-T1
+
+- **目标**：新模块 `src/engine/audio/`（无游戏规则）：引擎声随速度与油门变调、风声随速度、城区环境声；全部用 Web Audio 振荡器与噪声生成，无音频文件（C7 = A）。
+- **验收**：`tests/unit/audio.test.ts`（新）：纯映射（speed、throttle → pitch、gain）单调且有界；无 AudioContext 时模块不报错（Node 下）；`tests/unit/boundaries.test.ts` 仍绿。
+- **检查命令**：`npx vitest run tests/unit/audio.test.ts`
+
+### P10-F4-T2
+
+- **目标**：游戏接入声音：第一次按键后以低音量开启，`N` 静音（C6 = A；`M` 仍是大地图）；`__rd.audio()`（add-only）报告状态；更新 AGENTS.md 第 4 节与帮助面板按键。
+- **验收**：`tests/e2e/audio.spec.ts`（新）：按键前 `__rd.audio().running` 为 false，按键后为 true 且音量为低档，按 `N` 后 muted；0 console errors，0 非 localhost 请求。
+- **检查命令**：`npx playwright test tests/e2e/audio.spec.ts`
+
+### P10-F1-T1
+
+- **目标**：`tools/fetch-areas.ts`（新，需网络，PC 上跑）-> `data/areas.json`：只取三个精细区（Seattle Center、Downtown + Pike Place、SeaTac）内 OSM `amenity=parking`、`place=square` 多边形，加手写观景台清单 Kerry Park、Crater Lake Rim Village、Columbia Gorge Vista House（C2 = B）；文件 < 500 KB。
+- **验收**：`tests/unit/areas-data.test.ts`（新）：每个区域是闭合简单多边形、有名字与类型、落在对应精细区或观景台 300 m 内；三个观景台都在；文件 < 500 KB。
+- **检查命令**：`npx vitest run tests/unit/areas-data.test.ts`
+
+### P10-F1-T2
+
+- **目标**：区域作为可行驶多边形并入走廊（`corridor.ts` add-only：额外多边形与外墙），`city-scene.ts` 加载；路网不变（NPC 车仍只走路）。
+- **验收**：`tests/unit/off-road-areas.test.ts`（新）：无头驾驶从路上开进 3 个有名字的区域再开回，0 违约（`in-corridor` 把区域算在内）；`npm run health-check` 0 失败；city 启动时间不超过 City start time 卡 A 的预算。
+- **检查命令**：`npx vitest run tests/unit/off-road-areas.test.ts`
+
+### P10-F2-T1
+
+- **目标**：楼的碰撞：只给接触可行驶区域（路面 + F1 区域）的楼体轮廓生成静态盒（C3 = B），经现有 chunk 管理器按块加载（`chunks.ts` add-only），`engine/scenery/buildings.ts` 导出轮廓。
+- **验收**：`tests/unit/building-collision.test.ts`（新）：15 m/s 撞已知楼墙，停在墙前 1 m 内；40 m/s 不穿墙；每 2 km 块的碰撞盒数有上限（数值写在 notes）；不接触可行驶区域的楼没有碰撞盒。
+- **检查命令**：`npx vitest run tests/unit/building-collision.test.ts`
+
+### P10-F2-T2
+
+- **目标**：回归：P9 一小时耐力与内存（堆增长 < 250 MB）、`npm run health-check`、city 启动时间在加上楼碰撞后仍达标。
+- **验收**：`npx vitest run tests/acceptance/P9` 全绿；`npm run health-check` 200/200；启动时间数字写在 notes。
+- **检查命令**：`npx vitest run tests/acceptance/P9`
+
+### P10-F3-T1
+
+- **目标**：游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数。
+- **验收**：`tests/unit/environment.test.ts`（新）：给定时刻（含夏令时切换日）算出的太阳高度与光照颜色正确；未知 `?time=` / `?weather=` 值回到默认；物理参数不随天气变化。
+- **检查命令**：`npx vitest run tests/unit/environment.test.ts`
+
+### P10-F3-T2
+
+- **目标**：车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果。
+- **验收**：`tests/e2e/environment.spec.ts`（新）：`?time=22:00` 车前方框内平均亮度高于阈值（阈值写在 notes），`?time=noon` 时车灯关；`?weather=rain` 有雨效果；0 console errors。
+- **检查命令**：`npx playwright test tests/e2e/environment.spec.ts`
+
+### P10-F3-T3
+
+- **目标**：`tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md`。
+- **验收**：`npm run playtest:browser` PASS（PC 硬件 GPU，帧预算不变）；`npm run verify` 与 `npm run verify:phase` 绿；评审由 PC 上另一家模型做，同厂商只写 `READY (self-check)`。
+- **检查命令**：`npm run verify`

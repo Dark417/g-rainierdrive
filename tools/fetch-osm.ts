@@ -79,10 +79,13 @@ async function main() {
     if (t.oneway === '-1') { nodes = [...nodes].reverse(); oneway = true; }
     else if (t.oneway === undefined && (t.highway === 'motorway' || t.junction === 'roundabout')) oneway = true;
     const lanes = parseInt(t.lanes ?? '', 10);
+    const bridge = flag(t.bridge), tunnel = t.tunnel === 'yes';
+    const layerTag = parseInt(t.layer ?? '', 10);
+    const layer = Number.isFinite(layerTag) ? layerTag : bridge ? 1 : tunnel ? -1 : 0;
     ways.push({
       id, name: t.name ?? '', ref: t.ref ?? '', highway: t.highway ?? '',
       lanes: Number.isFinite(lanes) ? lanes : null,
-      oneway, bridge: flag(t.bridge), tunnel: t.tunnel === 'yes', covered: t.covered === 'yes', nodes,
+      oneway, bridge, tunnel, covered: t.covered === 'yes', layer, nodes,
     });
     for (const n of nodes) used.add(n);
   }

@@ -5,10 +5,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INVARIANTS, monkey, replayBot, runHeadless, type Bot, type RunResult } from '../../src/engine/testkit';
 import { game } from '../../src/games/rainier-drive';
-import { CORRIDOR_SCENARIOS, SCENE, SCENARIOS, TICKS, runScenario } from './scenarios';
+import { CITY_SCENARIOS, CORRIDOR_SCENARIOS, SCENE, SCENARIOS, TICKS, runScenario } from './scenarios';
 import { buildReport, buildSummary, type ScenarioOutcome } from './report';
 
-const PHASE = 'P1';
+const PHASE = 'P2';
 const MONKEY_SEEDS = [1, 2, 3, 4, 5];
 
 const run = (bot: Bot, seed: number): Promise<RunResult> =>
@@ -51,6 +51,7 @@ async function main(): Promise<void> {
   for (const seed of MONKEY_SEEDS) add('monkey', seed, await run(monkey(seed), seed));
   for (const sc of SCENARIOS) add(sc.name, 0, await runScenario(game, sc));
   for (const sc of CORRIDOR_SCENARIOS) add(sc.name, sc.seed, await sc.run(game));
+  for (const sc of CITY_SCENARIOS) add(sc.name, sc.seed, await sc.run(game));
 
   const det = await replayDeterminism(7);
   outcomes.push({ name: 'replay-determinism', seed: 7, result: det });

@@ -1,6 +1,144 @@
 # Work History
 
-> Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
+> What happened, one entry per session, newest on top. Where things stand now: `.agents/state/PROGRESS.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD · <tool> on <device> · <branch>
+> - Done: <tasks and what they changed>
+> - Decisions: <one line each, or "see docs/decisions.md">
+> - Next: <next task>
+
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: review round 6 of PR #12: findings 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in the tool (`tools/lib/road-select.ts`), data regeneration left for the PC. Found on the way: humps in the road surface at the inner points of every edge (car took off at 22 m/s); fixed, which also turned the P2 lap green (red since the new road data). Inbox 22:55: P10 plan with F6 (soft road edges), F7 (far backdrop), the far-scenery check and cards C10 to C15; no P10 code.
+- Decisions: see `docs/decisions.md` (3 user rows from the inbox; agent rows: snapshot `colliders` and `network`, NPC pull-over, hand-over at inner points, road-select module).
+- Next: PC: regenerate the road data, then Codex review round 7; user: cards C10 to C15.
+
+## 2026-12-14 · Claude Code (Opus 5.5) on PC · antigravity/p9-all-roads-9.1
+- Done: inbox 21:15 (C8 list, 9 cars). Road data regenerated from OSM ways of the Geofabrik WA + OR extracts (`tools/fetch-roads.ts`, `tools/lib/pbf.ts`; Overpass was at capacity); Mukilteo-Clinton ferry, Kingston dock, US 101 to the state line; the 11 road-data findings of the P2-P9 report fixed and marked. Acceptance follow-ups on the new data: I-5 corridor avoids the SR 509 spur (P6), NPC box jump onto the player, head-on NPCs, `followRoute` start ties (P9 lap restart). P6..P9 13/13, health-check 200/200, fps.spec green on the GPU, `npm run verify` green; P9-5 done (board 89/100).
+- Decisions: see `docs/decisions.md` (C8 final list, by user; road data card A carried out).
+- Next: Codex review round 5 of PR #12, then merge and tag `p9-done` (user); inbox 22:55 (P10 planning docs).
+
+## 2026-12-14 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: inbox 20:05. Review round 4: finding 3 (snapshot check refuses holes), finding 2 (`phase` on every P9/P10 task), finding 1 (regions file edges out to the largest miter, sharp-turn regression test); all red-first. Card A was already in 33673a3: P9 acceptance rerun 4/4. C8 car list from the user written into decisions, Tasks, tasks.json (F5 adds Tacoma and Cybertruck; menu 8).
+- Decisions: see `docs/decisions.md` (C8 list, by user; Model 3 kept as the agent's reading).
+- Next: PC: Codex review round 5 of PR #12, fps.spec (P9-5), OSM data, merge, tag `p9-done`; then P10-F5-T1 on a new lane.
+
+## 2026-12-14 · Claude Code on Cloud (live, second request) · antigravity/p9-all-roads-9.1
+- Done: user asked to run the PC steps; this session has no PC link, Overpass/Geofabrik are refused and there is no GPU. Fixed the GitHub Codex re-review finding instead: `createRefCache` never evicts an entry still loading (regression test red before); verify:logic 341/341, e2e 55/56 (fps.spec).
+- Decisions: none new (implementation detail in the report).
+- Next: PC: review round 4, fps.spec (P9-5), OSM data, merge, tag `p9-done`.
+
+## 2026-12-14 · Claude Code on Cloud (live, after the scheduled run) · antigravity/p9-all-roads-9.1
+- Done: user answered card "P9 endurance invariants" = A; the endurance test now runs `INVARIANTS_P2` every tick and restarts the lap at the car; P9 acceptance 4/4; P9-4 passes again; board 88/100.
+- Decisions: see `docs/decisions.md` (P9 endurance invariants A, by user).
+- Next: PC: review round 4, fps.spec (P9-5), OSM data, merge, tag `p9-done`.
+
+## 2026-12-14 · Claude Code on Cloud (scheduled run, fourth fire) · antigravity/p9-all-roads-9.1
+- Done: no open inbox entry. Checked the 2 GitHub Codex comments on `1aae24f` (no report had them): far.ts NaN already fixed in 510c4d3, re-verified (0 NaN in a 32,361-point sweep); P9 endurance test checks no invariant, confirmed by a scratch probe (car stuck for the last ~22 min after the route restart, test still green). Wrote `reports/review/Codex Review PR12 GitHub 2026-12-14.md` with a decision card; P9-4 back to `blocked`; board 87/100.
+- Decisions: none (the endurance test edit is the user's call: card A/B/C).
+- Next: user answers the card; PC: review round 4, fps.spec, OSM data, merge, tag `p9-done`.
+
+## 2026-12-14 · Claude Code on Cloud (scheduled run, third fire) · antigravity/p9-all-roads-9.1
+- Done: Codex review round 3 of PR #12, all 5 findings fixed and marked: F3 P9-5 back to `blocked` (fps.spec needs the PC GPU), board regenerated; F5 cross-chunk ground test asserts it sampled triangles; F4 browser play-test lists sign legibility under `Not tested`; F2 replay checks every car and pedestrian field (`snapshot-check.ts`) before `spawn()`, regression test red on the old code; F1 plain ground takes cross-boundary triangles from its own region (`overlap`), no neighbour region builds (1.55 s saved at the Seattle start in the cloud). Recorded the approved P10 plan: 10 decision rows, proposal marked approved, 11 P10 tasks (F5 → F4 → F1 → F2 → F3) in `docs/Tasks.md` section 13 and `tasks.json`; no P10 code.
+- Decisions: see `docs/decisions.md` (traffic snapshot check, plain ground overlap: agent; P10 q0 and C1 to C9: user, Jarvis 261214-0115-rd-p10-plan).
+- Next: PC: Codex review round 4 of PR #12, fps.spec on the GPU (P9-5), OSM road data (11 findings); merge, tag `p9-done`; then P10-F5-T1 on a new lane from `main`.
+
+## 2026-12-14 · Claude Code on Cloud (scheduled run, second fire) · antigravity/p9-all-roads-9.1
+- Done: no open inbox or review work; P9-4 passes (P9 acceptance 4/4, health check 200/200); P9-5: play-test `PHASE = 'P9'` with Portland and Tacoma shots (PASS, 13 shots), README and Developer Guide synced, P0-P9 regression (reds environment-only), self-check eval. Task board 89/89.
+- Decisions: none new.
+- Next: PC session: review round 3, OSM road data, merge PR #12, tag `p9-done`; P10 after the user approves the proposal.
+
+
+## 2026-12-13 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
+- Done: Codex review round 2 of PR #12, all 6 findings fixed and marked (P1 P9 endurance spawn at `routePts[0]`, card A; P2 far road distance NaN; P2 plain ground samples neighbouring chunks; P2 `LazyChunks` full `ReadonlyMap`; P2 play-test sign check is data-only, legibility to screenshot review; P3 replay validates the traffic snapshot before `spawn`), one `Fix #12:` commit each with a test that is red on the old code (except the sign wording). Wrote `docs/proposals/P10 Plan.md` (F1 to F5, order and lanes, cards C1 to C9, the 11 P9 road-data findings).
+- Decisions: see `docs/decisions.md` (P9 endurance spawn A, by user; plain ground neighbours, by agent).
+- Next: Codex review round 3 on the PC; the user approves the P10 proposal and answers its cards; a PC session regenerates the OSM road data.
+
+
+## 2026-12-14 · Claude Code on Cloud · antigravity/p9-all-roads-9.1
+
+- Done: applied all 10 user decision cards (city start time per 2 km region, P9 harness, P6 100 % drive, no-tunnel tolerance, NPC drawn-pose blend, replay traffic snapshot, nearest-sign scaling, landmark banner, far-terrain curvature near roads; statewide road data waits for a PC); worked every P3 finding (wheel deltaMode, menus per scene + statewide T menu + small windows + C after U, search refresh, tail lights, ferry hint, plain ground without tiles, browser play-test via the real T menu); fixed the no-walls unit test's cause (`Grid.nearest` ring walk); Portland start, Shift keys, health-check samples, enu equal parallels; tasks.json P8-4, P9-1..3 pass.
+- Decisions: see `docs/decisions.md` (rows 2026-12-13 and 2026-12-14; user rows carry the Jarvis round ids).
+- Next: PC: review PR #12; OSM road data; card "P9 endurance spawn".
+
+## 2026-12-13 · Claude chat (planning session, cloud container) · antigravity/p9-all-roads-9.1
+- Done: inbox (`.agents/state/INBOX.md`) with the work that needs no decision; `scripts/task-board.py` and `docs/Task Board.md` (every task as a checkbox); `scripts/session-start.sh` fixed under dash, prints the inbox and a behind-origin hint; rule text in `.agents/rules/session-start.md`.
+- Decisions: none; the 10 decision cards went to the user as Jarvis rounds.
+- Next: the open inbox entry.
+
+
+## 2026-12-13 · Claude Code on Cloud · antigravity/p9-all-roads-9.1
+
+- Done: worked every P1 and P2 finding of `reports/review/Codex Review P2-P9.md` for PR #12, one `Fix #12: ...` commit each: verified, then fixed (34) or marked `needs user` with a decision card (24); none rejected; P3 findings untouched. Fixes cover the browser play-test (Vite start on Windows, `fps=0`, warm-up ticks, report merge), imagery flip and terrain skirts, chase camera across origin shifts, scene-aware teleports and search, planar teleport, state border, dead-end poses, wheel rays in the tick of an origin shift, NPC traffic (short edges, gaps across joints, pedestrians off freeways), bridge resampling, car ride height, P1 replay start points, exit signs, Pike Place position, Interstate refs as trunk, OSM multipolygon stitching, scenery cache release and LOD swap, scenario replay start, route spurs (Spokane, Olympic). The NPC junction blend was committed and then reverted (it broke autopilot drives).
+- Decisions: see `docs/decisions.md` (three rows, 2026-12-13) and the decision cards in the report.
+- Next: the user answers the decision cards (first: City start time / failed polygon union, statewide road data source); the PC reviews PR #12 again (label `needs-review`).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p8-oregon-8.1
+
+- Done: Planned & implemented P8 (`P8-0..P8-4`): fetched real Oregon highway network & z12 Terrarium DEM (`tools/fetch-or.ts` -> `data/or-roads.json` 1,019 KB / 535 ways, `data/or-heights.json` 440 KB, `-17..2337.9 m`) stitched to WA across Columbia River I-5 Interstate Bridge & Astoria–Megler Bridge (Olympia->Portland->Eugene I-5, Portland->Columbia Gorge I-84, Portland->Mt. Hood->Bend->Crater Lake->Eugene, Aberdeen->Astoria->Cannon Beach->US-101 CA border, Cannon Beach->Portland US-26); replaced single-shot `polygonClipping.union` in `corridor.ts` `unionRings` with 1 mm quantized 100 m -> 2 km -> 16-batch hierarchical merge; added 7 OR teleports (`portland`, `mtHood`, `columbiaGorge`, `cannonBeach`, `bend`, `craterLake`, `eugene`), two-state `#bigmap` labels, and lazy `game.routes.{portland,craterLake,us101Oregon}`; verified P8 headless acceptance (2/2, 153 km WA -> OR across Columbia River 0 violations), P3-P8 browser acceptance (7/7), and `playtest:browser` (11/11 shots incl. `cannon-beach.png` & `crater-lake.png`, PASS). Wrote `reports/eval/P8.md` and `READY: P8`.
+- Decisions: Hierarchical 1 mm quantized `unionRings` in `corridor.ts` eliminates `polygon-clipping` sweep-line overflow on 3,500 km 2-state road networks; `game.routes.portland` starts on I-5 Southbound near Centralia WA so autopilot finishes inside 600k ticks.
+- Next: Branch `antigravity/p9-all-roads-9.1` from `antigravity/p8-oregon-8.1` and start P9 (two-state local roads, city street grids & urban pedestrians in Portland/Tacoma/Spokane, place-name search & teleport, full-map random-segment health check, endurance check).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p7-wa-highways-7.1
+
+- Done: Planned & implemented P7 (`P7-0..P7-6`): upgraded `engine/geo/enu.ts` to 2-standard-parallel (`44.5°N / 47.5°N`) spherical Lambert Conformal Conic (<0.3% error across 600+ km WA & OR); fetched WA statewide highway network & z12 Terrarium DEM (`tools/fetch-wa.ts` -> `data/wa-roads.json` 842 KB / 493 ways, `data/wa-heights.json` 347 KB, `-7.7..1291.7 m`) covering Bellingham, Mt. Baker, Bellevue, Leavenworth, Spokane, Tacoma, Olympia, Olympic Peninsula US-101 loop & Bainbridge ferry; fixed 50M-cell statewide OOM in `corridor.ts` `grpCells`; added Puget Sound ferries (`ferries.ts`, `F` key, `__rd.ferry()`) & clickable statewide WA city bar (`[data-map-city]`) inside `#bigmap`; verified P7 headless acceptance (3/3, 145 km Seattle -> Bellingham 0 violations), P3-P7 browser acceptance + `wa-map.spec.ts` (7/7), and `playtest:browser` (9/9 shots incl. `spokane.png`, PASS). Wrote `reports/eval/P7.md` and `READY: P7`.
+- Decisions: Spherical LCC projection inside `createEnu` keeps all modules aligned; per-edge `grpCells` rasterization avoids multi-state OOM; WA corridors attach only to ground-level (`layer: 0`) Seattle perimeter nodes.
+- Next: Branch `antigravity/p8-oregon-8.1` from `antigravity/p7-wa-highways-7.1` and start P8 (Oregon statewide highways connected across Columbia River bridges + 7 OR teleports + two-state map).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p6-rainier-6.1
+
+- Done: Planned & implemented P6 (`P6-0..P6-6`): real 144.9 km SeaTac -> Mt. Rainier Paradise road & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`, 7.2..1651.9 m) merged into `cityWorld()` with `TELEPORTS.paradise` & lazy `game.routes.rainier`; 2 km road chunking (`src/engine/world/chunks.ts`, `Corridor.wallBoxes()`); D6 floating origin (`src/engine/world/floating-origin.ts`, `PhysicsWorld.shiftOrigin`, `view.ts` `setOrigin` / `worldGroup` / removable chunk meshes, `worldCar` f64 proxy, `__rd.chunks()`); rural NPC density scaling & queue deadlock dissolution; `Shift` 4x time-speed gear (`engine/core/loop.ts`, `shell.ts`, HUD `4x` badge, `__rd.timeScale()`); Paradise in `#teleport-menu` (`5`) & `#car-menu`; `open-data.ts` `ready()` fix outside Seattle cache bbox; docs sync & full verification (51/51 unit files, P6 4/4 full 145 km climb 0 violations, P2/P4/P5 12/12, P3-P6 browser 6/6, `playtest:browser` 8/8 shots incl. `paradise.png` PASS). Wrote `reports/eval/P6.md` and `READY: P6`.
+- Decisions: Partitioned pre-built `Corridor` triangles/wallBoxes/lines into 2 km chunks (zero border seams); `worldCar` proxy keeps upper-layer logic in f64 world coordinates while Rapier & Three.js stay within +-5 km of origin; scaled rural NPC density by local road count.
+- Next: Branch `antigravity/p7-wa-highways-7.1` from `antigravity/p6-rainier-6.1` and start P7 (WA statewide highway network, Lambert conformal conic projection, statewide map, WA teleports, ferries).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p5-cars-5.1
+
+- Done: Planned & implemented P5 (`P5-0..P5-5`): 6-model car catalog (`data/cars.json`, `src/games/rainier-drive/cars.ts`), compound low-poly car mesh (`src/engine/render/car-mesh.ts`, `SceneView.addCar`) with single outer occluded silhouette hull and `Scene.setVehicleAppearance`, 6-model NPC traffic with per-instance `traffic-mesh.ts` scaling, `#car-menu` (`C`, colour swatches, start spots, localStorage persistence), `__rd.vehicle()/setVehicle()`, docs sync, and full verification (`verify:logic` 48/48 272 tests, P2/P4/P5 headless acceptance 12/12, P3/P4/P5 browser acceptance + `cars.spec.ts` 5/5, `playtest:browser` PASS). Wrote `reports/eval/P5.md` and `READY: P5`.
+- Decisions: All 6 cars share identical `carPhysics` (bit-identical replay, F9.3); single outer box hull for `GreaterDepth` cyan silhouette prevents roof bleed; `UiSnapshot` kept at 3 fields for P3 locked test compatibility (`carMenuOpen` added on controls handle).
+- Next: Branch `antigravity/p6-rainier-6.1` from `antigravity/p5-cars-5.1` and start P6 (SeaTac -> Mt. Rainier Paradise: chunked road loading, floating origin, mountain grades, 4x time-speed key, Paradise teleport).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p4-traffic-4.1
+
+- Done: Planned and completed all of P4 (`P4-0`..`P4-5`): P4-1 pure RoadGraph NPC vehicle traffic (`src/engine/traffic/vehicles.ts`: 150 m grid, 320 m spawn / 380 m despawn, lane offsets, intersection turning, car-following deceleration + 5.4 m hard spacing, 1.8 s nose-to-nose deadlock dissolution); P4-2 Rapier kinematic box colliders (`PhysicsWorld.addKinematicBox` using `setTranslation`/`setRotation` to prevent slot-reassignment railgun impulses) + D7 12-collider pool (`src/engine/traffic/colliders.ts`, stable NPC-id slot ownership, tall zero-friction wall-like boxes); P4-3 urban sidewalk pedestrians (`src/engine/traffic/pedestrians.ts`, strictly 0 on highways/bridges/tunnels); P4-4 4-mesh `InstancedMesh` renderer (`src/engine/render/traffic-mesh.ts`), `city-scene.ts` wiring (`graph.edges.length >= 10` guard for synthetic physics tracks), `__rd.trafficStats()`, `tests/e2e/traffic.spec.ts`; P4-5 `city-traffic-5min` playtest scenario, docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md`, `decisions.md`), `playtest:browser` Verdict: PASS (7/7 shots, `traffic=16v/27p`, 0 errors), `reports/eval/P4.md` (PASS), and `READY: P4` in `PROGRESS.md`. Verified `verify:logic` 46 files / 266 tests PASS, P4 acceptance 3/3 headless + 1/1 browser PASS, and full 52 km P2 drive acceptance loop with live traffic 6/6 PASS.
+- Decisions: see `docs/decisions.md` (P4 row).
+- Next: Branch `antigravity/p5-cars-5.1` from `antigravity/p4-traffic-4.1` and start P5 (选车: Toyota/Subaru/Tesla 6 models + color switcher + start menu + NPC model variety).
+
+## 2026-12-12 · Antigravity on Cloud · antigravity/p3-signs-3.1
+
+- Done: Planned and completed all of P3 (`P3-0`..`P3-6`): P3-1 camera wheel zoom (0.5×–3.75×, ~4 m to ~30 m high, `__rd.cameraZoom()`); P3-2 4 launch teleport spots (`spaceNeedle`, `pikePlace`, `stadiums`, `seatac`) + `#teleport-menu` (`T`, `1`–`4`); P3-3 `H`/`?` `#help-overlay`, `U` `body.ui-hidden`, `#ui-hint`, `__rd.ui()`, `tests/e2e/p3-ui.spec.ts`; P3-4 pure street & highway exit sign extraction (`signs.ts`) + 2D-canvas 3D `createSignLayer` (`engine/scenery/signs.ts`) + `__rd.signs()`; P3-5 overhead landmark billboard labels (`engine/scenery/labels.ts`) for 6 Seattle landmarks + Pike Place / Lumen Field / T-Mobile Park compound models; P3-6 docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md`, `Roadmap.md`), P3 `playtest:browser` (Verdict: PASS, 7/7 cached 3D shots, 0 console errors), `reports/eval/P3.md` (PASS), and `READY: P3` in `PROGRESS.md`. Verified `verify:logic` 44 files / 262 tests PASS, P3 acceptance 5/5 headless + 2/2 browser PASS.
+- Decisions: see `docs/decisions.md` (P3 row).
+- Next: Branch `antigravity/p4-traffic-4.1` from `antigravity/p3-signs-3.1` and start P4 (`engine/traffic`: NPC vehicles + pedestrians).
+
+## 2026-12-12 · Antigravity on Cloud · claude/p2-heights
+
+- Done: P2-15 (`defaultScene: 'city'`, `start.cmd` auto-fetch guard for `data\cache\manifest.json`, bottom-right `#attribution` overlay, synced `README.md`, `AGENTS.md`, `docs/Developer Guide.md`, `docs/Design Doc.md` 4.6–4.10, updated tests); fetched open-data scenery cache in cloud (301/301 terrain + 2849/2849 imagery + 2/15 building cells, Overpass cloud IP rate-limited remaining cells); ran full P2 playtest (`npm run playtest` 29 scenarios / 0 violations + cached `npm run playtest:browser` 7 real 3D shots); caught & fixed Playtest FB1 [S2] as P2-16 (`hasFineImagery` skipping out-of-fine-zone z17 siblings + `scenery-plugin.ts` returning HTTP 204 on cache miss + idempotent browser report re-merge → 0 console errors on rerun); visually verified Space Needle, Great Wheel, Elliott Bay, I-5 screenshots; wrote `reports/eval/P2.md` and `READY: P2` in `PROGRESS.md`.
+- Decisions: see `docs/decisions.md` (rows for P2-15, P2-16).
+- Next: Label PR #5 `needs-review` for PC `review-code` + GPU check, then branch `antigravity/p3-signs-3.1` from `claude/p2-heights` to plan and implement P3 (signs, landmark labels, teleport menu, camera zoom, help overlay, hide UI).
+
+## 2026-12-11 · Antigravity on Cloud · claude/p2-heights
+
+- Done: repo-scoped `.agents/environment.json` (`npm ci && npx playwright install chromium`, verified idempotent twice); P2-11 (Space Needle 184 m, Great Wheel 53 m diameter, SeaTac ATC Tower 71 m via reusable `engine/scenery/parts.ts` + game-layer `landmarks.ts` + OSM building exclusion); P2-12 (occluded cyan car silhouette via `GreaterDepth` with 1.02× scale and marker render-pass ordering + 1.2 m bridge deck side fascia panels); P2-13 (`#loading` progress bar with `position: absolute`, 4 s `preloadFocus` look-ahead, game-layer `FINE_ZONES` + three detail levels + `?detail=`); P2-14 (`npm run playtest:browser` with `gpu-probe`, 7 checkpoint screenshots, 3 × 60 s autopilot drives, `Report.md` + `summary.json` merger, `playtester.md` update, verified exit 0 with 7 shots and 0 errors). Handing back to PC for cached `browser.acceptance`, hardware GPU `playtest:browser`, P2-15 (`verify:phase`), and `review-code`.
+- Decisions: see `docs/decisions.md` (rows for P2-11, P2-12, P2-13, P2-14).
+- Next: PC cached browser acceptance + P2-15 (`defaultScene: 'city'`, `start.cmd`, docs/attribution, `npm run verify:phase`) + `review-code` before merging PR #5.
+
+## 2026-12-11 · Antigravity on PC · claude/p2-heights
+
+- Done: P2-5 (`INVARIANTS_P2`, corridor surfaceGroups/surfaceHeight/layeredColliders fixes, full 52 km loop verified); P2-6 (`CITY_SCENARIOS` playtest + SR 518 steep-climb speed cap, 29 scenarios green); P2-7 (`npm run fetch:scenery` + downloaded 97.7 MB cache: 301 terrain, 2842 imagery, 53,298 buildings into git-ignored `data/cache/`); P2-8 (open-data terrain quadtree, `/scenery/*` Vite plugin, 220 km logarithmicDepthBuffer view, `city` browser scene); P2-9 (OSM extruded buildings with window texture & 3-tier LOD); P2-10 (far mountains + Mount Rainier with curvature drop, sky dome, water plane, chase-camera look-ahead; P2 Rainier browser acceptance test green). Handing off to cloud Antigravity session for P2-11..P2-14.
+- Decisions: see `docs/decisions.md` (rows for P2-5, P2-6, P2-8, P2-10).
+- Next: P2-11 (Space Needle, Great Wheel, SeaTac tower).
+
+## 2026-12-11 · Claude chat on PC · claude/p2-heights
+
+- Done: handoff format from the base template: Progress is now a stack of state snapshots (top entry only), decisions moved to `docs/decisions.md` (17 rows), chat log committed, AGENTS.md section 9 rewritten (trunk-based, session branches, review before merge), `scripts/session-start.sh` and the push-check hook added; draft PR #5 opened.
+- Decisions: see `docs/decisions.md` (2026-12-11 row).
+- Next: P2-5.
+
+## 2026-12-10 to 2026-12-11 · Claude Code (cloud and PC) · claude/p2-heights
+
+- Done: P2-M minimap and big map; P2-2 road heights (`profile.ts`, 481 crossings >= 5.5 m clearance); P2-3 layered corridor and its two follow-ups (surface groups, openings by height; accepted with K1 to K4); P2-4 `city` scene headless (one surface trimesh, tilted wall boxes). Numbers: each task's notes in `tasks.json`.
+- Decisions: `docs/decisions.md` rows dated 2026-12-10 and 2026-12-11.
+- Next: P2-5.
 
 ## 2026-12-10 (P1 wrap-up on the PC: design review, P1-9, P1-13 to P1-15, two playtest rounds)
 

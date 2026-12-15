@@ -1,0 +1,425 @@
+// Tasks P2-4: the `city` scene. The car drives the layered corridor of the city world, on the road surface with heights;
+// same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
+import { SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
+import { createTrafficMesh, type TrafficMeshHandle } from '../../engine/render';
+import type { Pose, Vec3 } from '../../engine/sim';
+import {
+  buildLandmarksGroup,
+  createFlatScenery,
+  createLandmarkLabelLayer,
+  createOpenDataScenery,
+  createRoadDistance,
+  createSignLayer,
+  type LandmarkLabelLayer,
+  type RoadHeightSample,
+  type Scenery,
+  type SignLayerHandle,
+} from '../../engine/scenery';
+import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
+import { createCar, type Vehicle } from '../../engine/vehicle';
+import {
+  createFloatingOrigin,
+  createRoadChunkManager,
+  partitionCorridorChunks,
+  type Corridor,
+  type RoadChunkData,
+  type RoadChunkIndex,
+  type RoadEdge,
+  type RoadGraph,
+} from '../../engine/world';
+import { carPhysics } from './car-physics';
+import { createCarVisual } from './car-visual';
+import { CAR_CATALOG } from './cars';
+import { poseOnRoute } from './corridor-scene';
+import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
+import { SPAWN_POSE } from './physics-scene';
+import { FINE_ZONES, type RoadWorld } from './roads';
+import { extractRoadSigns, nearbySigns } from './signs';
+import { roadLabel } from './hud';
+import { buildChunkGround } from './ground';
+
+const FOG_NEAR_OFF = 300;
+const FOG_FAR_OFF = 1500;
+const FOG_NEAR_CITY = 25_000;
+const FOG_FAR_CITY = 180_000;
+const LINE_LIFT = 0.05; // m; edge lines above the road surface
+const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
+const FALL_RESET = 5; // m below the road surface: the car is put back on the road
+const GROUND_COLOR = 0x56653f; // plain ground without terrain tiles
+
+/** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
+export const CAR_SILHOUETTE_COLOR = 0x00e5ff;
+/** Vertical thickness (m) of side fascia panels added along both edges of every bridge (Tasks P2-12). */
+export const BRIDGE_SIDE_DEPTH = 1.2;
+
+/** Builds vertical side fascia quads extending `depth` m downward along both edges of every `bridge` road edge (Tasks P2-12). */
+export function buildBridgeSides(graph: RoadGraph, depth = BRIDGE_SIDE_DEPTH): { positions: Float32Array; indices: Uint32Array } {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const e of graph.edges as RoadEdge[]) {
+    if (!e.bridge || e.points.length < 2) continue;
+    const hw = e.width / 2;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-4) continue;
+      const nx = -dz / len, nz = dx / len;
+      for (const side of [-1, 1]) {
+        const ox = side * nx * hw, oz = side * nz * hw;
+        const base = pos.length / 3;
+        pos.push(
+          a.x + ox, a.y, a.z + oz,
+          b.x + ox, b.y, b.z + oz,
+          b.x + ox, b.y - depth, b.z + oz,
+          a.x + ox, a.y - depth, a.z + oz,
+        );
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+    }
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
+
+/** Fast spatial query for flattening terrain under non-bridge, non-tunnel, non-covered roads (Tasks P2-8). */
+function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => number | null): (x: number, z: number) => RoadHeightSample | null {
+  const CELL = 60;
+  const MAX_DIST = 60;
+  const segs: { ax: number; az: number; ay: number; dx: number; dz: number; dy: number; invL2: number; half: number }[] = [];
+  const grid = new Map<string, number[]>();
+  for (const e of graph.edges as RoadEdge[]) {
+    if (e.bridge || e.tunnel || e.covered) continue;
+    const half = e.width / 2;
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+      const idx = segs.length;
+      segs.push({ ax: a.x, az: a.z, ay: a.y, dx, dz, dy: b.y - a.y, invL2: l2 === 0 ? 0 : 1 / l2, half });
+      const r = half + MAX_DIST;
+      for (let cx = Math.floor((Math.min(a.x, b.x) - r) / CELL); cx <= Math.floor((Math.max(a.x, b.x) + r) / CELL); cx++) {
+        for (let cz = Math.floor((Math.min(a.z, b.z) - r) / CELL); cz <= Math.floor((Math.max(a.z, b.z) + r) / CELL); cz++) {
+          const key = `${cx},${cz}`;
+          const list = grid.get(key);
+          if (list) list.push(idx); else grid.set(key, [idx]);
+        }
+      }
+    }
+  }
+  return (x, z) => {
+    const list = grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
+    if (!list) return null;
+    let bestD = Infinity;
+    let bestH = 0;
+    let bestHalf = 3.5;
+    for (let i = 0; i < list.length; i++) {
+      const s = segs[list[i]];
+      const raw = s.invL2 === 0 ? 0 : ((x - s.ax) * s.dx + (z - s.az) * s.dz) * s.invL2;
+      const u = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      const d = Math.hypot(x - s.ax - u * s.dx, z - s.az - u * s.dz);
+      if (d < bestD) {
+        bestD = d;
+        bestH = s.ay + u * s.dy;
+        bestHalf = s.half;
+      }
+    }
+    if (bestD > bestHalf + MAX_DIST) return null;
+    const sh = surfaceHeight({ x, y: bestH + 0.5, z });
+    return { h: sh ?? bestH, dist: bestD, halfWidth: bestHalf };
+  };
+}
+
+const chunkCache = new WeakMap<Corridor, RoadChunkIndex>();
+function getChunkIndex(corridor: Corridor): RoadChunkIndex {
+  let idx = chunkCache.get(corridor);
+  if (!idx) {
+    idx = partitionCorridorChunks(corridor);
+    chunkCache.set(corridor, idx);
+  }
+  return idx;
+}
+
+/**
+ * Scene factory: like `createCorridorScene`, on a world built with heights and `layered: true` (`cityWorld()`). Poses
+ * on the route take the road surface height there. Road surface & wall colliders load on demand in 2 km chunks
+ * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
+ */
+export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
+  return async ({ physics, view, tilesOff }) => {
+    const { enu, graph, corridor } = world;
+    const fo = createFloatingOrigin();
+    const chunkIndex = getChunkIndex(corridor);
+    // cells within 50 m of the car load at once, also later in the step the car comes that near (over a second before
+    // it can reach them); the rest of the 5 x 5 window streams in, one a second (60 steps), nearest first
+    // Without terrain tiles (`?tiles=off`, or no scenery cache) every road chunk gets a plain ground at road height.
+    // Undecided (null) until the scenery manifest answers; chunks loaded before that get theirs then.
+    let groundOn: boolean | null = tilesOff ? true : null;
+    const grounds = new Map<string, { build(): void; remove(): void }>();
+    const chunks = createRoadChunkManager(chunkIndex, physics, {
+      immediateM: 50,
+      deferEvery: 60,
+      render: view?.addRemovableMesh && view?.addRemovableLines3d
+        ? {
+            onLoad(chunk, shiftedPos, shiftedLines) {
+              const mesh = chunk.indices.length > 0 ? view.addRemovableMesh!(shiftedPos, chunk.indices, { color: 0x6e6e6e }) : null;
+              const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
+              let groundMesh: { remove(): void } | null = null;
+              const ground = {
+                build() {
+                  if (groundMesh || chunk.positions.length === 0) return;
+                  const origin = { x: chunk.positions[0] - shiftedPos[0], y: chunk.positions[1] - shiftedPos[1], z: chunk.positions[2] - shiftedPos[2] };
+                  // cross-boundary road triangles: the chunk's own overlap list when it has one (no neighbour region is
+                  // built, review PR12 round 3); else the 8 neighbours, already built by the eager partition
+                  const around: RoadChunkData[] = [];
+                  if (chunk.overlap) around.push({ ...chunk, positions: chunk.overlap.positions, indices: chunk.overlap.indices });
+                  else for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                      const nb = (di || dj) ? chunkIndex.chunks.get(`${chunk.cx + di},${chunk.cz + dj}`) : undefined;
+                      if (nb) around.push(nb);
+                    }
+                  }
+                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin, around);
+                  if (g) groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
+                },
+                remove() {
+                  groundMesh?.remove();
+                  groundMesh = null;
+                },
+              };
+              grounds.set(chunk.key, ground);
+              if (groundOn) ground.build();
+              return () => {
+                mesh?.remove();
+                lines?.remove();
+                ground.remove();
+                if (grounds.get(chunk.key) === ground) grounds.delete(chunk.key);
+              };
+            },
+          }
+        : undefined,
+    });
+
+    const syncOriginAndChunks = (worldPos: Vec3, shiftBodies: boolean): void => {
+      const sh = fo.maybeShift(worldPos);
+      if (sh.shifted) {
+        if (shiftBodies) physics.shiftOrigin(sh.delta);
+        chunks.rebase(sh.origin);
+        view?.setOrigin?.(sh.origin);
+      }
+      chunks.update(worldPos);
+      // The car casts its wheel rays before the next physics step: the rebuilt road must be visible to them already.
+      if (sh.shifted && shiftBodies) physics.refreshQueries();
+    };
+
+    const spawnY = SPAWN_POSE.position.y; // the corridor's poses sit this far above the road
+    const local = route?.map((p) => enu.toLocal(p)) ?? [];
+    const place = (p: Vec3): Pose => {
+      const fallback = corridor.nearestValidPose(p, { planar: true }); // p comes from a lat/lon: no altitude
+      const onRoute = poseOnRoute(local, p, fallback.position.y);
+      if (!onRoute) return fallback;
+      const h = corridor.surfaceHeight(onRoute.position);
+      if (h !== null) onRoute.position.y = h + spawnY;
+      return onRoute;
+    };
+    const start = place({ x: 0, y: 0, z: 0 });
+    syncOriginAndChunks(start.position, false);
+    physics.step(); // colliders become visible to the car's wheel rays only after a step
+
+    const car = createCar(physics, carPhysics);
+    const worldCar: Vehicle = {
+      kind: car.kind,
+      topSpeed: car.topSpeed,
+      spawn(worldPose, speed) {
+        syncOriginAndChunks(worldPose.position, false);
+        car.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
+      },
+      applyInput: (input) => car.applyInput(input),
+      postStep: () => car.postStep(),
+      state() {
+        const s = car.state();
+        return { ...s, pose: { position: fo.toWorld(s.pose.position), rotation: s.pose.rotation } };
+      },
+      dispose: () => car.dispose(),
+    };
+    worldCar.spawn(start);
+
+    // each teleport's pose is placed on first use (placing builds the road regions around it)
+    const safePoses: Record<string, Pose> = {};
+    for (const [name, ll] of Object.entries(teleports)) {
+      let pose: Pose | null = null;
+      Object.defineProperty(safePoses, name, { enumerable: true, get: () => (pose ??= place(enu.toLocal(ll))) });
+    }
+
+    const roadSigns = extractRoadSigns(graph);
+    const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
+    const hasTraffic = graph.edges.length >= 10;
+    const traffic = hasTraffic ? createTrafficSystem(graph, {
+          maxVehicles: 36,
+          maxPedestrians: 44,
+          models: CAR_CATALOG.map((c) => ({ id: c.id, body: c.body as 'sedan' | 'suv' | 'wagon', visualSize: c.visualSize, colors: c.colors })),
+        }) : null;
+    const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
+    let scenery: Scenery = createFlatScenery();
+    let disposeLandmarks: (() => void) | null = null;
+    let signLayer: SignLayerHandle | null = null;
+    let labelLayer: LandmarkLabelLayer | null = null;
+    let trafficMesh: TrafficMeshHandle | null = null;
+    const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
+    if (view) {
+      if (!tilesOff) {
+        const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
+        const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
+        const excludeBuilding = (x: number, z: number): boolean =>
+          corridor.surfaceHeight({ x, y: 0, z }) !== null || isInsideLandmark(landmarks, x, z);
+        const open = createOpenDataScenery(enu, {
+          roadHeight,
+          roadDistance: createRoadDistance((graph.edges as RoadEdge[]).map((e) => e.points)),
+          excludeBuilding,
+          toLatLon: (p) => enu.toLatLon(p),
+          fineZones: FINE_ZONES,
+          detail: 'fine',
+        });
+        const lm = buildLandmarksGroup(landmarks);
+        open.addLayer(lm.group, { landmarks: landmarks.length });
+        disposeLandmarks = lm.dispose;
+        scenery = open;
+        void open.manifestPromise.then((m) => {
+          groundOn = !m; // no cache: no terrain tiles either
+          if (groundOn) for (const g of grounds.values()) g.build();
+        });
+        view.attach(open.object3d);
+        view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);
+      } else {
+        view.setFog(FOG_NEAR_OFF, FOG_FAR_OFF);
+      }
+      // Bridge side fascia panels live in worldGroup (shifted by -origin); road surface & white lines are chunk-managed.
+      const bridgeSides = buildBridgeSides(graph);
+      if (bridgeSides.indices.length > 0) view.addMesh(bridgeSides.positions, bridgeSides.indices, { color: 0x8a8a8a });
+      if (!view.addRemovableMesh) {
+        const s = corridor.surface();
+        view.addMesh(s.positions, s.indices, { color: 0x6e6e6e });
+        const w = corridor.walls, wy = corridor.wallY;
+        const lines = new Float32Array((w.length / 4) * 6);
+        for (let k = 0; k < w.length / 4; k++) {
+          lines.set([w[k * 4], wy[k * 2] + LINE_LIFT, w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1] + LINE_LIFT, w[k * 4 + 3]], k * 6);
+        }
+        view.addLines3d(lines, { color: 0xffffff });
+      }
+      signLayer = createSignLayer(roadSigns, 250);
+      signLayer.update(start.position);
+      view.attach(signLayer.group);
+      labelLayer = createLandmarkLabelLayer(landmarkLabels);
+      labelLayer.update(start.position);
+      view.attach(labelLayer.group);
+      trafficMesh = createTrafficMesh(44, 56);
+      view.attach(trafficMesh.object3d);
+      carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
+    }
+
+    let road = roadLabel(graph.nearestEdge(start.position).edge);
+    let steps = 0;
+
+    /** True when `p` is more than FALL_RESET under the road (the nearest level, or the nearest road outside the corridor). */
+    const fallen = (p: Vec3): boolean => {
+      const h = corridor.surfaceHeight(p) ?? corridor.nearestValidPose(p).position.y - spawnY;
+      return p.y < h - FALL_RESET;
+    };
+
+    const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
+      if (!traffic || !trafficColliders) return;
+      const o = fo.origin();
+      if (o.x === 0 && o.z === 0) {
+        trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+      } else {
+        const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
+        trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
+      }
+    };
+
+    const scene: Scene = {
+      active: worldCar,
+      possess(next) {
+        scene.active = next;
+      },
+      constraint: corridor,
+      scenery,
+      safePoses,
+      toLocal: (p) => enu.toLocal(p),
+      roads: graph,
+      roadName: () => road,
+      signs() {
+        const pos = scene.active.state().pose.position;
+        return {
+          street: nearbySigns(roadSigns, pos, 250).map((s) => (s.subtext ? `${s.text} & ${s.subtext}` : s.text)),
+          landmarks: nearbyLandmarkLabels(landmarkLabels, pos),
+        };
+      },
+      setVehicleAppearance: (a) => carBox.setAppearance(a),
+      vehicleAppearance: () => carBox.appearance(),
+      trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
+      chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
+      trafficSnapshot: () => (traffic?.snapshot ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot() } : null),
+      checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
+      restoreTraffic(s) {
+        if (!traffic?.restore) return;
+        traffic.restore(s as TrafficSnapshot);
+        const { pose } = scene.active.state();
+        // History before the sync (no jump against the old traffic, cars without a box stay so) and after it (the next
+        // step compares with the recorded tick, not with this extra sync).
+        const history = (s as TrafficSnapshot).colliders ?? null;
+        trafficColliders!.restore(history && { ...history, lastRel: [] });
+        syncTrafficColliders(pose.position);
+        if (history) trafficColliders!.restore(history);
+        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+      },
+      step(input) {
+        const v = scene.active;
+        const prev = v.state();
+        syncOriginAndChunks(prev.pose.position, true);
+        if (traffic) {
+          traffic.step(SIM_DT, prev.pose.position, prev.heading);
+          syncTrafficColliders(prev.pose.position);
+        }
+        v.applyInput(input);
+        physics.step();
+        v.postStep();
+        if (fallen(v.state().pose.position)) scene.reset!();
+        const pose = v.state().pose;
+        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
+        if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        if (++steps % ROAD_NAME_EVERY === 0) {
+          road = roadLabel(graph.nearestEdge(pose.position).edge);
+          signLayer?.update(pose.position, scene.active.state().heading);
+          labelLayer?.update(pose.position);
+        }
+      },
+      refresh() {
+        const { pose } = scene.active.state();
+        syncOriginAndChunks(pose.position, false);
+        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
+        if (traffic) {
+          syncTrafficColliders(pose.position);
+          trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        }
+        road = roadLabel(graph.nearestEdge(pose.position).edge);
+        signLayer?.update(pose.position, scene.active.state().heading);
+        labelLayer?.update(pose.position);
+      },
+      reset() {
+        const v = scene.active;
+        v.spawn(corridor.nearestValidPose(v.state().pose.position), 0);
+        scene.refresh!();
+      },
+      dispose() {
+        chunks.dispose();
+        trafficMesh?.dispose();
+        trafficColliders?.dispose();
+        labelLayer?.dispose();
+        signLayer?.dispose();
+        disposeLandmarks?.();
+        scenery.dispose?.();
+        car.dispose();
+      },
+    };
+    return scene;
+  };
+}

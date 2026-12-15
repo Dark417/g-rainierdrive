@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   DoubleSide,
   Fog,
+  GreaterDepth,
   LineBasicMaterial,
   LineSegments,
   ShapeUtils,
@@ -21,10 +22,12 @@ import {
   Object3D,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import type { Vec3, Pose } from '../sim';
 import type { VehicleState } from '../vehicle';
+import { createCarMesh, type CarAppearance, type CarMeshSpec } from './car-mesh';
 import { createChaseCamera, type ChaseCameraConfig } from './chase-camera';
 
 export interface BoxSpec {
@@ -36,6 +39,14 @@ export interface BoxSpec {
   grid?: boolean;
   /** Colour of a block on the nose (-z face); lets you see which way a box faces. */
   marker?: number;
+  /** Second pass with inverted depth test (GreaterDepth) so the box stays visible as a silhouette when occluded (P2-12). */
+  occludedSilhouette?: { color: number; opacity?: number };
+}
+
+export interface CarHandle {
+  setPose(pose: Pose): void;
+  setAppearance(a: CarAppearance): void;
+  remove(): void;
 }
 
 export interface BoxHandle {
@@ -46,12 +57,26 @@ export interface BoxHandle {
 /** What a scene may ask of the picture. The game layer sees only this, never three. */
 export interface SceneView {
   addBox(spec: BoxSpec): BoxHandle;
+  /** A compound low-poly car whose body, size and colour can be swapped (P5-2). */
+  addCar(spec: CarMeshSpec): CarHandle;
   /** Flat filled polygons at height `y`, as ONE mesh. Each polygon = [outer ring, ...holes]; points use x and z. */
   addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;
   /** Line segments `x1, z1, x2, z2, ...` at height `y`, as ONE LineSegments. */
   addLines(segments: Float32Array, opts: { color: number; y: number }): void;
   /** Linear fog in the sky colour from `near` to `far` metres; far geometry fades out before the far plane. */
   setFog(near: number, far: number): void;
+  /** Triangles `positions` (x, y, z) / `indices` as ONE mesh (Tasks P2-4: the road surface); `uvs` + `texture` (an image or canvas) map a picture on it. */
+  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;
+  /** Line segments `x1, y1, z1, x2, y2, z2, ...` as ONE LineSegments. */
+  addLines3d(segments: Float32Array, opts: { color: number }): void;
+  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). */
+  attach(object3d: unknown): void;
+  /** Sets the floating render origin (P6-3, D6): world-space attached objects, camera target, and projection shift by `-origin`. */
+  setOrigin?(origin: Vec3): void;
+  /** Adds a removable origin-local triangle mesh (used by 2 km road chunks, P6-3). */
+  addRemovableMesh?(positions: Float32Array, indices: Uint32Array, opts: { color: number }): { remove(): void };
+  /** Adds removable origin-local 3D line segments (used by 2 km road chunks, P6-3). */
+  addRemovableLines3d?(segments: Float32Array, opts: { color: number }): { remove(): void };
 }
 
 export interface View extends SceneView {
@@ -59,8 +84,16 @@ export interface View extends SceneView {
   follow(target: VehicleState, dt: number): void;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
   orbit(deltaYaw: number, deltaPitch?: number): void;
+  /** Wheel zoom: positive zooms out toward city overview, negative zooms closer to the car (P3-1). */
+  zoom(delta: number): void;
+  /** Current chase camera zoom multiplier (1 = default). */
+  cameraZoom(): number;
   /** The camera jumps behind the car on the next follow() instead of gliding from the old place. */
   snapCamera(): void;
+  /** Current world-space position of the camera. */
+  cameraPos(): Vec3;
+  /** Projects a world-space point (m) to CSS canvas pixels; `visible` = in front of camera and inside viewport. */
+  project(worldPos: Vec3): { x: number; y: number; visible: boolean };
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -87,8 +120,8 @@ export function createRoadMaterial(color: number): MeshLambertMaterial {
 }
 
 export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
-  // preserveDrawingBuffer: the F9 report reads the canvas back.
-  const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+  // preserveDrawingBuffer: the F9 report reads the canvas back; logarithmicDepthBuffer avoids z-fighting across 0.2 m..220 km.
+  const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio());
   const scene = new Scene();
@@ -100,9 +133,12 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   scene.add(sun);
   const chase = createChaseCamera(cameraConfig);
   const camera = chase.camera as PerspectiveCamera;
+  const worldGroup = new Object3D();
+  scene.add(worldGroup);
+  let origin: Vec3 = { x: 0, y: 0, z: 0 };
 
   return {
-    addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker }) {
+    addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker, occludedSilhouette }) {
       const root = new Object3D();
       root.position.set(center.x, center.y, center.z);
       root.rotation.y = rotationY;
@@ -110,6 +146,21 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       const geo = new BoxGeometry(h.x * 2, h.y * 2, h.z * 2);
       root.add(new Mesh(geo, mat));
       const extra: { dispose(): void }[] = [geo, mat];
+      if (occludedSilhouette) {
+        const sm = new MeshBasicMaterial({
+          color: occludedSilhouette.color,
+          transparent: true,
+          opacity: occludedSilhouette.opacity ?? 0.75,
+          depthTest: true,
+          depthFunc: GreaterDepth,
+          depthWrite: false,
+        });
+        const sil = new Mesh(geo, sm);
+        sil.scale.setScalar(1.02);
+        sil.renderOrder = 20;
+        root.add(sil);
+        extra.push(sm);
+      }
       if (grid) {
         // A textured plane rather than GridHelper: long line segments crossing the camera are dropped by some software rasterisers.
         const cells = Math.max(1, Math.round((h.x * 2) / 2));
@@ -124,9 +175,12 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       }
       if (marker !== undefined) {
         const mg = new BoxGeometry(h.x * 1.2, h.y * 0.5, h.z * 0.3);
-        const mm = new MeshLambertMaterial({ color: marker });
+        const mm = new MeshLambertMaterial(
+          occludedSilhouette ? { color: marker, transparent: true, opacity: 1, depthWrite: false } : { color: marker },
+        );
         const m = new Mesh(mg, mm);
         m.position.set(0, h.y * 0.8, -h.z * 0.85);
+        m.renderOrder = 21;
         root.add(m);
         extra.push(mg, mm);
       }
@@ -139,6 +193,18 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         remove() {
           scene.remove(root);
           for (const e of extra) e.dispose();
+        },
+      };
+    },
+    addCar(spec) {
+      const car = createCarMesh(spec);
+      scene.add(car.root);
+      return {
+        setPose: car.setPose,
+        setAppearance: car.setAppearance,
+        remove() {
+          scene.remove(car.root);
+          car.dispose();
         },
       };
     },
@@ -173,14 +239,108 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     setFog(near, far) {
       scene.fog = new Fog(SKY, near, far);
     },
+    addMesh(positions, indices, { color, uvs, texture }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(positions, 3));
+      if (uvs) geo.setAttribute('uv', new BufferAttribute(uvs, 2));
+      geo.setIndex(new BufferAttribute(indices, 1));
+      geo.computeVertexNormals();
+      const mat = createRoadMaterial(color);
+      if (texture && uvs) {
+        mat.map = new CanvasTexture(texture as HTMLCanvasElement);
+        mat.color.set(0xffffff);
+      }
+      worldGroup.add(new Mesh(geo, mat));
+    },
+    addLines3d(segments, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(segments, 3));
+      worldGroup.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+    },
+    attach(object3d) {
+      worldGroup.add(object3d as Object3D);
+    },
+    setOrigin(o) {
+      // The chase camera's smoothed state lives in origin-local coordinates: move it with the frame (D6).
+      chase.shift({ x: origin.x - o.x, y: origin.y - o.y, z: origin.z - o.z });
+      origin = { x: o.x, y: o.y, z: o.z };
+      worldGroup.position.set(-o.x, -o.y, -o.z);
+    },
+    addRemovableMesh(positions, indices, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(positions, 3));
+      geo.setIndex(new BufferAttribute(indices, 1));
+      geo.computeVertexNormals();
+      const mat = createRoadMaterial(color);
+      const mesh = new Mesh(geo, mat);
+      scene.add(mesh);
+      return {
+        remove() {
+          scene.remove(mesh);
+          geo.dispose();
+          mat.dispose();
+        },
+      };
+    },
+    addRemovableLines3d(segments, { color }) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(segments, 3));
+      const mat = new LineBasicMaterial({ color });
+      const lines = new LineSegments(geo, mat);
+      scene.add(lines);
+      return {
+        remove() {
+          scene.remove(lines);
+          geo.dispose();
+          mat.dispose();
+        },
+      };
+    },
     follow(target, dt) {
-      chase.update(target, dt);
+      if (origin.x === 0 && origin.y === 0 && origin.z === 0) {
+        chase.update(target, dt);
+        return;
+      }
+      chase.update(
+        {
+          ...target,
+          pose: {
+            position: {
+              x: target.pose.position.x - origin.x,
+              y: target.pose.position.y - origin.y,
+              z: target.pose.position.z - origin.z,
+            },
+            rotation: target.pose.rotation,
+          },
+        },
+        dt,
+      );
     },
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);
     },
+    zoom(delta) {
+      chase.zoom(delta);
+    },
+    cameraZoom() {
+      return chase.getZoom();
+    },
     snapCamera() {
       chase.snap();
+    },
+    cameraPos() {
+      const p = camera.position;
+      return { x: p.x + origin.x, y: p.y + origin.y, z: p.z + origin.z };
+    },
+    project(worldPos) {
+      camera.updateMatrixWorld();
+      const v = new Vector3(worldPos.x - origin.x, worldPos.y - origin.y, worldPos.z - origin.z).project(camera);
+      const w = canvas.clientWidth || renderer.domElement.width;
+      const h = canvas.clientHeight || renderer.domElement.height;
+      const x = ((v.x + 1) / 2) * w;
+      const y = ((1 - v.y) / 2) * h;
+      const visible = v.z >= -1 && v.z <= 1 && x >= 0 && x <= w && y >= 0 && y <= h;
+      return { x, y, visible };
     },
     render() {
       renderer.render(scene, camera);

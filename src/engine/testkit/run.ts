@@ -49,6 +49,7 @@ export async function runHeadless(opts: RunOptions): Promise<RunResult> {
     const violations: Violation[] = [];
     let distanceM = 0;
     let ran = 0;
+    const run = {};
     for (let tick = 0; tick < ticks; tick++) {
       const input: ControlInput = bot(state, tick);
       recording.inputs.push(input);
@@ -58,7 +59,7 @@ export async function runHeadless(opts: RunOptions): Promise<RunResult> {
       distanceM += Math.hypot(next.pose.position.x - state.pose.position.x, next.pose.position.z - state.pose.position.z);
       state = next;
       for (const inv of invariants) {
-        const detail = inv.check({ tick, state, constraint: scene.constraint, topSpeed: opts.topSpeed ?? scene.active.topSpeed });
+        const detail = inv.check({ tick, state, constraint: scene.constraint, topSpeed: opts.topSpeed ?? scene.active.topSpeed, input, bot, run });
         if (detail !== null) violations.push({ id: inv.id, tick, detail, state });
       }
       if (violations.length > 0) break;

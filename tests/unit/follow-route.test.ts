@@ -185,6 +185,24 @@ describe('followRoute { start } (P1-12: the autopilot starts wherever the car is
     expect(from.progress()).toBeLessThan(0.05); // the route now begins at the nearest segment, at most 50 m behind the car
   });
 
+  it.each([false, true])('on a road the route takes both ways, starts on the pass that runs the way the car faces (Fix #12, P9 lap restart); routeLength read first: %s', (lengthFirst) => {
+    // out and back on one two-way road: 0 -> 1000 m north, then the same points back south; the car is on the way back
+    const out = line([0, 0], [0, -1000]);
+    const route: Vec3[] = [...out, [0, -1000] as P, ...[...out].reverse().slice(0, -1), [0, 0] as P].map(([x, z]) => ({ x, y: 0, z }));
+    const southbound = state(0, -500, Math.PI, 15);
+    const back = followRoute(route, { start: southbound.pose.position });
+    if (lengthFirst) expect(back.routeLength).toBeGreaterThan(1900);
+    let s = southbound;
+    for (let tick = 0; tick < 240; tick++) {
+      const u = back(s, tick);
+      expect(Math.abs(u.steer), `steer at tick ${tick}`).toBeLessThan(0.05);
+      s = state(0, s.pose.position.z + 30 / 60, Math.PI, 15); // the car rolls on south at 30 m/s
+    }
+    expect(back.progress()).toBeGreaterThan(0.05); // 120 m of a 2 km route: advancing, not stuck at the start
+    const northbound = state(0, -500, 0, 15);
+    expect(Math.abs(followRoute(route, { start: northbound.pose.position })(northbound, 0).steer)).toBeLessThan(0.05);
+  });
+
   it('drives on from the middle of a 2 km straight, northward and inside the corridor', async () => {
     const graph = buildRoadGraph(make([{ id: 1, pts: [...line([0, 60], [0, -2060]), [0, -2060]] }]), enu);
     const corridor = buildCorridor(graph);

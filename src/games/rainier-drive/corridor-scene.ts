@@ -4,6 +4,7 @@ import type { Pose, Vec3 } from '../../engine/sim';
 import { createFlatScenery } from '../../engine/scenery';
 import { createCar, type Vehicle } from '../../engine/vehicle';
 import { carPhysics } from './car-physics';
+import { createCarVisual } from './car-visual';
 import type { RoadWorld } from './roads';
 import { roadLabel } from './hud';
 
@@ -16,7 +17,7 @@ const ROUTE_AHEAD = 25; // m past the nearest route point
 const ROUTE_SNAP = 150; // m; a named place this close to the route starts on it, facing along it
 
 /** The pose on `route` nearest `p`, nose along the route; null when the route is farther than ROUTE_SNAP. */
-function poseOnRoute(route: Vec3[], p: Vec3, y: number): Pose | null {
+export function poseOnRoute(route: Vec3[], p: Vec3, y: number): Pose | null {
   let best = -1;
   let bestD = ROUTE_SNAP;
   for (let i = 0; i < route.length - 1; i++) {
@@ -65,7 +66,8 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
     const safePoses: Record<string, Pose> = {};
     for (const [name, ll] of Object.entries(teleports)) safePoses[name] = place(enu.toLocal(ll));
 
-    let carBox: { setPose(pose: Pose): void } | null = null;
+    const carBox = createCarVisual(view);
+    carBox.setPose(start);
     if (view) {
       // Ground under the whole network, grey road surface, white edge lines; the walls themselves stay invisible.
       const w = corridor.walls;
@@ -82,7 +84,6 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       view.addPolygons(corridor.polygons, { color: 0x6e6e6e, y: ROAD_Y });
       view.addLines(corridor.walls, { color: 0xffffff, y: ROAD_Y + 0.03 });
       view.setFog(FOG_NEAR, FOG_FAR);
-      carBox = view.addBox({ center: start.position, halfExtents: carPhysics.halfExtents, color: 0x1f3a93, marker: 0xf2e6b0 });
     }
 
     let road = roadLabel(graph.nearestEdge(start.position).edge);
@@ -97,18 +98,21 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       scenery: createFlatScenery(),
       safePoses,
       toLocal: (p) => enu.toLocal(p),
+      roads: graph,
       roadName: () => road,
+      setVehicleAppearance: (a) => carBox.setAppearance(a),
+      vehicleAppearance: () => carBox.appearance(),
       step(input) {
         const v = scene.active;
         v.applyInput(input);
         physics.step();
         v.postStep();
-        carBox?.setPose(v.state().pose);
+        carBox.setPose(v.state().pose);
         if (++steps % ROAD_NAME_EVERY === 0) road = roadLabel(graph.nearestEdge(v.state().pose.position).edge);
       },
       refresh() {
         const { pose } = scene.active.state();
-        carBox?.setPose(pose);
+        carBox.setPose(pose);
         road = roadLabel(graph.nearestEdge(pose.position).edge);
       },
       reset() {

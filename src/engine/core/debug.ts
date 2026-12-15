@@ -13,6 +13,8 @@ export interface DebugRecording {
   /** Forward speed at `spawn`, m/s (0 when missing). */
   speed?: number;
   inputs: ControlInput[];
+  /** The scene's `trafficSnapshot()` at `spawn`; absent in recordings without traffic (and in older ones). */
+  traffic?: unknown;
 }
 
 export type DebugState = VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
@@ -30,10 +32,38 @@ export interface DebugApi {
   /** Only while paused: advances n physics steps synchronously with the current input. */
   step(n: number): void;
   resume(): void;
-  /** Resets to the recording's spawn pose and plays its inputs synchronously. */
+  /** Resets to the recording's spawn pose (and its traffic, when it has one) and plays its inputs synchronously. */
   replay(rec: DebugRecording): void;
   report(note?: string): Promise<string>;
   scene(): string;
+  /** The minimap widget's state: the big map is open, zoom level of the minimap (0 without a map). */
+  map(): { open: boolean; zoom: number };
+  /** Counts of what the scenery is drawing now; `ready` = everything near the car is loaded. */
+  sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
+  /** Screen position (CSS pixels) of a point given by lat, lon and altitude in metres. */
+  project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean };
+  /** Current chase camera zoom multiplier (1 = default, P3-1). */
+  cameraZoom(): number;
+  /** Current P3 UI overlay state (hide-UI, help overlay, teleport menu). */
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+  /** The player's chosen car (P5-4): catalog id, brand, model, body and paint `#rrggbb`. */
+  vehicle(): { id: string; brand: string; model: string; body: string; color: string };
+  /** Picks a catalog car and optionally a `#rrggbb` paint (default: the car's first colour). */
+  setVehicle(id: string, color?: string): void;
+  /** Readable street/exit signs and landmark labels near the car (P3-4, P3-5). */
+  signs(): { street: string[]; landmarks: string[] };
+  /** Active NPC vehicle and pedestrian counts around the car (P4-4). */
+  trafficStats(): { vehicles: number; pedestrians: number };
+  /** Active 2 km road chunk counts and floating-origin stats (P6-3, D6). */
+  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
+  /** Current simulation time multiplier (1 normal, 4 while Shift is held, P6-5 / F10.3). */
+  timeScale(): number;
+  /** Boards a Puget Sound ferry crossing by id (e.g. 'seattle-bainbridge', P7-3). */
+  ferry(id: string): { from: string; to: string };
+  /** Searches WA/OR places and named roads (P9-3). */
+  searchPlaces(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+  /** Searches and teleports to the top matching WA/OR place or street (P9-3). */
+  teleportToPlace(query: string): boolean;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -85,23 +115,30 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
   const inputs: ControlInput[] = [];
   const poses: Pose[] = [];
   const speeds: number[] = [];
+  const traffic: unknown[] = []; // the scene's traffic snapshot before each recorded step (scenes with traffic only)
   return {
     step(input) {
       const { pose, speed } = scene.active.state();
       inputs.push({ ...input });
       poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
       speeds.push(speed);
+      const snap = scene.trafficSnapshot?.() ?? null;
+      if (snap !== null) traffic.push(snap);
       if (inputs.length > capacity) {
         inputs.shift();
         poses.shift();
         speeds.shift();
       }
+      if (traffic.length > inputs.length) traffic.shift();
       scene.step(input);
     },
     recording(sceneName, seed) {
       const spawn = poses[0] ?? scene.active.state().pose;
       const speed = speeds[0] ?? scene.active.state().speed;
-      return { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
+      const rec: DebugRecording = { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
+      // Only when every recorded step has its snapshot: the oldest one is the traffic at `spawn`.
+      if (traffic.length > 0 && traffic.length === inputs.length) rec.traffic = structuredClone(traffic[0]);
+      return rec;
     },
   };
 }
@@ -141,10 +178,26 @@ export interface DebugDeps {
   snapCamera?: () => void;
   /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
   drawFrame?: () => void;
+  /** The map widget's state for `map()`; absent = no map. */
+  map?: () => { open: boolean; zoom: number };
+  /** Keys that do not hand control back from the autopilot (the map keys). They still end the initial hold. */
+  passiveKey?: (code: string) => boolean;
   /** Routes `autopilot(name)` may drive, lat/lon (the game's `routes`). */
   routes?: Record<string, LatLon[]>;
   /** The autopilot's bot (core may not import testkit: the shell passes testkit's followRoute). */
   followRoute?: (route: Vec3[], opts: { start: Vec3 }) => (s: VehicleState, tick: number) => ControlInput;
+  /** Projects a world-space point to screen CSS pixels (for `project()`). */
+  projectWorld?: (p: Vec3) => { x: number; y: number; visible: boolean };
+  /** Current chase camera zoom multiplier (P3-1). */
+  cameraZoom?: () => number;
+  /** Current P3 UI overlay state (P3-3). */
+  ui?: () => { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+  vehicle?: () => { id: string; brand: string; model: string; body: string; color: string };
+  setVehicle?: (id: string, color?: string) => void;
+  timeScale?: () => number;
+  ferry?: (id: string) => { from: string; to: string };
+  searchPlaces?: (query: string) => { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+  teleportToPlace?: (query: string) => boolean;
 }
 
 /**
@@ -172,7 +225,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
   deps.keyTarget.addEventListener('keydown', (e) => {
     if (e.code === 'F9') return; // F9 files a report; it must not start the held scene or take over from the autopilot
     release();
-    stopAutopilot(); // the player takes over
+    if (!deps.passiveKey?.(e.code)) stopAutopilot(); // the player takes over
   });
   /** After the car was moved without a step: refresh what depends on its place, snap the camera, draw (the loop may be held). */
   const jumped = () => {
@@ -202,7 +255,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const { constraint, toLocal } = scene;
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
         if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
-        scene.active.spawn(constraint.nearestValidPose(toLocal(p)));
+        scene.active.spawn(constraint.nearestValidPose(toLocal(p), { planar: true }));
         return jumped();
       }
       const poses = scene.safePoses ?? {};
@@ -232,6 +285,44 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       autopilotOn = true;
       keyboard.setOverride(() => bot(scene.active.state(), tick++));
     },
+    map: () => deps.map?.() ?? { open: false, zoom: 0 },
+    sceneryStats: () => scene.scenery.stats?.() ?? { ready: scene.scenery.ready(), tiles: 0, buildings: 0, landmarks: 0 },
+    project(p) {
+      if (!scene.toLocal || !deps.projectWorld) return { x: 0, y: 0, visible: false };
+      const local = scene.toLocal({ lat: p.lat, lon: p.lon });
+      return deps.projectWorld({ x: local.x, y: p.alt, z: local.z });
+    },
+    cameraZoom: () => deps.cameraZoom?.() ?? 1,
+    ui: () => deps.ui?.() ?? { hidden: false, helpOpen: false, teleportOpen: false },
+    vehicle() {
+      if (!deps.vehicle) throw new Error('__rd.vehicle: this game has no car menu');
+      return deps.vehicle();
+    },
+    setVehicle(id, color) {
+      if (!deps.setVehicle) throw new Error('__rd.setVehicle: this game has no car menu');
+      deps.setVehicle(id, color);
+    },
+    signs: () => scene.signs?.() ?? { street: [], landmarks: [] },
+    trafficStats: () => scene.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 },
+    chunks: () => scene.chunkStats?.() ?? { loaded: 0, total: 0, originShifts: 0, origin: { x: 0, y: 0, z: 0 } },
+    timeScale: () => deps.timeScale?.() ?? 1,
+    ferry(id) {
+      if (!deps.ferry) throw new Error('__rd.ferry: this game has no ferries');
+      const res = deps.ferry(id);
+      deps.snapCamera?.();
+      deps.drawFrame?.();
+      return res;
+    },
+    searchPlaces: (query) => deps.searchPlaces?.(query) ?? [],
+    teleportToPlace(query) {
+      if (!deps.teleportToPlace) return false;
+      const ok = deps.teleportToPlace(query);
+      if (ok) {
+        deps.snapCamera?.();
+        deps.drawFrame?.();
+      }
+      return ok;
+    },
     setSeed() {
       throw notYet('setSeed');
     },
@@ -254,7 +345,21 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         !p || !p.position || !p.rotation || !finite(p.position.x, p.position.y, p.position.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w) ||
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
       if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
+      // Check the whole traffic snapshot before anything moves (review PR12 round 2); files without `traffic` stay valid.
+      if (rec.traffic !== undefined && rec.traffic !== null) {
+        const t = rec.traffic as { vehicles?: Record<string, unknown>; pedestrians?: Record<string, unknown> };
+        const part = (o: Record<string, unknown> | undefined, list: string) =>
+          !!o && typeof o === 'object' && finite(o.rng, o.nextId, o.spawnCooldown) && Array.isArray(o[list]) &&
+          (o[list] as { position?: { x: unknown; y: unknown; z: unknown } }[]).every((a) => !!a && !!a.position && finite(a.position.x, a.position.y, a.position.z));
+        if (typeof t !== 'object' || !part(t.vehicles, 'cars') || !part(t.pedestrians, 'peds')) {
+          throw new Error('__rd.replay: traffic must have vehicles {rng, nextId, spawnCooldown, cars} and pedestrians {rng, nextId, spawnCooldown, peds}');
+        }
+        // Every field of every car and pedestrian, before anything moves (review PR12 round 3 finding 2).
+        const err = scene.checkTraffic?.(rec.traffic);
+        if (err) throw new Error(`__rd.replay: ${err}`);
+      }
       scene.active.spawn(rec.spawn, rec.speed ?? 0);
+      if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
       for (const input of rec.inputs) scene.step(input);
     },
     async report(note = '') {

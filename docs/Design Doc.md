@@ -254,6 +254,7 @@ export interface PhysicsWorld {
   addStaticBox(center: Vec3, halfExtents: Vec3, rotationY?: number): ColliderHandle;
   addStaticBoxes(boxes: readonly StaticBox[], opts?: { friction?: number }): ColliderHandle;   // 许多盒子合成一个复合碰撞体
   addStaticTrimesh(vertices: Float32Array, indices: Uint32Array): ColliderHandle;
+  addKinematicBox(center: Vec3, halfExtents: Vec3, opts?: { friction?: number }): KinematicBoxHandle; // P4-2：NPC 运动学碰撞盒（setPose / remove）
   remove(handle: ColliderHandle): void;
   raycastDown(from: Vec3, maxDist: number): { point: Vec3; normal: Vec3 } | null;
   step(): void;                                  // 固定 SIM_DT
@@ -264,6 +265,7 @@ export interface PhysicsWorld {
 - `addStaticBoxes`：每盒一个碰撞体时 40000 个墙段每步约 5 ms，复合体与数量无关（约 20 us）。
   - 给了 `friction` 时接触取两者中较小的摩擦（墙面不拉车）。
   - 空数组什么都不加，返回 -1。
+  - `StaticBox = { center, halfExtents, rotationY?, rotation? }`；给了 `rotation`（整个四元数，P2-4 沿坡倾斜的墙）就不看 `rotationY`。
 - **不做**：不认识"车"和"路"。
 - **测**：一个盒子从 10 m 落到地面，停住的高度正确；两次运行逐步相同。
 
@@ -363,7 +365,11 @@ export interface RoadEdge {
   name: string; ref: string; highway: string;
   lanes: number; oneway: boolean; width: number;            // 米
   bridge: boolean; tunnel: boolean; covered: boolean;
+  layer: number;                  // OSM layer（P2）
 }
+
+/** 每条 way 沿长度每 step 米一个采样，加上终点，单位分米（data/loop-heights.json，P2）。 */
+export interface LoopHeightsJson { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }
 
 /** 世界对交通工具的约束。车用走廊；飞行器可以换别的。 */
 export interface WorldConstraint {
@@ -372,21 +378,30 @@ export interface WorldConstraint {
   addColliders(world: PhysicsWorld): void;
 }
 
-export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>): RoadGraph;
-export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number }): Corridor;   // spawnY 默认 1
+export function buildRoadGraph(data: LoopRoadsJson, enu: ReturnType<typeof createEnu>, opts?: { heights?: LoopHeightsJson }): RoadGraph;
+export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number; layered?: boolean }): Corridor;   // spawnY 默认 1（分层时是路面以上）
 
 export interface Corridor extends WorldConstraint {
   readonly polygons: Vec3[][][];     // 每块 = [外环, ...洞]；环是闭合的但不重复首点，y = 0
-  readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段
+  readonly polygonLayer: number[];   // 每块的层（不分层时全 0），按层排序（P2）
+  readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段（分层时去掉换层口）
+  readonly wallY: Float32Array;      // 每个墙段两端的路面高度 y1, y2（P2）
+  readonly polygonGroup: number[];   // 每块的路面组 = layer × 100 + 子层（不分层时全 0）（P2）
+  readonly edgeGroup: number[];      // 每条边的路面组，顺序同 graph.edges（P2）
+  surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array };   // 路面三角网格，法线 +y；groups = 每个三角形的组（P2）
+  surfaceHeight(p: Vec3, group?: number): number | null;          // (x, z) 处离 p.y 最近那一组的路面高度；给 group 时只看那一组；走廊外 null（P2）
 }
 ```
 
 - `WorldConstraint` 定义在这里，`engine/core` 只转出它的类型。
 - `nearestEdge().t` 是沿边按长度的 0..1。空图上的最近查询会抛错。
+- 带 `heights`（P2-2，`profile.ts`）：每条边每 20 m 至少一个点，`y` = 路面高度。做法：节点高度 = 经过它的 way 的采样平均；桥（隧道、有盖）串在锚节点之间按沿路距离的反比加权（一条串上就是线性插值）；其他边内部 ±30 m 滑动平均。然后在整张点图上（边上相邻的点相连，边在节点处相连）限坡：取 12% 上包络和下包络的平均（挖填各半），所以节点高度不再等于原始地形。不同 `layer`、平面相交、无共用节点的边对，交点处上层至少高 5.5 m：抬上层（下层是隧道时压低下层），抬（压）的量按 6% 衰减地加上去，之后只升的 12% 限坡（压低之后只降的），一轮轮加到够为止。结果：每段坡度不超过 12%，节点处各边同高。`nearestEdge` 的 `dist` 加上 `|p.y - 路面高度|`。不带 `heights` 时和 P1 完全一样。
 - 节点 = 路的端点和被 2 条以上路用到的点；`oneway` 的边只能从 `from` 走到 `to`。
 - 走廊的做法：每 100 m 一块先合并，再合并各块；带子在度数大于 1 的节点处多伸出 0.5 m（端点完全重合时 polygon-clipping 会抛错）；路口用 12 边形，转 0.1 rad。
 - `contains` 用奇偶射线法，按 `floor(z / 20)` 的墙段分带。
 - `nearestValidPose` 是 `nearestEdge` 的中心线点，车头沿边的点序。
+- 分层（P2-3，`layered: true`）：边先分路面组。同一 `layer`、没有共用节点、带子（加 0.3 m）平面上不到 5 m、最近处高差超过 1 m 的两条边不能同组：高的那条子层加一，重复到没有冲突（确定性的贪心）；组 = layer × 100 + 子层。带子和路口圆盘按组各并集一次，节点的圆盘进它所有边的组；`polygonLayer` 仍是 OSM 层。每组的路面高度 H_g(x, z) 是中心线小段纵断面的加权平均：小段过了端点沿自己的坡度外推；权重在半宽（路宽/2 + 0.3 m）内为 1，再往外 5 m 内 smoothstep 到 0。不同组在点上互相混合：两组各自的平均相差 0.9 m 以内全混，1.1 m 以上不混；两组在同一个节点相接时，节点圆盘内全混、外 5 m 渐出；混合关系取 max-min 传递闭包（每条链受中间组自己权重的限制）。`contains` 要 `(x, z)` 在某组的多边形里，并且 `p.y` 在那组 H 之上 -1 到 +4 m；`surfaceHeight` 取离 `p.y` 最近的组。开口：一组 A 的墙按 0.5 m 一小段检查，落在另一组 B 的多边形内部（离 B 边界 0.2 m 以上）、并且小段起点、中点、终点上 |H_A − H_B| < 0.1 m 的小段去掉，剩下的相邻小段合回一段；墙再按每 2 m 的探针拆开，让 `wallY` 沿墙线性插值时离 H 不超过 0.05 m。`surface()`：每条边每组一条带子（宽 = 路宽 + 2 × 0.3 m，从节点圆盘外开始），截面按 2 m 探针二分到线性误差 ≤ 0.05 m（最短 0.25 m），每段列数加倍到 16，相邻行拉链三角化；每个节点每组一个扇，k 圈（1、2、3、4、6、8 里第一个够用的，第 j 圈 12j 个点）。所有顶点都取 H_g，所以同组的块在节点处一致。不分层时所有边进同一组，多边形、墙、`contains`、`nearestValidPose` 和 P1 逐位相同，网格、H 和 `wallY` 用到时才建。分层走廊的 `addColliders` 见下一条（P2-4）。
+- 分层的 `addColliders`（P2-4）：路面 = `surface()` 整个一个静态 trimesh（49 万个三角形，建 0.44 s，带车一步约 0.07 ms；分块对轮子射线的保护没有好处，见下）；墙 = 一个复合碰撞体，每段一个盒子：高 3 m，底在路面下 1 m，沿墙的坡度倾斜（平放的盒子在 12% 的长墙高的一端会沉到路面下），摩擦 0；变薄和转角多伸 0.5 m 的规则同平的走廊，要让开的路面 = 自己那一组，加上在那里路面高度落在盒子高度范围里的别的组（拐角的邻居按端点相同找）。没有地面板。轮子射线的保护一次藏起整个碰撞体：撞到陡于 60 度的三角形（真实数据 551 个，K2）时那一步四个轮子都不着地。
 - `addColliders`：一块地面板，加所有墙段合成的一个复合碰撞体（`addStaticBoxes`，1 m 厚，内面贴着环边，摩擦 0）。墙段的盒子在转向路面的一端多伸出 0.5 m，免得 7 度的小折角处车被"幽灵"挡住。
 
 - `LoopRoadsJson` 的形状在 [Tasks](Tasks.md) 1.1。偏移的符号：正的 `d` 在行进方向的左边。
@@ -400,19 +415,30 @@ export interface Corridor extends WorldConstraint {
 - **接口**
 
 ```ts
+export interface SceneryStats {
+  ready: boolean; tiles: number; buildings: number; landmarks: number;
+}
 export interface Scenery {
   readonly object3d: unknown;                    // three.Object3D
   update(cameraPos: Vec3): void;
   heightAt(x: number, z: number): number | null; // 瓦片没加载好时返回 null
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
+  progress?(): number;                           // P2-13：0..1，周围景色的加载进度
+  stats?(): SceneryStats;                        // P2-8..11：`__rd.sceneryStats()` 的数据源
+  dispose?(): void;
 }
-export function createFlatScenery(): Scenery;                       // tiles=off：一块平地
-export function createOpenDataScenery(enu): Scenery;                     // P2，默认
-export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可选模式，不在 P2 必做范围
+export function createFlatScenery(): Scenery;                                            // tiles=off：一块平地
+export function createOpenDataScenery(enu, opts?: OpenDataSceneryOptions): OpenDataScenery; // P2-8..13，默认
+export function createGoogleTilesScenery(apiKey: string, enu): Scenery;                  // 可选模式，不在 P2 必做范围
 ```
 
-- `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0。
+- P2 落地补充（已并入 `engine/scenery`）：
+  - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
+  - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
+  - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
+  - P3 路牌与地标名：`createSignLayer(signs, radius)`（`signs.ts`，2D canvas 生成绿底白字街名牌与高速出口牌，200–250 m 空间索引按需挂载）；`createLandmarkLabelLayer(items)`（`labels.ts`，靠近地标 800–1000 m 内按距离缩放显示头顶地标名）。
+- `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。
 - **规则**：默认用公开数据背景，不需要 API key；URL 带 `?tiles=off` 时用 `createFlatScenery`；只有显式打开 Google 模式且有 key 才用 Google。P0、P1 只有平地。
 - **不做**：不参与碰撞，也不给物理提供高度。路面的高度来自路网文件里每个节点的 `ele`（D3）；`heightAt` 只用来画地形和摆楼。
 - **数据**：从 `data/cache/` 读（8.1）。缓存里没有的块就不画，不报错。
@@ -424,7 +450,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;  // 可�
 
 ```ts
 export interface ChaseCameraConfig {
-  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮可到 30 m 高（P3）
+  distance: number; height: number;       // 默认 12 m 后、8 m 高，滚轮缩放 0.5x..3.75x（~4 m 到 ~30 m 高，P3-1）
   positionLag: number;                    // 秒
   recenterDelay: number; recenterTime: number;
   minPitch?: number; maxPitch?: number;   // 镜头仰角范围，默认 5° 和 80°
@@ -432,7 +458,8 @@ export interface ChaseCameraConfig {
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
   orbit(deltaYaw: number, deltaPitch?: number): void;   // 鼠标拖动；deltaPitch 默认 0
-  zoom(delta: number): void;              // 滚轮；现在是空实现，P3 才做
+  zoom(delta: number): void;              // 滚轮缩放（P3-1 实现，范围 MIN_ZOOM=0.5..MAX_ZOOM=3.75）
+  getZoom(): number;                      // 当前缩放倍率（默认 1）
   readonly camera: unknown;               // three.PerspectiveCamera
 };
 ```
@@ -441,12 +468,17 @@ export function createChaseCamera(cfg: ChaseCameraConfig): {
 
 ```ts
 export interface SceneView {
-  addBox(spec: BoxSpec): BoxHandle;                                   // BoxHandle = { setPose, remove }；BoxSpec 有可选的 grid、marker
+  addBox(spec: BoxSpec): BoxHandle;                                   // BoxHandle = { setPose, remove }；BoxSpec 有可选的 grid、marker、occludedSilhouette（P2-12，被遮挡时画青色剪影）
   addPolygons(polygons: Vec3[][][], opts: { color: number; y: number }): void;   // 带洞多边形，合成一个 mesh
   addLines(segments: Float32Array, opts: { color: number; y: number }): void;    // x1, z1, x2, z2 …，一个 LineSegments
   setFog(near: number, far: number): void;
+  addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;   // 一个 mesh（P2-4 画路面、P2-12 画桥侧裙）
+  addLines3d(segments: Float32Array, opts: { color: number }): void;   // x1, y1, z1, x2, y2, z2 …，一个 LineSegments
+  attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
-export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、render、resize、dispose
+export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、zoom、cameraZoom、render、resize、dispose、snapCamera、cameraPos、project
+export function createCarMesh(spec: CarMeshSpec): CarMesh; // P5-2：车身+车厢+4 轮+车头标记，sedan/suv/wagon，setAppearance 换外观；SceneView.addCar 包装它
+export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：4 个 InstancedMesh 批量绘制 NPC 车与行人；P5-3 按每辆车的 visualSize/body 缩放
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -454,9 +486,16 @@ export function createView(canvas, cameraConfig): View;   // View = SceneView + 
 ### 4.8 `engine/traffic`（P4）
 
 - **职责**：NPC 车和行人。只沿道路图移动，不走物理引擎。
-- **规则**：在玩家 300 m 环上生成；出圈删除；前车太近就减速；总数有上限。
-- **碰撞**（D7）：NPC 自己沿道路图移动，不由物理引擎推；离玩家最近的若干辆各带一个运动学碰撞盒，所以玩家撞上去会被挡住。
-- 接口到 P4 拆任务时再定。
+- **规则**：在玩家 320 m 环上生成、380 m 外删除；按车道偏移、路口加权转弯、同车道跟车减速（硬间隔 5.4 m）与 1.8 s 迎面死锁疏散；行人仅生成在非高速城区道路人行道（排除 `motorway`/`trunk`/桥/隧道）；总数有上限（默认 36 车 / 44 行人）。
+- **碰撞**（D7）：离玩家最近的 12 辆车共享 `createTrafficColliders(physics, 12)` 运动学碰撞盒池（槽位按 NPC `id` 稳定绑定，高盒零摩擦且用 `setTranslation`/`setRotation` 避免槽位切换产生速度脉冲）。
+- **接口**
+
+```ts
+export function createVehicleTraffic(graph: RoadGraph, opts?: VehicleTrafficOptions): VehicleTrafficHandle;
+export function createPedestrianTraffic(graph: RoadGraph, opts?: PedestrianOptions): PedestrianTrafficHandle;
+export function createTrafficSystem(graph: RoadGraph, opts?: TrafficOptions): TrafficSystem; // step / vehicles / pedestrians / stats / reset
+export function createTrafficColliders(physics: PhysicsWorld, maxColliders?: number): TrafficColliderPool; // sync / activeCount / dispose
+```
 
 ### 4.9 `engine/testkit`
 
@@ -475,7 +514,8 @@ export function replayBot(rec: Recording): Bot;
 export interface Recording { seed: number; scene: string; spawn: Pose; speed?: number; inputs: ControlInput[] }   // speed = 起始的沿车头速度（m/s）
 
 export interface Invariant { id: string; check(ctx: RunContext): string | null }   // 返回违规说明
-export const INVARIANTS: Invariant[];   // 见 9.3
+export const INVARIANTS: Invariant[];      // P0/P1 不变量，见 9.3
+export const INVARIANTS_P2: Invariant[];   // P2-5：在 INVARIANTS 上加 on-surface、elevation-step 等高度不变量
 
 export function runHeadless(opts: {
   game: GameDefinition;                 // 必填：引擎不知道有哪个游戏
@@ -504,6 +544,18 @@ interface RdDebug {
   replay(rec: Recording): void;
   report(note?: string): Promise<string>;         // 写 F9 报告，返回文件路径
   scene(): string;
+  map(): { open: boolean; zoom: number };         // P2-M：小地图和大地图状态
+  sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number }; // P2-8..11
+  project(p: { lat: number; lon: number; alt: number }): { x: number; y: number; visible: boolean }; // P2-10
+  cameraZoom(): number;                           // P3-1：当前镜头缩放倍率（0.5..3.75）
+  ui(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean }; // P3-3：界面显隐与面板状态；P5-4 加 carMenuOpen
+  vehicle(): { id: string; brand: string; model: string; body: string; color: string }; // P5-4：当前选的车与颜色(#rrggbb)
+  setVehicle(id: string, color?: string): void;   // P5-4：选车（未知 id 或坏颜色抛错）
+  signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
+  trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
+  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：2 km 分块与 floating origin 状态
+  timeScale(): number; // P6-5：当前时间倍率（正常 1，按住 Shift 为 4）
+  ferry(id: string): { from: string; to: string }; // P7-3：Puget Sound 渡轮跨海传送
 }
 ```
 
@@ -518,7 +570,7 @@ interface RdDebug {
 ```ts
 export interface GameDefinition {
   id: string;
-  defaultScene: string;                                             // 现在是 'corridor'（P2 起改 'city'）
+  defaultScene: string;                                             // P2-15 起默认 'city'
   scenes: Record<string, (ctx: EngineContext) => Promise<Scene>>;  // 'physics' | 'corridor' | 'city'
   vehicles: VehicleCatalogEntry[];                                  // 见第 6 节
   bindings: (keys: ReadonlySet<string>) => ControlInput;
@@ -532,20 +584,25 @@ export interface Scene {
   safePoses?: Record<string, Pose>;         // `__rd.teleport(name)` 能用的名字，每个都要能安全落车
   toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用
   roadName?(): string;                      // 车下面的路名，场景每 6 步更新一次；HUD 和 `__rd.state().roadName` 读它
+  signs?(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：车附近可读街牌与地标名
+  trafficStats?(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
+  chunkStats?(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：活跃分块与 floating origin 统计
+  setVehicleAppearance?(a: VehicleAppearance): void;         // P5-2：只换玩家车的外观（车身/尺寸/颜色），物理不变
+  vehicleAppearance?(): VehicleAppearance | null;
   step(input: ControlInput): void;
   reset?(): void;                           // 把当前的车摆回 constraint.nearestValidPose，摆正、速度清零
   dispose(): void;
 }
 ```
 
-- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`RESET_KEY`、`ORIGIN`（Space Needle 的经纬度）、`TELEPORTS`、`LOOP_VIA`、`buildLoopRoute`、`roadWorld()`（同步、只建一次，给 `{ enu, graph, corridor }`）、`createCorridorScene`。
-- `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`seatac`、`i5`。
-- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`，建场景、循环、HUD、`__rd`、F9。`src/main.ts` 只有一次调用。`?scene=` 的名字不在 `game.scenes` 里时页面显示 `Unknown scene: <名字>`。
-- HUD：左上角，车速取整的 mph（内部一律 m/s）和路名。
+- 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`createUiControls` / `createUiState` / `CONTROLS_HELP`（P3-3）、`createTeleportMenu` / `TELEPORT_MENU_ITEMS` / `teleportToTarget`（P3-2）、`extractRoadSigns` / `nearbySigns`（P3-4）、`RESET_KEY`、`ORIGIN`、`TELEPORTS`（`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`）、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`LANDMARK_LABELS`、`createLandmarks`、`createP3Landmarks`、`resolveLandmarkLabels`、`nearbyLandmarkLabels`、`isInsideLandmark`。
+- `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`。
+- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, createUi, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、P3 浮层（`T` `#teleport-menu`、`H`/`?` `#help-overlay`、`U` `body.ui-hidden`、右上角 `#ui-hint`）、鼠标滚轮缩放、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`）。
+- HUD：左上角车速与路名；右上角快捷键提示；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 大地图）；右下角数据署名；按 `U` 一键隐藏全部 UI。
 - 场景
-  - `physics`：500 m 平地 + 几面墙。P0。现在要用 `?scene=physics` 打开。
-  - `corridor`：平面上的真实路网，灰色路面。P1。默认场景；出生在 `nearestValidPose(0, 0, 0)`（Space Needle 旁），`reset()` = 在 `nearestValidPose(车位置)` 重新放车。
-  - `city`：`corridor` + 公开数据背景 + 高度。P2。
+  - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。
+  - `corridor`：平面上的真实路网，灰色路面。P1。用 `?scene=corridor` 打开。
+  - `city`：默认场景。`cityWorld()` 上的分层走廊 + 公开数据背景（地形、航拍、OSM 楼、6 座手建地标、远山与 Mount Rainier、天空盒与雾）+ 桥面 1.2 m 侧裙 + 遮挡路段车辆青色剪影 + 路口街名牌/高速出口牌 + 地标头顶名字 + 活跃 NPC 车流（近距运动学碰撞池）与城区人行道行人。
 
 ## 5. 帧率和步长
 

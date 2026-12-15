@@ -1,0 +1,102 @@
+# Inbox
+
+> Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
+> Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
+
+## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
+
+PR #12 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off; it replaces "no merge before review round 7" in the 02:25 Progress entry). These are the first tasks on the next lane, before P10 code. From `reports/review/Codex Review PR12 Round 6.md`: the code of these five is fixed in `tools/fetch-roads.ts`, the road data still has to be regenerated (`needs PC`, Geofabrik extracts):
+
+1. Finding 1 (P2): motorway dead ends from node matching (I-205 S after the I-84 exit, I-5 S at the I-105 exit).
+2. Finding 2 (P2): motorways and ramps cut by the city import box (I-5 S from downtown Portland).
+3. Finding 7 (P2): OSRM gap repair could use a wrong-way one-way ramp.
+4. Finding 8 (P2): a split Seattle-loop way could overwrite the loop's heights.
+5. Finding 9 (P3): files replaced one by one could leave a mixed network.
+
+One PC run covers all five: `npx tsx tools/fetch-roads.ts` (if it stops with a list of motorway dead ends, fix their cause), then `npx vitest run tests/unit/road-data.test.ts`, acceptance P0 to P9, `npm run health-check`, `npm run verify`.
+
+Also open at the merge (02:25 Progress entry): playtest scenario `city-underpasses` is red (the P0 playtest acceptance test fails on it); `fps.spec.ts` needs the PC GPU; review round 7 was not run, its findings become new tasks.
+
+## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done ea189c7, 4315241, 3c24391, e2008a0, 5d384ad (data regeneration: needs PC), finding 3 in "Fix #12: oncoming NPCs pull over and keep their collider"
+
+- Review round 6: `reports/review/Codex Review PR12 Round 6.md` (8 P2, 2 P3). In a cloud run: fix 3, 4, 5, 6, 10 and the code parts of 1, 2, 7, 8, 9 (`tools/fetch-roads.ts` logic + tests); mark the data regeneration itself `needs PC` (Overpass and Geofabrik are refused from the cloud). One commit each `Fix #12: ...`.
+- Order: this entry first, then the 22:55 entry (P10 planning docs), then hand off.
+
+## 2026-12-14 22:55 · from Claude chat (planning session, for the user) · done in "Fix #12: P10 plan: fun first, far backdrop check, soft road edges"
+
+The user's game direction (2026-12-14, verbatim intent). Planning only on this lane: no code.
+
+1. **Fun and "looks right" beat realism.** Main things first, roadside detail can be skipped. Add this as a principle line to `docs/Requirements.md` (or the design doc's principles) and `.agents/rules/memory.md`, row in `docs/decisions.md` (By: user).
+2. **Near detailed, far as a backdrop.** Far scenery stays mostly fixed and cheap; only past a distance threshold does the real thing load. Example: Mount Rainier must be visible from the city, but only as a silhouette ("虚影"), not real detail. Today `far.ts` already draws z10 terrain and a sky dome (decision 2026-12-11): write a short check in the P10 plan of what already matches this and what does not (cost at start, draw distance, Rainier from downtown), and propose a feature only for the gap.
+3. **Soft road edges, GTA style** (changes the 2026-12-09 decision "road edge = invisible wall"):
+   - The median between opposite lanes can be crossed: a low curb with grass or brick, like GTA's small models.
+   - Sidewalks become drivable in the end. For now: when the car reaches the sidewalk, a slight slowdown, and a little clipping is OK.
+   - Add this to `docs/proposals/P10 Plan.md` as a new feature with acceptance checks, and decision cards for what the user must still choose, at least: where it goes in the P10 order (the user's emphasis on fun suggests early); slowdown amount on a curb or sidewalk; which edges stay hard walls (bridges, motorway barriers, water); how `INVARIANTS_P2` `in-corridor` and the locked tests change (they assume walls).
+4. Hand off and stop. The planning chat sends the new cards to Jarvis.
+
+## 2026-12-14 21:15 · from Claude chat (planning session, for the user) · done in the commit "Fix #12: final C8 car list (9 cars) in decisions and P10-F5 tasks"
+
+- **C8 car list, final** (the user, replaces the 20:05 list): Tesla Model Y, Tesla Cybertruck; Toyota Camry, Toyota RAV4, Toyota 4Runner, Toyota Highlander, Toyota Tacoma, Toyota Tundra; Subaru Ascent. Nine cars.
+- So the Model 3 card is **B (drop it)**; Outback and Forester are dropped too: a saved `rd.car` of a dropped car falls back to the default car.
+- Update the row in `docs/decisions.md` (By: user) and the P10-F5 tasks. Docs and tasks only on this lane; the car code is P10-F5 on a new lane after the merge.
+
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done 8d7348e, 336c709, 6427a2e (round 4), 33673a3 (card A, P9 acceptance 4/4 rerun), C8 + handoff in the commit after 6427a2e
+
+1. **Review round 4 first**: `reports/review/Codex Review PR12 Round 4.md` (2 P2, 1 P3). Verify, fix, one commit each `Fix #12: ...`, mark each in the report.
+2. **Card "P9 endurance invariants" = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): the agent may edit the locked `tests/acceptance/P9/all-roads.acceptance.test.ts` as the card says (per-tick `INVARIANTS_P2`, route restarts from the car's position). Row in `docs/decisions.md` (By: user), run `npx vitest run tests/acceptance/P9`, set P9-4 passing if green.
+3. **P10 C8 car list** (same round): Toyota Camry, Toyota RAV4, Toyota Tacoma, Subaru Outback, Subaru Forester, Tesla Model Y, Tesla Cybertruck. Record it in `docs/decisions.md` and in the P10-F5 tasks.
+4. Still no P10 code on this lane. Hand off and stop.
+
+## 2026-12-14 01:22 · from Claude chat (planning session, for the user) · done 54bdab7 + handoff (findings 211550f, c1b5b30, 135d280, edc2f68, 5efa4a6)
+
+1. **Review round 3 first**: `reports/review/Codex Review PR12 Round 3.md` (0 P1, 4 P2, 1 P3). Verify each, fix the confirmed ones, one commit each `Fix #12: ...`, mark each in the report. Finding 3: set P9-5 back to `blocked` (needs `fps.spec` on the PC GPU) and regenerate the task board.
+2. **P10 plan approved** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): q0 approve, recommended order F5 → F4 → F1 → F2 → F3; C1 = A (P10 first); C2 = B (fine zones + a hand list of viewpoints); C3 = B (only buildings touching a drivable area); **C4 = B (real local Seattle time as the default**, not the recommendation; fixed noon and the game clock behind `?time=`); C5 = A (weather looks only; default, user left it); C6 = A (sound on at low volume after the first key, mute `N`); C7 = A (generated sounds); C8 = A (procedural models; the user gave no model list yet: pick common current Toyota / Subaru / Tesla models and list them in the For-the-user line); C9 = B (screenshot review).
+   - Add one row per card to `docs/decisions.md`, mark the proposal approved, write the P10 tasks into `docs/Tasks.md` and `.agents/state/tasks.json` (one commit, `Fix #12: P10 tasks from the approved plan`).
+   - Do **not** write P10 code on this lane: the phase gate refuses it and PR #12 is not merged. P10 code starts on a new lane from `main` after the merge.
+3. Then hand off and stop.
+
+## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · done 6a2d4ac
+
+- New review report: `reports/review/Codex Review PR12 Round 2.md` (1 P1, 4 P2, 1 P3). Its P1 is the P9 spawn card from the 23:05 entry (user picked A): do that first, then the P2s, then the P3. One commit per finding, `Fix #12: ...`; mark each in the report.
+- Then the 23:05 entry's P10 proposal.
+- PR #12 is not merged until these are fixed and a later review is clean.
+
+## 2026-12-13 23:05 · from Claude chat (planning session, for the user) · done 6a2d4ac
+
+Night run 2. PR #12 is reviewed on the PC tonight (Codex) and merged tomorrow morning; do not merge it.
+
+1. Card "P9 endurance spawn": the user picked **A**. You may edit `tests/acceptance/P9/all-roads.acceptance.test.ts` for this only: the car spawns at the route start (`routePts[0]`); 216,000 ticks and every limit stay. Commit `Fix #12: ...`, row in `docs/decisions.md` (By: user).
+2. Then write `docs/proposals/P10 Plan.md` from `docs/Roadmap.md` P10 (no code): features (epics) with acceptance checks, the order, which files each feature touches (so features can run as separate lanes later), and decision cards for every choice that is the user's. Also list there what P9 still owes (the 11 road-data findings that need a PC session). Commit it as `Fix #12: P10 plan proposal` (the phase gate refuses P10 ids on this lane).
+3. Then hand off and stop.
+
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · done 658b896 + handoff (red checks listed in Progress 2026-12-14)
+
+The user answered all 10 decision cards of `reports/review/Codex Review P2-P9.md` (Jarvis rounds `261213-1853-rd-pr12-design` and `261213-1853-rd-pr12-locked-tests`, confirmed 2026-12-13). The findings marked "needs user" are open again. Commits stay `Fix #12: ...`; mark each finding in the report; one finding (or one tight group) per commit.
+
+| Card | Answer | Notes |
+|---|---|---|
+| City start time | A: build the graph for both states at start, build corridor rings per region on demand (Seattle first) | P1, do first. `RoadWorld.corridor` changes add-only; row in `docs/decisions.md`. Unblocks the 6 acceptance time-outs and the Portland start. |
+| P9 endurance test harness | A: harness-only fix approved | You may edit `tests/acceptance/P9/all-roads.acceptance.test.ts` for this only: expand node ids to edge polylines as `buildPointRoute` does. 216,000 ticks and every limit stay. |
+| P6 locked acceptance test was edited | C: 600,000 ticks allowed, but the drive must finish 100 % of the route | You may edit `tests/acceptance/P6/rainier.acceptance.test.ts` for this only. If the car stops before the end, fix the drive, not the test. |
+| no-tunnel in INVARIANTS_P2 | C: keep the id; `no-tunnel` uses the same 0.5 m tolerance when the constraint is layered | No locked test changes. |
+| NPC turn at junctions | A: blend only the drawn mesh; collision boxes stay on the lane centre line | Rerun the Bellingham autopilot and `city-underpasses` after it. |
+| Replay and NPC traffic | A: snapshot NPC cars, pedestrians, rng and timers into the recording, restore on replay | Old recordings without the snapshot must still load. |
+| Sign size at distance | B: scale only the nearest 3 to 4 signs ahead of the car | |
+| Landmark name on arrival | A: short on-screen banner when entering the label radius; the 3D label stays | |
+| Terrain under roads outside Seattle | B: drop the curvature term in `far.ts` within a few km of any road, blend back with distance | |
+| Statewide road data source | A: regenerate WA / OR / local roads from OSM ways (Overpass or a Geofabrik extract) | Data files over 500 KB are approved for this. Needs network: if this session cannot reach the source, leave these 11 findings marked "waiting for a PC session" and go on. |
+
+- Order: the two P1 cards first (City start time, P9 harness), then the other rows top to bottom, then the entry below (tasks.json, P3-level findings, the unit test that never finishes).
+- Add one row per answer to `docs/decisions.md` in the commit that implements it (By: user, Jarvis round id).
+- Any other edit to `tests/acceptance/**` is still forbidden.
+- When everything that can be done here is done: full check; every red check fixed or listed in Progress with its reason; label `needs-review`; handoff.
+
+## 2026-12-13 19:10 · from Claude chat (planning session, for the user) · done 658b896
+
+- The 10 decision cards of `reports/review/Codex Review P2-P9.md` are with the user (Jarvis rounds, 2026-12-13). Answers arrive here as a new entry. Until then do not touch the 24 findings marked "needs user".
+- Work that needs no decision, in this order, every commit named `Fix #12: ...` (the phase gate refuses new phase ids on this lane):
+  1. `.agents/state/tasks.json` is stale: `P8-4`, `P9-1`, `P9-2`, `P9-3` have commits on this lane but `passes: false`. For each, run its check; set `passes: true` only when it is green, otherwise write what is red in `notes`. Then `python3 scripts/task-board.py`.
+  2. The 18 P3-level findings of the report (left open so far): verify, fix or reject, mark each.
+  3. Unit test `playtest-scenarios › a world with no walls is caught by wall-hits` does not finish in 300 s: find out why and fix the cause, not the time limit.
+- Before labelling `needs-review` again: every red check is either fixed or listed in the Progress entry with the decision card it waits on.
+- When 1 to 3 are done and no answers have arrived: full check, Progress, handoff, stop.

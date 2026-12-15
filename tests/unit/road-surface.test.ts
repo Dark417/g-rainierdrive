@@ -20,6 +20,7 @@ describe('road surface', () => {
     const seen: { poly?: number; lines?: number } = {};
     const view = {
       addBox: () => ({ setPose() {} }),
+      addCar: () => ({ setPose() {}, setAppearance() {}, remove() {} }),
       addPolygons: (_p: unknown, o: { y: number }) => { seen.poly = o.y; },
       addLines: (_l: unknown, o: { y: number }) => { seen.lines = o.y; },
       setFog() {},

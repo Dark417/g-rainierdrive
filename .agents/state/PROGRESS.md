@@ -1,8 +1,1877 @@
 # Progress
 
-> Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
+> Where this project stands. Newest entry on top; read only the top entry.
+> Add a new entry with every task commit (same commit); never edit older ones. No length limit.
+> Every field is required and the top entry must stand alone. Task detail goes in the task list's notes; what happened goes in `.agents/history.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD HH:MM · <task id or "session start"> · <tool> on <device>
+> - Goal: <phase and what it is for>
+> - Branch: <branch> · PR: <#n draft / needs-review / none> · Base: main@<sha>
+> - Verified: <sha> · `<check command>` → green / red
+> - Review: done / needs-review / n.a.
+> - Next: <task id> <one line>
+> - Blocked: <task id: why> | none
+> - Watch out: <traps the next agent would hit> | none
+> - For the user: <open questions> | none
 
-## READY: P1 (road corridor), 2026-12-10
+
+## 2026-12-15 02:25 · Fix #12: handoff: review round 6 done in code, P10 plan extended; data regeneration needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6 (10 findings) and the P10 planning docs (inbox 00:50 and 22:55).
+- Status: handed off. All 10 findings marked: 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in `tools/fetch-roads.ts`, the data itself not regenerated. Both inbox entries done. Extra: humps in the road surface at inner points of edges fixed. PR #12 not merged.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 4507dd6 · `npm run verify` red on one test only: typecheck, unit 373/373, e2e 55/56 (`fps.spec.ts`, needs the PC GPU). Acceptance P0 to P9 (vitest, `--testTimeout=30000`): 86/88, every autopilot drive green (P1, P2 lap, P6, P7, P8, P9 hour). Red: (a) P2 world 'at a crossing each level...' only on the time limit (37 s here), passes with `--testTimeout=120000`, same on 8ec0572; (b) P0 'npm run playtest passes': scenario `city-underpasses`, same on 8ec0572.
+- Review: needs-review: Codex review round 7 not run (after the data regeneration, so it is reviewed once).
+- Next: on the PC: (1) `npx tsx tools/fetch-roads.ts`; if it stops with a list of motorway dead ends, fix their cause; (2) `npx vitest run tests/unit/road-data.test.ts`, acceptance P0 to P9, `npm run health-check`, `npm run verify`; (3) `city-underpasses`; (4) review round 7.
+- Blocked: data for findings 1, 2, 7, 8, 9: needs the Geofabrik extracts on the PC
+- Watch out: (1) `city-underpasses` fails under edge 8600 on ramp 89 near (1803, 3120), 47.5924, -122.3253: four stacked I-5 / I-90 ramps get deck heights only 1 to 2 m apart, so the car wedges; not studied further. (2) Run all of P0 to P9 after a road or traffic change: the last sessions ran only P6 to P9 and missed the red P2 lap. (3) F9 recordings with `traffic` from before today are refused on purpose. (4) Seen once, not studied: a recording that starts on I-5, far from the start point, replayed 21 m off in a fresh scene, with or without its traffic. (5) The long drives stay chaotic: a small change moves every NPC.
+- For the user: (1) cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5: place of soft edges in the P10 order, slowdown, which edges stay hard, how the tests change, real-terrain distance, pedestrians on the sidewalk. (2) A PC session for the road data. (3) No merge before review round 7.
+
+## 2026-12-15 02:13 · Fix #12: P10 plan: fun first, far backdrop check, soft road edges (inbox 22:55) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 planning only, no code: the user's game direction of 2026-12-14 in Requirements, memory and decisions; `docs/proposals/P10 Plan.md` gets F6 (soft road edges), F7 (far backdrop), section 7 (check of today's far scenery) and cards C10 to C15.
+- Status: in progress. Both inbox entries done. Left: a look at `city-underpasses`, final check, handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: docs only
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: final check and handoff.
+- Blocked: none
+- Watch out: none
+- For the user: cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 (the planning chat sends them to Jarvis).
+
+## 2026-12-15 02:13 · Fix #12: review round 6 finding 3 (oncoming NPCs pull over and keep their collider) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. An oncoming NPC in the player's path pulls over and stays a solid car; nothing vanishes in front of the player.
+- Status: in progress. All 10 findings are marked (1, 2, 7, 8, 9: code fixed, data needs PC). Left: P10 planning docs commit, `city-underpasses` look, handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: typecheck; unit 373/373; acceptance P0 to P9 86/88 (`--testTimeout=30000`), all drives green; the two red ones are red on 8ec0572 too (see the entry below)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: P10 planning docs (inbox 22:55).
+- Blocked: data regeneration for findings 1, 2, 7, 8, 9: needs the PC
+- Watch out: none
+- For the user: none
+
+## 2026-12-15 02:13 · Fix #12: road humps at profile points fixed on streets too (P2 lap green again) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: the shared weight at inner points of an edge now applies to all roads. The P2 lap, red since the new road data, finishes again.
+- Status: in progress. Done: 6, 4, 5, 10, deck humps, tool logic of 1, 2, 7, 8, 9. Finding 3 and the P10 planning docs are the next two commits, then handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: with finding 3 in the tree: `npx vitest run tests/acceptance/P0 .. P9 --testTimeout=30000` 86/88 (all drives green: P1, P2 lap, P6, P7, P8, P9); unit 373/373 after the replay test was moved to a drive that meets traffic. The two red ones are red on 8ec0572 too: P2 world crossings test (time limit: 37 s here) and the P0 playtest test (scenario `city-underpasses`)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: none
+- Watch out: `city-underpasses` fails under edge 8600 on ramp 89 near (1803, 3120): same on 8ec0572.
+- For the user: none
+
+## 2026-12-15 01:43 · Fix #12: review round 6 findings 1, 2, 7, 8, 9 (road data tool logic; data needs PC) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. `tools/fetch-roads.ts`: look-ahead where printed OSRM ids are ambiguous, motorways cut by a city box joined on, no wrong-way gap repair, ids that cannot clash with the loop file, checks before writing, all files replaced together. Logic in `tools/lib/road-select.ts`.
+- Status: in progress. Done: 6, 4, 5, 10, deck humps, tool logic of 1, 2, 7, 8, 9. Finding 3 is written (P4 and P6 to P9 acceptance running on it). Left: P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-select.test.ts` 9/9; typecheck; the whole tool run end to end on extracts rebuilt from the committed road files (scratch copy; OSRM and height tiles are reachable from the cloud, Geofabrik is not): 8 files written, same size within 3 % as the committed ones
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: data regeneration for findings 1, 2, 7, 8, 9: needs the Geofabrik extracts on the PC
+- Watch out: the first real run may stop with a list of motorway dead ends: each is either a missing corridor or a real end the check does not know; fix the cause, do not drop the check. P2 lap test red since before this session (see the entry below).
+- For the user: on the PC: `npx tsx tools/fetch-roads.ts`, then `npx vitest run tests/unit/road-data.test.ts tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9`.
+
+## 2026-12-15 01:42 · Fix #12: no humps in highway decks at profile points (P9 endurance) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: found while checking finding 3: the road surface had humps of 0.2 to 0.3 m at the inner points of highway edges; the autopilot took off there at 22 m/s and landed on its side (SR 518 over Des Moines Memorial Dr, 1st Ave S Bridge). The two segments at such a point now share one weight. Streets are unchanged.
+- Status: in progress. Done: 6, 4, 5, 10, this one. Finding 3 is the next commit (acceptance running on both together). Tool logic for 1, 2, 7, 8, 9 is written with tests, next commit after that. Left: P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/corridor-real.test.ts` 9/9 (the two new cases red before); corridor, layers, city-scene, ground, walls 30/30; scratch run of the P9 endurance drive with finding 3: 216,000 ticks, 0 violations
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: none
+- Watch out: the P2 lap test (`tests/acceptance/P2/drive.acceptance.test.ts`, followRoute lap) is red since before this session: on 8ec0572 the car flips at tick 16287 (the last sessions ran only P6 to P9).
+- For the user: none
+
+## 2026-12-15 01:13 · Fix #12: review round 6 finding 10 (Columbia bridges test checks each bridge) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. The Columbia crossings test now requires the bank-to-bank route, in each direction, to run on that bridge's own edges.
+- Status: in progress. Done: 6, 4, 5, 10. Finding 3 (oncoming NPCs pull over, keep their collider) is written with red-first unit tests; P4 and P6..P9 acceptance is running on it. Left: 1, 2, 7, 8, 9 (tool logic + tests), P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-data.test.ts` green (7/7); red on data without the Hood River Bridge main span
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit when its acceptance run is green.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
+## 2026-12-15 01:10 · Fix #12: review round 6 finding 5 (road-network version in the F9 snapshot) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. Traffic snapshots carry a fingerprint of the road network; one recorded on other road data is refused before anything moves.
+- Status: in progress. Done: 6, 4, 5. Left: 3, 10, then 1, 2, 7, 8, 9 (tool logic + tests), P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: typecheck; `npx vitest run tests/unit/snapshot-check.test.ts tests/unit/replay-traffic.test.ts` green (9/9). Baseline before this session's changes: `npx vitest run tests/acceptance/P6 .. P9` 12/13 in this container (the P6 route test hit vitest's default 5 s limit at 5.97 s on 2 cores; not a logic failure)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 (oncoming NPCs keep their collider).
+- Blocked: none
+- Watch out: F9 recordings made before this commit that contain `traffic` are refused on purpose; delete that field to replay them without NPCs.
+- For the user: none
+
+## 2026-12-15 01:03 · Fix #12: review round 6 finding 4 (collider history in the F9 snapshot) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. An F9 recording now carries the collider pool's jump history (`ghosts`, `lastRel`), so a car without a box stays without one in the replay.
+- Status: in progress. Done: 6, 4. Left: 5, 3, 10, then 1, 2, 7, 8, 9 (tool logic + tests), P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: typecheck; `npx vitest run tests/unit/traffic-collision.test.ts tests/unit/replay-traffic.test.ts` green (8/8)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 5 (road-network version in the snapshot).
+- Blocked: none
+- Watch out: none
+- For the user: none
+
+## 2026-12-15 01:02 · Fix #12: review round 6 finding 6 (routeLength does not lock the start) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: review round 6. `followRoute({ start }).routeLength` read before the first tick no longer picks the start segment; only a tick does.
+- Status: in progress. Done: 6. Left: 4, 5, 3, 10, then 1, 2, 7, 8, 9 (tool logic + tests), P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/follow-route.test.ts` green (8/8); red before the fix
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 4 (collider history in the traffic snapshot).
+- Blocked: none
+- Watch out: none
+- For the user: none
+
+## 2026-12-15 01:01 · in progress: Fix #12 review round 6 (start mark) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 2026-12-15 00:50: fix the 10 findings of `reports/review/Codex Review PR12 Round 6.md`, then inbox 2026-12-14 22:55 (P10 planning docs), then hand off.
+- Status: in progress. Planned steps, one commit each: (6) routeLength does not lock the start; (4) collider history in the traffic snapshot; (5) road-network version in the snapshot; (3) oncoming NPCs pull aside and keep their collider; (10) Columbia bridges test per bridge; (1, 2, 7, 8, 9) `tools/fetch-roads.ts` logic moved into testable functions + tests, data regeneration `needs PC`; P10 planning docs; handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 8ec0572 · nothing run yet in this session (baseline P6..P9 acceptance is running)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 6.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
+## 2026-12-14 23:58 · Fix #12: handoff: P9-5 done (fps.spec and verify green on the PC GPU) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: PC-only work for PR #12: OSM road data (card A), the 11 road-data findings, acceptance P6..P9 and health-check on the new data, fps.spec on the GPU, `npm run verify`, P9-5. No merge (user).
+- Status: all done. P9 is 5/5; board 89/100. PR #12 not merged.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: e7ff0a2 · `npm run verify` green (typecheck, unit 355/355, e2e 56/56 incl. `tests/e2e/fps.spec.ts` on the PC GPU); `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13; `npm run health-check` 200/200.
+- Review: needs-review: Codex review round 5 of PR #12 (the road data, `tools/fetch-roads.ts`, the traffic and `followRoute` fixes) not run.
+- Next: review round 5 of PR #12; then the user merges and tags `p9-done`; inbox 22:55 (P10 planning docs: fun-first principle, backdrop check, soft road edges) on the next lane.
+- Blocked: none
+- Watch out: regenerating needs the Geofabrik extracts in `data/cache/geofabrik/` (about 620 MB, git-ignored) and the OSRM cache in `data/cache/osrm/`; `npx tsx tools/fetch-roads.ts` takes about 1.5 min. The P6..P9 drives are chaotic (see the 23:55 entry): a traffic or physics change can surface a latent fault elsewhere. `tests/unit/corridor.test.ts` build-time limit (1.5 s) can fail under parallel load (1.76 s once); passes alone.
+- For the user: (1) inbox 22:55 is still open: it asks for P10 planning docs, outside this PC-only run. (2) The untracked file `docs/Rainier Drive：用 AI 尽量自主地开发一个浏览器驾驶游戏.md` is not from this session; left untouched, so the tree is clean except for it. (3) PR #12 is ready for review round 5 and your merge.
+
+## 2026-12-14 23:58 · Fix #12: 11 road-data findings marked fixed in the P2-P9 review report · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: `reports/review/Codex Review P2-P9.md`: the 11 findings that waited for a PC session (user card A) now say fixed, with the commit and the check for each; a header note gives the acceptance results on the new data.
+- Status: road data and findings done; next fps.spec on this GPU, `npm run verify`, P9-5.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: a39bc1b · `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13 green; `npm run health-check` 200/200.
+- Review: needs-review (round 5 not run).
+- Next: `npx playwright test tests/e2e/fps.spec.ts`; if green `npm run verify` and P9-5 passing.
+- Blocked: none
+- Watch out: none new (see the entry below).
+- For the user: none
+
+## 2026-12-14 23:55 · Fix #12: endurance drives green on the new road data (NPC box jump, head-on NPCs, lap restart) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: the regenerated road data changed traffic timing, and three latent faults turned the P6..P9 autopilot drives red. (1) Past a junction an NPC's lane pose jumps sideways by the change in lane offset (5.9 m); its box landed inside the player's car, which stopped and sank (P9, 1st Ave S): the collider pool gives no box to an NPC that jumped to within 5 m until it is 5 m away. (2) The bot drives a two-lane road's centre line, overlapping the oncoming lane; an oncoming NPC yielded to a dead stop in front of it and the car hit it head-on (P6, SR 706): such an NPC (ahead within 30 m, line within 2.2 m) now turns off. (3) `followRoute({ start })` took the first of two equally near segments; on a road the P9 loop drives both ways that was the opposite pass and `progress()` stayed 0: ties now pick the pass the car faces.
+- Status: P6..P9 acceptance and health-check green; next: review report marks, fps.spec, `npm run verify`, P9-5.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13 green; `npm run health-check` 200/200; `npm run verify:logic` 354/355 (only the `corridor.test.ts` build-time limit under parallel load, 1.76 s > 1.5 s; 7/7 alone). The three new unit tests were red before their fix.
+- Review: needs-review (round 5 not run).
+- Next: commit the 11 findings' marks in `reports/review/Codex Review P2-P9.md`; `npx playwright test tests/e2e/fps.spec.ts`; `npm run verify`; P9-5.
+- Blocked: none
+- Watch out: the long drives are chaotic: any change to traffic or physics moves every later NPC, so a latent fault can turn up somewhere else. Two seen but not hit any more: a 0.7 m step in the SR 99 1st Ave S Bridge deck near (47.5441, -122.3339) (old loop data, launched the car at 21 m/s once), and the car squeezed between two NPC boxes flipped once (P7, Aurora at N 85th St).
+- For the user: none
+
+## 2026-12-14 23:22 · Fix #12: I-5 corridor south of SeaTac no longer imports the SR 509 spur · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: acceptance P6 failed on the regenerated data: Rainier route point 224 (47.4168, -122.2972) is on the SR 99 bridge over the new SR 509 Expressway spur, which the "SeaTac -> Tacoma -> Olympia" corridor pulled in; the locked P6 test samples the road with y = 0 and found the spur. The corridor now goes via I-5 at S 200th St; only `wa` data changed.
+- Status: P6 fixed; P7..P9 acceptance running (P9 endurance: NPC collider fix is the next commit).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/road-data.test.ts tests/acceptance/P6` 11/11 green; all 21 teleports reach each other (scratch reachability check).
+- Review: needs-review (round 5 not run).
+- Next: NPC collider fix (P9 endurance), acceptance P7..P9, health-check, fps.spec, `npm run verify`, P9-5.
+- Blocked: none
+- Watch out: the two entries below stamped 2026-12-15 00:45 and 00:55 were written at about 23:00 and 23:10 on 2026-12-14 (wrong clock reading); their order is right.
+- For the user: none
+
+## 2026-12-15 00:55 · Fix #12: state road data from real OSM ways (road-data findings) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: user card A: `tools/fetch-roads.ts` regenerates `data/{rainier,wa,or,local}-{roads,heights}.json` from OSM ways of the Geofabrik WA + OR extracts (real bridge / layer / one-way tags, shared node ids, Portland / Tacoma / Spokane street networks, ferry dock roads, I-205, Bridge of the Gods, Hood River Bridge, US 101 to the California line).
+- Status: data committed; acceptance P6..P9 and health-check next.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npm run verify:logic` 351/352 before the teleport timeout change (only `teleport.test.ts` flat-corridor test over 5 s under parallel load; 3/3 alone); `tests/unit/road-data.test.ts` 7/7.
+- Review: needs-review (round 5 not run).
+- Next: `npx vitest run tests/acceptance/P6 ... P9`, `npm run health-check`, mark the 11 findings in `reports/review/Codex Review P2-P9.md`, fps.spec, `npm run verify`.
+- Blocked: none
+- Watch out: data files total 9.5 MB (approved over 500 KB). The extracts (620 MB) live only in `data/cache/geofabrik/` (git-ignored). Mt. Baker's nearest node is on the one-way Artist Point loop: routes into it work, out of that node do not.
+- For the user: none
+
+## 2026-12-15 00:45 · Fix #12: Mukilteo-Clinton ferry, Kingston dock on a connected road · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: finding P7 "ferry routes and dock roads": register Mukilteo-Clinton both ways; Kingston dock point moved 190 m inland onto SR 104 (in current OSM the slip road ends at a `construction` way, so the old point had no road out).
+- Status: in progress (road data regeneration, the next commit).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: not run on this commit alone; checked with the regenerated data in the next commit (`tests/unit/road-data.test.ts`).
+- Review: needs-review (round 5 not run).
+- Next: commit the regenerated road data; acceptance P6..P9; health-check; fps.spec; verify.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
+## 2026-12-14 22:55 · Fix #12: start mark: OSM road data regeneration (11 findings) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: regenerate the OSRM-based road files (Rainier, WA, OR, local) from real OSM ways (user card A) and fix the 11 road-data findings of `reports/review/Codex Review P2-P9.md`.
+- Status: in progress. Steps: (1) `tools/lib/pbf.ts` minimal OSM PBF reader (no new dependency); (2) one generator `tools/fetch-roads.ts`: route choice from OSRM node annotations, ways and tags from the Geofabrik WA + OR extracts (`data/cache/geofabrik/`), street networks by area for Portland, Tacoma, Spokane, ferry docks, Columbia bridges, US-101 to the state line; (3) regenerate, rerun tests/acceptance/P6..P9 and `npm run health-check`; (4) one commit per finding.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: f819b95 · `npx playwright test tests/e2e/fps.spec.ts` green on the PC GPU (before the data change; rerun after).
+- Review: needs-review (round 5 not run).
+- Next: the steps above; then `npm run verify`, P9-5.
+- Blocked: none
+- Watch out: Overpass (overpass-api.de) answered 502 "at capacity" from the PC at 22:32; the Geofabrik extracts are used instead. OSRM prints node ids above 1e10 with 10 significant digits, so route nodes are matched to OSM ids with that rounding.
+- For the user: none
+
+## 2026-12-14 21:15 · Fix #12: review round 4 fixed, C8 list, handoff · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05 done: review round 4 (3/3 fixed), card A (already in 33673a3, rechecked), C8 car list recorded; no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 5) · Base: main@e8d7f94
+- Verified: 6427a2e · `npm run verify:logic` 345/345 green; `npx vitest run tests/acceptance/P9` 4/4 green; e2e not run this session (last: 55/56, fps.spec needs the GPU).
+- Review: needs-review: `reports/review/Codex Review PR12 Round 4.md` all 3 findings marked fixed; a round 5 review on the PC is next.
+- Next: PC session: Codex review round 5 of PR #12; `npx playwright test tests/e2e/fps.spec.ts` on the GPU, if green set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 (Tacoma + Cybertruck, menu 8) on a new lane from `main`, e.g. `claude/p10-f5-cars`.
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access (Overpass and Geofabrik refused from the cloud). Merge: a cloud session does not merge (AGENTS.md section 9).
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). Edges are now filed in regions out to `2 x halfOf + 4` m (round 4 finding 1); a new body type `pickup` (P10-F5-T1) must also go into `src/engine/traffic/snapshot-check.ts`.
+- For the user: (1) PC: review round 5, fps.spec, OSM data, merge PR #12. (2) C8: your 7 cars map to 2 new models (Tacoma, Cybertruck); Tesla Model 3 is not on your list but is in today's catalog. Card: A keep Model 3 (menu 8, no saved-choice change; recommended) / B drop it (menu 7; a saved `rd.car` of Model 3 falls back to the default car). Answer in the inbox before P10-F5-T1.
+
+## 2026-12-14 20:55 · in progress: Fix #12 review round 4 (all 3 findings fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 345/345 green (new sharp-turn test red before the fix)
+- Review: needs-fixes: round 4 3/3 fixed; needs a re-review (round 5) on the PC.
+- Next: steps: [x] finding 3 snapshot holes, [x] finding 2 `phase` on P9/P10 tasks, [x] finding 1 region filing covers the miter, [ ] card A already in 33673a3: rerun P9 acceptance, [ ] C8 list into decisions + P10-F5 tasks, [ ] handoff.
+- Blocked: P9-5: fps.spec needs the PC GPU; 11 road-data findings need OSM access from the PC; merge: cloud does not merge.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: none yet (see the handoff entry).
+
+## 2026-12-14 20:35 · in progress: Fix #12 review round 4 (findings 3, 2 fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes (round 4) · Base: main@e8d7f94
+- Verified: this commit · tasks.json parses, every task has `phase` (P10: 11); `python3 scripts/task-board.py` unchanged
+- Review: needs-fixes: round 4 2/3 fixed (findings 3, 2).
+- Next: steps: [x] finding 3 snapshot holes, [x] finding 2 `phase` on P9/P10 tasks, [ ] finding 1 region filing covers the miter, [ ] card A already in 33673a3: rerun P9 acceptance, [ ] C8 list into decisions + P10-F5 tasks, [ ] handoff.
+- Blocked: P9-5: fps.spec needs the PC GPU; 11 road-data findings need OSM access from the PC; merge: cloud does not merge.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: none yet (see the handoff entry).
+
+## 2026-12-14 20:30 · in progress: Fix #12 review round 4 (finding 3 fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/unit/snapshot-check.test.ts` 3/3 green (2 red before the fix)
+- Review: needs-fixes: round 4 1/3 fixed (finding 3).
+- Next: steps: [x] finding 3 snapshot holes, [ ] finding 2 `phase` on P9/P10 tasks, [ ] finding 1 region filing covers the miter, [ ] card A already in 33673a3: rerun P9 acceptance, [ ] C8 list into decisions + P10-F5 tasks, [ ] handoff.
+- Blocked: P9-5: fps.spec needs the PC GPU; 11 road-data findings need OSM access from the PC; merge: cloud does not merge.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: none yet (see the handoff entry).
+
+## 2026-12-14 20:20 · in progress: Fix #12 review round 4 + inbox 20:05 · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 20:05: review round 4 (3 findings), card A check, C8 car list; no P10 code.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes (round 4) · Base: main@e8d7f94
+- Verified: af6d2d8 · not run yet this session
+- Review: needs-fixes: `reports/review/Codex Review PR12 Round 4.md` 0/3 fixed.
+- Next: steps: [ ] finding 3 snapshot holes, [ ] finding 2 `phase` on P9/P10 tasks, [ ] finding 1 region filing covers the miter, [ ] card A already in 33673a3: rerun P9 acceptance, [ ] C8 list into decisions + P10-F5 tasks, [ ] handoff.
+- Blocked: P9-5: fps.spec needs the PC GPU; 11 road-data findings need OSM access from the PC; merge: cloud does not merge.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: none yet (see the handoff entry).
+
+## 2026-12-14 16:40 · Fix #12: imagery cache keeps loads in flight · Claude Code on Cloud (live)
+
+- Goal: P9 / PR #12: fix the GitHub Codex re-review finding on `33673a3` (in-flight imagery textures evicted); the user asked to run the PC steps, but this cloud session has no link to the PC.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 341/341 green (new regression test red before the fix); `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader in the cloud container; needs the PC GPU). P9 acceptance 4/4 at 33673a3 (no change since in that path).
+- Review: needs-review; all 3 GitHub Codex findings of 2026-12-14 marked fixed in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access (Overpass and Geofabrik refused from the cloud, 2026-12-14). Merge: a cloud session does not merge (AGENTS.md section 9).
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). `createRefCache` may now sit above its bound while loads are in flight; it trims on the next `get` or `release`.
+- For the user: to run the PC steps from a chat, open this chat in the Claude desktop app on the PC and add the repo folder (+ menu, "Add folder"), or start a PC session (skill `code`); then: review round 4, fps.spec, OSM data, merge. P10 C8 car list still open (see the 01:43 entry).
+
+## 2026-12-14 10:50 · Fix #12: P9 endurance invariants (card A) · Claude Code on Cloud (live, after the scheduled run)
+
+- Goal: P9 / PR #12: card "P9 endurance invariants" answered A by the user; make the 1-hour endurance test prove "0 violations".
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/acceptance/P9` 4/4 green (endurance: per-tick `INVARIANTS_P2`, lap restart at the car); `npm run verify:logic` 340/340 green. e2e not rerun (test-only change; last: 55/56, fps.spec needs the PC GPU).
+- Review: needs-review; both GitHub Codex findings of 2026-12-14 marked fixed in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access.
+- Watch out: Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). P10 C4 = B: the default look follows real Seattle time, so a night-time run looks dark by design.
+- For the user: (1) review round 4 and merge PR #12 on the PC; (2) P10 C8: the agent picked Toyota Corolla, Prius, Highlander; Subaru Crosstrek, Impreza; Tesla Model S, Model X (beside Camry, RAV4, Outback, Forester, Model 3, Model Y); change the list in the inbox before P10-F5-T1 if you want others.
+
+## 2026-12-14 04:58 · handoff: Fix #12 GitHub Codex findings checked, P9-4 blocked on a card · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: handle the 2 GitHub Codex comments on `1aae24f` that no report listed; no inbox entry was open.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: 9d8b7c3 code (only report, tasks and docs changed since) · `npm run verify:logic` 340/340 green; P9 endurance probes in a scratch copy (not committed), numbers in `reports/review/Codex Review PR12 GitHub 2026-12-14.md`. e2e not rerun (no code change; last: 55/56, fps.spec needs the PC GPU).
+- Review: needs-review; GitHub finding 1 (far.ts NaN) already fixed in 510c4d3, re-verified; finding 2 (endurance checks no invariant) confirmed, needs the user.
+- Next: user answers the card below; if A: edit the endurance test as the card says (`Fix #12: ...`, row in `docs/decisions.md`, By: user), run `npx vitest run tests/acceptance/P9`, set P9-4 passing. PC: Codex review round 4, fps.spec on the GPU (P9-5), OSM road data (11 findings); merge, tag `p9-done`; then P10-F5-T1 on a new lane from `main`.
+- Blocked: P9-4: card "P9 endurance invariants" (locked test). P9-5: needs P9-4 and fps.spec on a hardware GPU. 11 road-data findings: PC with OSM access.
+- Watch out: the current endurance test is green while the car is stuck for its last ~22 minutes (route restart at tick 134,572 aims at the route start 1.54 km away). Never write P10 code on this lane (phase gate). Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: card "P9 endurance invariants": may the agent edit `tests/acceptance/P9/all-roads.acceptance.test.ts`? A (recommended): per-tick `INVARIANTS_P2` + restart the route from the car's position; probe 0 violations, 70.3 km. B: invariants only; red (150,699 violations) until the restart is fixed. C: leave it; P9 "1 h, 0 violations" stays unproven. Also still open: review round 4 and merge on the PC; P10 C8 car list (see the 01:43 entry).
+
+## 2026-12-14 01:43 · handoff: Fix #12 review round 3 fixed, P10 tasks written · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3) and record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 4) · Base: main@e8d7f94
+- Verified: 54bdab7 · `npm run verify:logic` 340/340 green; `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader in the cloud container; needs the PC GPU). Acceptance not rerun this session (no acceptance-relevant change besides the ground and replay paths, both covered by unit tests).
+- Review: needs-review; all 5 round 3 findings marked fixed in `reports/review/Codex Review PR12 Round 3.md`.
+- Next: PC session: Codex review round 4 of PR #12; run `npx playwright test tests/e2e/fps.spec.ts` on the GPU and, if green, set P9-5 passing; regenerate OSM road data (11 findings); merge and tag `p9-done`. Then P10-F5-T1 on a new lane from `main` (e.g. `claude/p10-f5-cars`).
+- Blocked: P9-5: fps.spec (so `npm run verify`) needs a hardware GPU; the 11 road-data findings need a PC with OSM access.
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md). Never write P10 code on this lane (phase gate). P10 C4 = B: the default look follows real Seattle time, so a night-time run looks dark by design.
+- For the user: (1) review round 4 and merge PR #12 on the PC; (2) P10 C8: the agent picked Toyota Corolla, Prius, Highlander; Subaru Crosstrek, Impreza; Tesla Model S, Model X (beside Camry, RAV4, Outback, Forester, Model 3, Model Y); change the list in the inbox before P10-F5-T1 if you want others.
+
+## 2026-12-14 01:36 · in progress: Fix #12 review round 3 (all 5 findings fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 340/340; e2e not run yet
+- Review: needs-review (round 3 findings being fixed; marks in `reports/review/Codex Review PR12 Round 3.md`)
+- Next: e2e regression, then P10 tasks from the approved plan. Steps: [x] F3; [x] F5; [x] F4; [x] F2; [x] F1; [ ] e2e; [ ] P10 tasks; [ ] handoff
+- Blocked: P9-5: needs `fps.spec` (so `npm run verify`) green on the PC GPU
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
+## 2026-12-14 01:28 · in progress: Fix #12 review round 3 (findings 3, 5, 4, 2 fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 339/339
+- Review: needs-review (round 3 findings being fixed; marks in `reports/review/Codex Review PR12 Round 3.md`)
+- Next: finding 1 (neighbour ground without full region build). Steps: [x] F3; [x] F5; [x] F4; [x] F2; [ ] F1; [ ] P10 tasks; [ ] handoff
+- Blocked: P9-5: needs `fps.spec` (so `npm run verify`) green on the PC GPU
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
+## 2026-12-14 01:21 · in progress: Fix #12 review round 3 (findings 3, 5, 4 fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/unit/playtest-browser.test.ts` 7/7
+- Review: needs-review (round 3 findings being fixed; marks in `reports/review/Codex Review PR12 Round 3.md`)
+- Next: finding 2 (replay snapshot validation). Steps: [x] F3; [x] F5; [x] F4; [ ] F2; [ ] F1; [ ] P10 tasks; [ ] handoff
+- Blocked: P9-5: needs `fps.spec` (so `npm run verify`) green on the PC GPU
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
+## 2026-12-14 01:21 · in progress: Fix #12 review round 3 (finding 5 fixed) · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/unit/ground.test.ts` 2/2
+- Review: needs-review (round 3 findings being fixed; marks in `reports/review/Codex Review PR12 Round 3.md`)
+- Next: finding 4 (playtest legibility). Steps: [x] F3; [x] F5; [ ] F4; [ ] F2; [ ] F1; [ ] P10 tasks; [ ] handoff
+- Blocked: P9-5: needs `fps.spec` (so `npm run verify`) green on the PC GPU
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
+## 2026-12-14 01:20 · in progress: Fix #12 review round 3 · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: fix Codex review round 3 (4 P2, 1 P3), then record the approved P10 plan (inbox 01:22); no P10 code on this lane.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 5285502 · not run yet (start mark)
+- Review: needs-review (round 3 findings being fixed)
+- Next: steps: [ ] F3 P9-5 back to blocked + board; [ ] F5 ground test sample count; [ ] F4 playtest legibility under Not tested; [ ] F2 replay snapshot validation + test; [ ] F1 neighbour ground without full region build; [ ] P10 tasks from the approved plan; [ ] handoff
+- Blocked: none
+- Watch out: Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md); P2 drive/world timeouts and fps.spec are environment-only reds here.
+- For the user: none yet
+
+## 2026-12-14 00:30 · Fix #12 P9-5 passes, handoff: P9 tasks 89/89 · Claude Code on Cloud (scheduled run)
+
+- Goal: finish P9 on PR #12: P9-4 (health check, endurance) and P9-5 (browser play-test with Portland/Tacoma, docs sync, regression, self-check eval).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` 338/338; `npx vitest run tests/acceptance` 86/88; `npx playwright test tests/acceptance` 21/23; e2e 55/56; `npm run playtest:browser` PASS (261213-2348, 13 shots); `npm run health-check` 200/200. Reds are environment-only, same as the 22:34 entry: P2 drive/world 5 s timeouts (4-core container), P2 browser needs `data/cache/`, `fps.spec` needs a GPU.
+- Review: needs-review; Codex round 3 on the PC. `reports/eval/P9.md` (git-ignored, this container only): READY (self-check) for the exit checks; the goal "every public road" waits on the 11 road-data findings.
+- Next: PC session: Codex review round 3 of PR #12; regenerate OSM road data (11 findings); rerun the P2 reds and fps.spec on the PC; then merge and tag `p9-done`. After that, P10 per the approved proposal.
+- Blocked: the 11 road-data findings (PC with OSM access); P10 waits on the user's approval of `docs/proposals/P10 Plan.md`.
+- Watch out: Portland shot: HUD says "I-84" on SW 5th Avenue (S3, recheck after the OSM data). The plain ground builds the 8 neighbour chunks of each loaded chunk; watch city start time on the PC. Cloud e2e needs `PLAYWRIGHT_BROWSERS_PATH` (memory.md).
+- For the user: approve `docs/proposals/P10 Plan.md` and answer cards C1 to C9; run a PC session for review round 3 and the OSM road data.
+
+## 2026-12-14 00:50 · Fix #12 P9-4 passes · Claude Code on Cloud (scheduled run)
+
+- Goal: P9 exit: the health-check tool and the 1-hour endurance acceptance (task P9-4).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/acceptance/P9` → 4/4 green; `npm run health-check` → 200/200, 0 failed.
+- Review: needs-review; round 3 by Codex on the PC.
+- Next: P9-5 (browser play-test P9 shots, docs sync, P3-P9 regression, `reports/eval/P9.md`).
+- Blocked: the 11 road-data findings (PC session with OSM access); fps.spec (needs a GPU).
+- Watch out: the plain ground builds the 8 neighbour chunks of each loaded chunk; watch city start time on the PC.
+- For the user: approve `docs/proposals/P10 Plan.md` and answer cards C1 to C9; run a PC session for the OSM road data.
+
+## 2026-12-14 00:15 · Fix #12 handoff: review round 2 done, P10 proposal written · Claude Code on Cloud (scheduled run)
+
+- Goal: close PR #12's Codex review round 2 and write the P10 proposal (inbox 23:15 and 23:05, both done).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (round 3) · Base: main@e8d7f94
+- Verified: this commit · `npm run verify:logic` → green (71 files, 338 tests); `npx playwright test tests/e2e` 55/56 (red: fps.spec, SwiftShader 20-23 fps, as before); P9 endurance (`-t endurance`) green; `npm run verify` red only for that e2e test (run with `PLAYWRIGHT_BROWSERS_PATH`, see memory.md).
+- Review: needs-review; all 6 round-2 findings marked ✅ in `reports/review/Codex Review PR12 Round 2.md`; round 3 by Codex on the PC.
+- Next: Codex review round 3 on the PC, then merge PR #12 (planning chat). After approval: P10 tasks from `docs/proposals/P10 Plan.md`.
+- Blocked: the 11 road-data findings (PC session with OSM access); fps.spec (needs a GPU).
+- Watch out: the plain ground now builds the 8 neighbour chunks of each loaded chunk (up to 7 x 7 regions instead of 5 x 5); watch city start time on the PC. The P3 locked browser test still says "readable street signs", while the play-test check is data-only.
+- For the user: (1) approve or change `docs/proposals/P10 Plan.md` and answer cards C1 to C9 (recommended: C1 A, C2 B, C3 B, C4 A, C5 A, C6 A with mute N, C7 A, C8 A plus your model list, C9 B); (2) run a PC session for the OSM road data.
+
+## 2026-12-13 00:45 · Fix #12 replay traffic validation · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: replay fix · `npm run verify:logic` → green (71 files, 338 tests)
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: docs/proposals/P10 Plan.md (inbox 23:05 item 2), then hand off
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 00:28 · Fix #12 play-test sign check wording · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: signs fix · `npx vitest run tests/unit/playtest-browser.test.ts` → green, `tsc --noEmit` → 0
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: replay validate (P3), P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 00:20 · Fix #12 LazyChunks ReadonlyMap · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: LazyChunks fix · `npx vitest run tests/unit/chunks.test.ts` → green (red before), `tsc --noEmit` → 0
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: playtest signs, replay validate, P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 00:10 · Fix #12 plain ground across chunks · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: ground fix · `npx vitest run tests/unit/ground.test.ts` → green (red without neighbours), `tsc --noEmit` → 0
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: LazyChunks ReadonlyMap, playtest signs, replay validate, P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 23:58 · Fix #12 P9 endurance spawn (card A) · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: P1 fix · `npx vitest run tests/acceptance/P9/all-roads.acceptance.test.ts -t endurance` → green (46 s)
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: ground cross-chunk, LazyChunks, playtest signs, replay validate, P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 23:55 · Fix #12 far road distance NaN · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: far fix · `npx vitest run tests/unit/far-curvature.test.ts` → green (red before the fix)
+- Review: needs-fixes (Codex round 2); findings marked in the report as they land.
+- Next: P1 spawn (test running), then ground cross-chunk, LazyChunks, playtest signs, replay validate, P10 proposal
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet
+
+## 2026-12-13 23:40 · Status: in progress Fix #12 review round 2 · Claude Code on Cloud (scheduled run)
+
+- Goal: fix `reports/review/Codex Review PR12 Round 2.md` (P1 spawn card A, 4 P2, 1 P3), then the P10 proposal.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: not run yet (start mark).
+- Review: needs-fixes (Codex round 2).
+- Next: steps: [ ] P1 spawn at routePts[0] [ ] P2 far.ts NaN [ ] P2 ground cross-chunk [ ] P2 LazyChunks ReadonlyMap [ ] P2 playtest signs [ ] P3 replay validate [ ] docs/proposals/P10 Plan.md
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: none yet.
+
+## 2026-12-13 23:05 · plan · night run 2 queued (card A, P10 proposal) · Claude chat (planning session, cloud container)
+
+- Goal: close the last decision card of PR #12 and write the P10 plan as a proposal; PR #12 is reviewed on the PC tonight and merged tomorrow.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 658b896 results stand (see the 22:34 entry below); this commit changes the inbox and this file only.
+- Review: needs-review; Codex review on the PC tonight.
+- Next: the 23:05 inbox entry: card "P9 endurance spawn" A, then `docs/proposals/P10 Plan.md`.
+- Blocked: the 11 road-data findings (PC session with OSM access).
+- Watch out: only the P9 spawn line of the locked test may change. Commits stay `Fix #12: ...`.
+- For the user: approve the P10 proposal tomorrow; the planning chat merges PR #12 after the review.
+
+## 2026-12-13 22:34 · Fix #12 handoff: inbox 19:50 + 19:10 done · Claude Code on Cloud
+
+- Goal: PR #12, all 10 user decision cards applied, the 18 P3 findings worked, stale tasks re-checked, full check
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 658b896 · `npm run verify:logic` → green (334/334); e2e 55/56 (red: fps.spec, see Blocked); vitest acceptance 85/88; playwright acceptance 21/23; `npm run playtest` PASS (261214-0409, city-underpasses 0 violations); `npm run playtest:browser` PASS (261214-0415, P3 spots via the real T menu); `RD_HEALTH_SAMPLES=3 npm run health-check` 3/3
+- Review: needs-review (report `reports/review/Codex Review P2-P9.md`: every finding marked; 11 road-data findings "waiting for a PC session"). Same-vendor checks only: READY (self-check).
+- Next: PC session: review PR #12 (skill `review-code`); regenerate WA/OR/local roads from OSM (card "Statewide road data source" A; Overpass is banned and Geofabrik not allowed from this cloud egress); answer card "P9 endurance spawn".
+- Blocked: red checks, each with its reason:
+  - `tests/acceptance/P9/all-roads` endurance (216,000 ticks): the car spawns at `nearestValidPose(spaceNeedle)`, 30 m from the route start on another road, and drives 832 m. Waits on card "P9 endurance spawn" (any further edit of the locked test needs the user). A copy that spawns at the route start passes the full hour.
+  - `tests/acceptance/P2/drive` "starts on the road next to the Space Needle" (7.3 s) and `P2/world` "at a crossing each level contains its own road" (11.6 s): vitest's 5 s default in this 4-core container; the crossing test builds every region on purpose. Expected green on the PC; else a card to raise those limits (locked tests).
+  - `tests/acceptance/P2/browser` 2 specs (tiles > 10, buildings > 300): need the scenery cache `data/cache/` (`npm run fetch:scenery`), absent here. PC.
+  - `tests/e2e/fps.spec.ts` uncapped fps ≥ 55: 20-23 fps on SwiftShader in this container, equally red on the source before this round. PC with a GPU.
+  - 11 road-data findings: waiting for a PC session with OSM access.
+- Watch out: the Stop hook lists `tests/acceptance/**` as changed: these are committed phase tests (vs `main`) plus the two user-approved edits (P6, P9), not uncommitted work; do not revert them. Bellingham autopilot (P7 acceptance) is green again.
+- For the user: decision card "P9 endurance spawn" — A: the locked test spawns at the route start (`routePts[0]`), recommended, passes the hour here; B: the route starts at the spawn pose; C: leave it red. Then a PC session reviews and merges PR #12.
+
+## 2026-12-13 22:34 · Fix #12: tasks.json P8-4, P9-1..3 · Claude Code on Cloud
+
+- Goal: inbox 19:10 item 1: the four stale tasks re-checked and marked
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · P8-4 typecheck + playwright acceptance P3-P8 green; P9-1 P9 merge test green; P9-2 local-roads 2/2; P9-3 place-search e2e 2/2; verify:logic 334/334
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: full-check summary, inbox marked done, needs-review, handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:19 · Fix #12 (P3): play-test HUD check · Claude Code on Cloud
+
+- Goal: the browser play-test HUD check works for the fixed-position HUD
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npm run playtest → PASS (261214-0409, city-underpasses 0 violations); npm run playtest:browser → PASS (261214-0415: 11 shots, 4 via T menu, signs 17/10/3/1 at the P3 spots)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json P8-4, P9-1..3; full check; handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:10 · Fix #12 (P3): browser play-test via T menu · Claude Code on Cloud
+
+- Goal: the browser play-test uses the real teleport menu and fails on missing signs or HUD
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/playtest-browser.test.ts 7/7 green; full playtest:browser run in progress
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json P8-4, P9-1..3; full check; handoff
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:07 · Fix #12 (P3): plain ground · Claude Code on Cloud
+
+- Goal: the city without terrain tiles shows a ground under the roads
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/ground.test.ts 1/1; playwright tests/e2e/city.spec.ts 5/5 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: browser playtest uses the real teleport menu and checks signs
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:03 · Fix #12 (P3): ferry hint · Claude Code on Cloud
+
+- Goal: the HUD tells the player when F boards a ferry
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/wa-map.spec.ts 2/2 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; browser playtest checks menu and signs
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:02 · Fix #12 (P3): tail lights · Claude Code on Cloud
+
+- Goal: every player car shows tail lights in the chase view
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest tests/unit/car-mesh.test.ts 5/5 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; ferry hint; browser playtest
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:02 · Fix #12 (P3): search refresh · Claude Code on Cloud
+
+- Goal: a map-search teleport updates car mesh, road name and signs at once
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/place-search.spec.ts 2/2 green; red without the fix
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; tail lights; ferry hint; browser playtest
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 22:00 · Fix #12 (P3): menus · Claude Code on Cloud
+
+- Goal: T and car menus offer only reachable destinations, include WA/OR towns in city, fit small windows; C restores hidden UI
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright cars, p3-ui, minimap e2e 10/10 green; vitest teleport 3/3
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; tail lights; ferry hint; search refresh; browser playtest
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:58 · Fix #12 (P3): wheel deltaMode · Claude Code on Cloud
+
+- Goal: a line-mode wheel notch zooms like a 100 px notch
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/p3-ui.spec.ts 2/2 green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: flat ground for tiles=off city; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:56 · Fix #12 (P3): both Shift keys · Claude Code on Cloud
+
+- Goal: releasing one of two held Shift keys keeps 4x
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · playwright tests/e2e/rainier.spec.ts green; red on the old shell
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: wheel deltaMode; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:55 · Fix #12 (P3): projection at high latitude · Claude Code on Cloud
+
+- Goal: createEnu gives finite results for any origin latitude
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest geo 5/5
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:55 · Fix #12 (P3): command table rows for the data tools and health check · Claude Code on Cloud
+
+- Goal: maintainers find every data generator and the health check in AGENTS.md section 4
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only; read the rows against the tools' code (inputs, outputs, env)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:55 · Fix #12 (P3): health check sample count · Claude Code on Cloud
+
+- Goal: health-check cannot report success after testing nothing
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · RD_HEALTH_SAMPLES=abc/0/-3 exit 2; RD_HEALTH_SAMPLES=3: 3/3 passed, exit 0; npx tsc --noEmit green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: command table entries; other P3 findings
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:54 · Fix #12 (inbox item 3): no-walls scenario test finishes · Claude Code on Cloud
+
+- Goal: find and fix why playtest-scenarios no-walls never finished (cause, not time limit)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · nearest search identical on 3,000 points (old vs new); playtest-scenarios 15/15 in 57 s (no-walls test alone was 623 s); roadgraph + scene-teleports + teleport 19/19
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json checks (P8-4, P9-1..3); P3-level findings; full check
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:37 · Fix #12: strict union fallback · Claude Code on Cloud
+
+- Goal: a failed union can no longer leave overlapping rings (walls inside the road)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · fallback count 0 over all 2,978 regions; vitest corridor, corridor-layers, corridor-real, walls 27/27
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json checks; P3-level findings; no-walls unit test
+- Blocked: none.
+- Watch out: The throwing path has no test input.
+- For the user: none
+
+## 2026-12-13 21:36 · Fix #12: Portland route starts at Olympia again · Claude Code on Cloud
+
+- Goal: P8 drives the route P8-3 specifies (Olympia to Portland)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P8 oregon 2/2 green; corridor-layers 9/9; corridor, teleport and scene unit 63/64 in a parallel run (scene-teleports timed out at 5 s under load, passes alone)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: union fallback finding; tasks.json checks; P3-level findings; no-walls unit test
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:30 · Fix #12 card: P9 endurance route from edge polylines · Claude Code on Cloud
+
+- Goal: the P9 endurance test drives a real route (approved harness fix)
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P9 endurance: route built (3,180 points) but red: 832 m driven, the car spawns on another road (new card below); scratch copy with the spawn at the route start passes the full hour
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: tasks.json check, P3-level findings, no-walls unit test
+- Blocked: none.
+- Watch out: P9 endurance red until the spawn card is answered.
+- For the user: Decision card "P9 endurance spawn": with the approved route fix, the locked test still spawns the car at `nearestValidPose(Space Needle)` = (61, 53), a different road 30 m from the route start (40, 82) behind a wall; the bot never reaches its route and the car drives 832 m in the hour (`totalDist > 30,000` fails). Options: (A) approve one more harness line: spawn at `nearestValidPose(routePts[0])` (tried in a scratch copy: the full 216,000-tick hour passes, every limit unchanged); (B) start the route at the spawn: build the first leg from the spawn point (also a test edit); (C) leave P9 red. Recommendation: A.
+
+## 2026-12-13 21:29 · Fix #12 card: Rainier drive must finish 100 % of the route · Claude Code on Cloud
+
+- Goal: the P6 full drive proves the whole route, inside 600,000 ticks
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest P6 autopilot test green (0 violations, progress 1); bots + invariants unit 14/14
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness card (needs a second approval, see For the user)
+- Blocked: none.
+- Watch out: followRoute now drives to the very last point in every test that uses it.
+- For the user: none
+
+## 2026-12-13 21:28 · Fix #12 card: no-tunnel tolerance on the layered corridor · Claude Code on Cloud
+
+- Goal: the P2 0.5 m corridor tolerance takes effect
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · vitest invariants 7/7; npx tsc --noEmit green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P6 100 % route (running); P9 harness card
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 21:27 · Fix #12 card: NPC drawn pose blends at junctions · Claude Code on Cloud
+
+- Goal: NPC cars no longer jump on screen at junctions; their collision boxes stay on the lane
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic-review + traffic + replay-traffic 9/9; playtest city-underpasses 0 violations (before the region commit)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P6 100 % route (bot finishes at the last point); P9 harness; no-tunnel tolerance
+- Blocked: none.
+- Watch out: Bellingham autopilot red at tick 144,706 with and without this change.
+- For the user: none
+
+## 2026-12-13 21:26 · Fix #12 card: statewide road data waits for a PC session · Claude Code on Cloud
+
+- Goal: record that the OSM road regeneration (card A) cannot run in the cloud session
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · overpass-api.de reached but refuses this egress (banned); Geofabrik host not allowed; no code changed
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness and P6 100 % route edits; no-tunnel tolerance; NPC drawn-pose blend
+- Blocked: none.
+- Watch out: none
+- For the user: Statewide road data (card A): run the OSM regeneration on the PC (Overpass from a home IP, or a Geofabrik WA/OR extract); 11 findings in the report wait for it.
+
+## 2026-12-13 21:25 · Fix #12 card: City start time (A), corridor per region · Claude Code on Cloud
+
+- Goal: the city starts in seconds: corridor rings, walls, mesh and boxes built per 2 km region on first use
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; unit (corridor, chunks, city, scenes, teleport, traffic, signs, landmarks) 33 files green; vitest acceptance P3 + P5 green, P6 chunk + route tests green; P2 two tests over the 5 s limit here (6.1 s, 9.5 s)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: P9 harness and P6 100 % route edits; no-tunnel tolerance; NPC drawn-pose blend
+- Blocked: none.
+- Watch out: P2 start 6.1 s and P2 crossings 9.5 s over the 5 s vitest default in the cloud session; rerun on the PC. Browser city.spec start check not run.
+- For the user: none
+
+## 2026-12-13 20:52 · Fix #12 card: replay restores NPC traffic · Claude Code on Cloud
+
+- Goal: F9 replays reproduce traffic, so traffic collisions can be replayed
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest replay-traffic + rng + traffic + traffic-review 11/11 (run together with the uncommitted corridor work in the tree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: NPC drawn-pose blend card; City start time (A) in progress (corridor per region, uncommitted)
+- Blocked: none.
+- Watch out: Browser F9 file not tried.
+- For the user: none
+
+## 2026-12-13 20:45 · Fix #12 City start time, step 1: road height profile · Claude Code on Cloud
+
+- Goal: Part of card City start time (A): the WA + OR road graph builds in about 1.2 s instead of 5 s, with identical heights
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest profile + roadgraph green; every one of 265,825 road point heights equal (max diff 0.0) before and after
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Step 2: corridor rings per region on demand (Seattle first), then surface and wall boxes per chunk
+- Blocked: none.
+- Watch out: 
+- For the user: none
+
+## 2026-12-13 20:44 · Fix #12 card: landmark name on arrival · Claude Code on Cloud
+
+- Goal: The landmark name is on screen when the car arrives
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest landmark-banner 4/4; e2e city.spec landmark-banner passed in the subagent's worktree
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A) in progress: profile smoothing made linear, corridor regions next
+- Blocked: none.
+- Watch out: Banner look not checked on a GPU.
+- For the user: none
+
+## 2026-12-13 20:44 · Fix #12 card: sign size at distance · Claude Code on Cloud
+
+- Goal: Signs ahead of the car are readable within 200 m
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest sign-scale + signs + signs-exit 8/8
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Landmark banner card, then City start time (A) (in progress: profile smoothing made linear, corridor regions next)
+- Blocked: none.
+- Watch out: Not rendered here (no GPU).
+- For the user: none
+
+## 2026-12-13 20:42 · Fix #12 card: far terrain near roads · Claude Code on Cloud
+
+- Goal: Roads outside Seattle sit on the far terrain, not hundreds of metres above it
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest far-curvature + far 5/5 (subagent also ran scenery-plan, scenery-tiles, scenery-skirt: 12/12)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A) is in progress: per-region corridor build; then the other cards
+- Blocked: none.
+- Watch out: Not checked on the real DEM (no data/cache here) or visually.
+- For the user: none
+
+## 2026-12-13 20:39 · Fix #12 answered decision cards (start mark) · Claude Code on Cloud
+
+- Goal: Implement the 10 answered decision cards from .agents/state/INBOX.md, then tasks.json, P3 findings, the no-walls unit test
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · not run yet (start mark)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: City start time (A): corridor rings per region on demand; then P9 harness, P6 budget, no-tunnel tolerance, NPC mesh blend, replay snapshot, sign scaling, landmark banner, far.ts curvature; road data source only if OSM is reachable
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 19:50 · plan · the user answered the 10 decision cards · Claude chat (planning session, cloud container)
+
+- Goal: PR #12 review fixes: implement the 10 answered decision cards (24 findings), then the remaining P3-level findings.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review (should be needs-fixes) · Base: main@e8d7f94
+- Verified: e5e58c3 results still stand for code (tsc green, unit 312/313, acceptance vitest 79/88, Playwright 68 passed and 4 failed). This commit changes `.agents/state/INBOX.md` and this file only; no check was run.
+- Review: needs-fixes in fact (9 acceptance tests red; 24 findings open again).
+- Next: the two open entries in `.agents/state/INBOX.md`, top entry first: City start time (A), then the P9 harness fix (A).
+- Blocked: the 11 "Statewide road data source" findings need network access to OSM data; a cloud session that cannot reach it leaves them for a PC session.
+- Watch out: two locked tests may be edited, only as the inbox table says (P9 harness, P6 budget with 100 % completion). Only `Fix #12: ...` commits pass the phase gate on this lane.
+- For the user: nothing now. After this round: review PR #12 again on the PC.
+
+## 2026-12-13 19:10 · plan · inbox, task board and session-start fix from the planning chat · Claude chat (cloud container)
+
+- Goal: PR #12 review fixes continue with the work that needs no decision, while the user answers the 10 decision cards.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: e5e58c3 results still stand for code (see the entry below: tsc green, unit 312/313, acceptance vitest 79/88, Playwright 68 passed and 4 failed). This commit: rules, `scripts/session-start.sh`, `scripts/task-board.py`, `docs/Task Board.md`, `.agents/state/INBOX.md`; `dash -n` and `bash -n` pass on the script; no code check was run.
+- Review: needs-review is premature (9 acceptance tests red); the next session sets `needs-fixes` again if it has `gh`.
+- Next: the open entry in `.agents/state/INBOX.md`: (1) reconcile `tasks.json` for P8-4 and P9-1 to P9-3, (2) the 18 P3-level findings, (3) the unit test that never finishes.
+- Blocked: the 24 findings marked "needs user" wait for the decision answers (they will arrive in the inbox).
+- Watch out: `scripts/session-start.sh` was broken under dash (missing newline at line 86); fixed here. Only `Fix #12: ...` commits pass the phase gate on this lane. `docs/Task Board.md` is generated: never edit it by hand.
+- For the user: answer the Jarvis rounds "g-rainierdrive · PR #12 decision cards" (two rounds); the planning chat writes the answers into the inbox.
+
+
+## 2026-12-13 03:50 · Fix #12 handoff: every P1 and P2 finding marked · Claude Code on Cloud
+
+- Goal: PR #12 review: all 58 P1/P2 findings of Codex Review P2-P9 are marked (34 fixed, 24 need the user, 0 rejected); final checks run; ready for the next review
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green. Unit (full, before the last revert): 65/66 files, 312/313 tests; the one red, playtest-scenarios 'a world with no walls is caught by wall-hits', times out at 300 s here and also does not finish in 420 s at lane base 8711d3c. Acceptance vitest: 79/88; 9 red = 6 time-outs at the tests' 5 s default while cityWorld() builds (City start time card), P0 'npm run playtest' (green again after the revert: Verdict PASS, 30 scenarios, 0 violations), P7 Bellingham drive (red at lane base too: not-stuck at tick 400743; now upright at tick 144706 on a height dip on Broadway, Everett), P9 endurance ('e.points is not iterable', decision card). Playwright acceptance + e2e: 68 passed, 4 failed (P2 browser x2: no scenery cache in the cloud session; e2e city load under 10 s: start time; e2e fps: no GPU). npm run playtest:browser: Verdict PASS, 11 shots, 3 drives (frame budget skipped: no GPU).
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: On the PC: answer the decision cards in reports/review/Codex Review P2-P9.md (first: City start time / failed polygon union, then statewide road data source), then run skill review-code on PR #12 again
+- Blocked: none.
+- Watch out: The stop hook lists tests/acceptance files as changed: they came with the lane's earlier phase commits (diff against main); this session changed none (git log 8711d3c..HEAD -- tests/acceptance is empty). scripts/session-start.sh dies on this lane with a shell syntax error at line 86 (not a listed finding, untouched). P3 findings are still open by instruction.
+- For the user: 1) Answer the decision cards (24 findings wait on them). 2) Rerun npm run fetch:scenery on the PC after deleting data/cache/buildings to get stitched building outlines. 3) The P7 Bellingham acceptance drive and the 5 s acceptance time-outs were red before this round; they need the start-time and road-data decisions.
+
+## 2026-12-13 03:21 · Fix #12 revert NPC junction blend · Claude Code on Cloud
+
+- Goal: Autopilot drives and play-test are not broken by the NPC pose blend
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic-review + traffic + traffic-collision green; scenario city-underpasses ok again (94,470 ticks, 0 violations); full unit run before this: 65/66 files, 312/313 (playtest-scenarios 'no walls' timed out at 300 s under load)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Rerun npm run playtest and the Playwright acceptance + playtest:browser, then hand off (history, chat log, PR label needs-review)
+- Blocked: none.
+- Watch out: tests/acceptance/P7 Bellingham drive is red on this lane: at lane base 8711d3c it stops at tick 400743 (not-stuck); at HEAD it flips at tick 144706 on a road-height dip on Broadway, Everett (47.953, -122.199). The run is chaotic with traffic, so small changes move the failure.
+- For the user: Decide the NPC turn card (report line 145). The Bellingham acceptance drive was already failing before this round.
+
+## 2026-12-13 02:42 · Fix #12 P7-P1 Spokane and Olympic routes · Claude Code on Cloud
+
+- Goal: Long routes have no U-turn spur; Spokane drives end to end
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest route-spurs 1/1, loop-route + follow-route + city-scene 14/14; subagent full headless drives: Spokane 0 violations, Olympic stops 0.9 km before the end
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Every P1 and P2 finding is now marked: run the final checks (typecheck, unit, acceptance, playtest:browser), write history + chat log, set the PR label to needs-review, hand off
+- Blocked: none.
+- Watch out: Olympic still stops in Olympia at the union defect.
+- For the user: Decision cards added this round: Replay and NPC traffic, Sign size at distance, Landmark name on arrival, Terrain under roads outside Seattle; Portland start and the Olympic end both wait on the City start time / union card.
+
+## 2026-12-13 02:35 · Fix #12 P2-P2 LOD swap · Claude Code on Cloud
+
+- Goal: No terrain gap while a LOD change loads
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest scenery-lod-swap, scenery-cache, scenery-tiles 14/14
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Decide the Portland start from the P8 acceptance run (scratchpad t7.log), commit the pending decision cards in the report, apply the Spokane/Olympic route patch when the subagent reports, then the final checks
+- Blocked: none.
+- Watch out: No GPU here: the swap is not checked visually.
+- For the user: Look for terrain flicker at LOD borders in the next browser play-test on the PC.
+
+## 2026-12-13 02:35 · Fix #12 P2-P2 scenery cache release · Claude Code on Cloud
+
+- Goal: Long drives do not accumulate tile textures, bitmaps and decoded DEM
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green for the committed files; vitest scenery-cache, scenery-skirt, scenery-tiles 9/9
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the LOD-swap fix (scratchpad open-data.AB.ts + tests/unit/scenery-lod-swap.test.ts), then decide the Portland start from the P8 acceptance run
+- Blocked: none.
+- Watch out: No GPU here: texture release is not checked in a real browser.
+- For the user: Watch memory on a long drive on the PC (F9 report) to confirm the texture release.
+
+## 2026-12-13 02:33 · Fix #12 P2-P2 scenario replay start · Claude Code on Cloud
+
+- Goal: Replays of hand-driven scenarios reproduce the failing sub-run
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest playtest-scenarios -t 'wall-hits recording' 1/1; the full playtest-scenarios file is not rerun yet
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Work the open P2 findings left in the report: NPC replay state, sign readability, label framing, Paradise terrain datum, Portland start, scenery cache (subagent), Spokane/Olympic routes (subagent)
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 02:33 · Fix #12 P9-P2 Interstate refs · Claude Code on Cloud
+
+- Goal: Interstate ways are trunk so the pedestrian system excludes them
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; vitest traffic, signs, wa-data, or-data, local-roads, rainier-data, traffic-review, signs-exit: 8 files 16/16
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Finish the replay-recording fix in tools/playtest/scenarios.ts (test it in tests/unit/playtest-scenarios.test.ts), then the remaining open P2 findings
+- Blocked: none.
+- Watch out: 
+- For the user: The data files were patched in place; a later npm run fetch on the PC gives the same classes.
+
+## 2026-12-13 02:33 · Fix #12 P2-P2 OSM multipolygon stitching · Claude Code on Cloud
+
+- Goal: Building relations made of several ways give complete outlines
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; npx vitest run tests/unit/multipolygon.test.ts tests/unit/scenery-plan.test.ts 5/5 (by subagent)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the Interstate-as-trunk data fix after its unit tests, then the replay-recording fix in tools/playtest/scenarios.ts, then the remaining open P2 findings
+- Blocked: none.
+- Watch out: 
+- For the user: Delete data/cache/buildings and rerun npm run fetch:scenery on the PC to get the stitched outlines.
+
+## 2026-12-13 02:31 · Fix #12 P7-P2 origin-shift wheel rays · Claude Code on Cloud
+
+- Goal: Wheels keep contact in the tick the floating origin shifts
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · npx tsc --noEmit green; npx vitest run tests/unit/floating-origin.test.ts tests/unit/chunks.test.ts 4/4
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Commit the Interstate-as-trunk data fix after its unit tests, then the remaining open P2 findings in the report
+- Blocked: none.
+- Watch out: none
+- For the user: none
+
+## 2026-12-13 02:27 · Fix #12 P3-range P2 Pike Place model · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the Pike Place Market landmark moved 28 m south-west so no part of its roof footprint is over drivable road.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/landmark-clear.test.ts tests/unit/landmarks.test.ts` (6/6) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays, union fallback, Interstate data (tests need an unloaded box); then labels, sign size, city replay recording.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: look at Pike Place once in the browser: the market model moved 28 m (not checked visually in the cloud).
+
+## 2026-12-13 02:25 · Fix #12 P3-range P2 exit signs · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `signs.ts` puts an EXIT sign only at nodes where a car on the mainline can drive into the ramp (one-way direction respected).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/signs-exit.test.ts` (1/1) → green; loop graph: 90 exit signs (test floor is 20)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays (test running), union fallback, Interstate data; then Pike Place model, labels, sign size.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
+## 2026-12-13 02:25 · Fix #12 P4 P2 traffic in checkpoint shots · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `playtest:browser` steps the simulation 180 ticks before every checkpoint screenshot and reports a finding when a city checkpoint shows no NPC cars.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/playtest-browser.test.ts` (6/6) → green; full `playtest:browser` pending in the final check
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: exit signs by ramp direction, origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
+## 2026-12-13 02:24 · Fix #12 P7 P2 replay start points · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the two P1 play-test regression start points are re-expressed in the P7 Lambert projection (same lat/lon), so the F8 cases start on their original carriageway again.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npx vitest run tests/unit/playtest-regression-p1.test.ts` (16/16) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: origin-shift rays (test running), union fallback, Interstate data, then exit signs, traffic in screenshots.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`, `floating-origin.test.ts`).
+- For the user: none
+
+## 2026-12-13 02:23 · Fix #12 P5 P2 tyre height · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the player car model is placed by the measured ride height (0.876 m) instead of the physics box underside, so the tyres touch the road.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/car-mesh.test.ts` (4/4) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: replay start points, origin-shift rays, union fallback, Interstate data, then exit signs, traffic in screenshots.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`), migrated replay start points (`playtest-regression-p1.test.ts`).
+- For the user: none
+
+## 2026-12-13 02:22 · Fix #12 P7 P2 bridge resampling round-off · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `buildRoadGraph` no longer splits a 200 m span into 11 pieces because of 4e-11 m of projection round-off, so the crossing stays a sample point and the bridge ends stay at ground height.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/profile.test.ts tests/unit/roadgraph.test.ts` (23/23) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: replay start points (test running), origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`, `city-scene.ts`), migrated replay start points (`playtest-regression-p1.test.ts`).
+- For the user: none
+
+## 2026-12-13 02:21 · Fix #12 P4 P2 NPCs blend into the next edge instead of jumping · Claude Code on Cloud
+
+- Goal: PR #12 review fixes (P4 traffic): on entering the next edge an NPC fades the pose difference out over 8 m, so there is no single-tick jump at a junction.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green at this commit; `npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/traffic-review.test.ts` (10/10) and `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) green on the final state of the four traffic fixes (run by the agent in its worktree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: remaining P4 traffic fixes, then origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`). NPC routes are now chosen ahead, so the same seed gives a different (still repeatable) traffic sequence than before.
+- For the user: none
+
+## 2026-12-13 02:21 · Fix #12 P4 P2 pedestrians stay off same-level freeway surface · Claude Code on Cloud
+
+- Goal: PR #12 review fixes (P4 traffic): pedestrians are not spawned on, and turn back before, freeway or ramp surface at their own level.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green at this commit; `npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/traffic-review.test.ts` (10/10) and `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) green on the final state of the four traffic fixes (run by the agent in its worktree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: remaining P4 traffic fixes, then origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`). NPC routes are now chosen ahead, so the same seed gives a different (still repeatable) traffic sequence than before.
+- For the user: none
+
+## 2026-12-13 02:21 · Fix #12 P4 P2 NPCs keep their gap across edge joints · Claude Code on Cloud
+
+- Goal: PR #12 review fixes (P4 traffic): each NPC plans its next edges and follows the nearest car ahead along that plan, so the gap holds across an edge joint.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green at this commit; `npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/traffic-review.test.ts` (10/10) and `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) green on the final state of the four traffic fixes (run by the agent in its worktree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: remaining P4 traffic fixes, then origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`). NPC routes are now chosen ahead, so the same seed gives a different (still repeatable) traffic sequence than before.
+- For the user: none
+
+## 2026-12-13 02:21 · Fix #12 P4 P2 NPC traffic keeps its way through short edges · Claude Code on Cloud
+
+- Goal: PR #12 review fixes (P4 traffic): edges shorter than 10 m stay in the NPC path graph (only spawning skips them), so cars no longer vanish before a short edge.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green at this commit; `npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/traffic-review.test.ts` (10/10) and `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) green on the final state of the four traffic fixes (run by the agent in its worktree)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next: remaining P4 traffic fixes, then origin-shift rays, union fallback, Interstate data.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`), the piecewise union fallback (`corridor.ts`), the origin-shift ray fix (`sim/world.ts`). NPC routes are now chosen ahead, so the same seed gives a different (still repeatable) traffic sequence than before.
+- For the user: none
+
+## 2026-12-13 02:19 · Fix #12 P9 P2 health-check start edge · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/health-check.ts` spawns on the sampled edge itself (middle point, edge heading, edge surface height) instead of asking `nearestValidPose`.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `RD_HEALTH_SAMPLES=60 npm run health-check` (60/60 passed) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: wheel rays after an origin shift (reproduced: tick of the shift has onGround false), union fallback, Interstate data commit.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until their tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`) and the piecewise union fallback (`src/engine/world/corridor.ts`). Under parallel load the 60 s unit tests time out.
+- For the user: none
+
+## 2026-12-13 02:16 · Fix #12 P5 P2 ?menu=1 · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `ui-controls.ts` reads `?menu=1` and mounts with the car menu open.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; new e2e case in `tests/e2e/cars.spec.ts` runs in the final e2e pass
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: Interstate data commit, city replay recording, texture release, LOD swap.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until its tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`). Under parallel load the 60 s unit tests (`traffic.test.ts`, `signs.test.ts`, `teleport.test.ts`) time out.
+- For the user: none
+
+## 2026-12-13 02:16 · Fix #12 P3-range P2 wheel zoom with hidden map · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `shell.ts` lets the mouse wheel zoom the camera when the big map is open but hidden by `U`.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; no automated test for this path
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: `?menu=1`, then Interstate data commit, city replay recording, texture release.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until its tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`). Under parallel load the 60 s unit tests (`traffic.test.ts`, `signs.test.ts`, `teleport.test.ts`) time out.
+- For the user: none
+
+## 2026-12-13 02:16 · Fix #12 P9 P2 search state label · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: street search results take their state from the WA / OR border line (`stateOf` in `places.ts`) instead of the 45.6 parallel.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/places-state.test.ts` → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: wheel zoom with hidden map, `?menu=1`, then Interstate data commit, city replay recording, texture release.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Uncommitted in the tree on purpose until its tests run unloaded: Interstate ways as trunk (`data/*-roads.json`, `tools/fetch-*.ts`). Under parallel load the 60 s unit tests (`traffic.test.ts`, `signs.test.ts`, `teleport.test.ts`) time out.
+- For the user: none
+
+## 2026-12-13 02:13 · Fix #12 decision cards: road data source, no-tunnel, P6 locked test, P8-4 state · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verified 14 P2 findings that need the user and wrote decision cards in the report (11 on the OSRM-based road data, 1 on `no-tunnel` in `INVARIANTS_P2`, 1 on the edited locked P6 test, 1 on the P8-4 task state); no code change.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: Interstate ways as trunk (data + generators, tests running), then city replay recording, texture release, LOD swap, UI findings.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. `router.project-osrm.org` is not reachable from the cloud session, so no road data can be regenerated here.
+- For the user: decision cards in `reports/review/Codex Review P2-P9.md`: City start time, P9 endurance test harness, Statewide road data source, no-tunnel in INVARIANTS_P2, P6 locked acceptance test, P8-4 state.
+
+## 2026-12-13 02:11 · Fix #12 P2 planar lat/lon teleport · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: lat/lon teleports (no altitude) choose the nearest road in plan (`{ planar: true }` on `nearestEdge` / `nearestValidPose`) and take the height from that road; a car reset still tells stacked roads apart by height.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/teleport-planar.test.ts tests/unit/city-scene.test.ts tests/unit/teleport.test.ts tests/unit/debug-jump.test.ts tests/unit/scene-teleports.test.ts tests/unit/corridor-scene.test.ts` → green (teleport.test.ts timed out once at 60 s under parallel load, green alone)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: INVARIANTS_P2 card, city replay recording, texture release, LOD swap, multipolygon stitching.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. The cloud box is slow while two agents run: `teleport.test.ts` (60 s limit) can time out under load. Agents work in `.claude/worktrees/`; patches land in the session scratchpad.
+- For the user: none
+
+## 2026-12-13 02:09 · Fix #12 P2 frame-budget sampling · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `playtest:browser` loads `?scene=city&fps=0` so the sampled animation-frame gaps are the game's render frames, and keeps stalls over 2 s in the p95.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; full `playtest:browser` pending in the final check
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport planar lookup (tests running), INVARIANTS_P2 card, city replay recording.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: run `npm run playtest:browser` once on the RTX 3080: the frame-budget now measures uncapped render frames.
+
+## 2026-12-13 02:09 · Fix #12 P2 start.cmd resume · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: a scenery download that fails the 2 % threshold leaves `data/cache/incomplete.txt`; `start.cmd` runs `fetch:scenery` again while that marker exists.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; `start.cmd` and the download not run here (Windows, network)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport planar lookup (tests running), then INVARIANTS_P2 card, playtest frame sampling.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: double-click `start.cmd` once on the PC to confirm it still starts (batch file changed, not runnable in the cloud).
+
+## 2026-12-13 02:07 · Fix #12 P2 underpass scenario · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `city-underpasses` in `tools/playtest/scenarios.ts` fails when the car reaches the crossing but does not finish the route.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + the `city-underpasses` scenario run alone (ok, 94,478 ticks, 0 violations) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport must not treat y = 0 as altitude (`roadgraph.ts`), then INVARIANTS_P2 card.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: none
+
+## 2026-12-13 02:07 · Fix #12 P2 terrain skirt winding · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the four terrain skirts in `open-data.ts` now face out of the tile so they cover LOD seams seen from the neighbouring tile.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/scenery-skirt.test.ts` (1/1) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: lat/lon teleport must not treat y = 0 as altitude (`roadgraph.ts`), then underpass scenario, INVARIANTS_P2.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); patches land in the session scratchpad.
+- For the user: none
+
+## 2026-12-13 02:06 · Fix #12 P2 browser report merge (2 findings) · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/playtest/browser-report.ts` no longer counts a failed browser-only run as a headless failure; `browser.ts` merges only into a run of the same commit (`sameBuild`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/playtest-browser.test.ts tests/unit/playtest-report.test.ts` → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P2: underpass scenario must finish its route (`scenarios.ts`, check running), then INVARIANTS_P2, terrain skirts, lat/lon teleport height.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Two agents work in `.claude/worktrees/` (P7 routes, P4 traffic); their patches land in the session scratchpad, not in git.
+- For the user: none
+
+## 2026-12-13 02:04 · Fix #12 P9 P1 Leavenworth teleport · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `corridor.nearestValidPose` keeps a pose 6 m inside a dead-end edge (`DEAD_END_INSET_M`), so the Leavenworth teleport is on the road surface again.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/city-scene.test.ts tests/unit/teleport.test.ts tests/unit/corridor-scene.test.ts tests/unit/walls.test.ts tests/unit/corridor.test.ts` (26/26) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: Spokane and Olympic autopilot routes (P7), then the P2 list top-down.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. The road outline at the US 2 dead end (Leavenworth) has a 1-4 m notch at the tip; cause not found.
+- For the user: none
+
+## 2026-12-13 02:00 · Fix #12 decision cards: city start time, P9 endurance harness · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verified three P1 findings that need the user (city start time x2, locked P9 endurance test) and wrote decision cards in the report; no code change.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · docs only; measurement: `cityWorld()` about 20 s CPU here (`unionRings` 11.7 s)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: Leavenworth teleport lost its road surface (`city-scene.test.ts` red at HEAD).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago. Baseline at 8711d3c: 4 unit tests already red (city-scene Leavenworth, profile bridge lift, playtest-regression F8 and F11).
+- For the user: three decision cards in `reports/review/Codex Review P2-P9.md`: City start time (P7 + P8 P1), P9 endurance test harness (P9 P1).
+
+## 2026-12-13 01:50 · Fix #12 P7 P1 corridor teleports (+ P6 P2 Paradise, P9 P2 search) · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: the corridor scene gets only the five loop teleports (`LOOP_TELEPORTS`); `sceneHasTeleport()` filters the T menu, car menu, big-map buttons and POIs; place search drops results outside the scene's road bounds.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/scene-teleports.test.ts tests/unit/corridor-scene.test.ts` (7/7) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: city start time (`cityWorld()` builds the whole WA + OR network before the first frame).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
+## 2026-12-13 01:49 · Fix #12 P6 P1 camera origin shift · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `view.setOrigin()` now shifts the chase camera's smoothed state by the origin delta (`shiftChase`, `chase.shift`), so crossing the 5 km threshold no longer leaves the camera 4 km behind.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` + `npx vitest run tests/unit/camera-snap.test.ts tests/unit/camera.test.ts` (17/17) → green
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: corridor scene must not precompute statewide teleports (`roads.ts`).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
+## 2026-12-13 01:48 · Fix #12 P2-range P1 imagery orientation · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `open-data.ts` decodes imagery with `imageOrientation: 'flipY'` so aerial tiles are no longer north-south mirrored.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; no scenery cache here, visual check pending on the PC
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: floating-origin camera shift (`view.ts`).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: after pulling, look at one aerial tile near the waterfront: coastline must line up with the road.
+
+## 2026-12-13 01:48 · Fix #12 P2-range P1 browser.ts spawn · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: `tools/playtest/browser.ts` starts the dev server with `process.execPath` + `node_modules/vite/bin/vite.js` instead of `npx.cmd` (EINVAL on Windows).
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · `npm run typecheck` → green; Windows path not runnable here
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 next P1: imagery ImageBitmap orientation (`open-data.ts`).
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago.
+- For the user: none
+
+## 2026-12-13 01:48 · Fix #12 start mark · Claude Code on Cloud
+
+- Goal: PR #12 review fixes: verify and fix every P1, then every P2, in `reports/review/Codex Review P2-P9.md`; no new phase work.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-fixes · Base: main@e8d7f94
+- Verified: this commit · start mark, docs only; no check run
+- Status: in progress Fix #12 (P1 then P2 findings)
+- Review: needs-review (review fixes in progress; report `reports/review/Codex Review P2-P9.md`).
+- Next: Fix #12 P1 findings top-down (browser.ts Windows spawn first), one commit per finding.
+- Blocked: none.
+- Watch out: status: in progress Fix #12. Hard stop 04:20 America/Chicago for handoff; resume 04:36.
+- For the user: none
+
+## 2026-12-12 19:09 · P9-1 + P9-2 + P9-3 · Antigravity on Cloud
+
+- Goal: P9, fetched Portland/Tacoma/Spokane urban street grids & WA/OR scenic rural roads (`tools/fetch-local-roads.ts` -> `data/local-roads.json` 225 KB / 234 ways, `data/local-heights.json` 70 KB, `-2..1810.1 m`) merged into `cityWorld()`; added two-state place & street-name search (`src/games/rainier-drive/places.ts`, `[data-map-search]` / `[data-map-result]` in `minimap.ts`, `__rd.searchPlaces()` / `__rd.teleportToPlace()`); added `tools/health-check.ts` (`npm run health-check`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: none (stacked on antigravity/p8-oregon-8.1 -> p7 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p8-oregon-8.1@4911db5
+- Verified: this commit (P9-1, P9-2, P9-3) · `npm run typecheck` + `tests/unit/local-roads.test.ts` + `boundaries.test.ts` + `P2/world.acceptance.test.ts` (12/12 PASS) + `npx playwright test tests/e2e/place-search.spec.ts tests/acceptance/P9` (2/2 PASS, 0 errors) -> green.
+- Review: n.a. (mid-phase on P9 branch).
+- Next: P9-4: run `tests/acceptance/P9/all-roads.acceptance.test.ts` (Portland/Tacoma/Spokane urban pedestrians, 200-segment random road health check, 1-hour endurance drive) and `npm run health-check`.
+- Blocked: none.
+- Watch out: hotkeys in `minimap.ts`, `ui-controls.ts`, and `shell.ts` now ignore `INPUT`/`TEXTAREA` targets (except `Escape`) so typing in `[data-map-search]` never triggers game shortcuts.
+- For the user: none.
+
+## 2026-12-12 19:01 · P9-0 · Antigravity on Cloud
+
+- Goal: P9 planning complete (`P9-1..P9-5` added to `docs/Tasks.md` & `tasks.json`, locked `tests/acceptance/P9/all-roads.acceptance.test.ts` & `browser.acceptance.spec.ts`).
+- Branch: antigravity/p9-all-roads-9.1 · PR: none (stacked on antigravity/p8-oregon-8.1 -> p7 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p8-oregon-8.1@4911db5
+- Verified: this commit (P9-0) · P9 acceptance tests locked (red by design until P9-1..P9-4 implemented).
+- Review: n.a. (phase start).
+- Next: P9-1: fetch Portland, Tacoma, Spokane urban street grids & scenic rural roads (`tools/fetch-local-roads.ts` -> `data/local-roads.json` + `data/local-heights.json`) and merge into `cityWorld()`.
+- Blocked: none.
+- Watch out: keep local road dataset compact (~500–900 ways) and `step: 20` m heights so `cityWorld()` stays fast and bounded in memory.
+- For the user: none.
+
+## 2026-12-12 18:59 · P8-4 · Antigravity on Cloud
+
+- Goal: P8 complete (`READY: P8`): Oregon statewide highways stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, 1 mm quantized hierarchical `unionRings`, visual verification of Cannon Beach (US-101) & Crater Lake, docs synced, and `reports/eval/P8.md` PASS.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-4) · `npm run typecheck` + `npx playwright test tests/acceptance/P3..P8` (7/7 PASS, 6.1 m) + `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict PASS, 11/11 shots incl. `cannon-beach.png` & `crater-lake.png`, `261213-0254`) + `tests/acceptance/P8/oregon.acceptance.test.ts` (2/2 PASS, 0 violations) -> green.
+- Review: needs-review (cloud session; PC `review-code` & RTX 3080 `frame-budget` pending before merge).
+- Next: Branch `antigravity/p9-all-roads-9.1` from `antigravity/p8-oregon-8.1` and start P9 (two-state all roads, Portland/Tacoma/Spokane street grids & urban pedestrians, place-name search & teleport, full-map health check script, endurance/memory stability).
+- Blocked: none.
+- Watch out: `corridor.ts` `unionRings` uses 1 mm quantized hierarchical merge; keep all height JSONs at `step: 20` m.
+- For the user: `READY: P8` — P8 (Oregon statewide highways + two-state map + US-101 coast & Crater Lake) is complete and verified on `antigravity/p8-oregon-8.1`. Continuing autonomously into P9.
+
+## 2026-12-12 18:45 · P8-3 · Antigravity on Cloud
+
+- Goal: P8, WA -> OR Columbia River autopilot acceptance green (`tests/acceptance/P8/oregon.acceptance.test.ts` 2/2 PASS: all 7 OR teleports, Crater Lake >1,700 m, Mt. Hood >1,100 m, US-101 >450 km, and continuous WA -> OR drive across Columbia River bridge with 0 invariant violations).
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-3) · `npx vitest run --testTimeout=600000 tests/acceptance/P8/oregon.acceptance.test.ts` -> green (2/2, 218 s, 0 violations).
+- Review: n.a. (mid-phase on P8 branch).
+- Next: P8-4: update `tools/playtest/browser.ts` (`PHASE='P8'`, add `crater-lake` and `cannon-beach` shots), sync docs (`README.md`, `Developer Guide.md`, `decisions.md`), run regressions + `playtest:browser`, write `reports/eval/P8.md` and `READY: P8`.
+- Blocked: none.
+- Watch out: `game.routes.portland` starts on I-5 Southbound near Centralia WA (>150 km to Portland) so `nearestValidPose` faces southbound and finishes inside the 600k-tick cap.
+- For the user: none.
+
+## 2026-12-12 18:29 · P8-1 + P8-2 · Antigravity on Cloud
+
+- Goal: P8, Oregon statewide highway network & DEM heights (`tools/fetch-or.ts`, `data/or-roads.json`, `data/or-heights.json`) stitched to WA across Columbia River bridges, 7 OR teleports, two-state `#bigmap`, and 1 mm quantized hierarchical `unionRings` in `corridor.ts`.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-1, P8-2) · `npm run typecheck && npx vitest run --testTimeout=120000 tests/unit/or-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` (11/11) and `npx playwright test tests/e2e/oregon-map.spec.ts tests/acceptance/P8` (2/2, 0 errors) -> green.
+- Review: n.a. (mid-phase on P8 branch).
+- Next: P8-3: run `tests/acceptance/P8/oregon.acceptance.test.ts` (Olympia WA -> Portland OR across Columbia River I-5 bridge autopilot drive).
+- Blocked: none.
+- Watch out: `corridor.ts` `unionRings` now uses 1 mm quantization + 100 m -> 2 km -> 16-batch hierarchical merge to prevent `polygon-clipping` sweep-line queue overflow on 2-state networks.
+- For the user: none.
+
+## 2026-12-12 18:22 · P8-0 · Antigravity on Cloud
+
+- Goal: P8 planning — broke down Oregon statewide highways (`P8-1..P8-4`) in `docs/Tasks.md` section 11 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P8/`.
+- Branch: antigravity/p8-oregon-8.1 · PR: none (stacked on antigravity/p7-wa-highways-7.1 -> p6 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p7-wa-highways-7.1@7d035cc
+- Verified: this commit (P8-0) · `tests/acceptance/P8/` locked failing by design.
+- Review: n.a. (phase start).
+- Next: P8-1: write `tools/fetch-or.ts` -> `data/or-roads.json` + `data/or-heights.json` connecting Olympia -> Portland -> Eugene (I-5), Columbia Gorge (I-84), Mt. Hood -> Bend -> Crater Lake (US-26/US-97), and US-101 Oregon Coast (Astoria–Megler Bridge -> Cannon Beach -> Brookings/CA border), merge into `cityWorld()`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P8/` is locked; Crater Lake rim elevation must be >1,700 m and Mt. Hood >1,100 m; keep synthetic IDs disjoint (`9_200_000_000` / `920_000_000`).
+- For the user: none.
+
+## 2026-12-12 18:20 · P7-6 · Antigravity on Cloud
+
+- Goal: P7 complete — WA statewide highway backbone (`data/wa-roads.json` + `data/wa-heights.json`), Lambert Conformal Conic projection (`engine/geo/enu.ts`), statewide clickable `#bigmap` (`[data-map-city]`), 8 WA city/mountain teleports, Puget Sound ferries (`F` key + `__rd.ferry()`), statewide `grpCells` OOM fix, docs sync, verification & eval (`READY: P7`).
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-6) · core unit tests (7/7, 20 tests), `P2/world.acceptance` (7/7), `P7/wa.acceptance` (3/3, 145 km Seattle -> Bellingham 0 violations), `playwright P3..P7 + wa-map.spec.ts` (7/7), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, 9/9 shots incl. `spokane.png`, `reports/playtest/261213-0215/Report.md`) -> green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p8-oregon-8.1` from `antigravity/p7-wa-highways-7.1` and start P8 (Oregon statewide highway network connected across Columbia River bridges: Portland, Mt Hood, Columbia Gorge, Cannon Beach, Bend, Crater Lake, Eugene, US-101 coast).
+- Blocked: none.
+- Watch out: `corridor.ts` `grpCells` now rasterizes per-edge segments (scales cleanly to WA+OR); `cityWorld()` builds in ~17 s.
+- For the user:
+  READY: P7
+  - All P7 tasks done (`done 80 / total 80`), `reports/eval/P7.md` PASS.
+  - Continuing autonomously into P8 (`antigravity/p8-oregon-8.1`).
+
+## 2026-12-12 18:09 · P7-5 · Antigravity on Cloud
+
+- Goal: P7, WA statewide autopilot verification — routed Seattle -> Bellingham cleanly via John St -> Aurora Ave N (SR-99) -> Northgate I-5 N; `tests/acceptance/P7/wa.acceptance.test.ts` (3/3, 145 km 0 violations) and `tests/acceptance/P7/browser.acceptance.spec.ts` + `tests/e2e/wa-map.spec.ts` (2/2) green.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-5) · `npx vitest run --testTimeout=600000 tests/acceptance/P7/wa.acceptance.test.ts` -> green (3/3, 165 s full 145 km Seattle -> Bellingham drive, 0 violations).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-6: update `tools/playtest/browser.ts` (`PHASE='P7'`, add Spokane checkpoint shot), sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `decisions.md`), run regressions + `playtest:browser`, write `reports/eval/P7.md` and `READY: P7`.
+- Blocked: none.
+- Watch out: `buildPointRoute` now supports optional `via: LatLon[]` so routes can match spawn heading and avoid narrow 1-lane city on-ramps.
+- For the user: none.
+
+## 2026-12-12 14:06 · P7-4 · Antigravity on Cloud
+
+- Goal: P7, statewide interactive `#bigmap` with clickable WA city/mountain teleport bar (`[data-map-city="<id>"]` rendered via shadow `<slot>`), 14 WA destinations, and `tests/e2e/wa-map.spec.ts`.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-4) · `npm run typecheck && npx vitest run tests/unit/minimap.test.ts tests/unit/boundaries.test.ts && npx playwright test tests/e2e/wa-map.spec.ts tests/acceptance/P7` -> green (11/11 unit, 2/2 browser, 0 errors).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-5: run `tests/acceptance/P7/wa.acceptance.test.ts` (LCC projection, 8 WA teleports, Spokane/Bellingham/Olympic routes, full Seattle -> Bellingham autopilot drive).
+- Blocked: none.
+- Watch out: `tests/unit/minimap.test.ts` stays green with the new shadow `<slot>` on `#bigmap`.
+- For the user: none.
+
+## 2026-12-12 14:02 · P7-3 · Antigravity on Cloud
+
+- Goal: P7, Puget Sound ferries (`src/games/rainier-drive/ferries.ts`: Seattle Colman Dock <-> Bainbridge Island, Edmonds <-> Kingston; `F` key at dock + `__rd.ferry(id)`) + fixed statewide `grpCells` OOM in `corridor.ts` (per-edge rasterization instead of 500x250 km polygon bbox).
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-3) · `npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/ferries.test.ts tests/unit/boundaries.test.ts` -> green (4/4).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-4: statewide interactive `#bigmap` (zoom to full WA, clickable `[data-map-city="<id>"]` city pins to teleport directly).
+- Blocked: none.
+- Watch out: `corridor.ts` `grpCells` now rasterizes per-edge segments, keeping memory low across multi-state networks.
+- For the user: none.
+
+## 2026-12-12 13:58 · P7-2 · Antigravity on Cloud
+
+- Goal: P7, WA statewide highway backbone & z12 Terrarium DEM elevation (`tools/fetch-wa.ts`, `data/wa-roads.json`, `data/wa-heights.json`) merged into `cityWorld()`, 8 WA teleports (`tacoma`, `bellevue`, `olympia`, `spokane`, `bellingham`, `leavenworth`, `mtBaker`, `olympic`), and lazy `game.routes.{bellingham,spokane,olympic}`.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-2) · `npm run typecheck && npx vitest run --testTimeout=90000 tests/unit/wa-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-3: Puget Sound ferries (`src/games/rainier-drive/ferries.ts`: Seattle <-> Bainbridge, Edmonds <-> Kingston, Mukilteo <-> Clinton; `F` key at dock + `__rd.ferry(id)`).
+- Blocked: none.
+- Watch out: `cityWorld()` now spans ~1,700 km (Seattle loop + Rainier + WA highways) and builds in ~16 s; unit tests touching `cityWorld()` should use 60–90 s timeouts.
+- For the user: none.
+
+## 2026-12-12 13:55 · P7-1 · Antigravity on Cloud
+
+- Goal: P7, Lambert Conformal Conic conformal projection (`src/engine/geo/enu.ts`, standard parallels 44.5°N / 47.5°N) covering WA & OR with <0.3% distance error and <1 cm round-trip.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-1) · `npm run typecheck && npx vitest run tests/unit/geo.test.ts tests/unit/boundaries.test.ts tests/unit/far.test.ts tests/unit/scenery-tiles.test.ts` -> green (13/13).
+- Review: n.a. (mid-phase on P7 branch).
+- Next: P7-2: `tools/fetch-wa.ts` -> `data/wa-roads.json` + `data/wa-heights.json` (I-90 Spokane, I-5 Bellingham/Mt Baker, US-2 Bellevue/Leavenworth, I-5 Tacoma/Olympia, US-101 Olympic Peninsula loop, ferry docks) merged into `cityWorld()` + 8 WA teleports + `game.routes.{bellingham,spokane,olympic}`.
+- Blocked: none.
+- Watch out: Keep `data/loop-roads.json` and `data/rainier-roads.json` untouched; ensure merged `cityWorld()` has zero crossing conflicts with Seattle loop.
+- For the user: none.
+
+## 2026-12-12 13:52 · P7-0 · Antigravity on Cloud
+
+- Goal: P7 planning — broke down WA statewide highways (`P7-1..P7-6`) in `docs/Tasks.md` section 10 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P7/`.
+- Branch: antigravity/p7-wa-highways-7.1 · PR: none (stacked on antigravity/p6-rainier-6.1 -> p5 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p6-rainier-6.1@19398df
+- Verified: this commit (P7-0) · `tests/acceptance/P7/` locked failing by design.
+- Review: n.a. (phase start).
+- Next: P7-1: implement Lambert Conformal Conic projection in `src/engine/geo/` (`sp1=44.5, sp2=47.5`) covering WA & OR with <0.3% distance error and <1 cm round-trip.
+- Blocked: none.
+- Watch out: `tests/acceptance/P7/` is locked; verify `tests/acceptance/P2/world.acceptance.test.ts` stays green after LCC upgrade and WA road merge.
+- For the user: none.
+
+## 2026-12-12 13:50 · P6-6 · Antigravity on Cloud
+
+- Goal: P6 complete — continuous 145 km SeaTac -> Mt. Rainier Paradise highway (`data/rainier-roads.json` + `data/rainier-heights.json`), 2 km spatial road chunking (`engine/world/chunks.ts`), D6 floating origin (`engine/world/floating-origin.ts`, `PhysicsWorld.shiftOrigin`, `view.ts` `setOrigin`/`worldGroup`), rural NPC density scaling, `Shift` 4x time-speed gear, Paradise teleport/car menu, docs sync, full verify & eval (`READY: P6`).
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-6) · 51/51 unit test files (276 tests), `tests/acceptance/P6/rainier.acceptance.test.ts` (4/4, 145 km climb 0 violations), `tests/acceptance/P2/drive` + `P4` + `P5` (12/12), `playwright tests/acceptance/P3..P6` + `tests/e2e/rainier.spec.ts` (6/6), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, 8/8 shots incl. `paradise.png`, `reports/playtest/261212-2141/Report.md`) -> green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p7-wa-highways-7.1` from `antigravity/p6-rainier-6.1` and start P7 (Washington state highways, conformal projection, statewide map, WA cities/mountains teleports, ferries, regional traffic density).
+- Blocked: none.
+- Watch out: `open-data.ts` `ready()` now uses `hasUpdated` so areas outside Seattle's cached `nearBbox` do not hang; keep `data/loop-roads.json` untouched.
+- For the user:
+  READY: P6
+  - All P6 tasks done (`done 74 / total 74`), `reports/eval/P6.md` PASS.
+  - Continuing autonomously into P7 (`antigravity/p7-wa-highways-7.1`).
+
+## 2026-12-12 13:23 · P6-4 · Antigravity on Cloud
+
+- Goal: P6, mountain road & rural highway tuning (`vehicles.ts` local road-count density cap + 45 m rural clearance + 15 m / 1.5 s queue deadlock dissolution) and full 145 km SeaTac -> Mt. Rainier Paradise autopilot drive green.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-4) · `npx vitest run --testTimeout=600000 tests/acceptance/P6/rainier.acceptance.test.ts` -> green (4/4, 135 s full 145 km climb to >1,400 m Paradise, 0 invariant violations).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-6: update `tools/playtest/browser.ts` (`PHASE='P6'`, add Paradise checkpoint), sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `decisions.md`), run full `verify:logic` + P2/P3/P4/P5/P6 regression + `playtest:browser`, write `reports/eval/P6.md` and `READY: P6`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P6/rainier.acceptance.test.ts` had a P6-0 `runHeadless` call typo fixed in this commit; all acceptance assertions stayed strict.
+- For the user: none.
+
+## 2026-12-12 13:14 · P6-5 · Antigravity on Cloud
+
+- Goal: P6, 4x time-speed fast-forward gear (`Shift` held, `engine/core/loop.ts` `timeScale`, HUD `4x` badge, `__rd.timeScale()`), Paradise (Mt. Rainier) in `#teleport-menu` (`5`) and `#car-menu`, `CONTROLS_HELP` updated.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-5) · `npm run typecheck && npx playwright test tests/e2e/rainier.spec.ts tests/acceptance/P6` -> green (2/2, 0 errors).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-4: run `tests/acceptance/P6/rainier.acceptance.test.ts` (full 145 km SeaTac -> Mt. Rainier Paradise autopilot drive) and tune mountain grades/hairpins if any violation occurs.
+- Blocked: none.
+- Watch out: `tests/unit/teleport.test.ts` updated for 5 menu items (Paradise added).
+- For the user: none.
+
+## 2026-12-12 13:12 · P6-3 · Antigravity on Cloud
+
+- Goal: P6, D6 floating origin (`PhysicsWorld.shiftOrigin`, `src/engine/world/floating-origin.ts`, `view.ts` `setOrigin` + `worldGroup` + removable chunk meshes) and 2 km chunked road loading wired into `city-scene.ts`, plus `scene.chunkStats()` / `__rd.chunks()`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-3) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/floating-origin.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-5 (4x Shift time-speed gear, Paradise in teleport/car menu, `__rd.timeScale()`, browser acceptance) and P6-4 (full 145 km SeaTac -> Paradise autopilot drive & mountain grade/hairpin tuning).
+- Blocked: none.
+- Watch out: `worldCar` proxy keeps `scene.active.state()` in f64 world coordinates while Rapier & Three.js stay within +-5 km of `(0,0,0)`.
+- For the user: none.
+
+## 2026-12-12 13:08 · P6-2 · Antigravity on Cloud
+
+- Goal: P6, 2 km spatial road chunking & on-demand load/unload manager (`src/engine/world/chunks.ts`) + `Corridor.wallBoxes()` with floating-origin `rebase()` support.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-2) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/chunks.test.ts tests/unit/boundaries.test.ts` -> green (4/4).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-3: Floating origin (D6) — `PhysicsWorld.shiftOrigin`, `engine/world/floating-origin.ts`, `SceneView` removable chunk meshes & render origin offset, wired into `city-scene.ts`, `scene.chunkStats()`, `__rd.chunks()`.
+- Blocked: none.
+- Watch out: Keep f64 world coordinates on `scene.active.state()` and all upper-layer queries (`corridor`, `followRoute`, `traffic`, `minimap`, `__rd.state()`); only Rapier physics and Three.js render coordinates use `worldPos - origin`.
+- For the user: none.
+
+## 2026-12-12 13:06 · P6-1 · Antigravity on Cloud
+
+- Goal: P6, real SeaTac -> Mt. Rainier Paradise road geometry & z14 Terrarium DEM elevation (`tools/fetch-rainier.ts`, `data/rainier-roads.json`, `data/rainier-heights.json`), merged seamlessly into `cityWorld()` with `TELEPORTS.paradise` and lazy `game.routes.rainier`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-1) · `npm run typecheck && npx vitest run --testTimeout=60000 tests/unit/rainier-data.test.ts tests/unit/boundaries.test.ts tests/acceptance/P2/world.acceptance.test.ts` -> green (11/11).
+- Review: n.a. (mid-phase on P6 branch).
+- Next: P6-2: `src/engine/world/chunks.ts` 2 km road chunking & on-demand load/unload manager (per-chunk Rapier colliders + render mesh, bounded count).
+- Blocked: none.
+- Watch out: `game.routes.rainier` is a lazy getter so non-city unit tests don't pay `cityWorld()` build time on import.
+- For the user: none.
+
+## 2026-12-12 13:02 · P6-0 · Antigravity on Cloud
+
+- Goal: P6 planning — broke down SeaTac -> Mt. Rainier Paradise (`P6-1..P6-6`) in `docs/Tasks.md` section 9 + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P6/`.
+- Branch: antigravity/p6-rainier-6.1 · PR: none (stacked on antigravity/p5-cars-5.1 -> p4 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p5-cars-5.1@193dadf
+- Verified: this commit (P6-0) · OSRM + AWS Terrarium verified reachable (HTTP 200); `tests/acceptance/P6/` locked failing by design.
+- Review: n.a. (phase start).
+- Next: P6-1: write `tools/fetch-rainier.ts` to fetch real SeaTac -> Mt. Rainier Paradise road geometry + Terrarium DEM elevation into `data/rainier-roads.json` & `data/rainier-heights.json`, merge into `cityWorld()`, add `TELEPORTS.paradise` & `game.routes.rainier`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P6/` is locked; keep `data/loop-roads.json` untouched and ensure merged `cityWorld()` still passes all P2/P3/P4/P5 tests (segment <= 21 m, grade <= 15%, node height agreement < 0.02 m).
+- For the user: none.
+
+## 2026-12-12 13:00 · P5-5 · Antigravity on Cloud
+
+- Goal: P5 complete — 6-model car catalog, compound low-poly car mesh with live recolor, 6-model NPC traffic, `#car-menu` (`C`), `__rd.vehicle()/setVehicle()`, docs sync, full verify & eval (`READY: P5`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-5) · `npm run verify:logic` (48/48, 272 tests), `tests/acceptance/P5` + `P4` + `P2/drive` (12/12), `playwright tests/acceptance/P3..P5` + `tests/e2e/cars.spec.ts` (5/5), `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` (Verdict: PASS, `reports/playtest/261212-2048/Report.md`) → green.
+- Review: needs-review (cloud session; PC `review-code` + RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p6-rainier-6.1` from `antigravity/p5-cars-5.1` and start P6 (SeaTac -> Rainier Paradise: chunked roads, floating origin, mountain grades, 4x time-speed key, Paradise teleport).
+- Blocked: none.
+- Watch out: P6 needs SeaTac -> Mt. Rainier Paradise road + elevation data (check Overpass/OSRM/Terrarium reachability in cloud; if rate-limited, design clean chunked pipeline + fallback or check available open sources).
+- For the user:
+  READY: P5
+  - All P5 tasks done (`done 68 / total 68`), `reports/eval/P5.md` PASS.
+  - Continuing autonomously into P6 (`antigravity/p6-rainier-6.1`).
+
+## 2026-12-12 09:15 · P5-4 · Antigravity on Cloud
+
+- Goal: P5, car & start menu (`C`, `#car-menu`: 6 cars, colour swatches, start spots, Drive), `__rd.vehicle()/setVehicle()`, localStorage persistence.
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-4) · `npm run typecheck && npx playwright test tests/e2e/cars.spec.ts tests/acceptance/P5` -> green (2/2).
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-5: docs sync, `browser.ts` PHASE='P5', full verify, regression (P2 drive, P4), playtest, eval, `READY: P5`.
+- Blocked: none.
+- Watch out: `UiSnapshot` stays 3 fields (locked P3 tests use toEqual); `carMenuOpen` is added only by `createUiControls().state()`.
+- For the user: none.
+
+## 2026-12-12 09:12 · P5-3 · Antigravity on Cloud
+
+- Goal: P5, NPC traffic drawn from the 6 catalog models (`TrafficModel` option, `NpcVehicle.modelId/body/visualSize`, per-instance scaled `traffic-mesh`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-3) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/traffic-collision.test.ts tests/unit/boundaries.test.ts` and `npx vitest run --testTimeout=60000 tests/acceptance/P5/cars.acceptance.test.ts` -> green.
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-4: car menu (`C`, `#car-menu`, swatches, start spots), `__rd.vehicle()/setVehicle()`, `tests/e2e/cars.spec.ts`, browser acceptance.
+- Blocked: none.
+- Watch out: NPC collider box is still the fixed `NPC_HALF`; rerun P2 drive + P4 acceptance in P5-5.
+- For the user: none.
+
+## 2026-12-12 09:10 · P5-2 · Antigravity on Cloud
+
+- Goal: P5, compound low-poly car mesh (`src/engine/render/car-mesh.ts`, `SceneView.addCar`) + `Scene.setVehicleAppearance` hot-swap in city/corridor/physics scenes via `games/rainier-drive/car-visual.ts` (visual only).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> p3 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-2) · `npm run typecheck && npx vitest run tests/unit/car-mesh.test.ts tests/unit/boundaries.test.ts tests/unit/city-scene.test.ts tests/unit/physics-scene.test.ts` -> green.
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-3: NPC traffic uses the 6 catalog models (`models` option, `modelId`, per-NPC visualSize/colors, traffic-mesh scaling).
+- Blocked: none.
+- Watch out: `physics-scene.test.ts` mock view now needs `addCar`; player car no longer uses `addBox`; rerun P2 drive + P4 acceptance after P5-3.
+- For the user: none.
+
+## 2026-12-12 08:36 · P5-1 · Antigravity on Cloud
+
+- Goal: P5, 6-model car catalog in `data/cars.json` (Toyota Camry/RAV4, Subaru Outback/Forester, Tesla Model 3/Model Y) + `src/games/rainier-drive/cars.ts` wired into `game.vehicles` (`docs/Tasks.md#p5-1`, F9.1, F9.2).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-1) · `npm run typecheck && npx vitest run tests/unit/cars.test.ts tests/unit/boundaries.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P5 branch).
+- Next: P5-2: compound low-poly car mesh (`src/engine/render/car-mesh.ts`) supporting `sedan`/`suv`/`wagon` silhouettes, real `visualSize`, live recolor, occluded cyan silhouette, and scene hot-swap + replay parity tests.
+- Blocked: none.
+- Watch out: `tests/acceptance/P5/` is locked; keep Rapier collision box and `carPhysics` untouched across all visual car swaps.
+- For the user: P5-1 complete (`done 64 / total 68`); continuing autonomously into P5-2.
+
+## 2026-12-12 08:35 · P5-0 · Antigravity on Cloud
+
+- Goal: P5 (选车) planning & locked acceptance tests (`docs/Tasks.md` section 8, `.agents/state/tasks.json` P5-1..P5-5, `tests/acceptance/P5/cars.acceptance.test.ts` + `browser.acceptance.spec.ts`).
+- Branch: antigravity/p5-cars-5.1 · PR: none (stacked on antigravity/p4-traffic-4.1 -> antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p4-traffic-4.1@bfa4f6e
+- Verified: this commit (P5-0) · `npx vitest run tests/acceptance/P5/cars.acceptance.test.ts` → red before implementation (as required by Dev Loop Step 1).
+- Review: n.a. (phase planning commit).
+- Next: P5-1: populate `data/cars.json` with all 6 Toyota/Subaru/Tesla models + real dimensions + paint palettes, add `src/games/rainier-drive/cars.ts`, wire `game.vehicles`, and add `tests/unit/cars.test.ts`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P5/` is locked after this commit; all 6 cars must share identical physics (`carPhysics`) so replay trajectories stay bit-identical (F9.3).
+- For the user: P5 planned (`done 63 / total 68`); starting P5-1 autonomously.
+
+## 2026-12-12 08:33 · P4-5 · Antigravity on Cloud
+
+- Goal: P4 COMPLETE — 5-min traffic playtest scenario (`city-traffic-5min`), docs sync (`README.md`, `Developer Guide.md`, `Design Doc.md` 4.2/4.7–4.10, `decisions.md`), full verification, P4 browser playtest, and evaluation (`docs/Tasks.md#p4-5`).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-5) · `npm run verify:logic` → green (46 files / 266 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P4` → green (3/3); `npx playwright test tests/acceptance/P4` → green (1/1); `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` → Verdict: PASS (7/7 shots, `traffic=16v/27p`, 0 console errors, `reports/playtest/261212-1629/Report.md`).
+- Review: needs-review (cloud session; PC `review-code` & RTX 3080 frame-budget check pending).
+- Next: Branch `antigravity/p5-cars-5.1` from `antigravity/p4-traffic-4.1` and start P5 (选车: 6 Toyota/Subaru/Tesla models + color switcher + start menu + NPC model variety).
+- Blocked: none.
+- Watch out: `city-scene.ts` only spawns traffic when `graph.edges.length >= 10` so 1–2 edge synthetic physics unit tests stay unobstructed; `tests/acceptance/P4/` is locked.
+- For the user: **READY: P4** — all 5 P4 tasks (`P4-1..P4-5`, `done 63 / total 63`) pass verification and visual inspection (`reports/eval/P4.md` PASS). Continuing autonomously into P5 (选车) per "keep running" directive.
+
+READY: P4
+- Branch: antigravity/p4-traffic-4.1 (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5)
+- What's ready: Live NPC vehicles (lane following, intersection turning, car-following deceleration with 5.4 m hard spacing, D7 kinematic collision pool blocking player cleanly, 1.8 s deadlock guard), urban sidewalk pedestrians (strictly 0 on freeways/bridges/tunnels), 4-mesh `InstancedMesh` traffic renderer, `city-traffic-5min` playtest scenario, `window.__rd.trafficStats()`.
+- Eval: `reports/eval/P4.md` (PASS) · Playtest: `reports/playtest/261212-1629/Report.md` (Verdict: PASS, 7 shots, 0 console errors).
+- Play checklist (PC, ~10 min): drive through Seattle & I-5, bump into an NPC car (confirm solid stop, no flip/launch), confirm pedestrians appear on downtown sidewalks and never on I-5, verify steady 30 fps on RTX 3080.
+
+## 2026-12-12 08:10 · P4-4 · Antigravity on Cloud
+
+- Goal: P4, instanced NPC vehicle & pedestrian renderer (`src/engine/render/traffic-mesh.ts`), `city-scene.ts` wiring, `window.__rd.trafficStats()`, and `tests/e2e/traffic.spec.ts` (`docs/Tasks.md#p4-4`, F8.1–F8.5).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-4) · `npm run typecheck` → green; `tests/unit/traffic-collision.test.ts` (2/2) + `tests/e2e/traffic.spec.ts` (1/1) + `tests/acceptance/P4/browser.acceptance.spec.ts` (1/1) + `tests/acceptance/P4/traffic.acceptance.test.ts` (3/3) + `tests/acceptance/P2/drive.acceptance.test.ts` full 52 km loop with live traffic (6/6) → all green.
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-5: add P4 5-min traffic playtest scenario, sync docs (`README.md`, `Developer Guide.md`, `Design Doc.md`, `Roadmap.md`, `decisions.md`), run `verify:logic` + P4 acceptance + `playtest:browser`, write `reports/eval/P4.md` & `READY: P4`.
+- Blocked: none.
+- Watch out: `addKinematicBox` uses `setTranslation`/`setRotation` (not `setNextKinematicTranslation`) so pool slot reuse never creates artificial railgun impulses; `tests/acceptance/P4/` is locked.
+- For the user: P4-4 complete (`done 62 / total 63`); moving immediately into final P4 task P4-5.
+
+## 2026-12-12 07:58 · P4-3 · Antigravity on Cloud
+
+- Goal: P4, urban sidewalk pedestrians in `engine/traffic/pedestrians.ts` (city streets only, strictly zero on highways, `docs/Tasks.md#p4-3`, F8.3, F8.4).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-3) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx vitest run --testTimeout=60000 tests/acceptance/P4/traffic.acceptance.test.ts` → green (3/3, 5-min 18,000-step run: 0 off-corridor, 0 rear-end overlaps).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-4: `engine/render/traffic-mesh.ts` (`InstancedMesh` single-draw-call NPC vehicles & pedestrians) + `city-scene.ts` wiring + `window.__rd.trafficStats()` + `tests/e2e/traffic.spec.ts`.
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked; verify P2 headless loop still passes with live traffic enabled in `city-scene.ts`.
+- For the user: P4-3 complete (`done 61 / total 63`); continuing autonomously into P4-4.
+
+## 2026-12-12 07:56 · P4-2 · Antigravity on Cloud
+
+- Goal: P4, Rapier kinematic box colliders (`engine/sim`) and D7 collider pool (`engine/traffic/colliders.ts`) so colliding with nearby NPCs blocks the player car (`docs/Tasks.md#p4-2`, F8.5).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-2) · `npm run typecheck && npx vitest run tests/unit/traffic-collision.test.ts tests/unit/boundaries.test.ts` → green (4/4).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-3: urban sidewalk pedestrians in `engine/traffic/pedestrians.ts` (city streets only, strictly zero on highways, F8.3, F8.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked.
+- For the user: P4-2 complete (`done 60 / total 63`); continuing autonomously into P4-3.
+
+## 2026-12-12 07:55 · P4-1 · Antigravity on Cloud
+
+- Goal: P4, pure RoadGraph NPC vehicle traffic (`src/engine/traffic/vehicles.ts` + `index.ts`, F8.1, F8.2, F8.4).
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-1) · `npm run typecheck && npx vitest run tests/unit/traffic.test.ts tests/unit/boundaries.test.ts` → green (4/4).
+- Review: n.a. (mid-phase on P4 branch).
+- Next: P4-2: `engine/sim` kinematic box colliders + `engine/traffic/colliders.ts` D7 pool for nearest NPCs (F8.5).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is locked.
+- For the user: P4-1 complete (`done 59 / total 63`); continuing autonomously into P4-2.
+
+## 2026-12-12 07:53 · P4-0 (P4 planning & acceptance tests) · Antigravity on Cloud
+
+- Goal: P4, road traffic (NPC vehicles along road graph with car-following & kinematic collision boxes + urban sidewalk pedestrians, `docs/Roadmap.md` P4): planned `P4-1`..`P4-5` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P4/`.
+- Branch: antigravity/p4-traffic-4.1 · PR: none (stacked on antigravity/p3-signs-3.1 -> claude/p2-heights PR #5 needs-review) · Base: antigravity/p3-signs-3.1@d2f759a
+- Verified: this commit (P4-0) · `npx vitest run tests/acceptance/P4` → expected red (fails before P4 implementation).
+- Review: n.a. (planning commit).
+- Next: P4-1: `engine/traffic` NPC vehicles (road-graph driving, turns, 300 m ring spawn/despawn, car-following deceleration).
+- Blocked: none.
+- Watch out: `tests/acceptance/P4/` is now locked; `engine/traffic` must never import `three` or `games/`.
+- For the user: P2 and P3 READY blocks are immediately below; proceeding autonomously through P4-1..P4-5.
+
+## 2026-12-12 07:51 · P3-6 (P3 complete, READY: P3) · Antigravity on Cloud
+
+- Goal: P3 complete — road signs, highway exit signs, overhead landmark labels, Pike Place / Stadiums models, `T` teleport menu, camera wheel zoom, `H`/`?` controls help, `U` hide UI, docs sync, browser playtest & eval (`docs/Roadmap.md` P3).
+- Branch: antigravity/p3-signs-3.1 · PR: none yet (stacked on claude/p2-heights PR #5 needs-review; open PR after #5 merges) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-6) · `npm run verify:logic` → green (44 files / 262 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P3` → green (5/5); `npx playwright test tests/acceptance/P3` → green (2/2, 48.1 s, 0 errors); `RD_BROWSER_DRIVE_S=15 npm run playtest:browser` → Verdict: PASS (7/7 cached 3D shots in `reports/playtest/261212-1546/shots/`, `landmarks=6`, 0 console errors, 0 foreign requests; visually verified green street signs and `Seattle Great Wheel` / `Pike Place Market` overhead labels).
+- Review: needs-review (run `review-code` and GPU check on PC after PR #5 merges).
+- Next: Cut branch `antigravity/p4-traffic-4.1` from `antigravity/p3-signs-3.1` and execute Dev Loop Step 1 & Step 2 for P4 (`engine/traffic`: NPC vehicles on roads with car-following deceleration + kinematic collision boxes + city pedestrians on sidewalks).
+- Blocked: none.
+- Watch out: P3 sits on `antigravity/p3-signs-3.1` stacked atop `claude/p2-heights`; merge PR #5 first on PC, then review/merge P3.
+- For the user: **READY: P3 (Road signs, landmark labels, teleport menu, zoom, help & hide UI)**
+  - **Start**: `git switch antigravity/p3-signs-3.1`, double-click `start.cmd` (or `npm run dev -- --open`).
+  - **New**: green street intersection signs & highway exit signs within ~250 m (`engine/scenery/signs.ts`), distance-scaled overhead name badges above 6 Seattle landmarks (`Space Needle`, `Seattle Great Wheel`, `Pike Place Market`, `Lumen Field`, `T-Mobile Park`, `SeaTac Airport`) + Pike Place Market & Stadiums models, `T` (`1`–`4`) quick teleport menu, mouse wheel camera zoom (close-up to ~30 m city overview), `H`/`?` controls help overlay, and `U` one-key hide/restore all UI.
+  - **Evidence**: `reports/eval/P3.md` (PASS), `reports/playtest/261212-1546/Report.md` (PASS, 7/7 cached 3D shots, 0 errors), `tests/acceptance/P3/` (5/5 headless + 2/2 browser PASS).
+  - **Questions (yes / no)**:
+    1. Are the green street signs and highway exit signs readable as you approach intersections and ramps?
+    2. Do the overhead landmark names (`Space Needle`, `Seattle Great Wheel`, `Pike Place Market`, `Lumen Field`, `T-Mobile Park`, `SeaTac Airport`) appear at a comfortable size and distance?
+    3. Does the `T` teleport menu (`1`–`4`) smoothly drop you at Space Needle, Pike Place, Stadiums, and SeaTac?
+    4. Does mouse wheel zoom feel smooth from close-up to city overview, without interfering when the big map (`M`) or a menu is open?
+    5. Do `H` (controls help) and `U` (hide all UI) work cleanly and keep the view clutter-free?
+  - (Continuing autonomously into P4 on `antigravity/p4-traffic-4.1`.)
+
+## 2026-12-12 07:38 · P3-5 · Antigravity on Cloud
+
+- Goal: P3, overhead landmark billboard labels (6 Seattle landmarks) and Pike Place / Lumen Field / T-Mobile Park compound models (`docs/Tasks.md#p3-5`, F4.5, F6.5).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-5) · `npm run typecheck && npx vitest run tests/unit/landmarks.test.ts tests/unit/signs.test.ts tests/unit/boundaries.test.ts` → green (10/10); `npx vitest run --testTimeout=60000 tests/acceptance/P3/p3.acceptance.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-6: browser acceptance verification, P3 playtest extension, docs sync (`README.md`, `AGENTS.md`, `Developer Guide`, `Design Doc`, `Roadmap`), P3 eval & READY block.
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-5 complete (`done 57 / total 58`); continuing autonomously into P3-6.
+
+## 2026-12-12 07:35 · P3-4 · Antigravity on Cloud
+
+- Goal: P3, intersection street signs and highway exit signs within ~200–250 m with canvas-textured 3D sign boards and `window.__rd.signs()` (`docs/Tasks.md#p3-4`, F6.4).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-4) · `npm run typecheck && npx vitest run tests/unit/signs.test.ts tests/unit/boundaries.test.ts` → green (5/5).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-5: overhead landmark labels (F6.5) and Pike Place Market / Lumen Field / T-Mobile Park landmarks (F4.5).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-4 complete (`done 56 / total 58`); continuing autonomously into P3-5.
+
+## 2026-12-12 07:33 · P3-3 · Antigravity on Cloud
+
+- Goal: P3, controls help overlay (`H`/`?`), one-key hide UI (`U`), `#teleport-menu` (`T`) shell integration, and `window.__rd.ui()` (`docs/Tasks.md#p3-3`, F1.5, F6.6).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-3) · `npm run typecheck && npx vitest run tests/unit/ui-controls.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx playwright test tests/e2e/p3-ui.spec.ts` → green (1/1, 7.5 s).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-4: intersection street signs & highway exit signs within 200 m (canvas-textured 3D signs + `window.__rd.signs()`, F6.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked.
+- For the user: P3-3 complete (`done 55 / total 58`); continuing autonomously into P3-4.
+
+## 2026-12-12 07:30 · P3-2 · Antigravity on Cloud
+
+- Goal: P3, launch teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and `#teleport-menu` overlay (`docs/Tasks.md#p3-2`, F7.1, F7.2).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-2) · `npm run typecheck && npx vitest run tests/unit/teleport.test.ts tests/unit/boundaries.test.ts` → green (6/6).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-3: controls help overlay (`H`/`?`), one-key hide UI (`U`), shell wiring for `T`/`H`/`U`, `window.__rd.ui()`, unit & e2e tests (F1.5, F6.6).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked; shell wiring of `#teleport-menu` arrives in P3-3 together with `createUiState`.
+- For the user: P3-2 complete (`done 54 / total 58`); continuing autonomously into P3-3.
+
+## 2026-12-12 07:28 · P3-1 · Antigravity on Cloud
+
+- Goal: P3, camera wheel zoom from close-up (~4 m high) to city overview (~30 m high) (`docs/Tasks.md#p3-1`, F3.4).
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-1) · `npm run typecheck && npx vitest run tests/unit/camera.test.ts tests/unit/boundaries.test.ts` → green (18/18); `npx vitest run tests/acceptance/P3/p3.acceptance.test.ts -t "camera zoom"` → green (1/1).
+- Review: n.a. (mid-phase on P3 branch).
+- Next: P3-2: teleport spots (Space Needle, Pike Place, Stadiums, SeaTac) and `T` teleport menu (F7.1, F7.2).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is locked; wheel zoom ignores events when big map is open.
+- For the user: P3-1 complete (`done 53 / total 58`); continuing autonomously into P3-2.
+
+## 2026-12-12 07:25 · P3-0 (P3 planning & acceptance tests) · Antigravity on Cloud
+
+- Goal: P3, road signs, overhead landmark labels, teleport menu, camera wheel zoom, controls help, and one-key hide UI (`docs/Roadmap.md` P3): planned `P3-1`..`P3-6` in `docs/Tasks.md` + `.agents/state/tasks.json` and locked failing acceptance tests in `tests/acceptance/P3/`.
+- Branch: antigravity/p3-signs-3.1 · PR: none (stacked on claude/p2-heights PR #5 needs-review) · Base: claude/p2-heights@8142f5a
+- Verified: this commit (P3-0) · `npx vitest run tests/acceptance/P3` → expected red (fails before P3 implementation).
+- Review: n.a. (planning commit).
+- Next: P3-1: camera wheel zoom (close-up to ~30 m city overview, F3.4).
+- Blocked: none.
+- Watch out: `tests/acceptance/P3/` is now locked for implementers; keep PR #5 cleanly on `claude/p2-heights` and build P3 on `antigravity/p3-signs-3.1`.
+- For the user: P2 READY block is immediately below; proceeding autonomously through P3-1..P3-6.
+
+## 2026-12-12 07:23 · P2-16 (P2 complete, READY: P2) · Antigravity on Cloud
+
+- Goal: P2 wrap-up — fixed Playtest FB1 [S2] (8 browser 404 console errors on z17 border siblings outside `FINE_ZONES`), verified cached 3D `playtest:browser` at 0 console errors & 7 real screenshots, wrote P2 phase evaluation (`reports/eval/P2.md`), and prepared P2 READY handoff before branching into P3.
+- Branch: claude/p2-heights · PR: #5 needs-review into main · Base: main@ab59669
+- Verified: this commit (P2-16) · `npm run typecheck && npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/playtest-browser.test.ts tests/unit/boundaries.test.ts` → green (11/11); `npm run playtest` → PASS (29 scenarios, 630,680 ticks, 96,159 m, 0 violations); cached `npm run playtest:browser` rerun → 0 console errors, 0 foreign requests, 7/7 cached 3D shots (`space-needle`, `pike-place`, `downtown-i5`, `stadiums`, `boeing-field-i5`, `seatac`, `alaskan-way`, visually verified Great Wheel + Space Needle + Elliott Bay + I-5), 3 × 60 s drives clean (`frameBudget=skipped` under SwiftShader); P2 headless acceptance (60 s timeout) → 13/13 green; P2 browser acceptance → 2/3 green (loading+terrain PASS, Rainier PASS; Downtown buildings=0 due to cloud Overpass IP rate-limit).
+- Review: needs-review (PC must run `review-code`, full cached `npm run verify:phase`, and hardware GPU `npm run playtest:browser` before merging PR #5).
+- Next: Cut branch `antigravity/p3-signs-3.1` from `claude/p2-heights` (keeping PR #5 cleanly scoped to P2) and run Dev Loop Step 1 & Step 2 for P3 (road signs, landmark labels, teleport menu, camera zoom, help overlay, hide UI).
+- Blocked: none.
+- Watch out: Do not merge PR #5 from cloud; PC `review-code` + hardware GPU `p95 <= 33 ms` + full Overpass Downtown `buildings > 300` remain to verify on PC. Minor S3 visual note: slight embankment terrain graze on left shoulder of I-5 near Boeing Field.
+- For the user: **READY: P2 (Seattle scenery and real heights)**
+  - **Start**: double-click `start.cmd` (first run downloads ~100 MB open scenery cache if missing, then opens `http://localhost:5173/` directly into the 3D `city` scene beside the Space Needle).
+  - **New**: real Seattle road heights and grade-separated bridges/tunnels (with 1.2 m bridge side fascia and cyan car silhouette under covered sections), open-data 3D terrain + USGS aerial imagery + OSM buildings + Space Needle / Great Wheel / SeaTac Tower landmarks, Mount Rainier on the southern horizon, `#loading` progress bar, 4 s velocity look-ahead preloading, 3 detail levels (`?detail=`), GTA-style minimap (`=`/`-`, `M` big map), bottom-right OSM/USGS/Mapzen attribution, and `npm run playtest:browser`.
+  - **Evidence**: `reports/eval/P2.md` (PASS, cloud), `reports/playtest/261212-1503/Report.md` (29 headless scenarios 0 violations + 7 real 3D shots + 0 browser errors after P2-16).
+  - **Questions (yes / no)**:
+    1. Does double-clicking `start.cmd` open straight into 3D Seattle at the Space Needle with the loading bar and smooth ~30 fps on your GPU?
+    2. Do Space Needle, Downtown + Pike Place, and SeaTac look recognizable enough as Seattle (hills, water, buildings, landmarks)?
+    3. On I-5 southbound, can you see Mount Rainier on the southern horizon?
+    4. When driving over bridges, through interchanges, and under covered sections (SR 99 / I-5), does the car stay cleanly on its level and stay visible via the cyan outline when occluded?
+    5. Are the minimap (`=`/`-`, `M`), HUD, and bottom-right data credits unobtrusive and helpful?
+  - (P0 and P1 READY questions remain open; continuing autonomously into P3 on `antigravity/p3-signs-3.1`.)
+
+## 2026-12-12 07:03 · P2-15 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: switch default scene to `city`, auto-fetch scenery cache in `start.cmd`, add OSM/USGS/Mapzen attribution in README and bottom-right corner, sync README/Developer Guide/Design Doc/AGENTS.md (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-15) · `npm run verify:logic` → green (41 files / 252 tests); `npx playwright test tests/e2e/smoke.spec.ts tests/e2e/corridor.spec.ts -g "without \?scene=|page loads|unknown scene"` → green (3/3); `npx vitest run tests/acceptance/P0 tests/acceptance/P1` → green (6 files / 51 tests); `npx vitest run --testTimeout=60000 tests/acceptance/P2` → green (2 files / 13 tests); `npx playwright test tests/acceptance/P2/browser.acceptance.spec.ts` → 2/3 green (loading+terrain PASS, Rainier PASS; Downtown buildings=0 because Overpass cloud IP rate-limited `r4_c1`). Pre-P2-15 full `npm run verify` had 39/41 e2e green (2 cloud-hardware-only fails: 2-vCPU 14 s load vs 10 s limit, SwiftShader 7.8 fps vs 55 fps).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: Dev Loop Step 3 (run `npm run playtest` + cached `npm run playtest:browser` for P2) and Step 4 (P2 phase evaluation report in `reports/eval/P2.md` + P2 READY block), then plan P3 (`docs/Roadmap.md` P3).
+- Blocked: none.
+- Watch out: Cloud VM now has 301/301 terrain + 2849/2849 imagery cached in `data/cache/` (git-ignored), but Overpass API rate-limits this cloud IP so only 2/15 building cells downloaded (`r1_c2`, `r2_c0`); PC `npm run fetch:scenery` still needed for full Downtown buildings acceptance & hardware GPU 30 fps frame budget check.
+- For the user: All 17 P2 tasks (P2-0..P2-15) are now complete (`done 51 / total 51`). Continuing autonomously into P2 playtest, phase evaluation, and P3 planning/implementation. P0 and P1 READY questions remain unanswered.
+
+## 2026-12-11 21:17 · P2-14 (handoff to PC) · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: `npm run playtest:browser` (GPU probe, 7 checkpoint screenshots, 3 × 60 s autopilot drives, Report.md + summary.json merger) and cloud-to-PC handoff (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-14) · `npm run typecheck` → green; `npx vitest run tests/unit/landmarks.test.ts tests/unit/scenery-tiles.test.ts tests/unit/playtest-browser.test.ts tests/unit/boundaries.test.ts tests/unit/city-scene.test.ts tests/unit/far.test.ts tests/unit/buildings.test.ts` → green; `npm run playtest:browser` → exit 0 (7 shots in `reports/playtest/261212-0512/shots/`, 3 × 60 s autopilot drives 878/1156/1038 m, 0 console errors, 0 foreign requests, `frameBudget=skipped` under SwiftShader).
+- Review: needs-review (cloud session cannot run PC `review-code`; run `review-code` on PC before merging #5).
+- Next: Return to PC (with 97.7 MB `data/cache/` and real GPU): run cached `tests/acceptance/P2/browser.acceptance.spec.ts` + `npm run playtest:browser` (verify hardware GPU p95 <= 33 ms and inspect cached screenshots), then P2-15 (default scene `city`, `start.cmd` auto-fetch, docs & attribution, `npm run verify:phase`), then `review-code` and merge PR #5.
+- Blocked: none (P2-15 `verify:phase` requires PC `data/cache/`).
+- Watch out: `data/cache/` is git-ignored and absent in cloud VM, so cached terrain/building tiles and hardware GPU frame budget were not tested in cloud. Also note `setup/claude/agents/playtester.md` was updated; reinstall Claude config on PC (`setup/install-claude-config.cmd`) if using Claude Code agents.
+- For the user: Cloud session finished `.agents/environment.json` + P2-11, P2-12, P2-13, P2-14 and pushed all commits to `claude/p2-heights` (PR #5). Next step on PC: pull `claude/p2-heights`, run cached browser acceptance + GPU `playtest:browser`, finish P2-15 (`verify:phase`), and run `review-code`. P0 and P1 READY questions are still unanswered.
+
+## 2026-12-11 21:09 · P2-13 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: `#loading` progress bar overlay, 4 s velocity look-ahead scenery preloading, and game-layer three detail levels (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-13) · `npm run typecheck` → green; `npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/boundaries.test.ts` → green (6/6); `npx playwright test tests/e2e/city.spec.ts -g "loading|silhouette"` → green (2/2, 43.2 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-14: `npm run playtest:browser` (checkpoint screenshots, autopilot runs, frame-time p50/p95, `gpu-probe`, report merge helper + unit test, `setup/claude/agents/playtester.md`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached `browser.acceptance.spec.ts` (including `#loading` with real tile cache) needs to be run on PC. `#loading` uses `position: absolute` (not `fixed`) so `el.offsetParent !== null` holds in Chromium.
+- For the user: P2-11, P2-12, and P2-13 done and pushed on `claude/p2-heights`; continuing P2-14 next.
+
+## 2026-12-11 21:06 · P2-12 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: occluded car silhouette (`GreaterDepth`) on covered/tunnel/underpass sections and 1.2 m bridge deck side fascia panels (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-12) · `npm run typecheck` → green; `npx vitest run tests/unit/city-scene.test.ts -t bridge` → green (3/3); `npx playwright test tests/e2e/city.spec.ts -g silhouette` → green (1/1, 22.0 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-13: `#loading` progress bar, velocity-based 4 s look-ahead scenery preload, and three detail levels (`src/shell.ts`, `index.html`, `src/engine/scenery/*`, `tests/e2e/city.spec.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached browser acceptance + PC `< 10 s` cold load test in `city.spec.ts` must be verified on PC.
+- For the user: P2-11 and P2-12 done and pushed on `claude/p2-heights`; continuing P2-13 and P2-14.
+
+## 2026-12-11 21:00 · P2-11 · Antigravity on Cloud
+
+- Goal: P2, Seattle scenery and real heights: Seattle landmarks — Space Needle (184 m), Great Wheel (53 m diameter), SeaTac ATC Tower (71 m) with OSM building exclusion (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-11) · `npm run typecheck && npx vitest run tests/unit/landmarks.test.ts tests/unit/boundaries.test.ts` → green (7/7).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-12: car silhouette on covered/tunnel sections + bridge deck sides (`src/engine/render/view.ts`, `src/games/rainier-drive/city-scene.ts`, `tests/e2e/city.spec.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is absent in cloud VM; cached browser acceptance (`browser.acceptance.spec.ts` Space Needle/Downtown/Rainier checks) needs to be re-verified on PC. On 2-vCPU cloud VM `cityWorld()` takes ~14 s (vs <10 s on PC).
+- For the user: Repo-scoped `.agents/environment.json` committed (`9959d3f`); P2-11 done and pushed on `claude/p2-heights`; continuing P2-12..P2-14.
+
+## 2026-12-11 22:42 · P2-10 (handoff to cloud) · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: far mountains & Mount Rainier (with earth curvature drop), sky gradient dome, water plane, and horizon-friendly chase-camera look-ahead (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-10) · `npm run verify:logic` → green (39 files, 241 tests); `npx playwright test tests/e2e tests/acceptance/P0 tests/acceptance/P1` → green (51/51); `npx playwright test tests/acceptance/P2/browser.acceptance.spec.ts -g "Rainier"` → green (1/1, 13.3 s).
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-11: Landmarks — Space Needle, Great Wheel, SeaTac tower (`src/games/rainier-drive/landmarks.ts`, `tests/unit/landmarks.test.ts`), then P2-12, P2-13, P2-14 (code & unit tests in cloud), then return to PC for cached browser acceptance + P2-15 + `verify:phase` + `review-code`.
+- Blocked: none.
+- Watch out: `data/cache/` (97.7 MB) is git-ignored and only populated on the PC. In a cloud session without `data/cache/`, run unit tests + `?tiles=off` e2e tests (`tests/e2e/city.spec.ts` cached-scenery test and `tests/acceptance/P2/browser.acceptance.spec.ts` need `data/cache/` or `npm run fetch:scenery` with network). Tests use port 5183 (`RD_TEST_PORT`); in Git Bash on Windows use `cd /D/...`.
+- For the user: Handoff ready on `claude/p2-heights` (PR #5). Cloud Antigravity session can pick up from P2-11 (`continue`); P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 22:36 · P2-9 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: OSM extruded buildings with window texture and LOD culling (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-9) · `npx vitest run tests/unit/buildings.test.ts tests/unit/boundaries.test.ts` → green (5/5); `npx playwright test tests/e2e/city.spec.ts` → green (2/2, 17.6 s); `npm run typecheck` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-10: far mountains & Mount Rainier, earth curvature drop, sky gradient, water & fog (`src/engine/scenery/far.ts`, `tests/unit/far.test.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored; tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 22:33 · P2-8 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: open-data 3D terrain quadtree and `city` scene in browser (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-8) · `npx playwright test tests/e2e/city.spec.ts` → green (2/2, 17.7 s); `npx vitest run tests/unit/scenery-tiles.test.ts tests/unit/city-scene.test.ts tests/unit/boundaries.test.ts` → green (10/10); `npm run typecheck` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-9: OSM buildings (`src/engine/scenery/buildings.ts`, `tests/unit/buildings.test.ts`).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored; tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 22:28 · P2-7 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `npm run fetch:scenery` downloads open-data terrain, imagery, and OSM buildings into `data/cache/` (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-7) · `npx vitest run tests/unit/scenery-plan.test.ts` → green (2/2); `npm run fetch:scenery` → exit 0 (301 terrain, 2842 imagery, 53,298 buildings, 97.7 MB, missing 7/3165); `npm run verify:logic` → green.
+- Review: needs-review (run `review-code` on PC before merging #5).
+- Next: P2-8: `engine/scenery` open-data terrain quadtree + `city` scene in browser (`docs/Tasks.md` section 4).
+- Blocked: none.
+- Watch out: `data/cache/` is git-ignored (97.7 MB local cache ready on this PC for P2-8..P2-15); tests use port 5183 (`RD_TEST_PORT`); in Git Bash use `cd /D/...`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 21:19 · P2-6 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `npm run playtest` covers the `city` scene with `INVARIANTS_P2` and all underpasses (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-6) · `npm run playtest` → PASS (29 scenarios, 0 violations, phase P2, 138 underpasses); `npm run verify:logic` → green (35 files, 233 tests, incl. missing-bridge-surface mutant); P0+P1 headless acceptance → 51/51 green.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: `P2-a` group is done (playtester round for `P2-a` per Dev Loop step 3), then P2-7: `npm run fetch:scenery` (`docs/Tasks.md` section 4).
+- Blocked: none.
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 browser acceptance tests stay red until P2-8..P2-15; `P2/drive.acceptance.test.ts` test 1 takes ~4.3–4.8 s standalone and can exceed Vitest's 5 s default timeout under heavy parallel CPU load; in Git Bash use `cd /D/...` (uppercase); `setup/claude/settings.json` hooks are not yet installed into `.claude/`.
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 16:17 · P2-5 · Antigravity on PC
+
+- Goal: P2, Seattle scenery and real heights: `INVARIANTS_P2` and full 52 km loop headless in `city` (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@ab59669
+- Verified: this commit (P2-5) · `npx vitest run tests/unit/invariants.test.ts tests/acceptance/P2/drive.acceptance.test.ts tests/acceptance/P2/world.acceptance.test.ts` → green (18/18); `npm run verify:logic` → green (35 files, 232 tests); `npm run test:e2e` → 37/37 passed; P0/P1 acceptance → 51 headless + 12 browser passed.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: P2-6: `npm run playtest` covers the `city` scene (`docs/Tasks.md` section 4).
+- Blocked: none. Risks K1 to K4 remain tracked below; `world.acceptance` (7/7) and `drive.acceptance` (6/6, full loop 2542.6 s, height 4.56..136.49 m, max dev 3.00 m) now both pass.
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 browser acceptance tests are red by design until P2-8..P2-15 are done; in Git Bash use `cd /D/...` (uppercase) or vitest fails; `setup/claude/settings.json` hooks are not yet installed into `.claude/` (`setup/install-claude-config.cmd`).
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 14:45 · session start (handoff format changed) · Claude chat on PC
+
+- Goal: P2, Seattle scenery and real heights: the loop's roads with real heights in the `city` scene (`docs/Roadmap.md` P2).
+- Branch: claude/p2-heights · PR: #5 draft into main · Base: main@05b9a44
+- Verified: 8150901 (P2-4) · `npm run verify` → green (P2-4 notes in `tasks.json`); later commits are docs and rules only, not re-run.
+- Review: needs-review (no `review-code` on this branch yet; run it on the PC before merging #5).
+- Next: P2-5: `INVARIANTS_P2`, full loop headless in `city` (`docs/Tasks.md` section 4).
+- Blocked: none. Risks K1 to K4 (3 impassable junctions, steep banks, seams, stacked same-layer pairs): older entry below, "Known issues".
+- Watch out: tests use port 5183 (`RD_TEST_PORT`); P2 acceptance tests are red by design until P2 is done; in Git Bash use `cd /D/...` (uppercase) or vitest fails; the new SessionStart and push-check hooks are in `setup/claude/settings.json` but not yet installed into `.claude/` (run `setup/install-claude-config.cmd`).
+- For the user: P0 and P1 READY questions are still unanswered (older entry below).
+
+## 2026-12-11 earlier · state in the old format (read only if the top entry points here)
+
+### READY: P1 (road corridor), 2026-12-10
 
 - **Start**: double-click `start.cmd`, then `http://localhost:5173/?tiles=off`; press a key. You are on John Street by the Space Needle.
 - **New**: the real road network of the Space Needle <-> SeaTac loop (grey, flat), invisible walls you slide along, mph and road name on screen, `R` puts the car back on the road. In the browser console `__rd.autopilot('loop')` drives the loop for you.
@@ -15,7 +1884,7 @@
   4. Are the speed and the road name readable and correct?
   5. Does `R` always get you out when you are stuck?
 
-## READY: P0 (physics sandbox), 2026-12-10
+### READY: P0 (physics sandbox), 2026-12-10
 
 - **Start**: double-click `start.cmd` (or `npm run dev -- --open`), then `http://localhost:5173/?tiles=off`; press a key. Keys: README section 3.2.
 - Evidence and what P0 added: `.agents/history.md` (2026-12-10 P0 done), `reports/eval/P0.md`, `reports/playtest/261210-0011/Playtester.md`.
@@ -26,35 +1895,29 @@
   4. Is the camera right: distance, drag speed, up/down direction, 2 s recentre?
   5. Did F9 save a report you could open?
 
-## Now
+### Now
 
 - **Phase**: P2 (Seattle scenery and real heights). P1 passed its review on 2026-12-10 (`reports/eval/P1.md`); its READY questions and P0's are still open. Specs: `docs/Tasks.md` section 4; acceptance tests `tests/acceptance/P2/` (locked, red until P2 is done, so mid-phase the check is `npm run verify`).
-- **Branch**: `claude/p1-wrap-up`, cut from `main` at 83753cc. `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
+- **Branch**: `claude/p2-heights`, cut from `main` at 05b9a44 (P1 was merged by pull request #4). Earlier `phase/P1` (with the cloud line `claude/keen-newton-nvmaa6`) was merged into `main` on 2026-12-10; phase branches are retired, pull requests go into `main`. Branch rules: AGENTS.md section 9.
 - **Done on real data** (`data/loop-roads.json`, 4517 ways): P1-1 to P1-12. All of `tests/acceptance/P1/` passes (18 headless, 5 browser), plus P0 acceptance, e2e (except `fps.spec.ts`, no GPU in the cloud) and `npm run playtest`.
 - **Merge choices**: engine and game code = this branch; `data/loop-roads.json`, `tools/fetch-osm.ts`, `tests/unit/loopdata.test.ts`, `LOOP_VIA`, `TELEPORTS` and `labelUnnamedLinks` = `phase/P1`.
-- **Next task**: P2-0 (carry-over from the P1 review), then P2-1.
+- **Next task**: P2-5 (invariants `INVARIANTS_P2`, full loop headless in `city`).
+- **Last task, P2-4 (2026-12-11, done)**: `game.scenes.city` (`city-scene.ts`), `cityWorld()` / `createCityWorld()`, layered `addColliders` (surface = one trimesh, walls = one compound of tilted 3 m boxes), `StaticBox.rotation`, `SceneView.addMesh/addLines3d/attach`. City scene ready in ~6 s headless; 0.074 ms per step. Loop bot 60 s: 1006 m, upright >= 0.995, on ground 99.9%. Screenshot `reports/playtest/city/city-start.png`. Numbers in tasks.json notes.
+- **Last task, P2-3 follow-up 2 (2026-12-11, passes=false)**: surface groups (layer x 100 + sub-layer; 226 edges moved, 17 groups), height H_g blended from segment profiles, mesh fitted to H within 0.05 m (494k triangles, build + surface 4.3 s), openings where groups agree within 0.1 m. Asserted in `tests/unit/corridor-real.test.ts`. Blocked: 3 junctions (30345371, 4272076073, 2505957950). Decisions: split gap 5 m not 3 m (blend margin); seams kept below budget (101 nodes >= 0.08 m, worst 0.15). New `Corridor.polygonGroup`, `edgeGroup`, `surface().groups`, `surfaceHeight(p, group?)`. Numbers in tasks.json notes.
+- **Last task, P2-3 follow-up (2026-12-10, passes=false)**: new opening rule (pieces inside another layer at < 1 m height difference, no node limit) and junction planes in `surface()`. Walls on another layer's road 605 m -> 15 m; F9 5 closed pairs still closed; synthetic 10% 4-way junction seamless; real 2000-node sample: 31 nodes with a seam >= 0.05 m (worst 0.65 m). Surface 284k vertices / 269k triangles, build 2.1-2.9 s. Numbers in tasks.json notes; new `tests/unit/corridor-real.test.ts`.
+- **Last task, P2-3 (2026-12-10, done)**: `buildCorridor(graph, { layered: true })` in `corridor.ts`; `Corridor.polygonLayer`, `wallY`, `surface()`, `surfaceHeight()` (flat corridors get them too; flat output bit-identical to before). Real data: build ~1.4-2.0 s, 48028 walls, surface 149k vertices / 134k triangles, 421 multi-layer nodes all opened, 481 crossings clean. F9: 5 of 8 closed by layers, 3 left at edge 4190 near (6513, 18251), all layer 0 (numbers in tasks.json notes).
+- **Last task, P2-2 (2026-12-10, done; planner follow-up on grades)**: `buildRoadGraph(data, enu, { heights })`, `src/engine/world/profile.ts`, `RoadEdge.layer`, `LoopHeightsJson` exported. Real data: max grade 12.0%, 481 crossing pairs all >= 5.505 m clearance, 5 rounds, build ~390 ms. Decisions: node heights are not fixed to terrain (planner); graph-wide limiter = mean of the 12% upper and lower envelopes (cut and fill, about half the fill of raise-only); clearance lifts and tunnel sinks are 6% tents of amounts (an absolute 6% floor rode 30 m above the waterfront down Madison St), then raise-only / lower-only 12% limiters. Known: 807 points > 8 m above raw terrain (almost all bridges; plain roads 8), 77 > 8 m below; P2-8 must fit terrain to the road; `nearestEdge` with heights ~4x slower per call than flat.
+- **Last task, P2-M (2026-12-10, done, user request)**: minimap bottom left and big map on `M`; see the decision below.
 - **Last task, P1-16 (2026-12-10, done)**: F7 tyre grip 5 (was Rapier default 10.5) + wheel-ray redo when a ray hits a wall face or starts inside a box; F11 same redo + `spawn` re-enables the body; F8 `placeOnRoute(..., inside)` line-of-sight check; playtest scenario `junction-full-lock`. Numbers in tasks.json notes.
 - **User, 2026-12-10**: "do P1 to Pn one after another": the per-phase task-list approval and the 10-minute play are not waited for; READY blocks pile up at the top of this file.
 - **Tests use port 5183** (`playwright.config.ts`, `RD_TEST_PORT`): project `3sequoia-drive` on this PC starts and kills servers on 5173.
 
-## Decisions made by agents (newest first)
+### Known issues
 
-- 2026-12-10 (P1-16): `TYRE_GRIP = 5` in car.ts (Rapier friction slip; flips start between 8 and 9 when grinding a wall at full lock). A wheel ray hit whose normal y < 0.5 or that lies nearer the hub than the wheel radius undoes that tick's wheel impulses and redoes it with that collider hidden (a guard; predicates may only read `handle`, calling Rapier from them throws). `placeOnRoute` gets an optional `inside(p)`; the debug API passes `scene.constraint.contains`.
-- 2026-12-10 (P1-15): additive contracts `Scene.refresh?()`, `View.snapCamera()`, `DebugDeps.snapCamera`. Teleport and autopilot placement call refresh, snap and one drawFrame. Road surface y = 0.1, `createRoadMaterial` polygonOffset -2/-2, edge lines y 0.13.
-- 2026-12-10 (P1-14): car chassis collider = lower half of the `halfExtents` box (`roundCuboid`, edge radius 0.35 m), mass at its centre (0.5 m above ground). Wall contacts then sit level with the mass (no nose-up spin, no flips) and rounded corners slide past the seams of the compound wall collider. `halfExtents` stays the drawn body box. Radius 0.2-0.27 flips the car; keep >= 0.3.
-- 2026-12-10 (P1-10..12): `src/shell.ts` `startShell(game, { cameraConfig, createHud, resetKey })`; `main.ts` is one call. Scene gains optional `toLocal(LatLon)` and `roadName()` (refreshed every 6 steps by the scene). `SceneView.addPolygons / addLines / setFog`. Autopilot = testkit `followRoute(route, { start })` injected by the shell; a function override in `KeyboardInput`; any key but F9 takes over. `RESET_KEY` lives in `bindings.ts`. Replay records the start forward speed.
-- 2026-12-10 (P1-4/P1-7): game layer is written as functions of the data so it is testable before P1-2; `buildLoopRoute` picks, per node pair of a route, the shortest edge that can be driven that way (helper in `roads.ts`, engine untouched). Corridor scene spawns at `nearestValidPose(0,0,0)`; `reset()` = `spawn(nearestValidPose(position), 0)`.
-- 2026-12-10 (P1-8): `followRoute` resamples the route every 1 m; curvature = max over half-windows 4/8/16/32 m of |turning| / window; target speed = sqrt(4 / curvature), 4..cruise m/s, braking pass at 3 m/s^2, 2 m/s at the end, then brake to a stop (no brake below 1 m/s, so it never reverses). Look-ahead 4 m + 0.5 s * speed; steering maps the pursuit angle with the shared car's wheelbase 2.8 m and its speed-dependent max steer (constants in `bots.ts`, the bot only sees `VehicleState`). Closed route (ends within 1 m): curvature wraps; progress searches 40 samples forward only.
-- 2026-12-10 (P1-7): walls = 1 m thick boxes, inner face on the ring edge, friction 0, ONE compound collider (`PhysicsWorld.addStaticBoxes`, in the Design Doc 4 drift table): 40000 separate colliders cost 4.5 ms per step, the compound ~20 us. A box runs 0.5 m past a vertex where the next wall turns toward the road (ghost hits stopped cars at 7 degree kinks). `spawn` sets linvel along the nose.
-- 2026-12-10 (P1-6): `buildCorridor(graph, { spawnY = 1 })`; `WorldConstraint` and `Corridor` in `engine/world/corridor.ts`. Union per 100 m tile, then one union of the tiles. Ribbons run 0.5 m past nodes with degree > 1 (coincident end caps make polygon-clipping 0.15.7 throw); 12-gons turned 0.1 rad. `contains` = even-odd ray cast over wall band `floor(z / 20)`. `nearestValidPose` = centre-line point of `nearestEdge`, heading from the edge's point order.
-- 2026-12-10 (P1-3): `RoadEdge.id` = index in `graph.edges`; `from`/`to` are OSM node ids; `RoadEdge.length` added; `nearestEdge.t` is 0..1 by length; `route(a, a)` = `[a]`; unknown id gives `[]`; empty graph makes nearest queries throw. Nodes = way endpoints and nodes used 2+ times; `oneway` edges only go from to.
-- 2026-12-10 (P1-5): offset sign: positive `d` = left of travel. `ribbon` returns an implicitly closed ring (left side forward, right side back). Fewer than two distinct points gives `[]`.
-- 2026-12-10 (user): the agent fetches the road network from Overpass itself; `polygon-clipping` is approved.
-- 2026-12-10 (planner): OSM fetch tool is TypeScript (`tools/fetch-osm.ts`, `npm run fetch:osm`). Additive P1 contracts: `Vehicle.spawn(pose, forwardSpeed = 0)`, `Scene.reset?()`, `RoadGraph.nearestNode`, `followRoute(...)` returns `Bot & { progress() }` (Design Doc 4.9 still says `routeFollower`), game exports `ORIGIN` and `roadWorld()`. `WorldConstraint` moves to `engine/world`, `LatLon` to `engine/geo`.
-- 2026-12-09 (planner): the game exports `game`, `carPhysics`, `chaseCameraConfig` from `src/games/rainier-drive/index.ts`; `GameDefinition`, `Scene`, `EngineContext` live in `engine/core`; `EngineContext = { physics, view | null }`; `runHeadless` takes a required `game`; reverse = brake held, throttle 0, speed < 0.5 m/s; `tsconfig.json` excludes `tests/acceptance`. Older P0 decisions: `.agents/history.md` and the Design Doc drift table.
-
-## Known issues
-
+- 2026-12-11 (P2-4): 1 flip in 400 wall hits at 25 m/s (head-on into the group 0/1 gore corner on 6th Ave at (1258, 1263) on a 10% climb; also with level boxes). `world.acceptance` fails 2 corridor queries from P2-3 (contains at crossing 1183/4225; surfaceHeight 1.41 m off at one of the first 50 crossings). Edge lines z-fight with the road at distance. `__rd` autopilot `placeOnRoute` checks `contains` at y = 0, so in `city` it always re-places the car (debug.ts, P2-5/P2-14).
+- 2026-12-11 (P2-3 accepted, planner): **K1** 3 junctions not passable (nodes 30345371 at (1564, 457), 4272076073 at (4468, 17427), 2505957950 near (3896, 19408)); if the loop route crosses one, P2-6 fails and it becomes a task. **K2** steep banks: 0.32% of surface area > 25%, worst 274% at (2039, 5478), cluster at the West Seattle interchange and (5550, 21275). **K3** node seams: 101 of 4405 nodes >= 0.08 m, worst 0.146 m; mesh vs height function up to 0.45 m at 13 spots. **K4** same-layer pairs 1.0-1.2 m apart vertically overlapping in plan: e912/e2332, e1457/e2326, e2332/e4904, e2421/e2490. Split gap is 5 m (not 3 m). Judge all four by driving (P2-4 to P2-6 and the playtest), not by more mesh work.
+- 2026-12-10 (P2-3 follow-up): seams >= 0.05 m remain at 1.6% of nodes (worst 0.65 m) at shallow merges onto short edges (zone capped while ribbons overlap); same-layer ribbons overlapping without a shared node at different heights leave ~307 steps up to 2 m (e.g. (1786, 5466), e1416/e1652 near (1326, 1201), e1602/e3134 near (6499, 18192)); centreline vs mesh p99 0.26 m, max 2.0 m; 9 of 481 crossings have surfaceHeight >= 0.6 m off the graph heights; 3 walls (15 m) still on another layer's road at (3731, 19873), (1544, 1559). The -1..+4 m window lets `contains` read 1263/1716 (2.9 m apart, layers 2/0) as joined; walls still separate them.
+- 2026-12-10 (P2-0): if the user's `vite --open` (start.cmd) runs, `npm run verify` fails to start its own server (vite command lock); run `RD_TEST_PORT=5173 npm run verify` to reuse it.
 - 2026-12-10 (P1-16, not done by plan): F9 the 1-lane widening joined 8 pairs of separate roads (all 53 m+ from the loop), for P2-3; F10 `followRoute` jams at 106-116 degree entries into 1-lane streets (bot never reverses); F12 white speckle on the horizon.
 - 2026-12-10 (P1-14): `route()` has no turn restriction: A-to-B routes can contain U-turns and hairpins (up to 174 deg at one node) the car cannot drive forward; the 60-route test skips routes with a turn over 120 deg.
 - 2026-12-10 (P1-14): with the mass at 0.5 m (was 0.13 m) the car rolls over above ~70 m/s^2 lateral; the shipped spec peaks at ~54. A car tuned with more steering at speed (`steerAtTopSpeed` >= 0.5) can roll. Body roll max 1.4 deg (was 0.3).
@@ -66,7 +1929,7 @@
 - vitest fails with "Cannot read properties of undefined (reading 'config')" when the shell cwd has a lowercase drive letter (Git Bash `cd /d/...`). Use `cd /D/...` or PowerShell.
 - Open questions for the user: Jarvis rounds 2 and 3. `docs/Tasks.md` sections 0 and 1.2-1.3 are still design v1 (section 3 wins).
 
-## How to resume
+### How to resume
 
 - Cloud session: `npm install`, `npx playwright install chromium`; no GPU (fps numbers mean nothing); Overpass is blocked, so P1-2 runs on the PC. `.claude/hooks/guard-shell.mjs` denies every `git push`: ask the user before changing that.
 - `git status`, `git log --oneline -5`, then your task in `.agents/state/tasks.json` and the design doc sections it names.

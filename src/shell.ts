@@ -1,27 +1,53 @@
 /// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around a game's scene.
 // src/main.ts starts it with the real game; tests/fixtures/corridor-page.ts with a game built from a fixture.
-import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import type { VehicleState } from './engine/vehicle';
 import { createView, type ChaseCameraConfig } from './engine/render';
+import { preloadFocus, type DetailZone } from './engine/scenery';
 import { createPhysicsWorld } from './engine/sim';
 import { followRoute } from './engine/testkit';
 
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
-  /** Speed (m/s) and, when the scene has one, the road name, once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string): void };
+  /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
+  /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
+  createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): {
+    update(state: VehicleState): void;
+    state(): { open: boolean; zoom: number };
+    ownsKey(code: string): boolean;
+    searchPlaces?(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
+    teleportToPlace?(query: string): boolean;
+  } | null;
+  /** Optional P3 UI overlays (controls help, hide UI, teleport menu). */
+  createUi?(scene: Scene, game: GameDefinition, onAfterTeleport: () => void): {
+    state(): { hidden: boolean; helpOpen: boolean; teleportOpen: boolean; carMenuOpen?: boolean };
+    vehicle?(): { id: string; brand: string; model: string; body: string; color: string };
+    setVehicle?(id: string, color?: string): void;
+    ferry?(id: string): { from: string; to: string };
+    modalOpen(): boolean;
+    ownsKey(code: string): boolean;
+    /** Once per rendered frame (for hints that follow the car, such as the ferry key). */
+    update?(state: VehicleState): void;
+  } | null;
 }
 
 const params = new URLSearchParams(location.search);
 const options = {
   tiles: params.get('tiles'),
   fps: params.get('fps'),
+  detail: params.get('detail'),
 };
 
+const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
+
 const DEFAULT_FPS = 30;
+/** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
+const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
 
 /** Valid cap: 0 (uncapped) or 5 to 240 fps. */
@@ -53,9 +79,35 @@ function resolveFpsCap(): number {
 function toast(text: string): void {
   const el = document.createElement('div');
   el.textContent = text;
-  el.style.cssText = 'position:fixed;left:12px;bottom:12px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
+  el.style.cssText = 'position:fixed;right:12px;bottom:34px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 6000);
+}
+
+function createLoadingBar(): { show(fraction: number): void; hide(): void; visible(): boolean } {
+  const el = document.getElementById('loading');
+  const text = document.getElementById('loading-text');
+  const bar = document.getElementById('loading-bar');
+  return {
+    show(fraction) {
+      if (!el) return;
+      const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+      el.hidden = false;
+      const label = `Loading ${pct}%`;
+      if (text) {
+        if (text.textContent !== label) text.textContent = label;
+      } else if (el.textContent !== label) {
+        el.textContent = label;
+      }
+      if (bar) bar.style.width = `${pct}%`;
+    },
+    hide() {
+      if (el) el.hidden = true;
+    },
+    visible() {
+      return !!el && !el.hidden;
+    },
+  };
 }
 
 export async function startShell(game: GameDefinition, extras: ShellExtras): Promise<void> {
@@ -66,6 +118,9 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (el) el.textContent = `Unknown scene: ${sceneName}`;
     return;
   }
+  const loading = createLoadingBar();
+  if (options.tiles !== 'off') loading.show(0);
+
   const canvas = document.createElement('canvas');
   document.body.appendChild(canvas);
   const view = createView(canvas, extras.cameraConfig);
@@ -91,11 +146,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   window.addEventListener('mouseup', endDrag);
   window.addEventListener('blur', endDrag);
   window.addEventListener('mousemove', (e) => {
-    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX, -e.movementY * ORBIT_PER_PX); // drag up = camera higher
+    if (dragging) view.orbit(e.movementX * ORBIT_PER_PX, e.movementY * ORBIT_PER_PX); // drag down = camera higher, so dragging up looks up (user, 2026-12-10)
   });
 
   const physics = await createPhysicsWorld();
-  const scene = await makeScene({ physics, view });
+  const scene = await makeScene({ physics, view, tilesOff: options.tiles === 'off' });
+  if (options.detail && DETAIL_ZONES.has(options.detail as DetailZone)) {
+    scene.scenery.setDetail(options.detail as DetailZone);
+  }
   // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
   // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
   for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
@@ -104,13 +162,60 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const frameStats = createFrameStats();
   let lastRender = performance.now();
 
+  let initialLoaded = scene.scenery.ready();
+  if (initialLoaded) loading.hide();
+  else loading.show(scene.scenery.progress?.() ?? 0);
+
   const hud = extras.createHud();
-  const drawFrame = (dt: number) => {
+  let landmarkTick = 0;
+  let landmarksNear: string[] | undefined;
+  let drawFrame: (dt: number) => void = () => {};
+  const afterTeleport = () => {
+    view.snapCamera();
+    drawFrame(0);
+  };
+  const map = extras.createMap?.(scene, game, afterTeleport) ?? null;
+  const ui = extras.createUi?.(scene, game, afterTeleport) ?? null;
+  canvas.addEventListener('wheel', (e) => {
+    // U hides the whole UI, the big map included, without closing it: the wheel is taken only by a map on screen.
+    const mapShown = map?.state().open && !document.body.classList.contains('ui-hidden');
+    if (mapShown || ui?.modalOpen()) return;
+    if (e.deltaY === 0) return;
+    e.preventDefault();
+    // deltaY in pixels: a wheel that reports lines (often 3 a notch) or pages is converted first, so a notch zooms
+    // about as much as Chrome's 100 px notch
+    const px = e.deltaY * (e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? window.innerHeight : 1);
+    view.zoom(Math.sign(px) * Math.min(0.25, Math.abs(px) * 0.0012));
+  }, { passive: false });
+  // each Shift key on its own: 4x lasts while either is held (releasing one of two keeps it)
+  const shiftsHeld = new Set<string>();
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.delete(e.code);
+  });
+  window.addEventListener('blur', () => { shiftsHeld.clear(); });
+  const currentTimeScale = (): number => (shiftsHeld.size > 0 && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
+
+  drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
+    scene.scenery.update(preloadFocus(view.cameraPos(), s.heading, s.speed));
+    if (!initialLoaded) {
+      if (scene.scenery.ready()) {
+        initialLoaded = true;
+        loading.hide();
+      } else {
+        loading.show(scene.scenery.progress?.() ?? 0);
+      }
+    }
     view.render();
-    hud.update(s.speed, scene.roadName?.());
+    if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
+    map?.update(s);
+    ui?.update?.(s);
   };
 
   const recorder = createStepRecorder(scene);
@@ -118,6 +223,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     stepper: recorder,
     readInput: () => input.read(),
     fpsCap: () => fpsCap,
+    timeScale: currentTimeScale,
     render: () => {
       const now = performance.now();
       const dt = Math.min(0.1, (now - lastRender) / 1000);
@@ -127,6 +233,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     },
   });
   window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === extras.resetKey && !e.repeat) {
       scene.reset?.();
       view.snapCamera();
@@ -135,7 +243,17 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   if (import.meta.env.DEV) {
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
-      routes: game.routes, followRoute,
+      routes: game.routes, followRoute, map: map ? () => map.state() : undefined,
+      passiveKey: (c) => (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
+      projectWorld: (p) => view.project(p),
+      cameraZoom: () => view.cameraZoom(),
+      ui: ui ? () => ui.state() : undefined,
+      vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
+      setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
+      timeScale: currentTimeScale,
+      ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
+      searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
+      teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

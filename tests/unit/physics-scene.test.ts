@@ -81,10 +81,11 @@ describe('physics scene (headless)', () => {
     world = await createPhysicsWorld();
     const boxes: unknown[] = [];
     let poses = 0;
-    const view = { addBox: (s: unknown) => (boxes.push(s), { setPose: () => { poses++; }, remove: () => {} }), addPolygons() {}, addLines() {}, setFog() {} };
+    const view = { addBox: (s: unknown) => (boxes.push(s), { setPose: () => { poses++; }, remove: () => {} }), addCar: () => ({ setPose: () => { poses++; }, setAppearance() {}, remove() {} }), addPolygons() {}, addLines() {}, setFog() {}, addMesh() {}, addLines3d() {}, attach() {} };
     const scene = await game.scenes.physics({ physics: world, view });
-    expect(boxes.length).toBe(1 + 4 + 3 + 1);
+    expect(boxes.length).toBe(1 + 4 + 3); // the car is drawn with addCar
+    const before = poses;
     scene.step(NONE);
-    expect(poses).toBe(1);
+    expect(poses).toBe(before + 1);
   });
 });

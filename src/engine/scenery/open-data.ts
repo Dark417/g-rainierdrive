@@ -1,0 +1,796 @@
+// Open-data 3D terrain quadtree scenery (Tasks P2-8). Reads cached tiles from /scenery/* (data/cache/).
+import {
+  BufferAttribute,
+  BufferGeometry,
+  ClampToEdgeWrapping,
+  Group,
+  LinearFilter,
+  Mesh,
+  MeshLambertMaterial,
+  SRGBColorSpace,
+  Texture,
+} from 'three';
+import type { Vec3 } from '../sim';
+import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { buildFarMountains, createSkyDome, createWaterPlane } from './far';
+import type { Scenery, SceneryStats } from './index';
+import {
+  distToBox,
+  hasFineImagery,
+  latLonToTile,
+  selectQuadtreeTiles,
+  terrariumHeight,
+  tileToLatLon,
+  type DetailZone,
+  type GeoBbox,
+  type TileBoundsLocal,
+  type TileId,
+  type TileProjector,
+} from './tiles';
+
+export interface RoadHeightSample {
+  /** Road surface elevation (m). */
+  h: number;
+  /** Horizontal distance from the road centreline (m). */
+  dist: number;
+  /** Road half-width (m). */
+  halfWidth: number;
+}
+
+export interface OpenDataSceneryOptions {
+  /** Base URL for cached tiles; default '/scenery'. */
+  baseUrl?: string;
+  /** Optional road-flattening query supplied by the game layer (scenery never imports world). */
+  roadHeight?: (x: number, z: number) => RoadHeightSample | null;
+  /** Returns true when a building footprint centre should be skipped (e.g. inside the road corridor or a landmark). */
+  excludeBuilding?: (x: number, z: number) => boolean;
+  /** Converts local metres to WGS84 lat/lon (used to sample DEM elevation for buildings and far terrain). */
+  toLatLon?: (p: Vec3) => { lat: number; lon: number };
+  /** Approximate distance (m) from a local point to the nearest road; far terrain drops no earth curvature near roads. */
+  roadDistance?: (x: number, z: number) => number;
+  /** Initial detail level; default 'medium'. */
+  detail?: DetailZone;
+  /** Game-layer fine-detail rectangles (z17 allowed when detail is 'fine'); falls back to manifest.areas.fine. */
+  fineZones?: GeoBbox[];
+  /** Radius (m) around focus point that must be loaded for `ready()` to return true; default 1500. */
+  readyRadiusM?: number;
+}
+
+interface Manifest {
+  available?: boolean;
+  areas?: { near: GeoBbox; far: GeoBbox; fine?: Record<string, GeoBbox> };
+  terrain?: { zooms: number[] };
+  imagery?: { zooms: number[] };
+  buildings?: { files: { file: string; count: number; bounds: [number, number, number, number] }[] };
+  missing?: string[];
+  attribution?: string[];
+}
+
+interface DecodedDem {
+  w: number;
+  h: number;
+  heights: Float32Array;
+}
+
+interface TerrainTileMesh {
+  key: string;
+  id: TileId;
+  bounds: TileBoundsLocal;
+  grid: Float32Array; // (SEG+1)^2 heights for heightAt()
+  mesh: Mesh;
+  geo: BufferGeometry;
+  mat: MeshLambertMaterial;
+  tex: Texture | null;
+  /** Imagery cache key this tile holds a reference on, and whether `tex` is a private crop clone. */
+  texKey: string | null;
+  cropped: boolean;
+}
+
+const SEG = 32; // 33x33 vertices per tile
+const VERTS = SEG + 1;
+const SKIRT_DROP = 25; // m downward skirt along all 4 edges to hide LOD seams
+const ROAD_SINK = 0.3; // m terrain pushed below road surface
+const ROAD_BLEND = 40; // m linear embankment outside flat corridor
+const MAX_BUILD_PER_FRAME = 2;
+const MAX_TERRAIN_ZOOM = 14;
+const MAX_DEM_CACHE = 192; // decoded DEM tiles kept (512 KB-1 MB each)
+const MAX_TEX_CACHE = 96; // imagery textures kept (decoded ImageBitmap + GPU copy)
+const WATER_LEVEL = 0.2;
+
+export interface RefCache<V> {
+  /** Cached promise for `key`, loading it once; marks it most recently used. `pin` = never evict. */
+  get(key: string, load: () => Promise<V | null>, pin?: boolean): Promise<V | null>;
+  acquire(key: string): void;
+  release(key: string): void;
+  /** Evicts everything, including referenced and pinned entries. */
+  clear(): void;
+  readonly size: number;
+}
+
+/**
+ * LRU cache bounded to `max` entries; only entries that have finished loading, have no references and are not pinned
+ * are evicted (oldest first). An entry still loading is never evicted: its waiting consumer acquires it after the await,
+ * so the size may stay over `max` until loads finish and a later `get` or `release` trims it.
+ */
+export function createRefCache<V>(max: number, onEvict: (value: V, key: string) => void): RefCache<V> {
+  const entries = new Map<string, { p: Promise<V | null>; refs: number; pinned: boolean; settled: boolean }>();
+  const evict = (key: string, p: Promise<V | null>): void => {
+    entries.delete(key);
+    void p.then((v) => { if (v) onEvict(v, key); });
+  };
+  const trim = (keep: string): void => {
+    for (const [k, e] of entries) {
+      if (entries.size <= max) break;
+      if (k !== keep && e.settled && e.refs === 0 && !e.pinned) evict(k, e.p);
+    }
+  };
+  return {
+    get(key, load, pin = false) {
+      let e = entries.get(key);
+      if (e) entries.delete(key);
+      else {
+        const created = { p: load(), refs: 0, pinned: false, settled: false };
+        // Registered before any consumer awaits p, so it runs just before them, and they acquire before any other get.
+        const done = (): void => { created.settled = true; };
+        created.p.then(done, done);
+        e = created;
+      }
+      entries.set(key, e);
+      if (pin) e.pinned = true;
+      trim(key);
+      return e.p;
+    },
+    acquire(key) {
+      const e = entries.get(key);
+      if (e) e.refs++;
+    },
+    release(key) {
+      const e = entries.get(key);
+      if (!e) return;
+      e.refs = Math.max(0, e.refs - 1);
+      trim('');
+    },
+    clear() {
+      for (const [k, e] of [...entries]) evict(k, e.p);
+    },
+    get size() { return entries.size; },
+  };
+}
+
+const parseKey = (k: string): TileId => {
+  const [z, x, y] = k.split('/').map(Number);
+  return { z, x, y };
+};
+
+/**
+ * Which active tiles may be removed now. A tile that is no longer desired stays while a desired tile overlaps its
+ * area (an ancestor or descendant in the quadtree) that is not yet built, so a LOD change never opens a terrain gap.
+ * Tiles with no desired tile over their area (left the view) are removed at once.
+ */
+export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: ReadonlySet<string>): string[] {
+  const active = new Set(activeKeys);
+  const built = new Set<string>();
+  const wanted = new Set<string>(); // desired tiles and all their ancestors
+  for (const k of desiredKeys) {
+    if (active.has(k)) built.add(k);
+    let t = parseKey(k);
+    while (t.z > 0) { wanted.add(`${t.z}/${t.x}/${t.y}`); t = { z: t.z - 1, x: t.x >> 1, y: t.y >> 1 }; }
+  }
+  const MAX_Z = 20;
+  const coveredBelow = (t: TileId): boolean => {
+    if (built.has(`${t.z}/${t.x}/${t.y}`)) return true;
+    if (t.z >= MAX_Z) return false;
+    for (let i = 0; i < 4; i++) {
+      if (!coveredBelow({ z: t.z + 1, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) })) return false;
+    }
+    return true;
+  };
+  const coveredAbove = (t: TileId): boolean => {
+    for (let z = t.z - 1; z >= 0; z--) {
+      const s = t.z - z;
+      if (built.has(`${z}/${t.x >> s}/${t.y >> s}`)) return true;
+    }
+    return false;
+  };
+  const out: string[] = [];
+  for (const k of active) {
+    if (desiredKeys.has(k)) continue;
+    const t = parseKey(k);
+    let hasDesiredAbove = false;
+    for (let z = t.z - 1; z >= 0 && !hasDesiredAbove; z--) hasDesiredAbove = desiredKeys.has(`${z}/${t.x >> (t.z - z)}/${t.y >> (t.z - z)}`);
+    const replaced = wanted.has(k) || hasDesiredAbove; // a desired tile overlaps this area
+    if (!replaced || coveredAbove(t) || coveredBelow(t)) out.push(k);
+  }
+  return out;
+}
+
+/** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
+export function buildTileGeometry(
+  id: TileId,
+  bounds: TileBoundsLocal,
+  enu: TileProjector,
+  sampleDem: (fx: number, fy: number) => number,
+  roadHeight?: (x: number, z: number) => RoadHeightSample | null,
+): { geo: BufferGeometry; grid: Float32Array } {
+  const step = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) / SEG;
+  const grid = new Float32Array(VERTS * VERTS);
+  const gridPos = new Float32Array(VERTS * VERTS * 3);
+  const gridUv = new Float32Array(VERTS * VERTS * 2);
+
+  for (let row = 0; row < VERTS; row++) {
+    const v = row / SEG;
+    for (let col = 0; col < VERTS; col++) {
+      const u = col / SEG;
+      const ll = tileToLatLon(id.x + u, id.y + v, id.z);
+      const p = enu.toLocal(ll);
+      let y = sampleDem(u, v);
+      if (y < WATER_LEVEL) y = 0;
+      if (roadHeight) {
+        const rh = roadHeight(p.x, p.z);
+        if (rh) {
+          const flatR = rh.halfWidth + 1.5 * step;
+          const target = rh.h - ROAD_SINK;
+          if (rh.dist <= flatR) y = target;
+          else if (rh.dist < flatR + ROAD_BLEND) {
+            const t = (rh.dist - flatR) / ROAD_BLEND;
+            y = target * (1 - t) + y * t;
+          }
+        }
+      }
+      const idx = row * VERTS + col;
+      grid[idx] = y;
+      gridPos[idx * 3] = p.x;
+      gridPos[idx * 3 + 1] = y;
+      gridPos[idx * 3 + 2] = p.z;
+      gridUv[idx * 2] = u;
+      gridUv[idx * 2 + 1] = 1 - v;
+    }
+  }
+
+  // Main grid + 4 skirt strips (4 * VERTS extra vertices, 4 * SEG * 2 extra triangles)
+  const skirtVerts = 4 * VERTS;
+  const positions = new Float32Array((VERTS * VERTS + skirtVerts) * 3);
+  const uvs = new Float32Array((VERTS * VERTS + skirtVerts) * 2);
+  positions.set(gridPos);
+  uvs.set(gridUv);
+
+  const indices: number[] = [];
+  for (let r = 0; r < SEG; r++) {
+    for (let c = 0; c < SEG; c++) {
+      const a = r * VERTS + c;
+      const b = a + 1;
+      const d = a + VERTS;
+      const e = d + 1;
+      // Front face up (+y): (x increases east, z increases south)
+      indices.push(a, d, b, b, d, e);
+    }
+  }
+
+  // Helper to append one skirt along a sequence of top-vertex indices
+  let nextV = VERTS * VERTS;
+  const addSkirt = (edge: number[], flip: boolean): void => {
+    const base = nextV;
+    for (let i = 0; i < edge.length; i++) {
+      const top = edge[i];
+      positions[nextV * 3] = positions[top * 3];
+      positions[nextV * 3 + 1] = positions[top * 3 + 1] - SKIRT_DROP;
+      positions[nextV * 3 + 2] = positions[top * 3 + 2];
+      uvs[nextV * 2] = uvs[top * 2];
+      uvs[nextV * 2 + 1] = uvs[top * 2 + 1];
+      nextV++;
+    }
+    for (let i = 0; i < edge.length - 1; i++) {
+      const t0 = edge[i], t1 = edge[i + 1], b0 = base + i, b1 = base + i + 1;
+      if (flip) indices.push(t0, t1, b0, t1, b1, b0);
+      else indices.push(t0, b0, t1, t1, b0, b1);
+    }
+  };
+  // Skirt fronts face away from the tile: a seam is looked at from the neighbouring tile (back faces are culled).
+  addSkirt(Array.from({ length: VERTS }, (_, c) => c), true); // north edge
+  addSkirt(Array.from({ length: VERTS }, (_, c) => SEG * VERTS + c), false); // south edge
+  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS), false); // west edge
+  addSkirt(Array.from({ length: VERTS }, (_, r) => r * VERTS + SEG), true); // east edge
+
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return { geo, grid };
+}
+
+/** Browser-side Terrarium PNG decoding via createImageBitmap + 2D canvas (colorSpaceConversion: none). */
+async function decodeTerrariumBlob(blob: Blob): Promise<DecodedDem> {
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const w = bmp.width, h = bmp.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(bmp, 0, 0);
+  bmp.close();
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const heights = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < heights.length; i++, p += 4) {
+    heights[i] = terrariumHeight(data[p], data[p + 1], data[p + 2]);
+  }
+  return { w, h, heights };
+}
+
+function sampleBilinear(dem: DecodedDem, u: number, v: number): number {
+  const gx = Math.max(0, Math.min(dem.w - 1, u * (dem.w - 1)));
+  const gy = Math.max(0, Math.min(dem.h - 1, v * (dem.h - 1)));
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const x1 = Math.min(dem.w - 1, x0 + 1), y1 = Math.min(dem.h - 1, y0 + 1);
+  const fx = gx - x0, fy = gy - y0;
+  const h00 = dem.heights[y0 * dem.w + x0];
+  const h10 = dem.heights[y0 * dem.w + x1];
+  const h01 = dem.heights[y1 * dem.w + x0];
+  const h11 = dem.heights[y1 * dem.w + x1];
+  return h00 * (1 - fx) * (1 - fy) + h10 * fx * (1 - fy) + h01 * (1 - fx) * fy + h11 * fx * fy;
+}
+
+export interface OpenDataScenery extends Scenery {
+  readonly manifestPromise: Promise<Manifest | null>;
+  /** Adds a child Object3D layer (buildings, far mountains, landmarks) and updates reported counts. */
+  addLayer(obj: unknown, counts?: { buildings?: number; landmarks?: number }): void;
+  /** Sets the current building/landmark counts reported by `stats()`. */
+  setCounts(counts: Partial<{ buildings: number; landmarks: number }>): void;
+  /** Reads a cached terrarium DEM tile (used by far mountains / buildings). */
+  loadDem(z: number, x: number, y: number): Promise<DecodedDem | null>;
+  /** Loads an imagery Texture for (z, x, y), or null when unavailable. */
+  loadImagery(z: number, x: number, y: number): Promise<Texture | null>;
+  dispose(): void;
+}
+
+export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryOptions = {}): OpenDataScenery {
+  const baseUrl = (opts.baseUrl ?? '/scenery').replace(/\/$/, '');
+  const readyRadius = opts.readyRadiusM ?? 1500;
+  const root = new Group();
+  const skyDome = createSkyDome();
+  const waterPlane = createWaterPlane();
+  const farGroup = new Group();
+  const terrainGroup = new Group();
+  const buildingsGroup = new Group();
+  root.add(skyDome);
+  root.add(waterPlane);
+  root.add(farGroup);
+  root.add(terrainGroup);
+  root.add(buildingsGroup);
+
+  let farReady = false;
+  let farDispose: (() => void) | null = null;
+
+  let detail: DetailZone = opts.detail ?? 'medium';
+  let manifest: Manifest | null = null;
+  let manifestLoaded = false;
+  let cacheAvailable = false;
+  let missing = new Set<string>();
+  let fineBoxes: GeoBbox[] = opts.fineZones ? [...opts.fineZones] : [];
+  let maxTerrainZoom = MAX_TERRAIN_ZOOM;
+  let maxImageryZoom = 16;
+
+  let buildingCount = 0;
+  let landmarkCount = 0;
+
+  interface BuildingCellState {
+    file: string;
+    bounds: TileBoundsLocal;
+    chunk: BuildingCellChunk | null;
+    loading: boolean;
+    loaded: boolean;
+  }
+  let buildingCells: BuildingCellState[] = [];
+  const demLoaded = new Map<string, DecodedDem>();
+
+  const demCache = createRefCache<DecodedDem>(MAX_DEM_CACHE, (_dem, key) => { demLoaded.delete(key); });
+  const texCache = createRefCache<Texture>(MAX_TEX_CACHE, (tex) => {
+    tex.dispose();
+    (tex.image as { close?: () => void } | null)?.close?.();
+  });
+  const activeTiles = new Map<string, TerrainTileMesh>();
+  const pendingBuild = new Map<string, { id: TileId; bounds: TileBoundsLocal; dem: DecodedDem | null; demId: TileId; tex: Texture | null; texKey: string | null; cropped: boolean }>();
+  const inFlight = new Set<string>();
+  let desiredKeys = new Set<string>();
+  let readyKeys = new Set<string>();
+  let hasUpdated = false;
+  let lastFocus: Vec3 = { x: 0, y: 0, z: 0 };
+  let disposed = false;
+
+  const manifestPromise: Promise<Manifest | null> = (async () => {
+    try {
+      const res = await fetch(`${baseUrl}/manifest.json`);
+      if (!res.ok) return null;
+      const m = (await res.json()) as Manifest;
+      if (m.available === false || !m.areas?.near) return null;
+      manifest = m;
+      cacheAvailable = true;
+      missing = new Set(m.missing ?? []);
+      if (fineBoxes.length === 0) fineBoxes = Object.values(m.areas.fine ?? {});
+      if (m.terrain?.zooms?.length) maxTerrainZoom = Math.max(...m.terrain.zooms);
+      if (m.imagery?.zooms?.length) maxImageryZoom = Math.max(...m.imagery.zooms);
+      buildingCells = (m.buildings?.files ?? [])
+        .filter((f) => f.count > 0 && !missing.has(f.file))
+        .map((f) => ({
+          file: f.file,
+          bounds: { minX: f.bounds[0], maxX: f.bounds[1], minZ: f.bounds[2], maxZ: f.bounds[3] },
+          chunk: null,
+          loading: false,
+          loaded: false,
+        }));
+      if (m.areas.far) {
+        const farZ = m.terrain?.zooms?.includes(10) ? 10 : Math.min(...(m.terrain?.zooms ?? [10]));
+        buildFarMountains(
+          enu, m.areas.far, m.areas.near,
+          (z, x, y) => loadDem(z, x, y, true),
+          (z, x, y) => loadImagery(z, x, y, true),
+          farZ,
+          opts.roadDistance,
+        ).then((res) => {
+          if (disposed) { res.dispose(); return; }
+          farGroup.add(res.group);
+          farDispose = res.dispose;
+          farReady = true;
+        }, () => { farReady = true; });
+      } else {
+        farReady = true;
+      }
+      return m;
+    } catch {
+      return null;
+    } finally {
+      manifestLoaded = true;
+    }
+  })();
+
+  const loadDem = (z: number, x: number, y: number, pin = false): Promise<DecodedDem | null> => {
+    const key = `${z}/${x}/${y}`;
+    return demCache.get(key, () => {
+      const rel = `terrain/${key}.png`;
+      if (missing.has(rel)) return Promise.resolve(null);
+      return (async () => {
+        try {
+          const res = await fetch(`${baseUrl}/${rel}`);
+          if (!res.ok || res.status === 204) return null;
+          const decoded = await decodeTerrariumBlob(await res.blob());
+          demLoaded.set(key, decoded);
+          return decoded;
+        } catch {
+          return null;
+        }
+      })();
+    }, pin);
+  };
+
+  const loadImagery = (z: number, x: number, y: number, pin = false): Promise<Texture | null> => {
+    const key = `${z}/${x}/${y}`;
+    return texCache.get(key, () => {
+      const rel = `imagery/${key}.jpg`;
+      if (missing.has(rel)) return Promise.resolve(null);
+      return (async () => {
+        try {
+          const res = await fetch(`${baseUrl}/${rel}`);
+          if (!res.ok || res.status === 204) return null;
+          // three.js ignores Texture.flipY for ImageBitmap; flip at decode so north = v 1, as the tile UVs and parent crop assume.
+          const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
+          if (disposed) { bmp.close(); return null; }
+          const tex = new Texture(bmp);
+          tex.colorSpace = SRGBColorSpace;
+          tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
+          tex.minFilter = LinearFilter;
+          tex.magFilter = LinearFilter;
+          tex.generateMipmaps = false;
+          tex.needsUpdate = true;
+          return tex;
+        } catch {
+          return null;
+        }
+      })();
+    }, pin);
+  };
+
+  const findAvailableImagery = async (id: TileId): Promise<{ tex: Texture | null; srcId: TileId }> => {
+    let cur = id;
+    while (cur.z >= 8) {
+      const rel = `imagery/${cur.z}/${cur.x}/${cur.y}.jpg`;
+      if (cur.z <= maxImageryZoom && hasFineImagery(cur, fineBoxes) && !missing.has(rel)) {
+        const tex = await loadImagery(cur.z, cur.x, cur.y);
+        if (tex) {
+          texCache.acquire(`${cur.z}/${cur.x}/${cur.y}`); // held by the tile (or released on bail-out)
+          return { tex, srcId: cur };
+        }
+      }
+      cur = { z: cur.z - 1, x: cur.x >> 1, y: cur.y >> 1 };
+    }
+    return { tex: null, srcId: id };
+  };
+
+  const requestTile = (id: TileId, bounds: TileBoundsLocal): void => {
+    const key = `${id.z}/${id.x}/${id.y}`;
+    if (activeTiles.has(key) || pendingBuild.has(key) || inFlight.has(key)) return;
+    inFlight.add(key);
+    const dz = Math.max(0, id.z - maxTerrainZoom);
+    const demId: TileId = { z: id.z - dz, x: id.x >> dz, y: id.y >> dz };
+    Promise.all([loadDem(demId.z, demId.x, demId.y), findAvailableImagery(id)]).then(([dem, img]) => {
+      inFlight.delete(key);
+      const texKey = img.tex ? `${img.srcId.z}/${img.srcId.x}/${img.srcId.y}` : null;
+      if (disposed || !desiredKeys.has(key)) { if (texKey) texCache.release(texKey); return; }
+      // Clone UV crop if imagery fell back to a parent tile
+      let tex = img.tex;
+      const cropped = !!tex && img.srcId.z < id.z;
+      if (tex && cropped) {
+        const shift = id.z - img.srcId.z;
+        const span = 2 ** shift;
+        const cloned = tex.clone();
+        cloned.repeat.set(1 / span, 1 / span);
+        const rx = id.x - (img.srcId.x << shift);
+        const ry = id.y - (img.srcId.y << shift);
+        cloned.offset.set(rx / span, 1 - (ry + 1) / span);
+        cloned.needsUpdate = true;
+        tex = cloned;
+      }
+      pendingBuild.set(key, { id, bounds, dem, demId, tex, texKey, cropped });
+    });
+  };
+
+  /** Drops a tile's hold on its imagery: disposes its private crop clone, then releases the shared cached texture. */
+  const releaseTex = (u: { tex: Texture | null; texKey: string | null; cropped: boolean }): void => {
+    if (u.cropped) u.tex?.dispose();
+    if (u.texKey) texCache.release(u.texKey);
+  };
+
+  const disposeTile = (t: TerrainTileMesh): void => {
+    terrainGroup.remove(t.mesh);
+    t.geo.dispose();
+    t.mat.dispose();
+    releaseTex(t);
+  };
+
+  const flushBuilds = (): void => {
+    let built = 0;
+    for (const [key, item] of pendingBuild) {
+      if (built >= MAX_BUILD_PER_FRAME) break;
+      pendingBuild.delete(key);
+      if (!desiredKeys.has(key) || activeTiles.has(key)) { releaseTex(item); continue; }
+      const shift = item.id.z - item.demId.z;
+      const span = 2 ** shift;
+      const ox = item.id.x - (item.demId.x << shift);
+      const oy = item.id.y - (item.demId.y << shift);
+      const sample = (u: number, v: number): number => {
+        if (!item.dem) return 0;
+        return sampleBilinear(item.dem, (ox + u) / span, (oy + v) / span);
+      };
+      const { geo, grid } = buildTileGeometry(item.id, item.bounds, enu, sample, opts.roadHeight);
+      const mat = item.tex
+        ? new MeshLambertMaterial({ map: item.tex, color: 0xffffff })
+        : new MeshLambertMaterial({ color: 0x6f8465 });
+      const mesh = new Mesh(geo, mat);
+      terrainGroup.add(mesh);
+      activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
+      built++;
+    }
+  };
+
+  const sampleDemLocal = (x: number, z: number): number => {
+    if (opts.toLatLon) {
+      const ll = opts.toLatLon({ x, y: 0, z });
+      const tc = latLonToTile(ll.lat, ll.lon, maxTerrainZoom);
+      const tx = Math.floor(tc.x), ty = Math.floor(tc.y);
+      const dem = demLoaded.get(`${maxTerrainZoom}/${tx}/${ty}`);
+      if (dem) return Math.max(0, sampleBilinear(dem, tc.x - tx, tc.y - ty));
+    }
+    return heightAt(x, z) ?? 0;
+  };
+
+  const loadBuildingCell = (cell: BuildingCellState): void => {
+    if (cell.loading || cell.loaded) return;
+    cell.loading = true;
+    (async () => {
+      try {
+        const res = await fetch(`${baseUrl}/${cell.file}`);
+        if (!res.ok || res.status === 204) { cell.loaded = true; return; }
+        const raw = (await res.json()) as BuildingInput[];
+        if (disposed) return;
+        // Preload z14 DEM tiles covering this cell so every building sits accurately on terrain
+        if (opts.toLatLon) {
+          const corners = [
+            opts.toLatLon({ x: cell.bounds.minX, y: 0, z: cell.bounds.minZ }),
+            opts.toLatLon({ x: cell.bounds.maxX, y: 0, z: cell.bounds.maxZ }),
+          ];
+          const t0 = latLonToTile(Math.max(corners[0].lat, corners[1].lat), Math.min(corners[0].lon, corners[1].lon), maxTerrainZoom);
+          const t1 = latLonToTile(Math.min(corners[0].lat, corners[1].lat), Math.max(corners[0].lon, corners[1].lon), maxTerrainZoom);
+          const dems: Promise<DecodedDem | null>[] = [];
+          for (let tx = Math.floor(t0.x); tx <= Math.floor(t1.x); tx++) {
+            for (let ty = Math.floor(t0.y); ty <= Math.floor(t1.y); ty++) dems.push(loadDem(maxTerrainZoom, tx, ty));
+          }
+          await Promise.all(dems);
+        }
+        if (disposed) return;
+        const filtered = opts.excludeBuilding
+          ? raw.filter((b) => {
+            let cx = 0, cz = 0;
+            const n = b.ring.length / 2;
+            for (let i = 0; i < b.ring.length; i += 2) { cx += b.ring[i]; cz += b.ring[i + 1]; }
+            return !opts.excludeBuilding!(cx / n, cz / n);
+          })
+          : raw;
+        const baseYOf = (b: BuildingInput): number => {
+          let minY = Infinity;
+          for (let i = 0; i < b.ring.length; i += 2) {
+            const y = sampleDemLocal(b.ring[i], b.ring[i + 1]);
+            if (y < minY) minY = y;
+          }
+          return Number.isFinite(minY) ? minY : 0;
+        };
+        const chunk = createBuildingCellChunk(filtered, baseYOf);
+        buildingsGroup.add(chunk.group);
+        cell.chunk = chunk;
+        cell.loaded = true;
+      } catch {
+        cell.loaded = true;
+      } finally {
+        cell.loading = false;
+      }
+    })();
+  };
+
+  const updateBuildings = (cameraPos: Vec3): void => {
+    const scale = detail === 'coarse' ? 0.5 : 1;
+    const lowDist = 2000 * scale;
+    const midDist = 6000 * scale;
+    const loadDist = 8000 * scale;
+    let visible = 0;
+    for (const cell of buildingCells) {
+      const d = distToBox(cameraPos.x, cameraPos.z, cell.bounds);
+      if (d <= loadDist && !cell.loaded && !cell.loading) loadBuildingCell(cell);
+      if (!cell.chunk) continue;
+      const showLow = d <= lowDist;
+      const showMid = d <= midDist;
+      const showHigh = d <= 25_000;
+      if (cell.chunk.low.mesh) { cell.chunk.low.mesh.visible = showLow; if (showLow) visible += cell.chunk.low.count; }
+      if (cell.chunk.mid.mesh) { cell.chunk.mid.mesh.visible = showMid; if (showMid) visible += cell.chunk.mid.count; }
+      if (cell.chunk.high.mesh) { cell.chunk.high.mesh.visible = showHigh; if (showHigh) visible += cell.chunk.high.count; }
+    }
+    buildingCount = visible;
+  };
+
+  const update = (cameraPos: Vec3): void => {
+    lastFocus = cameraPos;
+    skyDome.position.set(cameraPos.x, 0, cameraPos.z);
+    if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
+    const leaves = selectQuadtreeTiles(cameraPos, enu, {
+      nearBbox: manifest.areas.near,
+      fineBboxes: fineBoxes,
+      detail,
+      minZoom: 11,
+      maxZoom: Math.min(16, maxImageryZoom),
+    });
+    const nextDesired = new Set<string>();
+    const nextReady = new Set<string>();
+    for (const leaf of leaves) {
+      const k = `${leaf.z}/${leaf.x}/${leaf.y}`;
+      nextDesired.add(k);
+      if (leaf.dist <= readyRadius) nextReady.add(k);
+    }
+    desiredKeys = nextDesired;
+    readyKeys = nextReady;
+    hasUpdated = true;
+
+    // Queue missing tiles (nearest first, since leaves are sorted by dist)
+    for (const leaf of leaves) requestTile(leaf, leaf.bounds);
+
+    // Build at most MAX_BUILD_PER_FRAME tiles per frame
+    flushBuilds();
+
+    // Keep an old LOD until the tiles replacing it are built, then swap (no terrain gap while loading).
+    const removable = new Set(selectRemovableTiles(activeTiles.keys(), desiredKeys));
+    for (const [k, tile] of activeTiles) {
+      if (desiredKeys.has(k)) continue;
+      if (removable.has(k)) {
+        disposeTile(tile);
+        activeTiles.delete(k);
+      } else {
+        // overlaps its replacement for a few frames: let the new tile win the depth test
+        tile.mat.polygonOffset = true;
+        tile.mat.polygonOffsetFactor = 1;
+        tile.mat.polygonOffsetUnits = 1;
+      }
+    }
+    updateBuildings(cameraPos);
+  };
+
+  const heightAt = (x: number, z: number): number | null => {
+    let best: TerrainTileMesh | null = null;
+    for (const tile of activeTiles.values()) {
+      const b = tile.bounds;
+      if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+      if (!best || tile.id.z > best.id.z) best = tile;
+    }
+    if (!best) return null;
+    const b = best.bounds;
+    const u = Math.max(0, Math.min(1, (x - b.minX) / Math.max(1e-6, b.maxX - b.minX)));
+    const v = Math.max(0, Math.min(1, (z - b.minZ) / Math.max(1e-6, b.maxZ - b.minZ)));
+    const gx = u * SEG, gz = v * SEG;
+    const x0 = Math.floor(gx), z0 = Math.floor(gz);
+    const x1 = Math.min(SEG, x0 + 1), z1 = Math.min(SEG, z0 + 1);
+    const fx = gx - x0, fz = gz - z0;
+    const g = best.grid;
+    const h00 = g[z0 * VERTS + x0], h10 = g[z0 * VERTS + x1];
+    const h01 = g[z1 * VERTS + x0], h11 = g[z1 * VERTS + x1];
+    return h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz;
+  };
+
+  const progress = (): number => {
+    if (!manifestLoaded) return 0;
+    if (!cacheAvailable) return 1;
+    const nearBld = buildingCells.filter((c) => distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius);
+    const total = readyKeys.size + nearBld.length + 1;
+    if (total <= 1) return farReady && hasUpdated ? 1 : 0;
+    let loaded = farReady ? 1 : 0;
+    for (const k of readyKeys) if (activeTiles.has(k)) loaded++;
+    for (const c of nearBld) if (c.loaded) loaded++;
+    return loaded / total;
+  };
+
+  const ready = (): boolean => {
+    if (!manifestLoaded) return false;
+    if (!cacheAvailable) return true;
+    if (!farReady || !hasUpdated) return false;
+    for (const k of readyKeys) if (!activeTiles.has(k)) return false;
+    for (const c of buildingCells) {
+      if (distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius && !c.loaded) return false;
+    }
+    return true;
+  };
+
+  const stats = (): SceneryStats => ({
+    ready: ready(),
+    tiles: activeTiles.size,
+    buildings: buildingCount,
+    landmarks: landmarkCount,
+  });
+
+  // Trigger initial update as soon as manifest loads
+  manifestPromise.then(() => { if (!disposed) update(lastFocus); });
+
+  return {
+    object3d: root,
+    manifestPromise,
+    update,
+    heightAt,
+    setDetail(zone) {
+      if (detail === zone) return;
+      detail = zone;
+      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus);
+    },
+    ready,
+    progress,
+    stats,
+    addLayer(obj, counts) {
+      if (obj) root.add(obj as Group);
+      if (counts?.buildings !== undefined) buildingCount = counts.buildings;
+      if (counts?.landmarks !== undefined) landmarkCount = counts.landmarks;
+    },
+    setCounts(counts) {
+      if (counts.buildings !== undefined) buildingCount = counts.buildings;
+      if (counts.landmarks !== undefined) landmarkCount = counts.landmarks;
+    },
+    loadDem: (z, x, y) => loadDem(z, x, y, true),
+    loadImagery: (z, x, y) => loadImagery(z, x, y, true),
+    dispose() {
+      disposed = true;
+      farDispose?.();
+      skyDome.geometry.dispose();
+      (skyDome.material as MeshLambertMaterial).dispose();
+      waterPlane.geometry.dispose();
+      (waterPlane.material as MeshLambertMaterial).dispose();
+      for (const tile of activeTiles.values()) disposeTile(tile);
+      activeTiles.clear();
+      for (const item of pendingBuild.values()) releaseTex(item);
+      pendingBuild.clear();
+      texCache.clear();
+      demCache.clear();
+      for (const cell of buildingCells) { cell.chunk?.dispose(); cell.chunk = null; }
+    },
+  };
+}

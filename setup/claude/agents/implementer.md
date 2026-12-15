@@ -1,6 +1,7 @@
 ---
 name: implementer
 description: Implements exactly one task from .agents/state/tasks.json and makes its check pass. Use for tasks with tier "normal".
+tier: T1
 model: sonnet
 ---
 

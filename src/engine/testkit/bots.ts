@@ -10,6 +10,8 @@ export interface Recording {
   seed: number;
   scene: string;
   spawn: Pose;
+  /** Forward speed at `spawn`, m/s; absent = 0. Same field `__rd.replay` reads. */
+  speed?: number;
   inputs: ControlInput[];
 }
 
@@ -58,27 +60,54 @@ const MAX_STEER = 0.55;
 const STEER_AT_TOP = 0.05;
 const TOP_SPEED = 30;
 
+/** Segments within this much (m) of the nearest one tie for `start`; the car's heading picks among them. */
+const START_TIE_M = 1;
+
 /**
- * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end.
+ * Pure pursuit along `route` (local metres). Slows before bends from the curvature ahead, stops at the end (its last
+ * point: `progress()` then reads 1).
  * A route whose last point is within 1 m of its first is closed: curvature wraps across the seam.
  * `progress()` = fraction of the route length passed; monotonic, found by searching forward from the last point only.
  * `start`: begin at the route segment nearest this point (a closed route is rotated to begin there, an open one is cut
- * there); `progress()` then counts from it. Without it the bot begins at the first point.
+ * there); `progress()` then counts from it. Without it the bot begins at the first point. A route that passes the same
+ * two-way road both ways has two segments equally near: the one that runs the way the car faces on the first call wins
+ * (Fix #12: the P9 lap restart took the opposite pass and `progress()` stayed at 0).
  */
-export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number } {
+export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3 } = {}): Bot & { progress(): number; routeLength: number } {
   const cruise = opts.cruise ?? 22;
-  let pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
+  const pts = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[i - 1].x, p.z - route[i - 1].z) > 1e-6);
   const closed = pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 1;
-  if (opts.start && pts.length > 2) {
-    let k = 0;
-    let best = Infinity;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const d = segDist(opts.start, pts[i], pts[i + 1]);
-      if (d < best) { best = d; k = i; }
-    }
-    pts = closed ? [...pts.slice(k), ...pts.slice(1, k + 1)] : pts.slice(k);
-  }
+  if (!opts.start || pts.length <= 2) return followPoints(pts, cruise, closed);
+  const start = opts.start;
+  const dist = pts.slice(0, -1).map((p, i) => segDist(start, p, pts[i + 1]));
+  const best = Math.min(...dist);
+  const ties = dist.flatMap((d, i) => (d <= best + START_TIE_M ? [i] : []));
+  const from = (k: number) => followPoints(closed ? [...pts.slice(k), ...pts.slice(1, k + 1)] : pts.slice(k), cruise, closed);
+  // Without a tie the first nearest segment, as before; ties wait for the car's heading.
+  const firstNearest = dist.indexOf(best);
+  if (ties.every((k) => Math.abs(wrap(segHeading(pts, k) - segHeading(pts, firstNearest))) < Math.PI / 2)) return from(firstNearest);
+  let inner: ReturnType<typeof followPoints> | null = null;
+  const pick = (heading: number): number => {
+    let k = ties[0];
+    for (const i of ties) if (Math.abs(wrap(segHeading(pts, i) - heading)) < Math.abs(wrap(segHeading(pts, k) - heading))) k = i;
+    return k;
+  };
+  // Asked for before the first tick, the length is the first nearest segment's, without choosing it: only a tick locks
+  // the start (review PR12 round 6 finding 6: reading the length first put the bot on the opposite pass).
+  let early: number | null = null;
+  const bot: Bot = (s, tick) => (inner ??= from(pick(s.heading)))(s, tick);
+  return Object.defineProperties(bot, {
+    progress: { value: () => (inner ? inner.progress() : 0) },
+    routeLength: { get: () => inner?.routeLength ?? (early ??= from(firstNearest).routeLength) },
+  }) as Bot & { progress(): number; routeLength: number };
+}
 
+/** Heading of route segment k, in the car's convention (0 = -z, clockwise from above). */
+function segHeading(pts: Vec3[], k: number): number {
+  return Math.atan2(pts[k + 1].x - pts[k].x, -(pts[k + 1].z - pts[k].z));
+}
+
+function followPoints(pts: Vec3[], cruise: number, closed: boolean): Bot & { progress(): number; routeLength: number } {
   // Resample every DS metres.
   const xs: number[] = [pts[0].x];
   const zs: number[] = [pts[0].z];
@@ -133,7 +162,8 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
       const d = (xs[k] - p.x) ** 2 + (zs[k] - p.z) ** 2;
       if (d < best) { best = d; idx = k; }
     }
-    if (idx === n - 1 || sAt[idx] >= length * 0.9995) done = true;
+    // done at the last point only, so a long route is driven to its end (P6: 145 km, 0.05 % short was 70 m)
+    if (idx === n - 1) done = true;
     const v = s.speed;
     if (done) return { throttle: 0, brake: v > 1 ? 1 : 0, steer: 0, handbrake: 0 };
 
@@ -147,14 +177,17 @@ export function followRoute(route: Vec3[], opts: { cruise?: number; start?: Vec3
     const steerMax = MAX_STEER * (1 - (1 - STEER_AT_TOP) * Math.min(1, Math.abs(v) / TOP_SPEED));
     const steer = Math.max(-1, Math.min(1, wheel / steerMax));
 
-    // Speed: target from the profile a little ahead of the car.
-    const target = vt[Math.min(n - 1, idx + Math.round((Math.max(0, v) * SPEED_LEAD) / DS))];
+    // Speed: target from the profile a little ahead of the car; ease off on steep climbs (> 7% grade) so sharp
+    // bridge crests do not launch the car. On flat roads vy ~ 0 so the target is untouched.
+    const grade = v > 4 && s.onGround ? s.velocity.y / v : 0;
+    const climbCap = grade > 0.07 ? Math.max(12, cruise - (grade - 0.07) * 200) : cruise;
+    const target = Math.min(climbCap, vt[Math.min(n - 1, idx + Math.round((Math.max(0, v) * SPEED_LEAD) / DS))]);
     const err = target - v;
     if (err > 0) return { throttle: Math.min(1, 0.1 + 0.5 * err), brake: 0, steer, handbrake: 0 };
     if (err < -0.3 && v > 1) return { throttle: 0, brake: Math.min(1, -0.4 * err), steer, handbrake: 0 };
     return { throttle: 0, brake: 0, steer, handbrake: 0 };
   };
-  return Object.assign(bot, { progress: () => (length > 0 ? Math.min(1, sAt[idx] / length) : 1) });
+  return Object.assign(bot, { progress: () => (length > 0 ? Math.min(1, sAt[idx] / length) : 1), routeLength: length });
 }
 
 /** Distance in x/z from p to segment a-b. */

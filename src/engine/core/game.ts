@@ -5,14 +5,15 @@ import type { Scenery } from '../scenery';
 import type { Vehicle } from '../vehicle';
 import type { SceneView } from '../render';
 import type { LatLon } from '../geo';
-import type { WorldConstraint } from '../world';
+import type { RoadGraph, WorldConstraint } from '../world';
 
 export type { PhysicsWorld, Vehicle, Scenery, SceneView, LatLon, WorldConstraint };
 
-/** `view: null` means headless (Node). */
+/** `view: null` means headless (Node). `tilesOff` disables open-data scenery (`?tiles=off`). */
 export interface EngineContext {
   physics: PhysicsWorld;
   view: SceneView | null;
+  tilesOff?: boolean;
 }
 
 /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */
@@ -26,6 +27,14 @@ export interface VehicleCatalogEntry {
   colors: string[];
 }
 
+/** Visual-only look of the player's car (P5-2); physics never changes. */
+export interface VehicleAppearance {
+  id: string;
+  body: 'sedan' | 'suv' | 'wagon';
+  visualSize: [number, number, number];
+  color: number;
+}
+
 export interface Scene {
   active: Vehicle;
   possess(next: Vehicle): void;
@@ -35,8 +44,26 @@ export interface Scene {
   safePoses?: Record<string, Pose>;
   /** Local metres of a lat/lon; scenes on the map have it, `__rd.teleport({ lat, lon })` needs it. */
   toLocal?(p: LatLon): Vec3;
+  /** The road network the scene is built on (the map widgets draw it); absent in scenes without roads. */
+  roads?: RoadGraph;
   /** Label of the road under the active vehicle, refreshed by the scene every few steps; HUD and `__rd.state()` show it. */
   roadName?(): string;
+  /** Readable street/exit signs and landmark labels near the active vehicle (P3-4, P3-5). */
+  signs?(): { street: string[]; landmarks: string[] };
+  /** Active NPC vehicle and pedestrian counts around the player (P4-4). */
+  trafficStats?(): { vehicles: number; pedestrians: number };
+  /** Active 2 km road chunk counts and floating-origin shift stats (P6-3, D6). */
+  chunkStats?(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
+  /** Swaps the drawn player car (shape, size, colour); never touches physics (P5-2). */
+  setVehicleAppearance?(a: VehicleAppearance): void;
+  /** The last appearance set, or null before any. */
+  vehicleAppearance?(): VehicleAppearance | null;
+  /** JSON-safe copy of the scene's NPC traffic now (cars, pedestrians, rng, spawn timers); null without traffic. F9 replay. */
+  trafficSnapshot?(): unknown;
+  /** Continues the scene's traffic from a `trafficSnapshot()` of the same scene kind. */
+  restoreTraffic?(s: unknown): void;
+  /** The first problem that would stop `restoreTraffic(s)`, or null; checked before a replay moves anything. */
+  checkTraffic?(s: unknown): string | null;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

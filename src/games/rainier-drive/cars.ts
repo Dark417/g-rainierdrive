@@ -1,0 +1,37 @@
+// Tasks P5-1: Car catalog loader & lookup helpers (Design Doc 6, F9.1, F9.2).
+// Pure data only (no three.js); every vehicle shares `carPhysics` (F9.3).
+import type { VehicleCatalogEntry } from '../../engine/core';
+import carsJson from '../../../data/cars.json';
+
+export const CAR_CATALOG: readonly VehicleCatalogEntry[] = carsJson.cars.map((c) => ({
+  id: c.id,
+  brand: c.brand,
+  model: c.model,
+  body: c.body,
+  visualSize: [c.visualSize[0], c.visualSize[1], c.visualSize[2]],
+  model3d: c.model3d,
+  colors: [...c.colors],
+}));
+
+export const DEFAULT_CAR_ID = CAR_CATALOG[0]?.id ?? 'toyota-camry';
+
+export function findCar(id: string | null | undefined): VehicleCatalogEntry | undefined {
+  if (!id) return undefined;
+  return CAR_CATALOG.find((c) => c.id === id);
+}
+
+/** Resolves a car id and optional hex paint color, falling back cleanly to the default car and its first color. */
+export function resolveCarSelection(
+  id?: string | null,
+  color?: string | null,
+): { car: VehicleCatalogEntry; color: string } {
+  const car = findCar(id) ?? CAR_CATALOG[0];
+  const validHex = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null;
+  return { car, color: validHex ?? car.colors[0] ?? '#1f3a93' };
+}
+
+/** Converts `#rrggbb` to a 24-bit integer color for 3D materials. */
+export function hexToColorInt(hex: string): number {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex);
+  return m ? parseInt(m[1], 16) : 0x1f3a93;
+}

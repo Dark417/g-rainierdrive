@@ -79,16 +79,23 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Task done check | `npm run verify` | fast check + end-to-end in headless Chromium; before saying done |
 | One test file | `npx vitest run tests/unit/<file>` or `npx playwright test tests/e2e/<file>` | while fixing one thing |
 | Play-test | `npm run playtest` | headless bots; writes `reports/playtest/<run>/Report.md` |
+| Play-test (browser) | `npm run playtest:browser` | headless Chromium on `?scene=city&fps=0`: `gpu-probe`, checkpoint screenshots in `shots/` (each after 180 simulated ticks, so traffic is on screen), 3 × 60 s autopilot drives; merges into `Report.md` and `summary.json` |
 | Acceptance, finished phases | `npx vitest run tests/acceptance/P0 tests/acceptance/P1`, then `npx playwright test tests/acceptance/P0 tests/acceptance/P1` | after every task |
 | Phase check | `npm run verify:phase` | verify + all acceptance tests; only at the end of a phase |
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
+| Scenery cache | `npm run fetch:scenery` | needs network; downloads terrain, imagery and OSM buildings into `data/cache/` |
+| State road data (Rainier, WA, OR, city streets) | `npx tsx tools/fetch-roads.ts` | needs network (OSRM `router.project-osrm.org` for the corridor choice, AWS Terrarium tiles) and the Geofabrik extracts `data/cache/geofabrik/washington-latest.osm.pbf` and `oregon-latest.osm.pbf` (download them there first, about 620 MB); reads `data/loop-roads.json`; rewrites `data/{rainier,wa,or,local}-{roads,heights}.json` from real OSM ways (tags, bridges, one-way, shared nodes); about 2 min, OSRM answers cached in `data/cache/osrm/`. It checks the whole network first and stops with the list, changing no file, on a motorway that ends or starts nowhere or a way id used twice; all 8 files are replaced together at the end. Its logic is in `tools/lib/road-select.ts`. The old names `tools/fetch-rainier.ts`, `fetch-wa.ts`, `fetch-or.ts`, `fetch-local-roads.ts` run the same script |
+| Road health check | `npm run health-check` | no network; drives a car briefly on `RD_HEALTH_SAMPLES` random road segments of WA + OR; writes `reports/health-check/<time>.md`; exits 1 when a segment fails |
 | Build | `npm run build` | not used by the loop |
 
 | Mode, parameter or variable | Values | Combine with |
 |---|---|---|
-| `?scene=` (URL) | `corridor` (default, flat road loop), `city` (roads with heights, P2), `physics` (flat arena) | any other URL parameter; an unknown name shows "Unknown scene" |
+| `?scene=` (URL) | `city` (default, roads with heights and 3D scenery, P2), `corridor` (flat road loop, P1), `physics` (flat arena, P0) | any other URL parameter; an unknown name shows "Unknown scene" |
 | `?fps=` (URL) | `30` (default), `60`, `0` = uncapped | any; physics always runs at 60 Hz |
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
+| `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
+| `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
+| `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 
 - **Not valid**: `npm run verify:phase` in the middle of a phase (the current phase's acceptance tests are red by design); two servers on one port.
