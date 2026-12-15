@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-14 21:15 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 21:15 · from Claude chat (planning session, for the user) · done in the commit "Fix #12: final C8 car list (9 cars) in decisions and P10-F5 tasks"
 
 - **C8 car list, final** (the user, replaces the 20:05 list): Tesla Model Y, Tesla Cybertruck; Toyota Camry, Toyota RAV4, Toyota 4Runner, Toyota Highlander, Toyota Tacoma, Toyota Tundra; Subaru Ascent. Nine cars.
 - So the Model 3 card is **B (drop it)**; Outback and Forester are dropped too: a saved `rd.car` of a dropped car falls back to the default car.

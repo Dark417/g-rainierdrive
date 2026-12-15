@@ -106,8 +106,8 @@
   - [ ] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9) · blocked
 - [ ] **P10** (0/11)
   - [ ] **P10-F5** (0/2)
-    - [ ] `P10-F5-T1` 2 more procedural car models (Toyota Tacoma, Tesla Cybertruck; pickup body) in data/cars.json + car-visual parts; catalog = user C8 list + Model 3; car menu lists 8
-    - [ ] `P10-F5-T2` NPC traffic uses every catalog model; all 8 models appear in a 200-car sample
+    - [ ] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
+    - [ ] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
   - [ ] **P10-F4** (0/2)
     - [ ] `P10-F4-T1` Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)
     - [ ] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e

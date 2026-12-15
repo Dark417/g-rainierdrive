@@ -1336,7 +1336,7 @@
     {
       "id": "P10-F5-T1",
       "phase": "P10",
-      "title": "2 more procedural car models (Toyota Tacoma, Tesla Cybertruck; pickup body) in data/cars.json + car-visual parts; catalog = user C8 list + Model 3; car menu lists 8",
+      "title": "Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9",
       "status": "todo",
       "depends": [],
       "tier": "normal",
@@ -1348,7 +1348,7 @@
     {
       "id": "P10-F5-T2",
       "phase": "P10",
-      "title": "NPC traffic uses every catalog model; all 8 models appear in a 200-car sample",
+      "title": "NPC traffic uses every catalog model; all 9 models appear in a 200-car sample",
       "status": "todo",
       "depends": [
         "P10-F5-T1"
