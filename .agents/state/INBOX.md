@@ -16,7 +16,7 @@
   5. **Vertical slice**: about 500 m around the Space Needle to island level first; measure fps and memory; then grow the kit.
 - Decision cards with recommendations (art style; hero zone list; bake vs runtime; budget fps/memory; landmark models made by script vs downloaded with license; order relative to the rest of P10/P11). The planning chat sends them to Jarvis.
 
-## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done in "Rules: review, then merge" (item 6: P11 and P12 proposals follow)
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done in "Rules: review, then merge" (item 6: P11 Plan and P12 Plan are written, cards W1 to W6 and G1 to G6 wait for the user)
 
 **Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
 
