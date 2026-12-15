@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 99 / 108**
+**Done 100 / 108**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,7 +104,7 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (10/19)
+- [ ] **P10** (11/19)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
@@ -127,8 +127,8 @@
     - [ ] `P10-F6-T3` Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick
     - [x] `P10-F6-T4` Pedestrians step aside for a car on the sidewalk, no contact
     - [ ] `P10-F6-T5` The curb is a real low step the car climbs; sidewalks flush with the road at crossings
-  - [ ] **P10-F7** (0/2)
-    - [ ] `P10-F7-T1` Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region
+  - [ ] **P10-F7** (1/2)
+    - [x] `P10-F7-T1` Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region
     - [ ] `P10-F7-T2` Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city
   - [x] **P10-F8** (1/1)
     - [x] `P10-F8-T1` No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay

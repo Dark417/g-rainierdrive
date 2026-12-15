@@ -16,6 +16,21 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 11:31 · P10-F7-T1 done; drives for P10-F6-T5 and P10-F6-T3 running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5 and P10-F6-T3 (built, drives running). P10-F7-T1 is done: data and geometry of the far backdrop, not yet in the scene.
+  - [x] P10-F6-T5: curb of 0.12 m, `tests/unit/curb.test.ts` 4/4
+  - [x] P10-F6-T3: medians are ground with grass or brick, `tests/unit/median.test.ts` 3/3
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, `tests/unit/backdrop.test.ts` 9/9; the drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then P10-F7-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
 ## 2026-12-15 11:27 · WIP P10-F6-T5 and P10-F6-T3: both built, drives running · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

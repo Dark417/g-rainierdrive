@@ -1543,13 +1543,13 @@
       "id": "P10-F7-T1",
       "phase": "P10",
       "title": "Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F7",
       "check": "npx vitest run tests/unit/backdrop.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. Last in the order, but it needs nothing from F1 to F3."
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. Last in the order, but it needs nothing from F1 to F3. | 2026-12-15 cloud: 9 regions (3 more than the 6 test towns where roads go: Eugene, Medford, Ellensburg), 3 distance bands, 1,100 ridge points a region after thinning a skyline of 5 points per degree; under 20,000 triangles for all, 2,200 for the one that is drawn. Points are stored as bearing, distance and height and placed at their true position, so a peak is right from anywhere in the region. Largest errors: bearing under 0.02 degrees, height 0.11 (Hood from Hood River: z9 rounds the summit off). South Sister's top is a flat crater: the test takes any point less than 0.05 degrees under the top as the top."
     },
     {
       "id": "P10-F7-T2",
