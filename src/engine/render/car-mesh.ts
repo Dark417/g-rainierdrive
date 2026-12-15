@@ -37,11 +37,15 @@ export interface CarMesh {
   root: Object3D;
   setAppearance(a: CarAppearance): void;
   setPose(pose: Pose): void;
+  /** Head and tail lamps glow (night, rain, fog). */
+  setLamps(on: boolean): void;
   dispose(): void;
 }
 
 const WHEEL_R = 0.33;
 const TAIL_COLOR = 0xd41a1a;
+const TAIL_GLOW = { off: 0x500000, on: 0xff1a10 };
+const HEAD_GLOW = { off: 0x000000, on: 0xfff0c8 };
 const CLEARANCE = 0.28;
 /** Pickup bed: height of the side rails over the bed floor, and their thickness (m). */
 const BED_RAIL_H = 0.2;
@@ -62,8 +66,8 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
   );
   const tailMat = new MeshLambertMaterial(
     spec.silhouette
-      ? { color: TAIL_COLOR, emissive: 0x500000, transparent: true, opacity: 1, depthWrite: false }
-      : { color: TAIL_COLOR, emissive: 0x500000 },
+      ? { color: TAIL_COLOR, emissive: TAIL_GLOW.off, transparent: true, opacity: 1, depthWrite: false }
+      : { color: TAIL_COLOR, emissive: TAIL_GLOW.off },
   );
   const silMat = spec.silhouette
     ? new MeshBasicMaterial({
@@ -150,6 +154,10 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     setPose(pose) {
       root.position.set(pose.position.x, pose.position.y, pose.position.z);
       root.quaternion.set(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
+    },
+    setLamps(on) {
+      tailMat.emissive.setHex(on ? TAIL_GLOW.on : TAIL_GLOW.off);
+      markMat.emissive.setHex(on ? HEAD_GLOW.on : HEAD_GLOW.off);
     },
     dispose() {
       for (const g of geos) g.dispose();

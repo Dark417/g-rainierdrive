@@ -1,5 +1,5 @@
 // Tasks P4-4: Single-draw-call InstancedMesh renderer for NPC vehicles and urban pedestrians (Design Doc 11 P4).
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshLambertMaterial, Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Object3D } from 'three';
 import type { Vec3 } from '../sim';
 
 export interface TrafficRenderItem {
@@ -27,9 +27,27 @@ const SHAPES = {
   pickup: { cabinH: 0.38, cabinLen: 0.36, cabinZ: -0.07 },
 } as const;
 
+/** Two boxes at the left and right end of a 1 m wide car, as one geometry. */
+function lampPair(): BufferGeometry {
+  const pos: number[] = [];
+  const index: number[] = [];
+  for (const x of [-0.36, 0.36]) {
+    const box = new BoxGeometry(0.2, 0.16, 0.06);
+    const p = box.getAttribute('position');
+    const base = pos.length / 3;
+    for (let i = 0; i < p.count; i++) pos.push(p.getX(i) + x, p.getY(i), p.getZ(i));
+    for (const i of box.getIndex()!.array) index.push(base + i);
+    box.dispose();
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geo.setIndex(index);
+  return geo;
+}
+
 /**
  * Renders up to `maxVehicles` NPC cars (body + cabin, and a dark bed on pickups) and `maxPedestrians` people (torso + head)
- * using 5 InstancedMeshes.
+ * using 5 InstancedMeshes; 2 more for head and tail lamps, which the view shows only while lamps are on.
  */
 export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): TrafficMeshHandle {
   const group = new Group();
@@ -54,6 +72,20 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   carBeds.frustumCulled = false;
   carBeds.count = 0;
 
+  // unlit patches, two per car, seen only while lamps are on: no light of their own on the road
+  const headGeo = lampPair();
+  const headMat = new MeshBasicMaterial({ color: 0xfff3d0 });
+  const tailMat = new MeshBasicMaterial({ color: 0xff2a1c });
+  const carHeads = new InstancedMesh(headGeo, headMat, maxVehicles);
+  const carTails = new InstancedMesh(headGeo, tailMat, maxVehicles);
+  carHeads.name = 'headlamps';
+  carTails.name = 'taillamps';
+  for (const m of [carHeads, carTails]) {
+    m.userData = { shownWith: 'lamps' };
+    m.frustumCulled = false;
+    m.count = 0;
+  }
+
   const pedBodyGeo = new BoxGeometry(0.46, 1.15, 0.34);
   const pedBodyMat = new MeshLambertMaterial({ color: 0xffffff });
   const pedBodies = new InstancedMesh(pedBodyGeo, pedBodyMat, maxPedestrians);
@@ -66,7 +98,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   pedHeads.frustumCulled = false;
   pedHeads.count = 0;
 
-  group.add(carBodies, carCabins, carBeds, pedBodies, pedHeads);
+  group.add(carBodies, carCabins, carBeds, carHeads, carTails, pedBodies, pedHeads);
 
   const dummy = new Object3D();
   const color = new Color();
@@ -89,6 +121,8 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       const nv = Math.min(vehicles.length, maxVehicles);
       carBodies.count = nv;
       carCabins.count = nv;
+      carHeads.count = nv;
+      carTails.count = nv;
       let beds = 0;
       for (let i = 0; i < nv; i++) {
         const v = vehicles[i];
@@ -116,6 +150,14 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
         dummy.updateMatrix();
         carCabins.setMatrixAt(i, dummy.matrix);
 
+        for (const [m, end] of [[carHeads, -1], [carTails, 1]] as const) {
+          const z = end * (l / 2 + 0.02);
+          dummy.scale.set(w, 1, 1);
+          dummy.position.set(pos.x - Math.sin(heading) * z, pos.y + 0.2 + bodyH * 0.62, pos.z + Math.cos(heading) * z);
+          dummy.updateMatrix();
+          m.setMatrixAt(i, dummy.matrix);
+        }
+
         if (v.body === 'pickup') {
           const front = l * (sh.cabinZ + sh.cabinLen / 2);
           const bedOff = (front + l / 2) / 2;
@@ -127,6 +169,8 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       }
       carBeds.count = beds;
       carBeds.instanceMatrix.needsUpdate = true;
+      carHeads.instanceMatrix.needsUpdate = true;
+      carTails.instanceMatrix.needsUpdate = true;
       carBodies.instanceMatrix.needsUpdate = true;
       if (carBodies.instanceColor) carBodies.instanceColor.needsUpdate = true;
       carCabins.instanceMatrix.needsUpdate = true;
@@ -158,6 +202,9 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       cabinMat.dispose();
       bedGeo.dispose();
       bedMat.dispose();
+      headGeo.dispose();
+      headMat.dispose();
+      tailMat.dispose();
       pedBodyGeo.dispose();
       pedBodyMat.dispose();
       pedHeadGeo.dispose();

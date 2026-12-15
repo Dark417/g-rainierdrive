@@ -569,6 +569,8 @@ interface RdDebug {
 - **数据流**：`?time=` / `?weather=` → `games/rainier-drive/environment.ts`（纯计算：西雅图时区、太阳高度与方位、光照颜色）→ 外壳每 250 ms 调 `View.setEnvironment(ViewEnvironment)` → 光、天空、雾。场景、车和物理都读不到它（C5 = A，单测守住）。
 - **默认**：西雅图真实时间（C4 = B）。`noon` 与 P10 以前的画面逐项相同。
 - **不受光的东西**由 `view.ts` 自己调暗：路边线、天空穹顶、水面（`userData.daylight = 'sky'`）。雨和雾里远山与穹顶不画（`userData.clearOnly`），因为它们不吃雾。标牌不变暗，夜里要能读。
+- **灯**（F3-T2）：玩家车一盏 spot light（`view.ts` 跟车，白天不在场景里）；NPC 车头灯尾灯是不受光的贴片；路灯在 `engine/scenery/street-lamps.ts`，按路网放在城区街道边（每 400 m 方格里街道 ≥ 1000 m 才算城区），地上的光是叠加贴片，不是真灯。`userData.shownWith = 'lamps' | 'streetLights'` 的物体只在灯亮时显示。
+- **雨**（F3-T2）：`engine/render/rain.ts`，一个按 16 m 重复的线段图案，整格跟着镜头走。
 - **测试**：Playwright 启动的服务器带 `VITE_RD_TIME=noon`，读像素的测试不随运行时刻变。
 
 ### 4.11 `engine/audio`（P10）

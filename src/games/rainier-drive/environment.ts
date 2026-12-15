@@ -12,7 +12,7 @@ export interface EnvironmentInfo {
   weather: Weather;
   /** Degrees above the horizon (negative = set). */
   sunElevation: number;
-  /** Headlights and street lights are on. */
+  /** Headlights are on (night, rain, fog); street lights only at night. */
   lamps: boolean;
 }
 
@@ -123,6 +123,9 @@ export function lookFor(sun: { elevation: number; azimuth: number }, weather: We
     sky,
     unlit: lerp(a.unlit, b.unlit, t),
     overcast: w ? { color: times(w.grey, sky), near: w.near, far: w.far } : null,
+    lamps: sun.elevation < LAMPS_BELOW || w !== null,
+    streetLights: sun.elevation < LAMPS_BELOW,
+    rain: weather === 'rain',
   };
 }
 
@@ -146,12 +149,12 @@ export function createEnvironment(opts: { time: TimeMode; weather: Weather }, no
   return {
     look: () => lookFor(sun(), weather),
     info() {
-      const { elevation } = sun();
+      const s = sun();
       return {
         time: new Date(wallClock(instant())).toISOString().slice(11, 16),
         weather,
-        sunElevation: elevation,
-        lamps: elevation < LAMPS_BELOW || weather !== 'clear',
+        sunElevation: s.elevation,
+        lamps: lookFor(s, weather).lamps,
       };
     },
   };

@@ -42,6 +42,8 @@ export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export { createSignLayer } from './signs';
 export type { SignLayerHandle, SignSpec } from './signs';
+export { createLampFinder, createStreetLampLayer } from './street-lamps';
+export type { LampFinder, StreetLamp, StreetLampLayer } from './street-lamps';
 export { createLandmarkLabelLayer } from './labels';
 export type { LandmarkLabelItem, LandmarkLabelLayer } from './labels';
 export {

@@ -1455,15 +1455,15 @@
       "id": "P10-F3-T2",
       "phase": "P10",
       "title": "Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F3-T1"
       ],
       "tier": "normal",
       "group": "P10-F3",
       "check": "npx playwright test tests/e2e/environment.spec.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 3/3. Brightness at 22:00 in the box ahead of the car 155, beside it 43 (threshold: > 60 and > 1.8 x beside); noon 105 / 104. Extra: tests/unit/street-lamps.test.ts 5/5. Full e2e 60/61 (fps.spec: needs the PC GPU). Frame cost on a real GPU not measured: at night one spot light on every lit pixel plus 7 draw calls."
     },
     {
       "id": "P10-F3-T3",

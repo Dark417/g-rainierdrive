@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:55 · P10-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress P10-F1-T1 (code part only). Done: F5 (T1, T2), F4 (T1, T2), F3-T1, F3-T2. F1-T1 steps: (1) pure selection of areas from OSM ways with unit tests; (2) `tools/fetch-areas.ts` reading the Geofabrik extracts; (3) the data check `tests/unit/areas-data.test.ts` is written with the data, on the PC.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/environment.spec.ts` green (3/3); `npm run verify:logic` green (403/403); full e2e 60/61, red only `fps.spec.ts` (needs the PC GPU)
+- Review: n.a.
+- Next: P10-F1-T1 area tool, then a look at playtest scenario `city-underpasses`
+- Blocked: P10-F1-T1 data: needs PC (OSM areas), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4). (4) Night frame rate on the PC GPU is not measured.
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Look and listen once: the sound, and the night at `?time=22:00`.
+
 ## 2026-12-15 03:34 · P10-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.

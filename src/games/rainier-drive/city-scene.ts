@@ -9,7 +9,10 @@ import {
   createLandmarkLabelLayer,
   createOpenDataScenery,
   createRoadDistance,
+  createLampFinder,
   createSignLayer,
+  createStreetLampLayer,
+  type StreetLampLayer,
   type LandmarkLabelLayer,
   type RoadHeightSample,
   type Scenery,
@@ -263,6 +266,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let signLayer: SignLayerHandle | null = null;
     let labelLayer: LandmarkLabelLayer | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
+    let lampLayer: StreetLampLayer | null = null;
     const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
     if (view) {
       if (!tilesOff) {
@@ -310,6 +314,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       labelLayer = createLandmarkLabelLayer(landmarkLabels);
       labelLayer.update(start.position);
       view.attach(labelLayer.group);
+      lampLayer = createStreetLampLayer(createLampFinder(graph, (p) => corridor.surfaceHeight(p) !== null));
+      view.attach(lampLayer.group);
       trafficMesh = createTrafficMesh(44, 56);
       view.attach(trafficMesh.object3d);
       carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
@@ -390,6 +396,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           road = roadLabel(graph.nearestEdge(pose.position).edge);
           signLayer?.update(pose.position, scene.active.state().heading);
           labelLayer?.update(pose.position);
+          lampLayer?.update(pose.position);
         }
       },
       refresh() {
@@ -403,6 +410,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         road = roadLabel(graph.nearestEdge(pose.position).edge);
         signLayer?.update(pose.position, scene.active.state().heading);
         labelLayer?.update(pose.position);
+        lampLayer?.update(pose.position);
       },
       reset() {
         const v = scene.active;
@@ -415,6 +423,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         trafficColliders?.dispose();
         labelLayer?.dispose();
         signLayer?.dispose();
+        lampLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();
         car.dispose();
