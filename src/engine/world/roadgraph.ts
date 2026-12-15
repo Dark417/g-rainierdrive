@@ -1,7 +1,7 @@
 // Tasks P1-3, P2-2. Road graph from the OSM JSON: way splitting, nearest queries, Dijkstra route; heights optional.
 import type { createEnu } from '../geo';
 import type { Vec3 } from '../sim';
-import { applyProfile, interp, MinHeap, sampleDistances } from './profile';
+import { applyProfile, CLEARANCE, findCrossings, interp, MinHeap, sampleDistances } from './profile';
 
 /** Height samples per way id: every `step` m along the way plus its end, in decimetres (data/loop-heights.json). */
 export interface LoopHeightsJson { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }
@@ -34,6 +34,8 @@ export interface RoadGraph {
    * `planar`: p.y is unknown (a lat/lon has no altitude): the plan distance alone decides.
    */
   nearestEdge(p: Vec3, opts?: { planar?: boolean }): { edge: RoadEdge; t: number; dist: number };
+  /** Edges that may touch the box, in edge order: every edge with a segment in it, and some from up to 200 m around it. */
+  edgesNear(x0: number, z0: number, x1: number, z1: number): RoadEdge[];
   /** Id of the graph node closest to p. */
   nearestNode(p: Vec3): number;
   /** Node ids from `fromNode` to `toNode` (shortest by length, oneway respected); [] when unreachable. */
@@ -79,6 +81,14 @@ class Grid {
         if (c) c.push(id); else this.cells.set(k, [id]);
       }
     }
+  }
+  /** Ids filed in the cells the box touches, ascending, each once. */
+  within(x0: number, z0: number, x1: number, z1: number): number[] {
+    const ids = new Set<number>();
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) for (const id of this.cells.get(this.key(i, j)) ?? []) ids.add(id);
+    }
+    return [...ids].sort((a, b) => a - b);
   }
   /** `dist(id)` returns the exact distance from p to the item; the closest item id (or -1) is returned. */
   nearest(p: Vec3, dist: (id: number) => number): number {
@@ -150,6 +160,114 @@ function labelUnnamedLinks(edges: RoadEdge[]): void {
 
 /** Max spacing of edge points when heights are given (m). */
 const HEIGHT_STEP = 20;
+
+/** A road of a higher OSM layer whose surface is this far above another road (m) is in the way of a car there. */
+const DECK_DY0 = 0.9;
+const DECK_DY1 = 2.6;
+/** The room a lower road's centre line gets beside the edge of such a road (m): half a car and a little. */
+const DECK_CLEAR = 1.3;
+/** A lower road is moved at most this far (m); one that needs more is left as it is (its heights are the problem). */
+const DECK_MAX_SHIFT = 1.5;
+/** The shift is full this far along the road from where it is needed, then fades out over DECK_FADE m. */
+const DECK_HOLD = HEIGHT_STEP;
+const DECK_FADE = 40;
+
+/**
+ * Roads are drawn wider than they are, so a ramp that climbs close beside another road can have its edge and its wall
+ * in that road's lane (I-5 at I-90: the ramp's wall stood 0.3 m from the centre line of the ramp beside it). Where that
+ * happens the lower road moves sideways, away from the upper one. End nodes stay where they are. Looks only at roads of
+ * layer 1 and up as the upper ones, filed in a 50 m grid, so the cost grows with the length of road, not its square.
+ */
+function clearOfDecks(edges: RoadEdge[]): void {
+  const G = 50, MAX_WIDTH = 30;
+  const key = (i: number, j: number): number => (i + 50_000) * 100_000 + (j + 50_000);
+  const grid = new Map<number, [RoadEdge, number][]>();
+  for (const f of edges) {
+    if (f.layer < 1) continue;
+    for (let k = 1; k < f.points.length; k++) {
+      const a = f.points[k - 1], b = f.points[k], r = Math.min(MAX_WIDTH, f.width) / 2 + DECK_CLEAR;
+      for (let i = Math.floor((Math.min(a.x, b.x) - r) / G); i <= Math.floor((Math.max(a.x, b.x) + r) / G); i++) {
+        for (let j = Math.floor((Math.min(a.z, b.z) - r) / G); j <= Math.floor((Math.max(a.z, b.z) + r) / G); j++) {
+          const l = grid.get(key(i, j));
+          if (l) l.push([f, k]); else grid.set(key(i, j), [[f, k]]);
+        }
+      }
+    }
+  }
+  const moves: [RoadEdge, Vec3[]][] = [];
+  for (const e of edges) {
+    /** Where room is needed: distance along the edge, metres to the left (negative: to the right). */
+    const needs: [number, number][] = [];
+    const cum = [0];
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const L = Math.hypot(b.x - a.x, b.z - a.z);
+      let any = false;
+      for (let i = Math.floor(Math.min(a.x, b.x) / G); i <= Math.floor(Math.max(a.x, b.x) / G) && !any; i++) {
+        for (let j = Math.floor(Math.min(a.z, b.z) / G); j <= Math.floor(Math.max(a.z, b.z) / G) && !any; j++) any = grid.has(key(i, j));
+      }
+      const n = any ? Math.max(1, Math.ceil(L / 2)) : 0;
+      for (let m = 0; m < n; m++) {
+        const t = m / n, p = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+        for (const [f, q] of grid.get(key(Math.floor(p.x / G), Math.floor(p.z / G))) ?? []) {
+          if (f.layer <= e.layer || f.from === e.from || f.from === e.to || f.to === e.from || f.to === e.to) continue;
+          const c = f.points[q - 1], d = f.points[q];
+          const near = nearOnSeg(p, c, d), room = f.width / 2 + DECK_CLEAR - near.d;
+          const dy = c.y + near.s * (d.y - c.y) - p.y;
+          if (room <= 0 || dy < DECK_DY0 || dy > DECK_DY1) continue;
+          // side of p the upper road is on; left of a -> b is (dz, -dx)
+          const side = (c.x + near.s * (d.x - c.x) - p.x) * (b.z - a.z) - (c.z + near.s * (d.z - c.z) - p.z) * (b.x - a.x);
+          needs.push([cum[k - 1] + t * L, side > 0 ? -room : room]);
+        }
+      }
+      cum.push(cum[k - 1] + L);
+    }
+    if (!needs.length) continue;
+    const most = Math.max(...needs.map((v) => v[1])), least = Math.min(...needs.map((v) => v[1]));
+    if (Math.max(most, -least) > DECK_MAX_SHIFT || (most > 0 && least < 0)) continue;
+    const pts = e.points.map((p, k): Vec3 => {
+      if (k === 0 || k === e.points.length - 1) return p;
+      let shift = 0;
+      for (const [at, room] of needs) {
+        const u = Math.max(0, Math.min(1, 1 - (Math.abs(cum[k] - at) - DECK_HOLD) / DECK_FADE)), v = room * u * u * (3 - 2 * u);
+        if (Math.abs(v) > Math.abs(shift)) shift = v;
+      }
+      const a = e.points[k - 1], b = e.points[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+      return L === 0 ? p : { x: p.x + (shift * (b.z - a.z)) / L, y: p.y, z: p.z - (shift * (b.x - a.x)) / L };
+    });
+    moves.push([e, pts]);
+  }
+  for (const [e, pts] of moves) {
+    e.points = pts;
+    e.length = 0;
+    for (let k = 1; k < pts.length; k++) e.length += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+  }
+  if (!moves.length) return;
+  // A crossing that slid along the slope of the upper road can now be short of CLEARANCE: there the moved road goes down
+  // by what is missing, fading out over DECK_FADE m (its ends stay).
+  const box = (e: RoadEdge): [number, number, number, number] => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of e.points) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    return [x0, x1, z0, z1];
+  };
+  const boxes = edges.map(box);
+  for (const [e] of moves) {
+    const [x0, x1, z0, z1] = box(e);
+    const near = edges.filter((_, i) => boxes[i][0] <= x1 && boxes[i][1] >= x0 && boxes[i][2] <= z1 && boxes[i][3] >= z0);
+    const cum = [0];
+    for (let k = 1; k < e.points.length; k++) cum.push(cum[k - 1] + Math.hypot(e.points[k].x - e.points[k - 1].x, e.points[k].z - e.points[k - 1].z));
+    for (const c of findCrossings(near)) {
+      if (near[c.lower] !== e) continue;
+      const u = near[c.upper].points, at = cum[c.lk] + c.ls * (cum[c.lk + 1] - cum[c.lk]);
+      const weight = cum.map((d, k) => (k === 0 || k === cum.length - 1 ? 0 : Math.max(0, 1 - Math.abs(d - at) / DECK_FADE)));
+      const here = weight[c.lk] + c.ls * (weight[c.lk + 1] - weight[c.lk]);
+      const gap = u[c.uk].y + c.us * (u[c.uk + 1].y - u[c.uk].y) - (e.points[c.lk].y + c.ls * (e.points[c.lk + 1].y - e.points[c.lk].y));
+      if (gap >= CLEARANCE || here <= 0) continue;
+      const down = (CLEARANCE + 0.001 - gap) / here;
+      e.points.forEach((p, k) => { if (weight[k] > 0) p.y -= down * weight[k]; });
+    }
+  }
+}
 
 /**
  * Without `heights` the graph is flat (y = 0, the OSM points only). With `heights` every edge gets a point at least
@@ -261,6 +379,7 @@ export function buildRoadGraph(
       raw.push(r);
     });
     applyProfile(edges, raw, nodeY);
+    clearOfDecks(edges);
   }
 
   const edgeGrid = new Grid();
@@ -327,6 +446,7 @@ export function buildRoadGraph(
       if (id < 0) throw new Error('nearestEdge: the road graph has no edges');
       return { edge: edges[id], ...pr(p, edges[id]) };
     },
+    edgesNear: (x0, z0, x1, z1) => edgeGrid.within(x0, z0, x1, z1).map((id) => edges[id]),
     nearestNode(p) {
       const i = nodeGrid.nearest(p, (k) => {
         const q = nodes.get(nodeIds[k])!.pos;

@@ -1,0 +1,149 @@
+// P10-F7-T2: the far backdrop in the scene: ridges from BACKDROP_SWAP_M on are curtains (`backdrop.ts`), nearer ones the far
+// terrain mesh, where there is one (card C14).
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D } from 'three';
+import { BACKDROP_REGIONS, backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
+import { curvatureDrop } from './far';
+import type { TileProjector } from './tiles';
+
+/** Card C14 = A: real terrain replaces the silhouette from this distance (m). */
+export const BACKDROP_SWAP_M = 30_000;
+const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far
+const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
+const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
+const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
+
+/**
+ * Earth curvature seen from the camera, less its 70 m at the swap: the terrain mesh carries none, and this way the two
+ * have the same height where they take over from each other. Leaves a ridge at most 0.13 degrees too high, less farther out.
+ */
+export const backdropDrop = (d: number): number => Math.max(0, curvatureDrop(d) - curvatureDrop(BACKDROP_SWAP_M));
+
+/** Snow: up to `most` of this colour from 2,000 to 3,000 m above the sea, by the height of the pixel (a curtain has no vertices there). */
+const SNOW = { color: new Color().setRGB(0.8, 0.86, 0.93, SRGBColorSpace), from: 2000, full: 3000, most: 0.7 };
+
+interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
+const gapTo = (b: Box, x: number, z: number): number => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
+
+export interface BackdropLayer {
+  readonly group: Group;
+  /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
+  setTerrain(tiles: readonly Object3D[]): void;
+  /** Every frame, with where the camera is (not where it is going). */
+  update(cam: { x: number; z: number }): void;
+  region(): string;
+  dispose(): void;
+}
+
+export function createBackdropLayer(data: BackdropJson, enu: TileProjector): BackdropLayer {
+  const group = new Group();
+  // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
+  // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
+  // `boxes` = minX, minZ, maxX, maxZ of the tiles that reach into the circle; the rest are empty.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, boxes: Array.from({ length: MAX_TILES }, () => new Vector4(1, 1, 0, 0)) };
+  const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.clipEye = { value: clip.eye };
+    s.uniforms.clipBoxes = { value: clip.boxes };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipBoxes[${MAX_TILES}];`)
+      .replace('void main() {', `void main() {
+if (distance(vPlan, clipEye) < ${clip.radius}.0) {
+  for (int i = 0; i < ${MAX_TILES}; i++) if (all(greaterThanEqual(vPlan, clipBoxes[i].xy)) && all(lessThanEqual(vPlan, clipBoxes[i].zw))) discard;
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
+  };
+  const mesh = new Mesh(new BufferGeometry(), mat);
+  mesh.frustumCulled = false; // it goes all the way round
+  mesh.userData = { daylight: 'sky', clearOnly: true };
+  group.add(mesh);
+  let tiles: { obj: Object3D; box: Box }[] = [];
+  let region = '';
+  let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
+  let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
+  let at: { x: number; z: number } | null = null;
+  const clipTerrain = (m: Material): void => {
+    m.userData.clip = clip;
+    const own = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      own.call(m, s, r);
+      s.uniforms.clipEye = { value: clip.eye };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;')
+        .replace('void main() {', `void main() {\nif (distance(vPlan, clipEye) >= ${clip.radius}.0) discard;`);
+    };
+    m.needsUpdate = true;
+  };
+
+  const show = (id: string): void => {
+    region = id;
+    const s = buildBackdropStrip(data.regions[id], enu, BACKDROP_REGIONS.find((r) => r.id === id)?.alt), c = new Color();
+    for (let k = 0; k < s.colors.length; k += 3) c.setRGB(s.colors[k], s.colors[k + 1], s.colors[k + 2], SRGBColorSpace).toArray(s.colors, k);
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(s.positions, 3));
+    geo.setAttribute('color', new BufferAttribute(s.colors, 3));
+    geo.setAttribute('alt', new BufferAttribute(s.alts, 1));
+    mesh.geometry.dispose();
+    mesh.geometry = geo;
+    all = s.indices;
+    alts = s.alts;
+  };
+
+  return {
+    group,
+    setTerrain(objs) {
+      tiles = objs.map((obj) => {
+        const g = (obj as Mesh).geometry;
+        g.computeBoundingBox();
+        clipTerrain((obj as Mesh).material as Material);
+        const b = g.boundingBox!;
+        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z } };
+      });
+      at = null;
+    },
+    update(cam) {
+      clip.eye.set(cam.x, cam.z);
+      let used = 0;
+      for (const { obj, box } of tiles) {
+        obj.visible = gapTo(box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
+        if (obj.visible && used < MAX_TILES) clip.boxes[used++].set(box.minX, box.minZ, box.maxX, box.maxZ);
+      }
+      for (; used < MAX_TILES; used++) clip.boxes[used].set(1, 1, 0, 0);
+      if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
+      at = { x: cam.x, z: cam.z };
+      const near = backdropRegionAt(data, enu, cam.x, cam.z);
+      if (near !== region) {
+        const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
+        if (!region || dist(near) < dist(region) - KEEP_M) show(near);
+      }
+      const attr = mesh.geometry.getAttribute('position'), P = attr.array;
+      for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
+      attr.needsUpdate = true;
+      const dist = (v: number): number => Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z);
+      /** How near the curtain between two of its vertices comes to the camera. */
+      const passes = (a: number, b: number): number => {
+        const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
+        const t = Math.min(1, Math.max(0, -(ax * dx + az * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(ax + t * dx, az + t * dz);
+      };
+      const keep: number[] = [];
+      for (let k = 0; k < all.length; k += 6) {
+        const a = all[k], b = all[k + 2];
+        if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
+        const da = dist(a), db = dist(b);
+        if (passes(a, b) < BARE_M) continue;
+        // wholly clipped (both ends in one tile) until the next look: not worth drawing
+        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
+        for (let m = 0; m < 6; m++) keep.push(all[k + m]);
+      }
+      mesh.geometry.setIndex(keep);
+    },
+    region: () => region,
+    dispose() {
+      mesh.geometry.dispose();
+      mat.dispose();
+    },
+  };
+}

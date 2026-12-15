@@ -16,6 +16,706 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:20 · P10-F9-T3 and the user's answers (inbox 17:15) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); close this lane: PR #15 merges without P10-F1 and F2, the new features go to new lanes.
+- Status: in progress: full check for the merge of PR #15. Done: the answers are in `docs/decisions.md`, the new features are tasks P10-F9 to F12, plain ground outside the cached terrain (P10-F9-T3), two unused files deleted
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review since 15:48 (Plano time) · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green, `ground.test.ts` and `hud.test.ts` 6/6; the full check runs next
+- Review: round 3 fixed (6 of 6); round 4 not run by the PC yet. Rule: no review for 60 minutes = merge on green, then `review-pending`
+- Next: full check, merge PR #15, then P10-F9-T1 (teleport by click) on a new lane `claude/p10-f9-map`
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; P10-F12-T1: needs PC (GPU); regenerating road data (inbox 02:54): needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min). Plain ground with a real scenery cache was not looked at
+- For the user: none
+
+## 2026-12-15 17:01 · handoff: false backdrop walls fixed · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Done in this run: the two checks the last run left out (health-check, browser play-test), and the fault its screenshots showed: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90). On 10,252 road cells of 1 km: 859 false walls before, 7 after (at most 4.6 degrees, over 2 km away), none within 300 m. Every P10 task that does not need the PC is done
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green; unit 469/469; acceptance P0 to P9 headless 88/88; health-check 200/200 (on 171e5d3); playtest:browser PASS, 13 shots; all browser tests 82/87, then `backdrop.spec` adapted and green (2/2). Red: `fps.spec` (needs the PC GPU), P2 browser acceptance "shows terrain" and "Downtown has its buildings" (need the scenery cache), P1 browser acceptance "loads in under 5 s" (5.05 to 5.2 s in the cloud; the code before this run also fails it some of the time; that scene builds no backdrop)
+- Review: round 3 fixed (6 of 6), needs round 4 on the PC, now with this fix
+- Next: on the PC: (1) review round 4 of PR #15 and the red checks above; with the scenery cache look once at `?weather=fog` near Paradise and at Rainier from 25 to 35 km; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; refused from the cloud again today); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: far ridges seen from away from the region's centre (Tacoma, looking at Rainier) can end in a short upright edge with a narrow gap: the price of the fix. The play-test verdict does not look at the pictures: open `shots/`. Not merged on purpose: five P10 tasks are open and not all checks are green. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min). The whole browser suite takes 11 min
+- For the user: (1) Merging from the cloud: `fps.spec` and two P2 browser tests can never be green there, so "merge on green" never happens with the PC off. A: these three count as "PC only", the cloud may merge with them red and the PC runs them later with the review; B: only the PC merges. Recommended: A. (2) PR #15 waits for five tasks that need map data from the PC. A: run the two data tools on the PC, then finish P10 on this lane; B: merge this lane after the review and do F1, F2 and the P10 exit on a new one. Recommended: B, the lane is already large. (3) Cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`). (4) With the scenery cache there is no ground beside roads outside Puget Sound, and near Rainier the car drives below the rough terrain; card G2 = B repairs Rainier, plain ground elsewhere is a small task: yes or no? (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
+## 2026-12-15 16:06 · WIP Fix #15: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: backdrop curtains that join two different ridges stood beside roads as walls up to 88 degrees high (Tacoma, Leavenworth, US-101, I-90).
+- Status: in progress Fix #15 (P10-F7-T1/T2). Steps: ✅ red test · ✅ curtains step at a jump in distance · ✅ nearness measured along the whole curtain · ✅ scan of all roads · ⬜ full check, screenshots
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · backdrop unit tests 16/16 (two red on the old code), typecheck green
+- Review: round 3 fixed, needs round 4 on the PC
+- Next: the full check
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud again); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 15:48 handoff are still open
+
+## 2026-12-15 16:04 · start: false backdrop walls (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); a fault found by the browser play-test of 171e5d3: at Tacoma and Leavenworth a backdrop curtain joins a ridge 43 km away with one 6 km away and passes beside the car (a false wall up to 66 degrees high).
+- Status: in progress Fix #15 (P10-F7-T1/T2). Steps: ⬜ red test · ⬜ curtains step at a jump in distance · ⬜ check from all roads · ⬜ full check, screenshots
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 171e5d3 · health-check 200/200, playtest:browser PASS (its verdict does not see the wall)
+- Review: round 3 fixed, needs round 4 on the PC
+- Next: the steps above
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud again); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 15:48 handoff are still open
+
+## 2026-12-15 15:48 · handoff: review round 3 fixed · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Done in this run: the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3), each with a test that was red first. Every P10 task that does not need the PC is done
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 6a74624 (code unchanged since) · typecheck green; unit 467/467; acceptance P0 to P9 headless 88/88; all browser tests 84/87. Red, the same three as before: `fps.spec` (needs the PC GPU), P2 browser acceptance "shows terrain" and "Downtown has its buildings" (need the scenery cache). `npm run playtest:browser` and `npm run health-check` not run
+- Review: round 3 fixed (6 of 6), needs round 4 on the PC
+- Next: on the PC: (1) review round 4 of PR #15 and the three red checks above; with the scenery cache look once at `?weather=fog` near Paradise and at Rainier from 25 to 35 km; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; refused from the cloud again today); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: not merged on purpose: five P10 tasks are open and the three checks cannot be green in the cloud. Commit bce1084 has one red unit test (`corridor-layers`), fixed in 741256a. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (16 min). The whole browser suite takes 11 min
+- For the user: (1) Merging from the cloud: `fps.spec` and two P2 browser tests can never be green there, so "merge on green" never happens with the PC off. A: these three count as "PC only", the cloud may merge with them red and the PC runs them later with the review; B: only the PC merges. Recommended: A. (2) PR #15 waits for five tasks that need map data from the PC. A: run the two data tools on the PC, then finish P10 on this lane; B: merge this lane after the review and do F1, F2 and the P10 exit on a new one. Recommended: B, the lane is already large. (3) Cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`). (4) With the scenery cache there is no ground beside roads outside Puget Sound, and near Rainier the car drives below the rough terrain; card G2 = B repairs Rainier, plain ground elsewhere is a small task: yes or no? (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
+## 2026-12-15 15:10 · Fix #15 round 3 finding 6 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 to 6 · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · city-start 1/1 (red on the old code), typecheck green
+- Review: round 3 (Codex on the PC), finding 6 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 15:09 · Fix #15 round 3 finding 4 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ✅ 3 silhouette clip · ✅ 5 clip centre per frame · ✅ 4 near terrain in rain and fog · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · backdrop.spec 2/2 (the new one red on the old code), backdrop, far, view and scenery unit tests 47/47, typecheck green
+- Review: round 3 (Codex on the PC), finding 4 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 15:06 · Fix #15 round 3 finding 5 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ✅ 3 silhouette clip · ✅ 5 clip centre per frame · ⬜ 4 near terrain in rain and fog · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · backdrop-swap 5/5 (the new one red on the old code), backdrop.spec 1/1, typecheck green
+- Review: round 3 (Codex on the PC), finding 5 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 15:05 · Fix #15 round 3 finding 3 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ✅ 3 silhouette clip · ⬜ 5 clip centre per frame · ⬜ 4 near terrain in rain and fog · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · backdrop-swap 4/4, backdrop.spec 1/1 (red on the old code), typecheck green
+- Review: round 3 (Codex on the PC), finding 3 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 15:03 · Fix #15 round 3 finding 2: limit at 120 degrees · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ⬜ 3 silhouette clip · ⬜ 4 near terrain in rain and fog · ⬜ 5 clip centre per frame · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · the 9 unit test files that build a corridor 60/60, typecheck green. Correction: commit bce1084 said green, but one of them (corridor-layers, a bend of exactly 120 degrees) was red there; fixed here
+- Review: round 3 (Codex on the PC), findings 1 and 2 done
+- Next: finding 3
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 15:01 · Fix #15 round 3 finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ⬜ 3 silhouette clip · ⬜ 4 near terrain in rain and fog · ⬜ 5 clip centre per frame · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · every unit test that builds a corridor, typecheck green
+- Review: round 3 (Codex on the PC), finding 2 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 14:57 · Fix #15 round 3 finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ⬜ 2 sharp-bend curb surface · ⬜ 3 silhouette clip · ⬜ 4 near terrain in rain and fog · ⬜ 5 clip centre per frame · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · pedestrian and traffic unit tests 30/30, typecheck green
+- Review: round 3 (Codex on the PC), finding 1 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 14:56 · Fix #15: start mark, review round 3 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ⬜ 1 freeway step aside · ⬜ 2 sharp-bend curb surface · ⬜ 3 silhouette clip · ⬜ 4 near terrain in rain and fog · ⬜ 5 clip centre per frame · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: 69221fd · nothing run yet in this session
+- Review: round 3 (Codex on the PC), findings open
+- Next: finding 1
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
+## 2026-12-15 13:55 · handoff: review round 2 fixed, P11 and P12 proposals · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Done in this run: the four findings of review round 2 (0 P1, 3 P2, 1 P3), the merge rule of inbox 12:20 in `AGENTS.md`, proposals `docs/proposals/P11 Plan.md` and `P12 Plan.md`. Every P10 task that does not need the PC is done
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: e48854d (code unchanged since) · typecheck green; unit 462/462; acceptance P0 to P9 headless 88/88; all browser tests 82/85. Red: `fps.spec` (needs the PC GPU), P2 browser acceptance "shows terrain" and "Downtown has its buildings" (need the scenery cache). Before the fixes: `npm run playtest:browser` PASS, frame budget skipped
+- Review: round 2 fixed (4 of 4, each with a test that was red first), needs round 3 on the PC
+- Next: on the PC: (1) review round 3 of PR #15 and the three red checks above; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; refused from the cloud again today); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: not merged on purpose: five P10 tasks are open and the three checks cannot be green in the cloud. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (15 min). The whole browser suite takes 10 min
+- For the user: (1) Merging from the cloud: `fps.spec` and two P2 browser tests can never be green there, so "merge on green" never happens with the PC off. A: these three count as "PC only", the cloud may merge with them red and the PC runs them later with the review; B: only the PC merges. Recommended: A. (2) PR #15 waits for five tasks that need map data from the PC. A: run the two data tools on the PC, then finish P10 on this lane; B: merge this lane after the review and do F1, F2 and the P10 exit on a new one. Recommended: B, the lane is already large. (3) Cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`). (4) With the scenery cache there is no ground beside roads outside Puget Sound, and near Rainier the car drives below the rough terrain; card G2 = B repairs Rainier, plain ground elsewhere is a small task: yes or no? (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
+## 2026-12-15 13:30 · Fix #15 finding 4 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 median hole · ✅ 2 pedestrians · ✅ 3 silhouette and terrain swap · ✅ 4 viewpoint candidates · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · `area-select.test.ts` 8/8, typecheck green; the tool ran on two small made-up extracts: fails with the old code, 4 areas with the new
+- Review: round 2 (Codex on the PC), finding 4 fixed
+- Next: full check, then label `needs-review`
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
+## 2026-12-15 13:26 · Fix #15 finding 3 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 median hole · ✅ 2 pedestrians · ✅ 3 silhouette and terrain swap · ⬜ 4 viewpoint candidates · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · `backdrop-swap.test.ts` and `backdrop.test.ts` 13/13; typecheck green; looked at in the browser with real elevation tiles (before and after, three places), no shader error
+- Review: round 2 (Codex on the PC), finding 3 fixed
+- Next: finding 4
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
+## 2026-12-15 13:13 · Fix #15 finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 median hole · ✅ 2 pedestrians · ⬜ 3 silhouette and terrain swap · ⬜ 4 viewpoint candidates · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · `pedestrian-dodge.test.ts` 6/6 green
+- Review: round 2 (Codex on the PC), finding 2 fixed
+- Next: finding 3
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
+## 2026-12-15 13:12 · Fix #15 finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 median hole · ⬜ 2 pedestrians · ⬜ 3 silhouette and terrain swap · ⬜ 4 viewpoint candidates · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · `soft-edges.test.ts` and `median.test.ts` green
+- Review: round 2 (Codex on the PC), finding 1 fixed
+- Next: finding 2
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
+## 2026-12-15 13:15 · Fix #15 review round 2: start · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ⬜ 1 median hole · ⬜ 2 pedestrians step into the next lane · ⬜ 3 silhouette and terrain swap · ⬜ 4 viewpoint candidates · ⬜ full check, label `needs-review`
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: bec9f8a · browser acceptance P0, P1, P4, P6 to P9 17/17; `npm run playtest:browser` PASS (frame budget skipped, no GPU); the rest as in the 12:45 entry
+- Review: round 2 (Codex on the PC) has findings, all four confirmed in the code
+- Next: Fix #15 finding 1, with a test that is red first
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused again from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
+## 2026-12-15 12:45 · handoff: curb, medians and far backdrop done; the rest of P10 waits for the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off. Every P10 task that does not need the PC is done. Done in this run: P10-F6-T2, P10-F6-T3, P10-F6-T5, P10-F7-T1, P10-F7-T2, and the proposal `docs/proposals/Detail Plan.md`
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · typecheck green; unit 458/458; acceptance P0 to P9 headless 88/88 (with `npm run playtest` inside); e2e 60/62: `fps.spec` needs the PC GPU, and the 10 s load limit of `city.spec` was missed once (10.5 s), then 7.7 to 8.3 s in five loads; browser acceptance P2, P3, P5 4/6 (the two need the scenery cache). Not run: browser acceptance P0, P1, P4, P6 to P9, `playtest:browser`
+- Review: round 1 fixed (8 of 8), needs round 2 on the PC
+- Next: on the PC: (1) review round 2 of PR #15; (2) road data, inbox 02:54: `npx tsx tools/fetch-roads.ts` and the checks listed there; (3) P10-F1-T1: `npx tsx tools/fetch-areas.ts`, then P10-F1-T2, P10-F2-T1, P10-F2-T2, P10-F3-T3 can run anywhere
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (memory). The autopilot drives are chaotic: run P0 to P9 again after touching strips, curbs or `car.ts`. The road itself jumps by up to 25 % where downtown streets cross (old; the car now lands upright). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) Merge rule of inbox 12:20: not carried out, because the scheduled task says "do not merge"; change step 5 of the task if you want cloud merges. (2) Cards D1 to D7 in `docs/proposals/Detail Plan.md`. (3) With the scenery cache there is no ground beside roads outside Puget Sound (Portland, Bend): A: plain ground there as without the cache, small task; B: real terrain, about 8 times the far tiles to download. Recommended: A. (4) Try it: a curb, the planted strip of Mercer Street, Mount Hood from Portland. (5) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`?
+
+## 2026-12-15 12:22 · Detail Plan proposal written; last full run of P10-F6-T5, P10-F6-T3, P10-F7-T2 going · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress (last full run going) P10-F6-T5, P10-F6-T3 and P10-F7-T2. All three are built and their own tests are green.
+  - [x] P10-F6-T5: curb of 0.08 m (0.12 made the car flip on 3 % of wall hits), `tests/unit/curb.test.ts`
+  - [x] P10-F6-T3: medians, `tests/unit/median.test.ts`
+  - [x] P10-F7-T2: `backdrop-layer.ts` in the city scene, `tests/unit/backdrop-swap.test.ts`
+  - [x] the P2 lap rolled over on 5th Avenue (road humps at crossings, chaotic): turning is damped in the air, `tests/unit/car-air.test.ts`
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time; a look at the backdrop with real tiles
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, the new tests green; P2 lap green; the other drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then tick the three tasks
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests with `--testTimeout=600000` (building the two-state world takes over 5 s in the cloud). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (0) `docs/proposals/Detail Plan.md`: cards D1 to D7; the new merge rule (inbox 12:20) contradicts the scheduled task, see the note there. (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 12:20 · WIP P10-F6-T5, P10-F6-T3, P10-F7-T2: curb 8 cm, last full run going · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress (last full run going) P10-F6-T5, P10-F6-T3 and P10-F7-T2. All three are built and their own tests are green.
+  - [x] P10-F6-T5: curb of 0.08 m (0.12 made the car flip on 3 % of wall hits), `tests/unit/curb.test.ts`
+  - [x] P10-F6-T3: medians, `tests/unit/median.test.ts`
+  - [x] P10-F7-T2: `backdrop-layer.ts` in the city scene, `tests/unit/backdrop-swap.test.ts`
+  - [x] the P2 lap rolled over on 5th Avenue (road humps at crossings, chaotic): turning is damped in the air, `tests/unit/car-air.test.ts`
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time; a look at the backdrop with real tiles
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, the new tests green; P2 lap green; the other drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then tick the three tasks
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests with `--testTimeout=600000` (building the two-state world takes over 5 s in the cloud). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 11:50 · WIP P10-F6-T5, P10-F6-T3, P10-F7-T2: built, all drives running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5, P10-F6-T3 and P10-F7-T2. All three are built and their own tests are green.
+  - [x] P10-F6-T5: curb of 0.12 m, `tests/unit/curb.test.ts`
+  - [x] P10-F6-T3: medians, `tests/unit/median.test.ts`
+  - [x] P10-F7-T2: `backdrop-layer.ts` in the city scene, `tests/unit/backdrop-swap.test.ts`
+  - [x] the P2 lap rolled over on 5th Avenue (road humps at crossings, chaotic): turning is damped in the air, `tests/unit/car-air.test.ts`
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time; a look at the backdrop with real tiles
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, the new tests green; P2 lap green; the other drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then tick the three tasks
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests with `--testTimeout=600000` (building the two-state world takes over 5 s in the cloud). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 11:31 · P10-F7-T1 done; drives for P10-F6-T5 and P10-F6-T3 running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5 and P10-F6-T3 (built, drives running). P10-F7-T1 is done: data and geometry of the far backdrop, not yet in the scene.
+  - [x] P10-F6-T5: curb of 0.12 m, `tests/unit/curb.test.ts` 4/4
+  - [x] P10-F6-T3: medians are ground with grass or brick, `tests/unit/median.test.ts` 3/3
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, `tests/unit/backdrop.test.ts` 9/9; the drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then P10-F7-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 11:27 · WIP P10-F6-T5 and P10-F6-T3: both built, drives running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5 and P10-F6-T3.
+  - [x] P10-F6-T5: curb of 0.12 m, `tests/unit/curb.test.ts` 4/4
+  - [x] P10-F6-T3: medians are ground with grass or brick, `tests/unit/median.test.ts` 3/3
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, the two new tests green; the drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then P10-F7-T1, P10-F7-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 11:16 · WIP P10-F6-T5: the curb is a step, drives running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5.
+  - [x] strip raised by 0.12 m with a leaning face, level with the road near other roads
+  - [x] `surfaceHeight` gives the raised height (`curbRise` = the step alone)
+  - [x] `tests/unit/curb.test.ts` 4/4
+  - [ ] acceptance P0 to P9 headless, playtest, unit
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, curb / soft-edges / sidewalk / pedestrian-dodge tests green; the drives not yet run
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then P10-F6-T3 (medians), P10-F7-T1
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 11:08 · P10-F6-T2 done (start time); P10-F6-T5 in progress · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5. P10-F6-T2 is done: sidewalks in the city, and the page starts faster than before them.
+  - [ ] strip raised by 0.12 m with a leaning face, level with the road near other roads
+  - [ ] `surfaceHeight` and people on the raised height
+  - [ ] `tests/unit/curb.test.ts`; P1 to P9 drives; playtest
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, unit 437/437, `city.spec` 5/5
+- Review: round 1 fixed, needs a new round on the PC
+- Next: P10-F6-T5, then P10-F6-T3 (medians), P10-F7-T1
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: run P1 to P9 again (about 13 min) after touching strips or curbs. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 10:29 · handoff: review round 1 fixed, sidewalks on; next the start time and the curb step · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: handed off at the 2-hour limit. Done in this run: findings 1 to 8 of review P10 round 1; P5 locked tests (card A); P10-F6-T1, P10-F6-T4, P10-F8-T1; tasks F6, F7, F8 written. P10-F6-T2 works (sidewalks in the city, all drives green) and is not ticked: step 6, the start time, is open
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: f688340 · `npm run playtest` PASS (30 scenarios); typecheck green; unit 440/440 and acceptance P1 to P9 headless 55/55 before P10-F8-T1 (which touches only the picture), the files it touches again after it 39/39; e2e 61/62 on f6e7009 (red `fps.spec`: PC GPU), `city.spec` 5/5 on f688340; browser acceptance P3 and P5 3/3. Not run: browser acceptance P0 to P2, P4, P6 to P9
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: P10-F6-T2 step 6: start time (numbers and ideas in its notes in `tasks.json`): page ready in the cloud after 8.6 s alone (7.7 before), 10.1 to 11.4 s in a row of loads (7.1 to 9.2 before), limit of `city.spec` 10 s. Then P10-F6-T5 (real curb step, hints in its notes), P10-F6-T3 (medians), P10-F7-T1 (cloud can reach the elevation tiles). On the PC: `npm run playtest` (finding 1 flipped only there), then road data (inbox 02:54) and area data (P10-F1-T1)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one; run P1 to P9 again (about 13 min) after touching strips or curbs. Sidewalk width 3 m puts the P2 crossing test's probe exactly on the wall. F9 recordings with traffic from before finding 5 are refused. One Vite dev server per project: stop your own before Playwright. Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) Drive onto a sidewalk once: 2.8 m wide, 70 % of top speed; the curb is still flat, the real step is P10-F6-T5. (2) Buildings beside the sidewalk have no collision yet (P10-F2). (3) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (4) A PC session: playtest rerun, road and area data, review round 2
+
+## 2026-12-15 10:22 · P10-F8-T1 done: no floating names in the 3D view · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: P10-F8-T1 done (landmark labels and the arrival banner are gone, road signs stay); new task P10-F6-T5 (real curb step) written; P10-F6-T2 open on its start time only
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/city.spec.ts` green (5/5), typecheck green
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 10:14 · WIP P10-F6-T2: sidewalks checked on all drives; start time open · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. [x] (1) to (4) strip, look, 70 % speed, `on-road`; [x] (5) P1 to P9 drives, playtest, e2e green; [ ] (6) start time: the cloud page is ready after about 10.5 s, about 8 s before the sidewalks; the task asks for no more than before
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · acceptance P1 to P9 headless green (55/55, P5 included); `npm run playtest` PASS 30/30; e2e 61/62 (red `fps.spec`: PC GPU); unit green
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: step 6; numbers and ideas are in the notes of P10-F6-T2 in `tasks.json`
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 10:14 · P10-F6-T4 done: pedestrians step aside on the sidewalk · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: P10-F6-T4 done; P10-F6-T2 works but is not ticked (start time, see the next entry)
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/pedestrian-dodge.test.ts` green (5/5); unit green (437 of 437 after one drive in `replay-traffic.test.ts` was moved so that it meets NPC cars again); e2e 61/62 (red `fps.spec`: PC GPU)
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: commit the rest of F6-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 09:31 · WIP P10-F6-T2: sidewalks on in the city · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. [x] (1) strip on in the city, hard at the shore (road under 2 m above the sea); [x] (2) sidewalk and curb drawn, lamps, buildings and ground follow the road; [x] (3) 70 % speed on the strip; [x] (4) `on-road` invariant (not used by the drives yet); [ ] (5) P1 to P9 drives, playtest, start time, e2e
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/sidewalk.test.ts tests/unit/street-lamps.test.ts tests/unit/soft-edges.test.ts` green; three city laps of the playtest green with sidewalks; acceptance running
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: step 5; if a locked drive flips and cannot be fixed, take `softStrip: SIDEWALK` out of `createCityWorld` (roads.ts): that alone turns it off
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 09:26 · P10-F6-T1 done: soft road edges, part 1; start P10-F6-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. F6-T1 done: `buildCorridor` can add a drivable strip beside soft edges (`softStrip`, off by default), the road itself is the same to the bit. F6-T2 steps: [ ] (1) strip on in the city, hard at water; [ ] (2) sidewalk and curb drawn, lamps, buildings and terrain follow the road, not the strip; [ ] (3) 70 % speed on the strip; [ ] (4) `on-road` invariant; [ ] (5) P1 to P9 drives, playtest, start time
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npm run verify:logic` green, `tests/unit/soft-edges.test.ts` 5/5; on 777b956: playtest PASS 30/30, health check 200/200, e2e 60/62 (red `fps.spec`: PC GPU; `wa-map.spec` once under load, green alone)
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: the steps above; if a locked drive flips, the strip stays off in the city and the task is handed over
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 09:11 · P5 locked tests take the user's 9 cars (card P5 = A) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T1. This commit: the one edit of `tests/acceptance/P5/*` the user allowed (id list, `wagon` line); decision row written. F6-T1 steps: [x] (1) edge kinds; [x] (2) strip in `buildCorridor`, off by default (not committed yet); [ ] (3) tests; [ ] (4) unit and acceptance unchanged
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/acceptance/P5 --testTimeout=120000` green (3/3), `npx playwright test tests/acceptance/P5` green (1/1); e2e on 777b956 59 or more of 62, red `fps.spec` (needs the PC GPU) and `wa-map.spec` (being looked at)
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: F6-T1 steps 3 and 4
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 09:06 · in progress P10-F6-T1 (soft road edges, part 1) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T1. Review findings 1 to 8 done; inbox 08:55 (cards all A): decisions and tasks F6, F7 written; P5 list edited, browser half still to run. Steps: [ ] (1) edge kinds; [ ] (2) strip in `buildCorridor`, off by default; [ ] (3) `tests/unit/soft-edges.test.ts`; [ ] (4) unit and acceptance unchanged
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 777b956 · `npm run verify:logic` green (423/423); acceptance P1 to P4, P6 to P9 green (52/52); e2e and playtest running
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: the steps above, then P10-F6-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
+## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 7 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 7, the first lamp query no longer scans the state road graph. Left: none; full checks running
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/street-lamps.test.ts tests/unit/roadgraph.test.ts` green (22/22), typecheck green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 6 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 6, street lamps are there on the first frame of a night. Left: 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/environment.spec.ts -g '22:00: the street'` green (red before), typecheck green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 1, looking for an oncoming player no longer changes traffic. Left: 6, 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npm run playtest` PASS 30/30 (`city-loop-spaceNeedle` 20,000 ticks, `city-traffic-5min` 18,000); new unit test red before, green now; acceptance P1 to P4, P6 to P9 green (52/52)
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:43 · Fix #15: P10 review round 1, finding 3 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 3, a motorway extension goes with the piece it was made for. Left: 1, 6, 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/road-select.test.ts` green, typecheck green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:42 · Fix #15: P10 review round 1, finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 2, an exit counts only when its street is imported and legal; ramp ends are checked. Left: 1, 3, 6, 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/road-select.test.ts` green, typecheck green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:41 · Fix #15: P10 review round 1, finding 4 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 4, a failed rename puts the old road files back. Left: 1, 2, 3, 6, 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/road-select.test.ts` green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:41 · Fix #15: P10 review round 1, finding 5 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 5, the road network id covers heights and traffic tags. Left: 1, 2, 3, 4, 6, 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/snapshot-check.test.ts` green (red before)
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:41 · Fix #15: P10 review round 1, finding 8 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 8, areas.json size limit in UTF-8 bytes. Left: 1 to 7
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/area-select.test.ts` green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
+## 2026-12-15 08:39 · in progress: review findings, P10 round 1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: fix the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. [ ] 1 traffic pre-plan (P1); [ ] 2 ramp ends; [ ] 3 claimed extensions; [ ] 4 replace as one set; [ ] 5 road network id; [ ] 6 lamps on the first frame; [ ] 7 lamp query cost; [ ] 8 UTF-8 bytes
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 5c25279 · `npm run verify:logic` green (415/415), `npm run playtest` PASS 30/30 in the cloud; on the PC two scenarios flip (finding 1)
+- Review: in progress (round 1 findings)
+- Next: the steps above, then hand off
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: see the 08:32 entry. No edit of locked tests before the P5 card is confirmed.
+- For the user: unchanged from the 08:32 entry (P5 test card, cards C10 to C15, a PC session for the data).
+
+## 2026-12-15 08:32 · handoff: playtest `city-underpasses` green; the rest of P10 needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; this run: the last cloud-side item of the open inbox entry (02:54).
+- Status: handed off, every remaining task is blocked. Done in this run: the two red crossings (I-5 ramp 89, I-405 ramp 14776) and two defects found on the way: dips of 0.3 to 1 m where a motorway way is cut in two, and the Denny Way bridge pulled down 0.6 m by a ramp below. Done before: P10-F5-T1, F5-T2, F4-T1, F4-T2, F3-T1, F3-T2; P10-F1-T1 has its tool, not its data.
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 5c25279 · `npm run playtest` PASS 30/30; `npm run verify:logic` green (415/415); health check 200/200; acceptance P1 to P4 and P6 to P9 headless 51/52: red P9 endurance, heap growth 250.26 MB (limit 250), while the playtest ran beside it; P9 alone green 2 of 2. Not run: e2e and browser acceptance (last run 04:45 on 989a338: e2e 60/61, browser 20/23), P5 (red by design, card below).
+- Review: needs-review (self-check only)
+- Next: on the PC, in this order: (1) `npx tsx tools/fetch-roads.ts` and its checks (inbox 02:54); (2) `npx tsx tools/fetch-areas.ts`, then `tests/unit/areas-data.test.ts` (contents in the notes of P10-F1-T1 in `tasks.json`), commit both: P10-F1-T1 done; (3) `npm run verify` and `npm run playtest:browser` at noon, a look at `?time=22:00` with the real scenery; then P10-F1-T2 (any device)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts, still refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: (1) The long autopilot drives are chaotic: any change of a surface shifts the car by a few cm, and a bump it used to survive can flip it. Known bump left, same in the old build: 5th Ave at University St (1161, 1307), the four-way junction lifts the street 0.4 m. When a locked drive flips, compare the surface there with the old build first. (2) The P9 heap limit is close (no forced GC in the test). (3) New road data changes edge ids and can bring new spots. (4) Vite 8 allows one dev server per project: stop your own before Playwright. (5) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 are still open. (3) A PC session for road and area data. (4) Look and listen once: the sound, the night at `?time=22:00`, rain at `?weather=rain`.
+
+## 2026-12-15 06:40 · in progress: playtest `city-underpasses`, the last two crossings · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: the last cloud-side item of the open inbox entry (02:54): `npm run playtest` green.
+- Status: in progress `city-underpasses`. [x] (1) ramp 89: `clearOfDecks` in `roadgraph.ts`; [x] (2) ramp 14776: `makeHeights` in `corridor.ts`; [x] (3) unit test per cause, red on the old code; [x] real-data side effects of both fixes repaired (3 unit tests were red); [x] dips at motorway way cuts fixed (locked P7 drive flipped on one); [ ] (4) playtest, unit and acceptance drives P1 to P9
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: b6b0ec6 · `npm run playtest`: 29 of 30 scenarios green, red `city-underpasses`; a run that does not stop at the first failure: exactly 2 of 1,101 crossings fail, the two above
+- Review: needs-review (self-check only)
+- Next: the steps above
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts; still refused from the cloud on 2026-12-15); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: see the 04:45 entry.
+- For the user: unchanged from the 04:45 entry (P5 test card, cards C10 to C15, a PC session for the data).
+
+## 2026-12-15 04:45 · handoff: P10 F5, F4, F3 (T1, T2) done; the rest needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: handed off, stopped because every remaining task is blocked. Done: P10-F5-T1, F5-T2 (9 cars, pickups), F4-T1, F4-T2 (sound), F3-T1, F3-T2 (Seattle time, weather, lights, rain). P10-F1-T1: tool written, data not made.
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 989a338 · typecheck and unit green (410/410); e2e 60/61, red `fps.spec.ts` (needs the PC GPU); acceptance P1 to P4 and P6 to P9 headless green (52/52, `--testTimeout=120000`); browser acceptance 20/23. Red: P5 headless (3) and browser (1), by design of the new car list; P2 browser (2), no scenery cache in the cloud; P0 `npm run playtest` (`city-underpasses`).
+- Review: needs-review (self-check only)
+- Next: on the PC, in this order: (1) `npx tsx tools/fetch-roads.ts` and its checks (inbox 02:54); (2) `npx tsx tools/fetch-areas.ts`, then `tests/unit/areas-data.test.ts` (contents in the notes of P10-F1-T1 in `tasks.json`), commit both: P10-F1-T1 done; (3) `npm run playtest:browser` at noon and a look at `?time=22:00` with the real scenery: frame rate at night is not measured; then P10-F1-T2 (any device)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: (1) `city-underpasses`, what is left: (a) I-5 ramp 89 under I-90 at (1804, 3119): ramp 6 (layer 2) runs 4.2 m beside it, only 1 m higher; both are 5.5 m wide, so its wall stands 0.4 m from the centre line of ramp 89; (b) I-405 ramp 14776 under NW Glisan St, Portland: group 1 holds both I-405 and Glisan St, its blend between them passes the height of the ramp and lifts it up to 1 m; raising the gap to 10 m fixes it but puts a wall across I-5 at (2163, 3734), because a whole edge changes group; (c) Spokane 17889 over 17892 stopped at 98 % once, not in later runs. (2) Edge ids change with new road data. (3) Vite 8 allows one dev server per project: stop your own before Playwright. (4) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 are still open. (3) A PC session for road and area data. (4) Look and listen once: the sound, the night at `?time=22:00`, rain at `?weather=rain`.
+
+## 2026-12-15 04:30 · Fix #12: banked road under a Spokane bridge · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish) lane; this entry: the red playtest scenario `city-underpasses`, left open at the merge of PR #12.
+- Status: in progress: final check, then handoff. The scenario is still red, at 2 or 3 of 334 crossings (4 before).
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · acceptance P1, P2, P3, P4, P6, P7, P8, P9 (vitest, `--testTimeout=120000`) green 52/52; `npx vitest run tests/unit/corridor-layers.test.ts` green (11/11, the new test red before)
+- Review: n.a.
+- Next: `npm run verify`, handoff
+- Blocked: P10-F1-T1 data: needs PC (Geofabrik extracts), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: see the handoff entry that follows
+- For the user: card **P5 locked tests vs. your car list** (entry 2026-12-15 P10-F3-T2)
+
+## 2026-12-15 03:56 · WIP P10-F1-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress: playtest scenario `city-underpasses` (open since the merge, inbox 02:54). Done: F5, F4, F3-T1, F3-T2. F1-T1: tool and its tests done, the data is not made.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/area-select.test.ts` green (6/6), typecheck green. `tools/fetch-areas.ts` itself never ran: no extract in the cloud
+- Review: n.a.
+- Next: `city-underpasses`, then final check and handoff
+- Blocked: P10-F1-T1 data: needs PC (Geofabrik extracts), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4). (4) Night frame rate on the PC GPU is not measured.
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Look and listen once: the sound, and the night at `?time=22:00`.
+
+## 2026-12-15 03:55 · P10-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress P10-F1-T1 (code part only). Done: F5 (T1, T2), F4 (T1, T2), F3-T1, F3-T2. F1-T1 steps: (1) pure selection of areas from OSM ways with unit tests; (2) `tools/fetch-areas.ts` reading the Geofabrik extracts; (3) the data check `tests/unit/areas-data.test.ts` is written with the data, on the PC.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/environment.spec.ts` green (3/3); `npm run verify:logic` green (403/403); full e2e 60/61, red only `fps.spec.ts` (needs the PC GPU)
+- Review: n.a.
+- Next: P10-F1-T1 area tool, then a look at playtest scenario `city-underpasses`
+- Blocked: P10-F1-T1 data: needs PC (OSM areas), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4). (4) Night frame rate on the PC GPU is not measured.
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Look and listen once: the sound, and the night at `?time=22:00`.
+
+## 2026-12-15 03:34 · P10-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress P10-F3-T2. Done: F5 (T1, T2), F4 (T1, T2), F3-T1 (time, sun, weather light). F3-T2 steps: (1) player headlight (one spot light), NPC head and tail lamps as unlit patches; (2) street lights at night; (3) rain drops; (4) `tests/e2e/environment.spec.ts`.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/environment.test.ts` green (12/12), typecheck green
+- Review: n.a.
+- Next: P10-F3-T2 headlights, street lights, rain
+- Blocked: P10-F1-T1: needs PC (OSM areas), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Listen to the sound once: engine, wind, city; say if it is too loud or annoying.
+
+## 2026-12-15 03:28 · P10-F4-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: in progress P10-F3-T1. Done: F5 (T1, T2), F4 (T1, T2). F1-T1 needs the PC (Overpass is refused from the cloud), so F1-T2, F2-T1, F2-T2 wait and F3 comes first. F3-T1 steps: (1) pure sun position + light colours for a Seattle time; (2) `?time=` / `?weather=` parsing; (3) view light, fog, sky; (4) `tests/unit/environment.test.ts`; (5) AGENTS.md section 4.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/audio.spec.ts` green (2/2), typecheck green
+- Review: n.a.
+- Next: P10-F3-T1 environment (time, weather)
+- Blocked: P10-F1-T1: needs PC (OSM areas), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright.
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Listen to the sound once: engine, wind, city; say if it is too loud or annoying.
+
+## 2026-12-15 03:26 · P10-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: in progress P10-F4-T2. Done: F5 (T1, T2), F4-T1 (`src/engine/audio/`: pure mapping + generated graph). F4-T2 steps: (1) mute key `N`, help row; (2) shell: start on the first key, feed speed / throttle / city, pause when the tab is hidden; (3) `__rd.audio()`; (4) `tests/e2e/audio.spec.ts`; (5) AGENTS.md section 4, README, Developer Guide.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/audio.test.ts tests/unit/boundaries.test.ts` green (8/8)
+- Review: n.a.
+- Next: P10-F4-T2 sound in the game
+- Blocked: inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright.
+- For the user: card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red.
+
+## 2026-12-15 03:25 · P10-F5-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: in progress P10-F4-T1. F5 is done (T1, T2): 9 cars in the menu and in NPC traffic, pickups with an open bed. F4-T1 steps: (1) pure mapping speed / throttle → pitch, gains; (2) Web Audio graph, safe without AudioContext; (3) `tests/unit/audio.test.ts`.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/traffic-models.test.ts` green; e2e `cars.spec` and `traffic.spec` green 6/6 (the T1 entry said cars.spec was green before it had run; it is now)
+- Review: n.a.
+- Next: P10-F4-T1 engine audio module
+- Blocked: inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright.
+- For the user: card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red.
+
+## 2026-12-15 03:23 · P10-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: P10-F5-T1 done: the catalog is the user's final 9 cars; new `pickup` body. Next P10-F5-T2.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/car-catalog.test.ts` green (6/6); unit 379/379; `tests/e2e/cars.spec.ts` green; acceptance P0, P1 green except the P0 playtest test (`city-underpasses`, red since before this lane)
+- Review: n.a.
+- Next: P10-F5-T2 NPC traffic uses all 9 models
+- Blocked: inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: `tests/acceptance/P5` is red (3 headless tests and the browser test): it still demands the dropped Outback, Forester, Model 3 and a wagon body. Not edited: locked.
+- For the user: card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (10 minutes; recommended). B: keep Outback, Forester and Model 3 in the catalog beside your 9, so 12 cars and no test edit. C: leave P5 red.
+
+## 2026-12-15 03:11 · P10 lane start · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish). Approved order F5 → F4 → F1 → F2 → F3 on this one lane.
+- Status: in progress P10-F5-T1. Steps: (1) `pickup` body in every body type (car mesh, traffic mesh, snapshot check); (2) catalog of 9 in `data/cars.json`; (3) `tests/unit/car-catalog.test.ts`, stale 6-car unit tests; (4) docs.
+- Branch: claude/p10-f5-cars · PR: draft · Base: main@4d9e374
+- Verified: not run (docs-only commit)
+- Review: n.a.
+- Next: P10-F5-T1
+- Blocked: inbox 2026-12-15 02:54 (road data of review round 6 findings 1, 2, 7, 8, 9): needs PC, Geofabrik extracts
+- Watch out: `scripts/session-start.sh` without a working `gh pr list` may name an old merged lane (p8); this lane is the live one.
+- For the user: none
+
 ## 2026-12-15 02:25 · Fix #12: handoff: review round 6 done in code, P10 plan extended; data regeneration needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6 (10 findings) and the P10 planning docs (inbox 00:50 and 22:55).

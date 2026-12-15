@@ -143,6 +143,7 @@ export function createSkyDome(): Mesh {
   const mat = new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false });
   const mesh = new Mesh(geo, mat);
   mesh.renderOrder = -10;
+  mesh.userData = { daylight: 'sky', clearOnly: true };
   return mesh;
 }
 
@@ -153,7 +154,17 @@ export function createWaterPlane(): Mesh {
   const mat = new MeshBasicMaterial({ color: 0x3b7294, fog: true });
   const mesh = new Mesh(geo, mat);
   mesh.position.y = -0.6;
+  mesh.userData = { daylight: 'sky' };
   return mesh;
+}
+
+/** Clear weather: no fog (it would hide the mountains); rain and fog (`overcast` = 1): the fog of everything else. */
+function fogWhenOvercast(mat: MeshLambertMaterial, overcast: { value: number }): void {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.overcast = overcast;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float overcast;')
+      .replace('#include <fog_fragment>', 'if (overcast > 0.5) {\n#include <fog_fragment>\n}');
+  };
 }
 
 const FAR_SEG = 40; // ~600 m spacing across a ~25 km z10 tile
@@ -162,6 +173,7 @@ const FAR_VERTS = FAR_SEG + 1;
 /**
  * Builds the coarse far-mountain terrain group from z10 cached DEM & imagery tiles over `farBbox`.
  * With `roadDistance`, the curvature drop fades out near roads so the terrain matches the road height datum.
+ * The mountains take fog only while `overcast` is 1 (rain and fog).
  * Vertices inside `nearBbox` are recessed by 40 m so high-res near tiles sit cleanly on top.
  */
 export async function buildFarMountains(
@@ -172,6 +184,7 @@ export async function buildFarMountains(
   loadImagery: (z: number, x: number, y: number) => Promise<Texture | null>,
   farZoom = 10,
   roadDistance?: (x: number, z: number) => number,
+  overcast: { value: number } = { value: 0 },
 ): Promise<{ group: Group; dispose(): void }> {
   const group = new Group();
   const disposables: { dispose(): void }[] = [];
@@ -255,8 +268,8 @@ export async function buildFarMountains(
         const mat = new MeshLambertMaterial({
           vertexColors: true,
           map: tex ?? null,
-          fog: false,
         });
+        fogWhenOvercast(mat, overcast);
         const mesh = new Mesh(geo, mat);
         group.add(mesh);
         disposables.push(geo, mat);

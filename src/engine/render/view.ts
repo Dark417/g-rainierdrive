@@ -21,14 +21,20 @@ import {
   MeshLambertMaterial,
   Object3D,
   PerspectiveCamera,
+  Quaternion,
   Scene,
+  SpotLight,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import type { Vec3, Pose } from '../sim';
 import type { VehicleState } from '../vehicle';
-import { createCarMesh, type CarAppearance, type CarMeshSpec } from './car-mesh';
+import { createCarMesh, type CarAppearance, type CarMesh, type CarMeshSpec } from './car-mesh';
 import { createChaseCamera, type ChaseCameraConfig } from './chase-camera';
+import { createRain } from './rain';
+
+/** The headlight's place ahead of and above the car's centre and how far ahead it aims (m), and its strength. */
+const HEADLIGHT = { ahead: 2, up: 2.2, aim: 26, candela: 700 };
 
 export interface BoxSpec {
   center: Vec3;
@@ -69,7 +75,12 @@ export interface SceneView {
   addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;
   /** Line segments `x1, y1, z1, x2, y2, z2, ...` as ONE LineSegments. */
   addLines3d(segments: Float32Array, opts: { color: number }): void;
-  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). */
+  /**
+   * Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). In it,
+   * `userData.daylight = 'sky'` marks an unlit mesh that takes the sky's light, `userData.clearOnly` one that rain and fog hide,
+   * `userData.overcast` ({ value }) is set to 1 in rain and fog and to 0 otherwise (for things that take fog only then), `userData.shownWith`
+   * ('lamps' or 'streetLights') one that shows only while those are on.
+   */
   attach(object3d: unknown): void;
   /** Sets the floating render origin (P6-3, D6): world-space attached objects, camera target, and projection shift by `-origin`. */
   setOrigin?(origin: Vec3): void;
@@ -79,7 +90,26 @@ export interface SceneView {
   addRemovableLines3d?(segments: Float32Array, opts: { color: number }): { remove(): void };
 }
 
+/** Light, sky and fog of one moment (P10-F3). Colours are linear RGB, 0..1. */
+export interface ViewEnvironment {
+  ambient: { color: [number, number, number]; intensity: number };
+  /** Sun or moon; `direction` is a unit vector toward it. */
+  sun: { color: [number, number, number]; intensity: number; direction: Vec3 };
+  /** Multiplies the noon colours of the sky, the water and the fog. */
+  sky: [number, number, number];
+  /** Multiplies the colour of things no light reaches (painted road lines). */
+  unlit: number;
+  /** Rain or fog: one flat sky colour instead of the dome, and fog from `near` to `far` metres; silhouettes of mountains are not drawn, far terrain takes the fog. */
+  overcast: { color: [number, number, number]; near: number; far: number } | null;
+  /** Headlights and tail lamps are on. */
+  lamps: boolean;
+  streetLights: boolean;
+  rain: boolean;
+}
+
 export interface View extends SceneView {
+  /** Sets the light, sky and fog; before the first call the picture is a clear noon. */
+  setEnvironment(e: ViewEnvironment): void;
   /** Advance the chase camera by `dt` seconds toward `target`. */
   follow(target: VehicleState, dt: number): void;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
@@ -127,7 +157,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const scene = new Scene();
   const SKY = 0x9ec5e8;
   scene.background = new Color(SKY);
-  scene.add(new AmbientLight(0xffffff, 0.7));
+  const ambient = new AmbientLight(0xffffff, 0.7);
+  scene.add(ambient);
   const sun = new DirectionalLight(0xffffff, 1.2);
   sun.position.set(50, 100, 30);
   scene.add(sun);
@@ -137,7 +168,74 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   scene.add(worldGroup);
   let origin: Vec3 = { x: 0, y: 0, z: 0 };
 
+  // The followed car's headlight: one spot for both lamps. It shines from above the bonnet, because at lamp height a flat
+  // road is lit at a grazing angle and stays dark. Hidden by day: a light in the scene costs every lit pixel.
+  const headlight = new SpotLight(0xfff0d0, 0, 90, 0.46, 0.7, 1.35);
+  headlight.visible = false;
+  scene.add(headlight, headlight.target);
+  const forward = new Vector3();
+  const aimHeadlight = (pose: Pose): void => {
+    const { position: p, rotation: q } = pose;
+    forward.set(0, 0, -1).applyQuaternion(headlightTurn.set(q.x, q.y, q.z, q.w));
+    headlight.position.set(p.x + forward.x * HEADLIGHT.ahead, p.y + HEADLIGHT.up, p.z + forward.z * HEADLIGHT.ahead);
+    headlight.target.position.set(p.x + forward.x * HEADLIGHT.aim, p.y + forward.y * HEADLIGHT.aim - 0.9, p.z + forward.z * HEADLIGHT.aim);
+  };
+  const headlightTurn = new Quaternion();
+  const rain = createRain();
+  scene.add(rain.object3d);
+
+  // Unlit things the environment has to dim by itself, with their noon colour.
+  let env: ViewEnvironment | null = null;
+  let baseFog: { near: number; far: number } | null = null;
+  const lineMats = new Map<LineBasicMaterial, Color>();
+  const skyMats = new Map<MeshBasicMaterial, Color>();
+  const clearOnly: Object3D[] = [];
+  const overcasts: { value: number }[] = [];
+  const lit: { obj: Object3D; by: 'lamps' | 'streetLights' }[] = [];
+  const cars = new Set<CarMesh>();
+  const lineMaterial = (color: number): LineBasicMaterial => {
+    const mat = new LineBasicMaterial({ color });
+    lineMats.set(mat, mat.color.clone());
+    if (env) mat.color.multiplyScalar(env.unlit);
+    return mat;
+  };
+  const applySky = (): void => {
+    const o = env?.overcast ?? null;
+    const sky = (scene.background as Color).setHex(SKY);
+    if (o) sky.setRGB(...o.color);
+    else if (env) sky.multiply(new Color(...env.sky));
+    for (const [mat, base] of skyMats) {
+      mat.color.copy(base);
+      if (env) mat.color.multiply(new Color(...env.sky));
+    }
+    for (const obj of clearOnly) obj.visible = !o;
+    for (const u of overcasts) u.value = o ? 1 : 0;
+    for (const { obj, by } of lit) obj.visible = env?.[by] ?? false;
+    const near = Math.min(baseFog?.near ?? Infinity, o?.near ?? Infinity);
+    const far = Math.min(baseFog?.far ?? Infinity, o?.far ?? Infinity);
+    if (far === Infinity) return;
+    if (scene.fog) {
+      (scene.fog as Fog).color.copy(sky);
+      (scene.fog as Fog).near = near;
+      (scene.fog as Fog).far = far;
+    } else scene.fog = new Fog(sky.getHex(), near, far);
+  };
+
   return {
+    setEnvironment(e) {
+      env = e;
+      ambient.color.setRGB(...e.ambient.color);
+      ambient.intensity = e.ambient.intensity;
+      sun.color.setRGB(...e.sun.color);
+      sun.intensity = e.sun.intensity;
+      sun.position.set(e.sun.direction.x, e.sun.direction.y, e.sun.direction.z).multiplyScalar(100);
+      for (const [mat, base] of lineMats) mat.color.copy(base).multiplyScalar(e.unlit);
+      headlight.visible = e.lamps;
+      headlight.intensity = HEADLIGHT.candela * (1 - 0.8 * e.unlit); // by day (rain, fog) hardly more than the daylight
+      for (const car of cars) car.setLamps(e.lamps);
+      rain.object3d.visible = e.rain;
+      applySky();
+    },
     addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker, occludedSilhouette }) {
       const root = new Object3D();
       root.position.set(center.x, center.y, center.z);
@@ -199,11 +297,14 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     addCar(spec) {
       const car = createCarMesh(spec);
       scene.add(car.root);
+      cars.add(car);
+      car.setLamps(env?.lamps ?? false);
       return {
         setPose: car.setPose,
         setAppearance: car.setAppearance,
         remove() {
           scene.remove(car.root);
+          cars.delete(car);
           car.dispose();
         },
       };
@@ -234,10 +335,11 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       }
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(pos, 3));
-      scene.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+      scene.add(new LineSegments(geo, lineMaterial(color)));
     },
     setFog(near, far) {
-      scene.fog = new Fog(SKY, near, far);
+      baseFog = { near, far };
+      applySky();
     },
     addMesh(positions, indices, { color, uvs, texture }) {
       const geo = new BufferGeometry();
@@ -255,10 +357,21 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     addLines3d(segments, { color }) {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(segments, 3));
-      worldGroup.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+      worldGroup.add(new LineSegments(geo, lineMaterial(color)));
     },
     attach(object3d) {
-      worldGroup.add(object3d as Object3D);
+      const root = object3d as Object3D;
+      worldGroup.add(root);
+      root.traverse((o) => {
+        if (o.userData.daylight === 'sky') {
+          const mat = (o as Mesh).material as MeshBasicMaterial;
+          skyMats.set(mat, mat.color.clone());
+        }
+        if (o.userData.clearOnly) clearOnly.push(o);
+        if (o.userData.overcast) overcasts.push(o.userData.overcast);
+        if (o.userData.shownWith) lit.push({ obj: o, by: o.userData.shownWith });
+      });
+      applySky();
     },
     setOrigin(o) {
       // The chase camera's smoothed state lives in origin-local coordinates: move it with the frame (D6).
@@ -285,36 +398,24 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     addRemovableLines3d(segments, { color }) {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(segments, 3));
-      const mat = new LineBasicMaterial({ color });
+      const mat = lineMaterial(color);
       const lines = new LineSegments(geo, mat);
       scene.add(lines);
       return {
         remove() {
           scene.remove(lines);
+          lineMats.delete(mat);
           geo.dispose();
           mat.dispose();
         },
       };
     },
     follow(target, dt) {
-      if (origin.x === 0 && origin.y === 0 && origin.z === 0) {
-        chase.update(target, dt);
-        return;
-      }
-      chase.update(
-        {
-          ...target,
-          pose: {
-            position: {
-              x: target.pose.position.x - origin.x,
-              y: target.pose.position.y - origin.y,
-              z: target.pose.position.z - origin.z,
-            },
-            rotation: target.pose.rotation,
-          },
-        },
-        dt,
-      );
+      const p = target.pose.position;
+      const pose: Pose = { position: { x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z }, rotation: target.pose.rotation };
+      chase.update({ ...target, pose }, dt);
+      aimHeadlight(pose);
+      rain.update(dt, camera.position);
     },
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);

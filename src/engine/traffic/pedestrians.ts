@@ -11,6 +11,8 @@ export interface Pedestrian {
   heading: number;
   speed: number;
   color: number;
+  /** Metres it has stepped away from the road for the player's car (P10-F6-T4); absent = on its line. */
+  aside?: number;
 }
 
 export interface PedestrianOptions {
@@ -29,7 +31,8 @@ export interface PedestrianTrafficSnapshot {
 }
 
 export interface PedestrianTrafficHandle {
-  step(dt: number, playerPos: Vec3): void;
+  /** `car` = the player's heading and speed: with it, pedestrians step aside for the car (card C15). */
+  step(dt: number, playerPos: Vec3, car?: { heading: number; speed: number }): void;
   pedestrians(): readonly Pedestrian[];
   reset(): void;
   /** A deep copy of the current state. */
@@ -46,6 +49,15 @@ const GRID_CELL = 120;
 const SIDEWALK_OUT = 1.05; // m outside road edge line
 const FREEWAY_CLEAR = 0.5; // m a pedestrian keeps from the edge of a freeway or ramp surface
 const SAME_LEVEL_Y = 3; // m; a freeway further above or below is another level (overpass, tunnel)
+
+// Stepping aside (P10-F6-T4): off the sidewalk on the far side from the road, behind the wall, where no car can come.
+const ASIDE_M = 2.15; // SIDEWALK_OUT + this = 3.2 m from the road edge; a car on a 2.8 m sidewalk reaches 2.8 m
+const ASIDE_RATE = 5; // m/s, a jump
+const BACK_RATE = 1.5; // m/s
+const ASIDE_LOOK_S = 1.2; // s of the car's way ahead that a pedestrian watches
+const ASIDE_CLEAR = 1.7; // m from the car's centre line: half a car, a person, and half a metre
+const ASIDE_LOOK_M = 0.25; // m between two looks along the way out
+const CAR_HALF_LEN = 2.3;
 
 interface PedEdgeGeom {
   edge: RoadEdge;
@@ -209,7 +221,9 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
   const despawn2 = despawnRadius * despawnRadius;
 
   return {
-    step(dt, playerPos) {
+    step(dt, playerPos, car) {
+      const fx = car ? Math.sin(car.heading) : 0, fz = car ? -Math.cos(car.heading) : 0;
+      const ahead = CAR_HALF_LEN + Math.max(0, car?.speed ?? 0) * ASIDE_LOOK_S, behind = CAR_HALF_LEN + Math.max(0, -(car?.speed ?? 0)) * ASIDE_LOOK_S;
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
         const dx = p.position.x - playerPos.x, dz = p.position.z - playerPos.z;
@@ -243,7 +257,31 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
           p.dir = p.dir === 1 ? -1 : 1;
           sample = sampleSidewalk(g, p.s, p.dir, p.side);
         }
-        p.position = sample.position;
+        // unit vector away from the road
+        const ox = Math.cos(sample.heading) * p.dir * p.side, oz = Math.sin(sample.heading) * p.dir * p.side;
+        const aside = p.aside ?? 0;
+        let want = 0, backRate = BACK_RATE;
+        if (car && Math.abs(playerPos.y - sample.position.y) < SAME_LEVEL_Y) {
+          // metres from the car's centre line, as far as it gets in ASIDE_LOOK_S, to the pedestrian `out` metres aside
+          const clear = (out: number): number => {
+            const dx = sample.position.x + ox * out - playerPos.x, dz = sample.position.z + oz * out - playerPos.z;
+            const along = Math.max(-behind, Math.min(ahead, dx * fx + dz * fz));
+            return Math.hypot(dx - fx * along, dz - fz * along);
+          };
+          // a car on the far side of the safe spot (the next carriageway, past a median) is not one to step towards
+          const beyond = (playerPos.x - sample.position.x) * ox + (playerPos.z - sample.position.z) * oz > ASIDE_M / 2 && clear(ASIDE_M) < clear(0);
+          if (beyond) {
+            if (clear(aside) < ASIDE_CLEAR) backRate = ASIDE_RATE;
+          } else if (clear(0) < ASIDE_CLEAR || clear(ASIDE_M / 2) < ASIDE_CLEAR) want = ASIDE_M;
+        }
+        let next = want > aside ? Math.min(want, aside + ASIDE_RATE * dt) : Math.max(want, aside - backRate * dt);
+        // never onto a freeway beside the street: only as far as the way out is clear of it
+        for (let out = ASIDE_LOOK_M; out - ASIDE_LOOK_M < next; out += ASIDE_LOOK_M) {
+          const q = Math.min(out, next);
+          if (onFreeway({ x: sample.position.x + ox * q, y: sample.position.y, z: sample.position.z + oz * q })) next = out - ASIDE_LOOK_M;
+        }
+        if (next > 0) p.aside = next; else delete p.aside;
+        p.position = next > 0 ? { x: sample.position.x + ox * next, y: sample.position.y, z: sample.position.z + oz * next } : sample.position;
         p.heading = sample.heading;
       }
     },

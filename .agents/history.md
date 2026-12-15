@@ -9,6 +9,41 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p10-f5-cars
+- Done: health-check and browser play-test on the lane; false backdrop walls beside roads fixed (found in the Tacoma screenshot), with two new unit tests and a scan of all roads.
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, curtain steps). Not merged: open tasks, checks that need the PC.
+- Next: PC: review round 4, road and area data; user: the five questions in Progress.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55) · claude/p10-f5-cars
+- Done: review round 3 of PR #15, all 6 findings (pedestrians and freeways, sharp bends, silhouette cut at 30 km, terrain in rain and fog, switch follows the camera, unused start-up index). New browser tests read the backdrop's rendered pixels.
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, `Scenery.update`). Not merged: open tasks, three checks need the PC.
+- Next: PC: review round 4, road and area data; user: the five questions in Progress.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 12:55) · claude/p10-f5-cars
+- Done: review round 2 of PR #15, all 4 findings (median hole, pedestrians beside a median, terrain and silhouette swap, viewpoint candidates). The user's review-and-merge rule is in `AGENTS.md`. Proposals for P11 (on foot) and P12 (paraglider, with computed flight times).
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 user row, 2 agent rows). Not merged: the lane has open tasks and three checks need the PC.
+- Next: PC: review round 3, road and area data; user: cards D, W, G, and what counts as green in the cloud.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 10:55) · claude/p10-f5-cars
+- Done: P10-F6-T2 (start time), P10-F6-T5 (curb step), P10-F6-T3 (medians), P10-F7-T1 and P10-F7-T2 (far backdrop). The car keeps level in the air. Proposal `docs/proposals/Detail Plan.md`.
+- Decisions: see `docs/decisions.md` 2026-12-15 (agent rows). Not carried out: the merge rule of inbox 12:20 (it contradicts the scheduled task).
+- Next: PC: road and area data, review round 2; user: cards D1 to D7, merge rule.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 08:38) · claude/p10-f5-cars
+- Done: review P10 round 1, all 8 findings (one commit each). P5 locked tests take the user's 9 cars. Tasks F6, F7, F8 written from the user's answers. P10-F6-T1 (soft edges in the corridor), P10-F6-T4 (pedestrians step aside), P10-F8-T1 (no floating names). P10-F6-T2: sidewalks are on in the city and every drive is green; only its start time is open.
+- Decisions: see `docs/decisions.md` 2026-12-15 (9 user rows from the inbox, 4 agent rows).
+- Next: P10-F6-T2 start time, then P10-F6-T5 (real curb step), P10-F6-T3 (medians); PC: road data, area data, review round 2.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:10) · claude/p10-f5-cars
+- Done: playtest `city-underpasses` green (all 1,101 crossings): a ramp moves aside from a deck edge in its lane; roads on different levels no longer pull each other's surface; motorway dips at way cuts gone. Four regression tests, red on the old code.
+- Decisions: see `docs/decisions.md` 2026-12-15 (three agent rows).
+- Next: PC: road data, area data, then P10-F1-T2; user: card on the P5 locked tests, cards C10 to C15.
+
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · claude/p10-f5-cars
+- Done: new lane after the merge of PR #12, draft PR #15. P10-F5 (the user's 9 cars, pickup body, NPC traffic from all 9), P10-F4 (generated engine, wind and city sound, mute `N`), P10-F3-T1 and T2 (real Seattle time, weather, headlights, street lights, rain). P10-F1-T1: tool and its tests only. Playtest `city-underpasses`: traced all failing crossings, fixed the bank under a Spokane bridge.
+- Decisions: see `docs/decisions.md` 2026-12-15 (agent rows; one wider fix tried and dropped because it stopped the P2 lap).
+- Next: PC: road data, area data, then P10-F1-T2; user: card on the P5 locked tests, cards C10 to C15.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
 - Done: review round 6 of PR #12: findings 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in the tool (`tools/lib/road-select.ts`), data regeneration left for the PC. Found on the way: humps in the road surface at the inner points of every edge (car took off at 22 m/s); fixed, which also turned the P2 lap green (red since the new road data). Inbox 22:55: P10 plan with F6 (soft road edges), F7 (far backdrop), the far-scenery check and cards C10 to C15; no P10 code.
 - Decisions: see `docs/decisions.md` (3 user rows from the inbox; agent rows: snapshot `colliders` and `network`, NPC pull-over, hand-over at inner points, road-select module).

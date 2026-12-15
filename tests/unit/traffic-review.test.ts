@@ -167,6 +167,38 @@ describe('traffic review C: oncoming NPCs in the player\'s path (review PR12 rou
     expect(stopped).toBeGreaterThan(3);
   });
 
+  it('looking for the player ahead changes nothing: no route choice, no random number (review P10 round 1 finding 1)', () => {
+    // 30 m streets with a fork at every node, so an NPC 60 m from the player always has an unplanned choice before it.
+    const edges: RoadEdge[] = [];
+    const N = 8;
+    const node = (i: number, j: number) => i * N + j;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (i + 1 < N) edges.push(edge(edges.length, node(i, j), node(i + 1, j), [[i * 30, j * 30], [i * 30 + 30, j * 30]], { oneway: false, lanes: 2, width: 7 }));
+      if (j + 1 < N) edges.push(edge(edges.length, node(i, j), node(i, j + 1), [[i * 30, j * 30], [i * 30, j * 30 + 30]], { oneway: false, lanes: 2, width: 7 }));
+    }
+    const graph = graphOf(edges);
+    // The same cars, one step on, with the player in the middle of a block (15 m from any street) or 150 m away (nobody looks).
+    const step = (from: ReturnType<typeof warm>, x: number) => {
+      const t = createVehicleTraffic(graph, { seed: 5, maxVehicles: from.cars.length }); // no spawning
+      t.restore!(from);
+      t.step(SIM_DT, { x, y: 0, z: 105 }, 0);
+      const { rng, cars } = t.snapshot!();
+      return { rng, plans: cars.map((c) => ({ id: c.id, plan: c.plan })) };
+    };
+    const warm = (ticks: number) => {
+      const t = createVehicleTraffic(graph, { seed: 5, maxVehicles: 10 });
+      for (let i = 0; i < ticks; i++) t.step(SIM_DT, { x: 360, y: 0, z: 105 }, 0);
+      return t.snapshot!();
+    };
+    let cars = 0;
+    for (const ticks of [60, 200, 400, 600]) {
+      const from = warm(ticks);
+      cars += from.cars.length;
+      expect(step(from, 105)).toEqual(step(from, 360));
+    }
+    expect(cars).toBeGreaterThan(10);
+  });
+
   it('a car on another road, whose heading line passes the player at 40 degrees, is not treated as oncoming', () => {
     // The road ends at the origin; the player stands 15 m past its end, on the car's heading line but 10 m off the road.
     // The old rule judged by that heading line alone and removed the car up to 30 m away.

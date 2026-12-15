@@ -1,5 +1,5 @@
 export { createView } from './view';
-export type { View, SceneView, BoxSpec, BoxHandle, CarHandle } from './view';
+export type { View, ViewEnvironment, SceneView, BoxSpec, BoxHandle, CarHandle } from './view';
 export { createChaseCamera } from './chase-camera';
 export type { ChaseCameraConfig } from './chase-math';
 export { createTrafficMesh } from './traffic-mesh';

@@ -1,6 +1,6 @@
 # P10 Plan (proposal)
 
-> **Added 2026-12-15, not approved yet**: F6 (soft road edges), F7 (far backdrop outside Puget Sound), section 7 (check of today's far scenery), cards C10 to C15. From the user's game direction of 2026-12-14 (inbox 22:55).
+> **F6 (soft road edges) and F7 (far backdrop outside Puget Sound): approved 2026-12-15**, cards C10 to C15 all = A (Jarvis round `261215-0816-rd-p10-r2`); order F5 → F4 → F6 → F1 → F2 → F3 → F7; tasks in `docs/Tasks.md` section 13. Section 7 is the check of today's far scenery. From the user's game direction of 2026-12-14 (inbox 22:55).
 >
 > Status of F1 to F5: **approved 2026-12-14** (Jarvis round `261214-0115-rd-p10-plan`, confirmed): order F5 → F4 → F1 → F2 → F3; cards C1 = A, C2 = B, C3 = B, **C4 = B** (real Seattle time as default), C5 = A, C6 = A, C7 = A, C8 = A (car list from the user 2026-12-14, Jarvis `261214-1602-both-small-cards`; see `docs/Tasks.md` section 13), C9 = B. Rows in `docs/decisions.md`; tasks in `docs/Tasks.md` section 13 and `.agents/state/tasks.json`. Written 2026-12-13 by the scheduled cloud run (inbox entry 23:05, item 2) from `docs/Roadmap.md` P10.
 
@@ -104,7 +104,7 @@ Each feature is one lane and one pull request. "Touches" lists the files, so two
 - Touches: `src/games/rainier-drive/cars.ts`, `src/games/rainier-drive/car-visual.ts`, `src/games/rainier-drive/car-menu.ts`, `src/engine/render/traffic-mesh.ts` (only if NPC models change), tests.
 - Cards: C8 (which models; procedural or downloaded models).
 
-### F6 Soft Road Edges (GTA style), proposed
+### F6 Soft Road Edges (GTA style)
 
 - Player sees:
   - The median between opposite lanes is a low curb with grass or brick on it; the car bumps over it and is on the other side.
@@ -126,7 +126,7 @@ Each feature is one lane and one pull request. "Touches" lists the files, so two
 - Cards: C10 to C13, C15.
 - Relation to F1: both add drivable polygons to `corridor.ts`. The first one builds the "extra polygon" path; the second reuses it. Never two lanes at once.
 
-### F7 Far Backdrop Where There Is None, proposed
+### F7 Far Backdrop Where There Is None
 
 - Player sees: mountains on the horizon in Oregon and eastern Washington too (Mount Hood from Portland, Adams and St. Helens from I-5 South), as silhouettes. Today the far terrain stops at 46.45 N and 121.02 W.
 - Approach: one small set of horizon silhouettes, not more terrain: per region, a ring of ridge heights computed once from z8 or z9 elevation tiles, drawn as a haze-coloured strip. Real terrain loads only within the threshold (card C14). Not a wider z10 box: that grows with area (88 tiles today, about 8 times that for WA + OR).
@@ -168,7 +168,7 @@ Each card: question, options with cost, recommendation. The user answers through
 | C8 | Car models | A: procedural, from parts as today (no new data). B: downloaded glTF models (licence, size, a new external source). Which models: a list from the user. | A, list from the user |
 | C9 | Browser sign legibility check (optional) | A: add a projected-size check of drawn sign sprites (`__rd` hook, small). B: keep it to screenshot review. | B unless signs regress again |
 
-### Cards for F6 and F7 (open)
+### Cards for F6 and F7 (answered 2026-12-15: all A)
 
 | Card | Question | Options (cost) | Recommendation |
 |---|---|---|---|

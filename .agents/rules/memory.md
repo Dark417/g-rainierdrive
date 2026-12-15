@@ -21,7 +21,8 @@
 
 - 2026-12-09: future modes, not built now: on-foot character that enters the car (P11) and paraglider / wingsuit seen from high up (P12). P0 must only keep three doors open: `Scene.active` + `possess()`, camera parameters as config, key bindings in the game layer (design doc 3.3).
 - 2026-12-10: branches follow sessions, not devices: each session branches from the latest `main` as `claude/<topic>` and merges back by pull request. `phase/P<n>` branches are retired (user, 2026-12-10); details in AGENTS.md section 9.
-- 2026-12-14 (user): fun and "looks right" beat realism: main things first, roadside detail can be skipped; near is detailed, far is a cheap fixed backdrop (Rainier from the city = a silhouette). Road edges turn soft, GTA style (P10 F6); until F6 ships the invisible walls stay.
+- 2026-12-14 (user): fun and "looks right" beat realism: main things first, roadside detail can be skipped; near is detailed, far is a cheap fixed backdrop (Rainier from the city = a silhouette). Road edges turn soft, GTA style (P10 F6); since P10-F6-T2 city streets have a drivable sidewalk and the wall stands behind it; bridges, tunnels, motorways, ramps and shore roads keep theirs.
+- 2026-12-15 (user): review first, then merge; PC off for 60 minutes = a cloud session merges a done, green lane and the review follows (`review-pending`). AGENTS.md section 9.
 
 ## Gotchas
 
@@ -29,6 +30,8 @@
 - A remote (cloud) session cannot write into `.claude/`. Claude Code config is kept in `setup/claude/` and installed by the user with `setup/install-claude-config.cmd`.
 - Tests and play-tests default to `?tiles=off` (flat ground, no downloads). Only the optional Google mode bills per page load.
 - Google tiles: do not cache or write tile data or heights derived from it to disk.
+- Curb height (`CURB_M`) must stay well under the car's ground clearance of 0.12 m: at 0.12 wall hits flip the car (2026-12-15).
+- Cloud container: run locked acceptance tests with `--testTimeout=600000 --maxWorkers=2`, alone: each worker needs about 2 GB of the 8, and a killed worker looks like a red or missing test.
 - Cloud container: Playwright 1.65 wants chromium 1255 but `/opt/pw-browsers` has 1243; e2e runs with `PLAYWRIGHT_BROWSERS_PATH` set to a scratch folder of symlinks `*-1255 -> /opt/pw-browsers/*-1243` (never reinstall Playwright).
 
 ## Commands That Work

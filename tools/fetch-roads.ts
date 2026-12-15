@@ -11,7 +11,7 @@ import type { LoopHeightsJson, LoopRoadsJson } from '../src/engine/world/roadgra
 import { scanPbf } from './lib/pbf';
 import { decodePng, type Png } from './lib/png';
 import {
-  createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, isExit, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
+  createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
   type OsmWay, type Step,
 } from './lib/road-select';
 import { getTile, lonLatToTile, mapLimit, USER_AGENT } from './lib/tiles';
@@ -223,7 +223,7 @@ async function main() {
   const around = stepsByNode(ways.values());
   const claimed = (s: Step): boolean => (owner.get(s.w.id)?.[s.i] ?? 0) !== 0;
   const usable = (s: Step): boolean => isPublic(s.w) && !excluded(s.w);
-  const motorways = new Map<FileId, Step[]>();
+  const motorways: Step[] = [];
   for (const a of AREAS) {
     const [s0, w0, n0, e0] = a.bbox;
     const inside = (n: number) => { const c = coords.get(n); return !!c && c[0] >= s0 && c[0] <= n0 && c[1] >= w0 && c[1] <= e0; };
@@ -233,20 +233,18 @@ async function main() {
         const step: Step = { w, i, dir: 1 };
         if (!inside(w.refs[i]) || !inside(w.refs[i + 1]) || claimed(step)) continue;
         claim(w, i, a.file);
-        if (/^motorway/.test(w.tags.highway) && claimed(step)) motorways.set(a.file, [...(motorways.get(a.file) ?? []), step]);
+        if (/^motorway/.test(w.tags.highway) && claimed(step)) motorways.push(step);
       }
     }
   }
-  for (const [file, area] of motorways) {
-    const r = joinMotorways({
-      around, claimed, usable,
-      claim: (s) => claim(s.w, s.i, file),
-      unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
-      loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
-      metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
-    }, area, isPublic, JOIN_M);
-    console.log(`motorways cut by the ${file} boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
-  }
+  const r = joinMotorways({
+    around, claimed, usable,
+    claim: (s, from) => claim(s.w, s.i, FILES[owner.get(from.w.id)![from.i] - 1]),
+    unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
+    loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
+    metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
+  }, motorways, JOIN_M);
+  console.log(`motorways cut by the boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
 
   // 6. Pieces: maximal runs of claimed segments with one owner.
   interface Piece { file: FileId; w: OsmWay; nodes: number[] }
@@ -335,7 +333,7 @@ async function main() {
   // 8. Checks on the whole set, before any file is touched (findings 1, 2, 8).
   const all = FILES.flatMap((f) => out[f]);
   const problems = motorwayDeadEnds(all, loop.ways, (n, way) =>
-    isExit(around(n), isPublic) || !around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).some((s) => legal(s) && usable(s)));
+    !around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).some((s) => legal(s) && usable(s)));
   for (const id of duplicateIds([...loop.ways, ...all].map((w) => w.id))) problems.push(`way id ${id} is used twice`);
   if (problems.length) throw new Error(`the road network is not valid, no file was changed:\n  ${problems.join('\n  ')}`);
 

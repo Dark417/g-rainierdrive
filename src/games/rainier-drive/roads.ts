@@ -4,6 +4,7 @@ import { createEnu, type Enu, type LatLon } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
 import { buildCorridor, buildRoadGraph, type Corridor, type LoopHeightsJson, type LoopRoadsJson, type RoadEdge, type RoadGraph } from '../../engine/world';
 import { SPAWN_POSE } from './physics-scene';
+import { SIDEWALK } from './sidewalk';
 import roads from '../../../data/loop-roads.json';
 import heights from '../../../data/loop-heights.json';
 import rainierRoads from '../../../data/rainier-roads.json';
@@ -118,7 +119,7 @@ export const roadWorld = (): RoadWorld => (built ??= createRoadWorld(roads as un
 export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson): RoadWorld {
   const enu = createEnu(ORIGIN);
   const graph = buildRoadGraph(data, enu, { heights: h });
-  const corridor = buildCorridor(graph, { spawnY: SPAWN_POSE.position.y, layered: true });
+  const corridor = buildCorridor(graph, { spawnY: SPAWN_POSE.position.y, layered: true, softStrip: SIDEWALK });
   return { enu, graph, corridor };
 }
 

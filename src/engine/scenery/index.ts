@@ -10,7 +10,8 @@ export interface SceneryStats {
 
 export interface Scenery {
   readonly object3d: unknown; // three.Object3D; null for the flat ground (the game draws it as a box)
-  update(cameraPos: Vec3): void;
+  /** `focus` = the place to load for (ahead of the car); `eye` = where the camera is now, `focus` when not given. */
+  update(focus: Vec3, eye?: Vec3): void;
   heightAt(x: number, z: number): number | null; // null while tiles are not loaded
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
@@ -33,6 +34,7 @@ export function createFlatScenery(): Scenery {
   };
 }
 
+export type { BackdropJson } from './backdrop';
 export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
@@ -42,8 +44,8 @@ export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export { createSignLayer } from './signs';
 export type { SignLayerHandle, SignSpec } from './signs';
-export { createLandmarkLabelLayer } from './labels';
-export type { LandmarkLabelItem, LandmarkLabelLayer } from './labels';
+export { createLampFinder, createStreetLampLayer } from './street-lamps';
+export type { LampFinder, StreetLamp, StreetLampLayer } from './street-lamps';
 export {
   PRELOAD_LOOKAHEAD_S,
   distToBox,

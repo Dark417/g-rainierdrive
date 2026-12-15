@@ -1,17 +1,20 @@
-// Tasks P5-1: unit tests for the 6-model car catalog & selection helpers (F9.1, F9.2).
+// Tasks P5-1: unit tests for the car catalog & selection helpers (F9.1, F9.2).
 import { describe, expect, it } from 'vitest';
 import { CAR_CATALOG, DEFAULT_CAR_ID, findCar, game, hexToColorInt, resolveCarSelection } from '../../src/games/rainier-drive';
 
 describe('car catalog (P5-1, F9.1, F9.2)', () => {
-  it('loads all 6 Toyota, Subaru, and Tesla models with real dimensions and hex colors', () => {
+  it('loads the Toyota, Subaru, and Tesla models with real dimensions and hex colors', () => {
     const ids = CAR_CATALOG.map((c) => c.id);
     expect(ids).toEqual([
       'toyota-camry',
       'toyota-rav4',
-      'subaru-outback',
-      'subaru-forester',
-      'tesla-model-3',
+      'toyota-4runner',
+      'toyota-highlander',
+      'toyota-tacoma',
+      'toyota-tundra',
+      'subaru-ascent',
       'tesla-model-y',
+      'tesla-cybertruck',
     ]);
     expect(game.vehicles).toEqual(CAR_CATALOG);
 
@@ -20,13 +23,13 @@ describe('car catalog (P5-1, F9.1, F9.2)', () => {
       expect(c.visualSize[0]).toBeGreaterThan(1.7);
       expect(c.visualSize[1]).toBeGreaterThan(1.4);
       expect(c.visualSize[2]).toBeGreaterThan(4.5);
-      expect(c.colors.length).toBeGreaterThanOrEqual(5);
+      expect(c.colors.length).toBeGreaterThanOrEqual(4);
       for (const hex of c.colors) expect(hex).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
   });
 
   it('resolves car id and paint color with safe defaults', () => {
-    expect(findCar('subaru-outback')?.body).toBe('wagon');
+    expect(findCar('toyota-tacoma')?.body).toBe('pickup');
     expect(findCar('nonexistent')).toBeUndefined();
 
     const def = resolveCarSelection();

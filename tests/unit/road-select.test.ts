@@ -1,6 +1,6 @@
 // Review PR12 round 6, findings 1, 2, 7, 8, 9: the logic of tools/fetch-roads.ts on small made-up maps (the Geofabrik
 // extracts are only on the PC).
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -51,7 +51,7 @@ describe('motorways cut by a street-network box (finding 2)', () => {
     const r = joinMotorways({
       around: stepsByNode(ways), claimed: (s) => owner.has(key(s)), claim: (s) => { owner.add(key(s)); }, unclaim: (s) => { owner.delete(key(s)); },
       usable: () => true, loop: () => false, metres: (a, b) => Math.abs(a - b) * 100,
-    }, area, (w) => w.tags.highway !== 'service', maxM);
+    }, area, maxM);
     return { ...r, owner: [...owner].sort() };
   };
 
@@ -65,33 +65,52 @@ describe('motorways cut by a street-network box (finding 2)', () => {
 
   it('extends to the nearest exit when no corridor is in reach', () => {
     const ways = [way(1, [3, 4, 5, 6, 7, 8]), way(2, [6, 61, 62], 'motorway_link', { oneway: 'yes' }), way(3, [62, 63], 'primary'), way(4, [2, 3], 'primary')];
-    const r = run(ways, [[1, 0], [1, 1]], [], 9000); // the ramp 6 -> 62 ends at a street
-    expect(r.owner).toEqual(['1,0', '1,1', '1,2', '2,0', '2,1'].sort());
+    const r = run(ways, [[1, 0], [1, 1]], [[3, 0], [4, 0]], 9000); // the ramp 6 -> 62 ends at an imported street
+    expect(r.owner).toEqual(['1,0', '1,1', '1,2', '2,0', '2,1', '3,0', '4,0']);
     expect(r.dropped).toBe(0);
   });
 
   it('drops a piece that reaches neither, back to where the traffic can leave', () => {
     const ways = [way(4, [1, 2], 'primary'), way(1, [2, 3, 4, 5, 6, 90, 91]), way(2, [3, 30], 'motorway_link', { oneway: 'yes' }), way(3, [30, 31], 'primary')];
-    const r = run(ways, [[1, 0], [1, 1], [1, 2], [2, 0]], [], 250);
-    expect(r.owner).toEqual(['1,0', '2,0']); // 2 -> 3 -> ramp stays, 3 -> 4 -> 5 led nowhere
+    const r = run(ways, [[1, 0], [1, 1], [1, 2], [2, 0]], [[3, 0], [4, 0]], 250);
+    expect(r.owner).toEqual(['1,0', '2,0', '3,0', '4,0']); // 2 -> 3 -> ramp stays, 3 -> 4 -> 5 led nowhere
     expect(r.dropped).toBe(2);
   });
 
   it('leaves a motorway alone where it ends in OSM too', () => {
-    const r = run([way(4, [1, 2], 'primary'), way(1, [2, 3, 4])], [[1, 0], [1, 1]], []);
-    expect(r).toMatchObject({ extended: 0, dropped: 0, owner: ['1,0', '1,1'] });
+    const r = run([way(4, [1, 2], 'primary'), way(1, [2, 3, 4])], [[1, 0], [1, 1]], [[4, 0]]);
+    expect(r).toMatchObject({ extended: 0, dropped: 0, owner: ['1,0', '1,1', '4,0'] });
+  });
+
+  it('an extension goes with the piece it was made for (review P10 round 1 finding 3)', () => {
+    // The box has 5 -> 6; the corridor starts at 8 (300 m on). Backwards nothing is in reach: the piece is cut, and 6 -> 8 with it.
+    const ways = [way(1, [1, 2, 3, 4, 5, 6, 7, 8, 9])];
+    const r = run(ways, [[1, 4]], [[1, 7]], 300);
+    expect(r).toMatchObject({ extended: 1, dropped: 3, owner: ['1,7'] });
+    // and of a two-ended piece with a ramp in the middle of the extension only the part after the way in stays
+    const ramp = [...ways, way(2, [60, 7], 'motorway_link', { oneway: 'yes' }), way(3, [61, 60], 'primary')];
+    expect(run(ramp, [[1, 4], [2, 0]], [[1, 7], [3, 0]], 300).owner).toEqual(['1,6', '1,7', '2,0', '3,0']);
+  });
+
+  it('a street counts as an exit only when it is imported and may be driven that way (review P10 round 1 finding 2)', () => {
+    // 2 -> 3 -> 4 -> ramp -> 40; main line on to 6 (no import there); streets 40-41 and 40-42 in OSM
+    const ways = (oneway: string) => [way(4, [1, 2], 'primary'), way(1, [2, 3, 4, 5, 6]), way(2, [4, 40], 'motorway_link', { oneway: 'yes' }), way(3, [40, 41], 'primary', { oneway }), way(5, [40, 42], 'primary')];
+    const box: [number, number][] = [[1, 0], [1, 1], [2, 0]];
+    expect(run(ways('no'), box, [[4, 0], [3, 0]], 50).owner).toEqual(['1,0', '1,1', '2,0', '3,0', '4,0']);
+    expect(run(ways('no'), box, [[4, 0]], 50).owner).toEqual(['4,0']); // the street is not exported: the ramp leads nowhere
+    expect(run(ways('-1'), box, [[4, 0], [3, 0]], 50).owner).toEqual(['3,0', '4,0']); // exported, but one way toward the ramp
   });
 });
 
 describe('checks on the written network', () => {
   const w = (id: number, nodes: number[], highway = 'motorway', oneway = true) => ({ id, nodes, highway, oneway });
 
-  it('reports motorway ends with no way on and starts with no way in, except real ends (findings 1 and 2)', () => {
-    const ways = [w(1, [1, 2, 3]), w(2, [3, 4]), w(3, [10, 11]), w(4, [20, 21], 'primary')];
+  it('reports motorway ends with no way on and starts with no way in, ramps too, except real ends (findings 1 and 2)', () => {
+    const ways = [w(1, [1, 2, 3]), w(2, [3, 4]), w(3, [10, 11]), w(4, [20, 21], 'primary'), w(5, [2, 30], 'motorway_link'), w(6, [2, 20], 'motorway_link')];
     expect(motorwayDeadEnds(ways, [w(9, [11, 12])], (n) => n === 1)).toEqual([
-      'way 2 ends at node 4 with no way on', 'way 3 starts at node 10 with no way in',
+      'way 2 ends at node 4 with no way on', 'way 3 starts at node 10 with no way in', 'way 5 ends at node 30 with no way on',
     ]);
-    expect(motorwayDeadEnds(ways, [w(9, [11, 12])], (n) => n === 1 || n === 4 || n === 10)).toEqual([]);
+    expect(motorwayDeadEnds(ways, [w(9, [11, 12])], (n) => n === 1 || n === 4 || n === 10 || n === 30)).toEqual([]);
   });
 
   it('gives a piece of a loop way its own id, and finds loop ways edited since (finding 8)', () => {
@@ -121,5 +140,19 @@ describe('writing the files (finding 9)', () => {
     expect([readFileSync(a, 'utf8'), readFileSync(b, 'utf8')]).toEqual(['new a', 'new b']);
     expect(readdirSync(dir).sort()).toEqual(['a.json', 'b.json']);
     expect(existsSync(`${a}.tmp`)).toBe(false);
+  });
+
+  it('puts every file back when a later rename fails, as on Windows with a file that is open (review P10 round 1 finding 4)', () => {
+    dir = mkdtempSync(join(tmpdir(), 'roads-'));
+    const [a, b, c] = ['a.json', 'b.json', 'c.json'].map((f) => join(dir, f));
+    writeFileSync(a, 'old a');
+    writeFileSync(c, 'old c'); // b is new
+    const set = [{ path: a, text: 'new a' }, { path: b, text: 'new b' }, { path: c, text: 'new c' }];
+    expect(() => writeSet(set, (from, to) => {
+      if (to === c) throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+      renameSync(from, to);
+    })).toThrow('EPERM');
+    expect(readdirSync(dir).sort()).toEqual(['a.json', 'c.json']);
+    expect([readFileSync(a, 'utf8'), readFileSync(c, 'utf8')]).toEqual(['old a', 'old c']);
   });
 });

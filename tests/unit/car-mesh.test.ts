@@ -49,7 +49,7 @@ describe('car mesh (P5-2)', () => {
   it('every catalog car fits its visual box on the physics body footprint', () => {
     for (const c of CAR_CATALOG) {
       const m = createCarMesh({ body: c.body as never, visualSize: c.visualSize, color: hexToColorInt(c.colors[0]), physicsHalfHeight: 0.75 });
-      expect(m.root.children[0].children.length).toBe(9);
+      expect(m.root.children[0].children.length, c.id).toBe(c.body === 'pickup' ? 13 : 9); // a pickup has a bed floor, 2 rails and a tailgate
       m.dispose();
     }
   });

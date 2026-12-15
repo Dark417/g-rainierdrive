@@ -2,7 +2,7 @@
 // ignores throttle, brake, steering or handbrake (or a scene without its test wall) fails (P0-14).
 import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
-import { INVARIANTS, INVARIANTS_P2, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
+import { INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
 import type { VehicleState } from '../../src/engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
 import { cityWorld, roadWorld } from '../../src/games/rainier-drive';
@@ -440,7 +440,7 @@ function cityLoopScenario(place: (typeof LOOP_STARTS)[number]): CorridorScenario
         (s: VehicleState, t: number) => { last = s; return follow(s, t); },
         { progress: follow.progress, routeLength: follow.routeLength },
       );
-      const r = await runHeadless({ game: startedAt(game, CITY, place), scene: CITY, bot, ticks, seed: 0, invariants: INVARIANTS_P2 });
+      const r = await runHeadless({ game: startedAt(game, CITY, place), scene: CITY, bot, ticks, seed: 0, invariants: [...INVARIANTS_P2, ON_ROAD] });
       const min = MIN_LOOP_M * (ticks / TICKS);
       if (r.ok && r.ticks === ticks && r.distanceM < min) {
         const detail = `followed the city loop only ${r.distanceM.toFixed(0)} m in ${ticks} ticks, expected over ${min.toFixed(0)} m`;

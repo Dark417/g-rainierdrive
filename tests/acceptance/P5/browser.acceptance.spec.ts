@@ -6,10 +6,13 @@ const URL = '/?scene=city&tiles=off';
 const REQUIRED_IDS = [
   'toyota-camry',
   'toyota-rav4',
-  'subaru-outback',
-  'subaru-forester',
-  'tesla-model-3',
+  'toyota-4runner',
+  'toyota-highlander',
+  'toyota-tacoma',
+  'toyota-tundra',
+  'subaru-ascent',
   'tesla-model-y',
+  'tesla-cybertruck',
 ];
 
 type RdP5 = {

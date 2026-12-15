@@ -320,3 +320,73 @@ describe('buildCorridor layered', () => {
     expect(inTri(reg.positions, reg.indices, 2, 0) || inTri(reg.overlap!.positions, reg.overlap!.indices, 2, 0)).toBe(true);
   });
 });
+
+// P10 (playtest city-underpasses, N Maple St in Spokane and an I-405 ramp in Portland): the roads were compared only at
+// their closest spot; where that was level, a spot farther on with 6 m between them made a bank that rolled the car.
+describe('roads of one layer that start level and drift apart in height', () => {
+  it('get surfaces of their own, so neither road banks toward the other', () => {
+    const g = graphOf(
+      { 1: [0, -200], 2: [0, 200], 3: [8.5, 180], 4: [10, 0], 5: [10, -150] },
+      [{ id: 1, nodes: [1, 2] }, { id: 2, nodes: [3, 4, 5] }],
+      { 1: Array.from({ length: 21 }, () => 0), 2: Array.from({ length: 18 }, (_, i) => Math.min(6, i * 0.7)) },
+    );
+    const c = buildCorridor(g, { layered: true });
+    const low = g.edges.findIndex((e) => e.points[0].x < 1 && e.points[0].z < -100);
+    expect(Math.abs(yOn(g.edges[low === 0 ? 1 : 0], 10, 0) - yOn(g.edges[low], 0, 0))).toBeGreaterThan(4); // the test's own premise
+    for (const z of [-60, -30, 0, 20]) {
+      const across = [-3.3, -1.5, 0, 1.5, 3.3].map((x) => c.surfaceHeight({ x, y: 0, z }, c.edgeGroup[low])!);
+      expect(Math.max(...across) - Math.min(...across), `cross-section at z ${z}: ${across.map((v) => v.toFixed(2))}`).toBeLessThan(0.1);
+    }
+    expect(new Set(c.edgeGroup).size).toBe(2);
+  });
+});
+
+describe('roads packed close together at different heights (city-underpasses, PR #12)', () => {
+  // I-405 ramp under NW Glisan St, Portland: two roads of one layer, 7 m apart in height, on both sides of the ramp
+  it('the gap between two roads of one layer does not lift the road of another layer between them', () => {
+    const g = graphOf(
+      { 1: [0, 0], 2: [0, 60], 3: [5.3, 0], 4: [5.3, 60], 5: [-8, 0], 6: [-8, 60] },
+      [{ id: 10, nodes: [1, 2] }, { id: 11, nodes: [3, 4], layer: 1 }, { id: 12, nodes: [5, 6], layer: 1 }],
+      { 10: [17.5, 17.5, 17.5, 17.5], 11: [16.6, 16.6, 16.6, 16.6], 12: [23.3, 23.3, 23.3, 23.3] },
+    );
+    const c = buildCorridor(g, { layered: true });
+    for (let x = -3; x <= 3; x += 0.1) {
+      const y = c.surfaceHeight({ x, y: 0, z: 30 }, c.edgeGroup[0])!;
+      expect(y, `x ${x.toFixed(1)}`).toBeLessThan(17.55);
+      expect(y, `x ${x.toFixed(1)}`).toBeGreaterThan(16.55);
+    }
+  });
+
+  // I-5 north of Seattle: a way cut in two where the grade changes from 1 to 9 % dipped 0.3 m before the cut and kicked
+  // the car up after it; the same where a bridge (its own layer) starts
+  it.each([0, 1])('where a road goes on into the next edge (layer %i) the surface follows the profile', (layer) => {
+    const g = graphOf(
+      { 1: [0, 0], 2: [0, 60], 3: [0, 120] },
+      [{ id: 10, nodes: [1, 2], lanes: 4, highway: 'motorway' }, { id: 11, nodes: [2, 3], lanes: 4, highway: 'motorway', layer }],
+      { 10: [10, 10, 10, 10], 11: [10, 11.8, 13.6, 15.4] },
+    );
+    const c = buildCorridor(g, { layered: true });
+    for (let z = 40; z <= 80; z++) {
+      const i = z < 60 ? 0 : 1;
+      expect(Math.abs(c.surfaceHeight({ x: 0, y: 0, z }, c.edgeGroup[i])! - yOn(g.edges[i], 0, z)), `z ${z}`).toBeLessThan(0.08);
+    }
+  });
+
+  // I-5 ramps at I-90: a ramp of a higher layer climbs 3 m beside another one, its edge in that one's lane
+  const beside = (layer: number, gap: number): RoadGraph => graphOf(
+    { 1: [0, 0], 2: [0, 200], 3: [gap, 20], 4: [gap, 180] },
+    [{ id: 10, nodes: [1, 2] }, { id: 11, nodes: [3, 4], layer }],
+    { 10: Array(11).fill(10), 11: Array(9).fill(11.5) },
+  );
+  it('the lower road moves away from a deck edge in its lane, its ends stay', () => {
+    const e = beside(1, 3.8).edges[0]; // 7 m wide: the deck edge is 0.3 m from the centre line, 1.3 m is wanted
+    const mid = e.points.filter((p) => p.z > 60 && p.z < 140);
+    expect(mid.length).toBeGreaterThan(2);
+    for (const p of mid) expect(p.x).toBeCloseTo(-1, 1);
+    expect(e.points[0].x).toBeCloseTo(0, 3);
+    expect(e.points[e.points.length - 1].x).toBeCloseTo(0, 3);
+  });
+  it('no move on the same layer, with room enough, or when more than 1.5 m is missing', () => {
+    for (const g of [beside(0, 3.8), beside(1, 5), beside(1, 2.5)]) for (const p of g.edges[0].points) expect(p.x).toBeCloseTo(0, 3);
+  });
+});

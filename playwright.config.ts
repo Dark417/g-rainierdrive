@@ -14,6 +14,7 @@ export default defineConfig({
     command: `npm run dev -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
+    env: { VITE_RD_TIME: 'noon' }, // the game's default is the real time in Seattle; tests that read pixels need one light
   },
   use: {
     baseURL: `http://localhost:${PORT}`,

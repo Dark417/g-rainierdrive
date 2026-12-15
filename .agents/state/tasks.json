@@ -1337,65 +1337,65 @@
       "id": "P10-F5-T1",
       "phase": "P10",
       "title": "Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F5",
       "check": "npx vitest run tests/unit/car-catalog.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6 (3 red before the change); unit 379/379, e2e cars.spec green, P0/P1 acceptance green except P0 'npm run playtest' (city-underpasses, red before this task). P5 acceptance is red by design of the user's list: it requires Outback, Forester, Model 3 and a wagon (card in Progress). Pickup = body + forward cabin + open bed (floor, 2 rails, tailgate); sizes are the public real ones; the shared 4.6 m collision box is shorter than a Tundra (5.93 m). | correction: e2e cars.spec had not started when T1 was committed (a dev server held Vite's lock); run afterwards: green 5/5."
     },
     {
       "id": "P10-F5-T2",
       "phase": "P10",
       "title": "NPC traffic uses every catalog model; all 9 models appear in a 200-car sample",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F5-T1"
       ],
       "tier": "normal",
       "group": "P10-F5",
       "check": "npx vitest run tests/unit/traffic-models.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 2/2; e2e traffic.spec green. The simulation already drew from the whole catalog; new is the pickup bed in traffic-mesh.ts (one more instanced draw call). No same-lane overlap between long pickups in the 200-car sample (stopping gap 6.5 m, Tundra 5.93 m)."
     },
     {
       "id": "P10-F4-T1",
       "phase": "P10",
       "title": "Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F4",
       "check": "npx vitest run tests/unit/audio.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 6/6, boundaries green. No gear steps: the acceptance asks for a monotonic mapping, so the note rises evenly with speed. Not heard by anyone yet."
     },
     {
       "id": "P10-F4-T2",
       "phase": "P10",
       "title": "Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F4-T1"
       ],
       "tier": "normal",
       "group": "P10-F4",
       "check": "npx playwright test tests/e2e/audio.spec.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 2/2 (silent before the first key, running at volume 0.12 after it, N mutes, typing n in the map search does not, N keeps the autopilot). Not heard by a person."
     },
     {
       "id": "P10-F1-T1",
       "phase": "P10",
       "title": "Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)",
-      "status": "todo",
+      "status": "blocked",
       "depends": [],
       "tier": "normal",
       "group": "P10-F1",
       "check": "npx vitest run tests/unit/areas-data.test.ts",
       "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15: needs PC: OSM areas come from Overpass or the Geofabrik extracts, both refused from the cloud. | 2026-12-15 cloud: tool written (tools/fetch-areas.ts, tools/lib/area-select.ts, tests/unit/area-select.test.ts 6/6). Left for the PC: run npx tsx tools/fetch-areas.ts, write tests/unit/areas-data.test.ts (the check of this task: closed simple polygons, name and kind, inside its zone or within 300 m of its viewpoint, three viewpoints, under 500 KB; areaM2, distanceM and isSimple are exported for it), commit data/areas.json."
     },
     {
       "id": "P10-F1-T2",
@@ -1443,27 +1443,27 @@
       "id": "P10-F3-T1",
       "phase": "P10",
       "title": "Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "hard",
       "group": "P10-F3",
       "check": "npx vitest run tests/unit/environment.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 12/12. Sun within 0.5 degrees of published values; sunset of 2026-12-15 checked. Looked at screenshots (tiles off): noon, sunset, dusk, night, rain, fog. Not seen with the real scenery (no cache in the cloud)."
     },
     {
       "id": "P10-F3-T2",
       "phase": "P10",
       "title": "Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F3-T1"
       ],
       "tier": "normal",
       "group": "P10-F3",
       "check": "npx playwright test tests/e2e/environment.spec.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 3/3. Brightness at 22:00 in the box ahead of the car 155, beside it 43 (threshold: > 60 and > 1.8 x beside); noon 105 / 104. Extra: tests/unit/street-lamps.test.ts 5/5. Full e2e 60/61 (fps.spec: needs the PC GPU). Frame cost on a real GPU not measured: at night one spot light on every lit pixel plus 7 draw calls. | Full runs at handoff (989a338): unit 410/410, e2e 60/61 (fps.spec), browser acceptance 20/23."
     },
     {
       "id": "P10-F3-T3",
@@ -1474,15 +1474,288 @@
         "P10-F3-T2",
         "P10-F2-T2",
         "P10-F4-T2",
-        "P10-F5-T2"
+        "P10-F5-T2",
+        "P10-F6-T3",
+        "P10-F6-T4",
+        "P10-F6-T5"
       ],
       "tier": "normal",
       "group": "P10-F3",
       "check": "npm run verify",
       "passes": false,
       "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F6-T1",
+      "phase": "P10",
+      "title": "Soft road edges, part 1: edge kinds soft / hard and a drivable strip beside soft edges in buildCorridor (option, off by default)",
+      "status": "done",
+      "depends": [],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/soft-edges.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: check green 5/5. Downtown square (0, 0): road surface identical on all sampled points, ground under all strip points; triangles 78,291 -> 186,376, walls 17,614 -> 16,912, build of that square about 4.5 -> 4.9 to 6.7 s (noisy machine): measure the start time in F6-T2. 240 wall hits at 25 m/s: none leaves. Seen, also without the strip: about 5 % of such hits hop more than 3 m up (600 hits: 30 plain, 38 with strip; none leaves)."
+    },
+    {
+      "id": "P10-F6-T2",
+      "phase": "P10",
+      "title": "Soft road edges, part 2: strip on in the city, curb and sidewalk look, 70 % speed on it, on-road invariant, P1-P9 drives green",
+      "status": "done",
+      "depends": [
+        "P10-F6-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/sidewalk.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: sidewalks are on in the city; check green 4/4 (70 % after 2 s on the sidewalk). P1 to P9 headless 55/55 incl. the 1-hour drive, playtest PASS 30/30 with `on-road` on the three city laps (0 ticks off the road). OPEN: start time. In the cloud the page is ready after 10.1 to 11.4 s, 7.1 to 9.2 s before (4 loads each); cityWorld + scene headless 11.3 s against 9.2 s. Budget of card A not met, so the task is not ticked. Where it goes, downtown square: strip cells 0.33 s, outline pieces and cuts 0.29 s, nodes 0.14 s, union +0.25 s, trimesh +0.1 s (162,687 triangles, 78,291 before), the rest garbage collection. Ideas, cheapest first: keep the last heights in `cells` (neighbour cells share corners); no strip cells over a crossing street; build the strips of squares the car is not in later. | 2026-12-15 cloud, start time met: `surfaceGroups` filed each edge under every 50 m cell of its own box (a long diagonal highway: 100,000 cells) and took 1.3 s; now by the boxes of its segments, 0.4 s, same groups for all edges and same meshes, walls and boxes (hash compared on 5 downtown squares). cityWorld + scene 7.1 -> 5.8 s; page ready after 6.4 to 6.8 s in a row of 4 loads (10.1 to 11.4 s with sidewalks before, 7.1 to 9.2 s without)."
+    },
+    {
+      "id": "P10-F6-T3",
+      "phase": "P10",
+      "title": "Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick",
+      "status": "done",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/median.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done. Median = gap of 0.3 to 10 m between two one-way carriageways with the same name, opposite directions and one surface group, height difference at most 0.25 x (10.6 - gap). Not 12 m as planned: the road height is only known up to 5.3 m beside a road. 24 crossings of Mercer Street and 1st Avenue South at 15 m/s all reach the other side upright. Left as walls: Mercer Street at Fairview (1.6 m apart in height) and at Taylor Avenue (another surface group beside a third carriageway). Grass from 3 m, brick below, no collider."
+    },
+    {
+      "id": "P10-F6-T4",
+      "phase": "P10",
+      "title": "Pedestrians step aside for a car on the sidewalk, no contact",
+      "status": "done",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "normal",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/pedestrian-dodge.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: check green 5/5: 10, 15 and 21 m/s, more than 20 people step aside each run, closest over 0.25 m; they jump 2.15 m away from the road, behind the wall (no car gets there), and walk back at 1.5 m/s."
+    },
+    {
+      "id": "P10-F7-T1",
+      "phase": "P10",
+      "title": "Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F7",
+      "check": "npx vitest run tests/unit/backdrop.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. Last in the order, but it needs nothing from F1 to F3. | 2026-12-15 cloud: 9 regions (3 more than the 6 test towns where roads go: Eugene, Medford, Ellensburg), 3 distance bands, 1,100 ridge points a region after thinning a skyline of 5 points per degree; under 20,000 triangles for all, 2,200 for the one that is drawn. Points are stored as bearing, distance and height and placed at their true position, so a peak is right from anywhere in the region. Largest errors: bearing under 0.02 degrees, height 0.11 (Hood from Hood River: z9 rounds the summit off). South Sister's top is a flat crater: the test takes any point less than 0.05 degrees under the top as the top."
+    },
+    {
+      "id": "P10-F7-T2",
+      "phase": "P10",
+      "title": "Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city",
+      "status": "done",
+      "depends": [
+        "P10-F7-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F7",
+      "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there. | 2026-12-15 16:55: false walls: curtains step where ridge points jump over 3 km in distance; dropped within 2 km along their whole length. 10,252 road cells: 859 false walls over 3 degrees before, 7 after."
+    },
+    {
+      "id": "P10-F6-T5",
+      "phase": "P10",
+      "title": "The curb is a real low step the car climbs; sidewalks flush with the road at crossings",
+      "status": "done",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/curb.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 10:00). Hints: strip cells of `soft-edges.ts` may lie up to 4 m over a crossing street (MIN_OVER); with a raised strip they must end at its edge or come down to it. Wheel radius 0.35 m, chassis edge radius 0.35 m, ground clearance to check. Every drive must be run again (about 15 min). | 2026-12-15 cloud: done. The sidewalk lies 8 cm above the street, not the 12 cm of the spec: 12 cm is the height of the car's floor, which then hit the curb first. Of 1,500 hits on downtown walls at 25 m/s, flips: no curb 6, 8 cm 7, 9 cm 12, 10 cm 18, 12 cm 50. Face 0.18 m wide. Level with the road within 6 m of another road's edge, full height from 9 m; 76 % of the strip downtown is raised. 20 m/s straight over it: upright 0.998. Road mesh the same to the bit. 125 of 924,000 points of the strip stand 5 to 12 cm out of a crossing street; the same without a curb (steep crossings, flat 4 m cells). Found on the way: the P2 lap rolled over on 5th Avenue, where the road itself jumps by up to 25 % at crossings (the crossing street's level blends in over 5 m; not new). Fix: the car's turning is damped (3 /s) while no wheel touches the ground, `car-air.test.ts` (red without). Page ready 7.7 to 8.3 s in a row of 5 loads, but 10.5 s once inside the full e2e run (limit 10)."
+    },
+    {
+      "id": "P10-F8-T1",
+      "phase": "P10",
+      "title": "No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F8",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 10:00). | 2026-12-15 cloud: check green 5/5. The 2D arrival banner is hidden too (inbox: when unclear, hide it). No locked test needed the drawn labels, so no card. Left unused, for the user to delete: `src/engine/scenery/labels.ts`, `landmarkEntries` in `hud.ts` and `tests/unit/landmark-banner.test.ts`."
+    },
+    {
+      "id": "P10-F9-T1",
+      "phase": "P10",
+      "title": "Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx playwright test tests/e2e/map-teleport.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F9-T2",
+      "phase": "P10",
+      "title": "Landmarks on the minimap and the big map; a click shows a short description card",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx playwright test tests/e2e/map-landmarks.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F9-T3",
+      "phase": "P10",
+      "title": "Plain ground beside roads where no near terrain tiles exist (outside Puget Sound, with the scenery cache)",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx vitest run tests/unit/ground.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | cloud: done. A 50 m grid cell is left out when its centre lies in the cache's `near` box; the coarse far terrain may still lie above the ground near mountains (P10-F10-T4)."
+    },
+    {
+      "id": "P10-F10-T1",
+      "phase": "P10",
+      "title": "Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/hero-route.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T2",
+      "phase": "P10",
+      "title": "Hero route: shoulders and guard rails drawn along the motorway and the mountain road",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/roadside.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T3",
+      "phase": "P10",
+      "title": "Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/trees.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T4",
+      "phase": "P10",
+      "title": "Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T3"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/terrain-boxes.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T5",
+      "phase": "P10",
+      "title": "Hero route: scripted drive Space Needle to Paradise, pictures at 8 places",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T2",
+        "P10-F10-T3",
+        "P10-F10-T4"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/hero-drive.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F11-T1",
+      "phase": "P10",
+      "title": "Motorcycle for the player: own physics feel (lean, lighter), in the car menu",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F11",
+      "check": "npx vitest run tests/unit/motorcycle.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F11-T2",
+      "phase": "P10",
+      "title": "Motorcycles in NPC traffic",
+      "status": "todo",
+      "depends": [
+        "P10-F11-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F11",
+      "check": "npx vitest run tests/unit/traffic-motorcycle.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F12-T1",
+      "phase": "P10",
+      "title": "Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC",
+      "status": "blocked",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F12",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15). Needs PC (GPU)."
+    },
+    {
+      "id": "P10-F12-T2",
+      "phase": "P10",
+      "title": "Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing",
+      "status": "todo",
+      "depends": [
+        "P10-F12-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F12",
+      "check": "npx playwright test tests/e2e/light.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
     }
   ],
-  "done": 88,
-  "total": 100
+  "done": 104,
+  "total": 120
 }

@@ -142,13 +142,29 @@ test('#loading progress bar shows a percentage during load and hides when scener
 
 
 
-test('#landmark-banner names the Space Needle on arrival and is hidden with the UI', async ({ page }) => {
+test('no landmark name in the picture or as a banner; the street signs stay (user, 2026-12-15)', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/?scene=city&tiles=off');
   await page.waitForFunction(() => (window as unknown as { __rd?: CityRd }).__rd?.scene() === 'city', undefined, { timeout: 30_000 });
-  await page.evaluate(() => (window as unknown as { __rd: { teleport(p: string): void } }).__rd.teleport('spaceNeedle'));
-  await expect(page.locator('#landmark-banner')).toHaveText('Space Needle', { timeout: 10_000 });
-  await expect(page.locator('#landmark-banner')).toBeVisible();
-  await page.evaluate(() => document.body.classList.add('ui-hidden'));
-  await expect(page.locator('#landmark-banner')).toBeHidden();
+  type Rd = { teleport(p: string): void; signs(): { street: string[]; landmarks: string[] } };
+  const signs = await page.evaluate(() => { const rd = (window as unknown as { __rd: Rd }).__rd; rd.teleport('pikePlace'); return rd.signs(); });
+  expect(signs.landmarks).toContain('Pike Place Market'); // the car is where the name used to show
+  expect(signs.street.length).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#landmark-banner')).toHaveCount(0);
+  await expect(page.getByText('Pike Place Market').filter({ visible: true })).toHaveCount(0); // (the closed teleport menu has it)
+  // the blue label (border 0x4fc3f7) hung over the market: none of its colour is in the picture
+  const blue = await page.evaluate(() => {
+    const c = document.querySelector('canvas')!;
+    const o = document.createElement('canvas');
+    o.width = c.width;
+    o.height = c.height;
+    const g = o.getContext('2d')!;
+    g.drawImage(c, 0, 0);
+    const d = g.getImageData(0, 0, o.width, o.height).data;
+    let n = 0;
+    for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - 0x4f) < 12 && Math.abs(d[k + 1] - 0xc3) < 12 && Math.abs(d[k + 2] - 0xf7) < 12) n++;
+    return n;
+  });
+  expect(blue).toBe(0);
 });

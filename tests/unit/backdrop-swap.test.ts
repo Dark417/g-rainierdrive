@@ -1,0 +1,242 @@
+// P10-F7-T2 (card C14): a mountain is a silhouette from 30 km on and real terrain nearer, and its outline does not jump there.
+import { describe, expect, it } from 'vitest';
+import { ShaderLib, type BufferGeometry, type Material, type Mesh, type Object3D } from 'three';
+import { createEnu } from '../../src/engine/geo';
+import { buildFarMountains } from '../../src/engine/scenery/far';
+import { BACKDROP_SWAP_M, createBackdropLayer } from '../../src/engine/scenery/backdrop-layer';
+import { createOpenDataScenery } from '../../src/engine/scenery/open-data';
+import { BACKDROP_REGIONS, buildBackdropStrip, destination, type BackdropJson } from '../../src/engine/scenery/backdrop';
+import { tileToLatLon } from '../../src/engine/scenery/tiles';
+import { TELEPORTS } from '../../src/games/rainier-drive/roads';
+import real from '../../data/backdrop.json';
+
+const enu = createEnu({ lat: 47.6205, lon: -122.3493 });
+const DEG = 180 / Math.PI;
+const CENTRE = { lat: 47.6205, lon: -122.3493 };
+const D = 96_000, AZ = 152.35; // where Rainier stands
+const SUMMIT = destination(CENTRE.lat, CENTRE.lon, AZ / DEG, D), TOP = 4392, FOOT_R = 14_000;
+const top = enu.toLocal(SUMMIT);
+/** A cone 4,392 m high and 14 km wide at its foot's radius, on a plain at 400 m. */
+const ground = (x: number, z: number): number => Math.max(400, TOP - ((TOP - 400) * Math.hypot(x - top.x, z - top.z)) / FOOT_R);
+
+/** The ridge line of that cone as seen from the centre, every 0.2 degrees, as tools/fetch-backdrop.ts writes it. */
+function cone(): BackdropJson {
+  const band = [];
+  for (let k = 0; k < 1800; k++) {
+    const az = k / 5;
+    let best = { d: D, h: 400, a: -1 };
+    if (Math.abs(az - AZ) < 10) {
+      for (let d = D - FOOT_R; d < D + FOOT_R; d += 100) {
+        const p = enu.toLocal(destination(CENTRE.lat, CENTRE.lon, az / DEG, d)), h = ground(p.x, p.z), a = (h - d ** 2 / 2 / 6_371_000) / d;
+        if (a > best.a) best = { d, h, a };
+      }
+    }
+    band.push(Math.round(az * 100), Math.round(best.d / 100), Math.round(best.h));
+  }
+  return { meta: { source: 'test', fetchedAt: '', bandsKm: [30, 190] }, regions: { centre: { ...CENTRE, bands: [band] } } };
+}
+
+async function terrain(): Promise<Object3D[]> {
+  const dem = async (z: number, x: number, y: number) => {
+    const w = 128, heights = new Float32Array(w * w);
+    for (let r = 0; r < w; r++) for (let c = 0; c < w; c++) { const p = enu.toLocal(tileToLatLon(x + c / (w - 1), y + r / (w - 1), z)); heights[r * w + c] = ground(p.x, p.z); }
+    return { w, h: w, heights };
+  };
+  const { group } = await buildFarMountains(enu, [SUMMIT.lat - 0.25, SUMMIT.lon - 0.4, SUMMIT.lat + 0.25, SUMMIT.lon + 0.4], [0, 0, 0, 0], dem, async () => null, 10, () => 0);
+  return group.children;
+}
+
+/** The highest angle (degrees) of what is drawn at a bearing from `eye`. */
+function outline(objs: Object3D[], eye: { x: number; y: number; z: number }): (bearing: number) => number {
+  const tris: number[][] = [];
+  for (const o of objs) {
+    if (!o.visible) continue;
+    const g = (o as Mesh).geometry as BufferGeometry, P = g.getAttribute('position').array, I = g.getIndex()!.array;
+    for (let t = 0; t < I.length; t += 3) tris.push([0, 1, 2].flatMap((m) => [P[I[t + m] * 3] - eye.x, P[I[t + m] * 3 + 1] - eye.y, P[I[t + m] * 3 + 2] - eye.z]));
+  }
+  return (bearing) => {
+    const ux = Math.sin(bearing / DEG), uz = -Math.cos(bearing / DEG);
+    let best = -90;
+    for (const T of tris) {
+      for (let m = 0; m < 3; m++) {
+        const a = m * 3, b = ((m + 1) % 3) * 3;
+        const ca = ux * T[a + 2] - uz * T[a], cb = ux * T[b + 2] - uz * T[b];
+        if (ca * cb > 0 || ca === cb) continue;
+        const t = ca / (ca - cb), d = (T[a] + t * (T[b] - T[a])) * ux + (T[a + 2] + t * (T[b + 2] - T[a + 2])) * uz;
+        if (d > 0) best = Math.max(best, Math.atan2(T[a + 1] + t * (T[b + 1] - T[a + 1]), d) * DEG);
+      }
+    }
+    return best;
+  };
+}
+
+describe('backdrop and real terrain', () => {
+  it('a silhouette at 31 km, terrain at 29 km, and the outline differs by less than 0.2 degrees', async () => {
+    const layer = createBackdropLayer(cone(), enu), tiles = await terrain();
+    layer.setTerrain(tiles);
+    const curtain = layer.group.children[0] as Mesh;
+    const u = { x: -top.x / Math.hypot(top.x, top.z), z: -top.z / Math.hypot(top.x, top.z) };
+    const from = (d: number) => ({ x: top.x + u.x * d, y: 400, z: top.z + u.z * d });
+    const bearing = Math.atan2(-u.x, u.z) * DEG;
+    const seen = (d: number): { terrain: boolean; summit: boolean; angle(b: number): number } => {
+      layer.update(from(d));
+      const I = [...curtain.geometry.getIndex()!.array], P = curtain.geometry.getAttribute('position').array;
+      return {
+        terrain: tiles.some((t) => t.visible),
+        summit: I.some((v) => Math.hypot(P[v * 3] - top.x, P[v * 3 + 2] - top.z) < 500),
+        angle: outline([curtain, ...tiles], from(d)),
+      };
+    };
+    const town = seen(90_000);
+    expect(town).toMatchObject({ terrain: false, summit: true });
+    expect(town.angle(bearing)).toBeCloseTo(Math.atan2(TOP - 400 - 90_000 ** 2 / 2 / 6_371_000, 90_000) * DEG, 0);
+    const far = seen(BACKDROP_SWAP_M + 1000);
+    expect(far.summit).toBe(true);
+    const a = [-8, -4, -2, 0, 2, 4, 8].map((o) => far.angle(bearing + o));
+    const near = seen(BACKDROP_SWAP_M - 1000);
+    expect(near).toMatchObject({ terrain: true, summit: false });
+    // the same place, drawn by the other one: compare at equal distance, so move the far view's angle to the near distance
+    const b = [-8, -4, -2, 0, 2, 4, 8].map((o) => near.angle(bearing + o));
+    a.forEach((v, k) => {
+      const scaled = Math.atan(Math.tan(v / DEG) * ((BACKDROP_SWAP_M + 1000) / (BACKDROP_SWAP_M - 1000))) * DEG;
+      if (k === 3) expect(Math.abs(scaled - b[k]), `summit ${v.toFixed(2)} -> ${b[k].toFixed(2)}`).toBeLessThan(0.2);
+    });
+    // flanks: the same eye, only the swap moved, by asking the two parts by themselves at 30 km
+    const eye = from(BACKDROP_SWAP_M + 600);
+    layer.update(eye);
+    const asCurtain = outline([curtain], eye);
+    for (const t of tiles) t.visible = true;
+    const asTerrain = outline(tiles, eye);
+    for (let o = -10; o <= 10; o += 1) expect(Math.abs(asCurtain(bearing + o) - asTerrain(bearing + o)), `${o} degrees beside the summit`).toBeLessThan(0.2);
+  }, 60_000);
+
+  it('the summit 40 km away stays a silhouette alone, also when its terrain tile reaches within 30 km (review PR15 round 2 finding 3)', async () => {
+    const layer = createBackdropLayer(cone(), enu), tiles = await terrain();
+    layer.setTerrain(tiles);
+    const curtain = layer.group.children[0] as Mesh;
+    const L = Math.hypot(top.x, top.z);
+    /** Whether the summit is drawn: as terrain (a visible tile's point there that its material does not clip), as silhouette. */
+    const summit = (d: number): { tile: boolean; terrain: boolean; silhouette: boolean } => {
+      const eye = { x: top.x * (1 - d / L), z: top.z * (1 - d / L) };
+      layer.update(eye);
+      let tile = false, terrain = false;
+      for (const t of tiles as Mesh[]) {
+        const P = t.geometry.getAttribute('position').array;
+        const clip = (t.material as Material).userData.clip as { eye: { x: number; y: number }; radius: number } | undefined;
+        for (let v = 0; v < P.length; v += 3) {
+          if (!t.visible || Math.hypot(P[v] - top.x, P[v + 2] - top.z) > 1000) continue;
+          tile = true;
+          if (!clip || Math.hypot(P[v] - clip.eye.x, P[v + 2] - clip.eye.y) < clip.radius) terrain = true;
+        }
+      }
+      const I = [...curtain.geometry.getIndex()!.array], Q = curtain.geometry.getAttribute('position').array;
+      return { tile, terrain, silhouette: I.some((v) => Math.hypot(Q[v * 3] - top.x, Q[v * 3 + 2] - top.z) < 500) };
+    };
+    expect(summit(35_000)).toEqual({ tile: true, terrain: false, silhouette: true });
+    for (let km = 60; km >= 20; km -= 2.5) {
+      if (Math.abs(km - 30) < 2) continue; // the summit's points lie a kilometre apart
+      const s = summit(km * 1000);
+      expect([s.terrain, s.silhouette], `${km} km`).toEqual(km < 30 ? [true, false] : [false, true]);
+    }
+    // the clip is in the shader, with the same eye
+    const mat = (tiles[0] as Mesh).material as Material;
+    const sh = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
+    mat.onBeforeCompile(sh as never, null as never);
+    expect(sh.fragmentShader).toContain('discard');
+    expect(Object.values(sh.uniforms).some((u) => u.value === mat.userData.clip.eye)).toBe(true);
+  }, 60_000);
+
+  it('the switch follows the camera itself every frame, not the place the car is heading for (review PR15 round 3 finding 5)', async () => {
+    const eyeOf = (m: Mesh): { x: number; y: number } => {
+      const sh = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader };
+      (m.material as Material).onBeforeCompile(sh as never, null as never);
+      return sh.uniforms.clipEye.value as { x: number; y: number };
+    };
+    const layer = createBackdropLayer(cone(), enu), tiles = await terrain();
+    layer.setTerrain(tiles);
+    layer.update({ x: 0, z: 0 });
+    layer.update({ x: 300, z: 260 }); // less than the 500 m after which the silhouettes are looked at again
+    for (const m of [layer.group.children[0], tiles[0]] as Mesh[]) expect(eyeOf(m)).toMatchObject({ x: 300, y: 260 });
+
+    const open = createOpenDataScenery(enu, { backdrop: cone() });
+    open.update({ x: 120, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }); // 30 m/s: the tiles to load are 120 m ahead
+    const curtains: Mesh[] = [];
+    (open.object3d as Object3D).traverse((o) => { if ((o as Mesh).isMesh && (o as Mesh).geometry.getAttribute('alt')) curtains.push(o as Mesh); });
+    expect(curtains.length).toBe(1);
+    expect(eyeOf(curtains[0])).toMatchObject({ x: 0, y: 0 });
+    await open.manifestPromise;
+    expect(eyeOf(curtains[0])).toMatchObject({ x: 0, y: 0 });
+    open.dispose();
+  }, 60_000);
+
+  it('where there is no terrain the silhouette stays until 2 km, and the next region takes over on the way', () => {
+    const layer = createBackdropLayer(real as unknown as BackdropJson, enu);
+    const curtain = layer.group.children[0] as Mesh;
+    const at = (lat: number, lon: number): number => { const p = enu.toLocal({ lat, lon }); layer.update(p); return curtain.geometry.getIndex()!.count / 3; };
+    const all = at(45.5152, -122.6784);
+    expect(layer.region()).toBe('portland');
+    expect(all).toBeGreaterThan(1000);
+    const hood = enu.toLocal({ lat: 45.3735, lon: -121.6959 });
+    at(45.33, -121.71); // Timberline Lodge, 5 km from the summit
+    expect(layer.region()).toBe('hoodRiver');
+    const I = curtain.geometry.getIndex()!.array, P = curtain.geometry.getAttribute('position').array;
+    expect(I.some((v) => P[v * 3 + 1] > 3200 && Math.hypot(P[v * 3] - hood.x, P[v * 3 + 2] - hood.z) < 1500)).toBe(true);
+    at(44.0582, -121.3153);
+    expect(layer.region()).toBe('bend');
+  });
+
+  it('no curtain runs past the car: none looks higher along its length than at its ends (play-test 261215-2158, Tacoma)', () => {
+    const data = real as unknown as BackdropJson;
+    const walls: string[] = [];
+    // on roads where a ridge's own curtain crosses: US-101 at Crescent Lake, I-90 at Moses Lake, US-101 south of Tillamook
+    const crossings = { crescentLake: { lat: 48.076, lon: -123.687 }, mosesLake: { lat: 47.087, lon: -119.096 }, nestucca: { lat: 45.12, lon: -123.968 } };
+    for (const [place, at] of Object.entries({ ...TELEPORTS, ...crossings })) {
+      const eye = enu.toLocal(at);
+      const away = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - eye.x, c.z - eye.z); };
+      const ids = Object.keys(data.regions), nearest = Math.min(...ids.map(away));
+      for (const id of ids.filter((r) => away(r) <= nearest + 5000)) { // the region the car came from stays for 5 km
+        const layer = createBackdropLayer({ meta: data.meta, regions: { [id]: data.regions[id] } }, enu);
+        layer.update(eye);
+        const g = (layer.group.children[0] as Mesh).geometry, P = g.getAttribute('position').array, I = g.getIndex()!.array;
+        for (let t = 0; t < I.length; t += 6) {
+          const a = I[t] * 3, b = I[t + 2] * 3;
+          const look = (s: number): { deg: number; d: number } => {
+            const d = Math.hypot(P[a] + s * (P[b] - P[a]) - eye.x, P[a + 2] + s * (P[b + 2] - P[a + 2]) - eye.z);
+            return { d, deg: Math.atan2(P[a + 1] + s * (P[b + 1] - P[a + 1]), d) * DEG };
+          };
+          const ends = Math.max(look(0).deg, look(1).deg);
+          let top = look(0);
+          for (let k = 1; k <= 200; k++) { const l = look(k / 200); if (l.deg > top.deg) top = l; }
+          if (top.deg > ends + 1) walls.push(`${place} (${id}): ${top.deg.toFixed(0)} degrees high, ${(top.d / 1000).toFixed(1)} km away, ends ${ends.toFixed(0)} degrees`);
+        }
+        layer.dispose();
+      }
+    }
+    expect(walls).toEqual([]);
+  });
+
+  it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
+    for (const r of BACKDROP_REGIONS) {
+      const c = enu.toLocal(r);
+      let steps = 0;
+      for (const band of (real as unknown as BackdropJson).regions[r.id].bands) {
+        const { positions: P, indices: I } = buildBackdropStrip({ lat: r.lat, lon: r.lon, bands: [band] }, enu, r.alt), n = band.length / 3;
+        const look = (v: number): number => Math.atan2(P[v * 3 + 1] - r.alt, Math.hypot(P[v * 3] - c.x, P[v * 3 + 2] - c.z)) * DEG;
+        for (let k = 0; k < n; k++) { // vertex 2k = ridge point k
+          for (const [v, own] of [[I[k * 6], 2 * k], [I[k * 6 + 2], 2 * ((k + 1) % n)]]) {
+            if (v !== own) steps++;
+            expect(Math.abs(look(v) - look(own)), `${r.id}, point ${k}`).toBeLessThan(0.05);
+          }
+        }
+      }
+      expect(steps, r.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('starts in well under 0.2 s', () => {
+    const t0 = performance.now();
+    const layer = createBackdropLayer(real as unknown as BackdropJson, enu);
+    layer.update({ x: 0, z: 0 });
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+});

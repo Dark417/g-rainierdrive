@@ -1171,6 +1171,8 @@
 ## 13. P10 精修
 
 > 2026-12-14 拆，依据已批准的 `docs/proposals/P10 Plan.md`（Jarvis `261214-0115-rd-p10-plan`）。顺序 F5 → F4 → F1 → F2 → F3；每个 feature 一条 lane、一个 PR，从 PR #12 合并后的 `main` 开新 lane（不在 `antigravity/p9-all-roads-9.1` 上写 P10 代码）。卡片答案见 `docs/decisions.md` 2026-12-14 各行。
+> 2026-12-15 加 F6、F7（Jarvis `261215-0816-rd-p10-r2`，C10 到 C15 全 A）：新顺序 F5 → F4 → F6 → F1 → F2 → F3 → F7；F6、F7 也在 lane `claude/p10-f5-cars` 上做。
+> 2026-12-15 加 F9 到 F12（用户，inbox 17:15）：顺序 F9 传送 → F9 地标 → F10 Seattle 到 Rainier → F11 摩托车；F12 是 Detail Plan 的 S0、S1（D7 = A：P10 之后立刻做）；S2、S3、P11、P12 已批准，开工时再拆任务。F9 起在新 lane 上做（PR #15 合并后）。
 > P9 仍欠的 11 个路网数据问题在单独的 PC lane 做（提案第 2 节），不属于 P10 任务。
 
 | 编号 | 做什么 | 依赖 | 模型 | 组 |
@@ -1186,6 +1188,26 @@
 | P10-F3-T1 | 游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数 | — | Opus | P10-F3 |
 | P10-F3-T2 | 车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果 | P10-F3-T1 | Sonnet | P10-F3 |
 | P10-F3-T3 | `tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md` | P10-F3-T2、P10-F2-T2、P10-F4-T2、P10-F5-T2 | Sonnet | P10-F3 |
+| P10-F6-T1 | 软路边（上）：每条边分 `soft` / `hard`（C12 = A：桥、高架、隧道、高速与匝道、水边是 hard），`buildCorridor` 加选项 `softStrip`（m，默认 0 = 今天的结果），soft 边外长出一条可行驶的带子，墙移到带子外侧；带子不碰 hard 路面 | — | Opus | P10-F6 |
+| P10-F6-T2 | 软路边（下）：city 场景打开带子（约 3 m），画出路缘和人行道；车在带子上最高速约 70%（C11 = A，规则在游戏层）；新不变量 `on-road` 给自动驾驶用（C13 = A） | P10-F6-T1 | Opus | P10-F6 |
+| P10-F6-T3 | 中央分隔带可以开过去：同一条路的两个方向并行、间隔不超过约 12 m、高度接近、都不是 hard 时，中间补成路面，画低路缘加草或砖，没有碰撞体 | P10-F6-T2 | Opus | P10-F6 |
+| P10-F6-T4 | 车开上人行道时行人让开，不接触（C15 = A） | P10-F6-T2 | Sonnet | P10-F6 |
+| P10-F6-T5 | 路缘是真实的小台阶（用户 2026-12-15）：人行道碰撞面比路面高约 12 cm，车能开上去；路口处人行道降到路面（不在横穿的路上留坎） | P10-F6-T2 | Opus | P10-F6 |
+| P10-F8-T1 | 3D 画面里不再有漂浮的名字（用户 2026-12-15）：去掉地标名牌和到达横幅，保留真实路牌 | — | Sonnet | P10-F8 |
+| P10-F7-T1 | 远景剪影数据与数学：`tools/fetch-backdrop.ts`（新，AWS Terrarium z8/z9，云端可用）按区域算一圈山脊高度角 -> `data/backdrop.json`；`engine/scenery/backdrop.ts`（新）由它生成剪影带 | — | Sonnet | P10-F7 |
+| P10-F7-T2 | 剪影接入 city 场景：30 km 外是剪影，30 km 内换成真地形（C14 = A）；从市区看 Rainier 用柔和的剪影色（`far.ts` 雪的雾化上限） | P10-F7-T1 | Opus | P10-F7 |
+| P10-F9-T1 | 大地图（`M`）里点一下（不是拖动）任意一点，车跳到最近的路上、车头沿着路；和 `__rd.teleport({lat, lon})` 同一个结果 | — | Sonnet | P10-F9 |
+| P10-F9-T2 | 重要的楼和地点标在小地图和大地图上；点一个，出现一张简短的介绍卡（名字、两三句话、“开到这里”按钮）。介绍文字自己写，不抄 | P10-F9-T1 | Sonnet | P10-F9 |
+| P10-F9-T3 | 下载了景色缓存时，近处地形只有 Seattle 到 SeaTac；别处的路旁也铺上和 `?tiles=off` 一样的单色地面 | — | Sonnet | P10-F9 |
+| P10-F10-T1 | 从 Space Needle 经高速到 Paradise 的整条路线：量出今天的数据里车道数和宽度哪些来自 OSM、哪些是估计；工具（`tools/lib/`）能读 `lanes`、`width`、`shoulder`、`barrier=guard_rail`、`landuse` / `natural` | P10-F9-T1 | Sonnet | P10-F10 |
+| P10-F10-T2 | 路线上高速和山路有路肩（白线外的一条沥青）和护栏（OSM 有的地方；数据来之前用规则：高速外侧、山路临谷侧） | P10-F10-T1 | Opus | P10-F10 |
+| P10-F10-T3 | 路线两旁有树：粗略模型，但是 PNW 的样子（Douglas fir、cedar），密度按土地类型（数据来之前按地区规则：市区稀、SR 7 以后密） | P10-F10-T1 | Opus | P10-F10 |
+| P10-F10-T4 | Rainier 周围 40 x 40 km 用 z12 地形（P12 Plan 第 4 节 F1），车不再开在粗网格下面 | P10-F9-T3 | Opus | P10-F10 |
+| P10-F10-T5 | 自动驾驶从 Space Needle 开到 Paradise，浏览器试玩在 8 处截图给你看 | P10-F10-T2、P10-F10-T3、P10-F10-T4 | Sonnet | P10-F10 |
+| P10-F11-T1 | 车菜单（`C`）里能选摩托车：更轻、转弯时倾斜、加速更快；碰撞规则和汽车一样 | P10-F9-T2 | Opus | P10-F11 |
+| P10-F11-T2 | NPC 车流里有一些摩托车（约 5%） | P10-F11-T1 | Sonnet | P10-F11 |
+| P10-F12-T1 | Detail Plan S0：在 PC 上 5 个固定地点量帧时间和内存（needs PC） | — | Sonnet | P10-F12 |
+| P10-F12-T2 | Detail Plan S1：车附近 150 m 的阴影、环境光遮蔽（先用 three.js 自带的 GTAO，D6）、色调映射、抗锯齿 | P10-F12-T1 | Opus | P10-F12 |
 
 ### P10-F5-T1
 
@@ -1252,3 +1274,123 @@
 - **目标**：`tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md`。
 - **验收**：`npm run playtest:browser` PASS（PC 硬件 GPU，帧预算不变）；`npm run verify` 与 `npm run verify:phase` 绿；评审由 PC 上另一家模型做，同厂商只写 `READY (self-check)`。
 - **检查命令**：`npm run verify`
+
+### P10-F6-T1
+
+- **目标**：软路边（上）：每条边分 `soft` / `hard`（C12 = A：桥、高架、隧道、高速与匝道、水边是 hard），`buildCorridor` 加选项 `softStrip`（m，默认 0 = 今天的结果），soft 边外长出一条可行驶的带子，墙移到带子外侧；带子不碰 hard 路面。
+- **验收**：`tests/unit/soft-edges.test.ts`（新）：不给 `softStrip` 时输出与今天逐字节相同；给了以后街道两侧的墙外移、hard 边的墙不动；带子不会把街道和高速连通；25 m/s 撞每种 hard 边不出走廊。
+- **检查命令**：`npx vitest run tests/unit/soft-edges.test.ts`
+
+### P10-F6-T2
+
+- **目标**：软路边（下）：city 场景打开带子（约 3 m），画出路缘和人行道；车在带子上最高速约 70%（C11 = A，规则在游戏层）；新不变量 `on-road` 给自动驾驶用（C13 = A）。
+- **验收**：`tests/unit/sidewalk.test.ts`（新）：在带子上 2 s 内最高速降到约 70%，回到路上恢复；P1–P9 自动驾驶保持绿，`on-road` 0 违约；`npm run playtest` PASS；city 启动时间不超过 City start time 卡 A 的预算；NPC 车仍走车道（P4 验收绿）。
+- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts`
+
+### P10-F6-T3
+
+- **目标**：中央分隔带可以开过去：同一条路的两个方向并行、间隔不超过约 12 m、高度接近、都不是 hard 时，中间补成路面，画低路缘加草或砖，没有碰撞体。
+- **验收**：`tests/unit/median.test.ts`（新）：在一条有名字的街上以 15 m/s 横穿分隔带，3 s 内到对向车道，车身正，`on-surface` 0 违约；高速的分隔带仍是墙。
+- **检查命令**：`npx vitest run tests/unit/median.test.ts`
+
+### P10-F6-T4
+
+- **目标**：车开上人行道时行人让开，不接触（C15 = A）。
+- **验收**：`tests/unit/pedestrian-dodge.test.ts`（新）：车以 10 m/s 沿带子开过 20 个行人，车身与行人从不重叠，行人之后回到人行道继续走。
+- **检查命令**：`npx vitest run tests/unit/pedestrian-dodge.test.ts`
+
+### P10-F6-T5
+
+- **目标**：路缘是真实的小台阶：人行道碰撞面比路面高约 12 cm，车能开上去；路口处降到路面，横穿的路上没有坎。
+- **验收**：`tests/unit/curb.test.ts`（新）：8 m/s 与 20 m/s、30 到 90 度开上路缘，车身正、能开上去也能下来，车身高度变化等于台阶高度；沿路行驶的车感觉不到（路面网格与现在逐位相同，横穿处没有高于路面 5 cm 的三角形）；`surfaceHeight` 在人行道上给出台阶后的高度；P1–P9 自动驾驶保持绿。
+- **检查命令**：`npx vitest run tests/unit/curb.test.ts`
+
+### P10-F8-T1
+
+- **目标**：3D 画面里不再有漂浮的名字：去掉地标名牌（Space Needle 等）和到达横幅，保留真实路牌。
+- **验收**：`tests/e2e/city.spec.ts`：Pike Place 处画面里没有名牌的颜色，没有 `#landmark-banner`，路牌仍在；锁定的 P3 验收不改、保持绿。
+- **检查命令**：`npx playwright test tests/e2e/city.spec.ts`
+
+### P10-F7-T1
+
+- **目标**：远景剪影数据与数学：`tools/fetch-backdrop.ts`（新，AWS Terrarium z8/z9，云端可用）按区域算一圈山脊高度角 -> `data/backdrop.json`；`engine/scenery/backdrop.ts`（新）由它生成剪影带。
+- **验收**：`tests/unit/backdrop.test.ts`（新）：从 6 个地点（Space Needle、Portland、Hood River、Bend、Spokane、Olympia）看最近的大山，方位角与仰角误差 0.2 度内；每个区域一次 draw call，总共不超过 20,000 个三角形。
+- **检查命令**：`npx vitest run tests/unit/backdrop.test.ts`
+
+### P10-F7-T2
+
+- **目标**：剪影接入 city 场景：30 km 外是剪影，30 km 内换成真地形（C14 = A）；从市区看 Rainier 用柔和的剪影色（`far.ts` 雪的雾化上限）。
+- **验收**：`tests/unit/backdrop-swap.test.ts`（新）：30 km 处切换，且两侧轮廓仰角差 0.2 度内；启动时间变化不超过 0.2 s；截图对比由评审看。
+- **检查命令**：`npx vitest run tests/unit/backdrop-swap.test.ts`
+
+### P10-F9-T1
+
+- **目标**：大地图（`M`）里点一下（不是拖动）任意一点，车跳到最近的路上、车头沿着路；和 `__rd.teleport({lat, lon})` 同一个结果。
+- **验收**：`tests/e2e/map-teleport.spec.ts`（新）：点击后地图关闭，车离点击处最近的路不超过 1 m，路名更新；拖动超过 4 px 不传送；点在地图面板的按钮上不传送。`tests/unit/map-teleport.test.ts`（新）：WA、OR 各地 200 个随机点，车都在走廊里，车头与所在路段方向相差 5 度内（单行道不逆行）。
+- **检查命令**：`npx playwright test tests/e2e/map-teleport.spec.ts`
+
+### P10-F9-T2
+
+- **目标**：重要的楼和地点标在小地图和大地图上；点一个，出现一张简短的介绍卡（名字、两三句话、“开到这里”按钮）。介绍文字自己写，不抄。
+- **验收**：`tests/e2e/map-landmarks.spec.ts`（新）：大地图上点 Space Needle 出卡片、车不动；卡片按钮传送；`Esc` 先关卡片再关地图；小地图上点图标也出卡片。`tests/unit/map-landmarks.test.ts`（新）：至少 25 个地点，每个都有介绍、坐标落在路网范围内、离最近的路 1.5 km 内；拥挤时不叠字。
+- **检查命令**：`npx playwright test tests/e2e/map-landmarks.spec.ts`
+
+### P10-F9-T3
+
+- **目标**：下载了景色缓存时，近处地形只有 Seattle 到 SeaTac；别处的路旁也铺上和 `?tiles=off` 一样的单色地面。
+- **验收**：`tests/unit/ground.test.ts`：只在有近处地形的格子里不铺，别处与原来逐位相同；整块都有地形时不建网格。
+- **检查命令**：`npx vitest run tests/unit/ground.test.ts`
+
+### P10-F10-T1
+
+- **目标**：从 Space Needle 经高速到 Paradise 的整条路线：量出今天的数据里车道数和宽度哪些来自 OSM、哪些是估计；工具（`tools/lib/`）能读 `lanes`、`width`、`shoulder`、`barrier=guard_rail`、`landuse` / `natural`。
+- **验收**：`tests/unit/hero-route.test.ts`（新）：路线连通、从市区到 Paradise、每段有车道数和宽度；工具逻辑在小的手写样例上测。重新生成数据 needs PC。
+- **检查命令**：`npx vitest run tests/unit/hero-route.test.ts`
+
+### P10-F10-T2
+
+- **目标**：路线上高速和山路有路肩（白线外的一条沥青）和护栏（OSM 有的地方；数据来之前用规则：高速外侧、山路临谷侧）。
+- **验收**：`tests/unit/roadside.test.ts`（新）：护栏不在车道里、不横穿路口；可行驶走廊不变；每个 chunk 最多多 2 次 draw call。
+- **检查命令**：`npx vitest run tests/unit/roadside.test.ts`
+
+### P10-F10-T3
+
+- **目标**：路线两旁有树：粗略模型，但是 PNW 的样子（Douglas fir、cedar），密度按土地类型（数据来之前按地区规则：市区稀、SR 7 以后密）。
+- **验收**：`tests/unit/trees.test.ts`（新）：同一处每次长同样的树；任何路面 2 m 内没有树；车旁最多 20,000 棵、每种一次 draw call；树线（约 2,000 m）以上没有树。
+- **检查命令**：`npx vitest run tests/unit/trees.test.ts`
+
+### P10-F10-T4
+
+- **目标**：Rainier 周围 40 x 40 km 用 z12 地形（P12 Plan 第 4 节 F1），车不再开在粗网格下面。
+- **验收**：P12 Plan F1 的验收：`heightAt` 与画面网格差 1 m 内；Paradise 的路不被地形盖住；启动时间变化 0.2 s 内。
+- **检查命令**：`npx vitest run tests/unit/terrain-boxes.test.ts`
+
+### P10-F10-T5
+
+- **目标**：自动驾驶从 Space Needle 开到 Paradise，浏览器试玩在 8 处截图给你看。
+- **验收**：`tests/unit/hero-drive.test.ts`（新）：100% 走完，`INVARIANTS_P2` 0 违反；8 张截图在试玩报告里。
+- **检查命令**：`npx vitest run tests/unit/hero-drive.test.ts`
+
+### P10-F11-T1
+
+- **目标**：车菜单（`C`）里能选摩托车：更轻、转弯时倾斜、加速更快；碰撞规则和汽车一样。
+- **验收**：`tests/unit/motorcycle.test.ts`（新）：0 到 100 km/h 比汽车快；20 m/s 转弯倾斜 15 到 45 度且不倒；100 次撞墙不出走廊、能回正；P2 环线自动驾驶走完；选汽车时物理与现在逐位相同。
+- **检查命令**：`npx vitest run tests/unit/motorcycle.test.ts`
+
+### P10-F11-T2
+
+- **目标**：NPC 车流里有一些摩托车（约 5%）。
+- **验收**：`tests/unit/traffic-motorcycle.test.ts`（新）：占比 3 到 8%，有自己的外形和碰撞盒；P4 验收保持绿。
+- **检查命令**：`npx vitest run tests/unit/traffic-motorcycle.test.ts`
+
+### P10-F12-T1
+
+- **目标**：Detail Plan S0：在 PC 上 5 个固定地点量帧时间和内存（needs PC）。
+- **验收**：试玩报告里有 5 处的数字；它们定下 S1 的预算。
+- **检查命令**：`npm run playtest:browser`
+
+### P10-F12-T2
+
+- **目标**：Detail Plan S1：车附近 150 m 的阴影、环境光遮蔽（先用 three.js 自带的 GTAO，D6）、色调映射、抗锯齿。
+- **验收**：正午、黄昏、夜晚前后对比图；帧时间在 D5 预算内（每帧最多 25 ms，在 PC 上量）。
+- **检查命令**：`npx playwright test tests/e2e/light.spec.ts`

@@ -36,31 +36,49 @@
       "colors": ["#355d73", "#e8ecef", "#46584b", "#8a2222", "#262b33", "#b8bec4"]
     },
     {
-      "id": "subaru-outback",
-      "brand": "Subaru",
-      "model": "Outback",
-      "body": "wagon",
-      "visualSize": [1.88, 1.68, 4.87],
-      "model3d": null,
-      "colors": ["#2e5339", "#4f6d8a", "#d6d9dc", "#7a3b2e", "#2d3238", "#c2b399"]
-    },
-    {
-      "id": "subaru-forester",
-      "brand": "Subaru",
-      "model": "Forester",
+      "id": "toyota-4runner",
+      "brand": "Toyota",
+      "model": "4Runner",
       "body": "suv",
-      "visualSize": [1.82, 1.73, 4.64],
+      "visualSize": [1.98, 1.85, 4.95],
       "model3d": null,
-      "colors": ["#3d6647", "#2c4c70", "#eceff1", "#782b2b", "#454c54", "#9e8b74"]
+      "colors": ["#5b6650", "#eef0f1", "#23272c", "#9a3324", "#b7a88a", "#4d5a66"]
     },
     {
-      "id": "tesla-model-3",
-      "brand": "Tesla",
-      "model": "Model 3",
-      "body": "sedan",
-      "visualSize": [1.85, 1.44, 4.72],
+      "id": "toyota-highlander",
+      "brand": "Toyota",
+      "model": "Highlander",
+      "body": "suv",
+      "visualSize": [1.93, 1.73, 4.95],
       "model3d": null,
-      "colors": ["#f2f4f7", "#a61c24", "#24478f", "#3a404a", "#1c1f24", "#adb5bd"]
+      "colors": ["#6b7075", "#f1f3f4", "#1d2b45", "#7d1f26", "#22262b", "#bfc4c8"]
+    },
+    {
+      "id": "toyota-tacoma",
+      "brand": "Toyota",
+      "model": "Tacoma",
+      "body": "pickup",
+      "visualSize": [1.95, 1.87, 5.41],
+      "model3d": null,
+      "colors": ["#b5542b", "#e9ecee", "#4a5a4a", "#2a2e33", "#8b9097", "#2f5680"]
+    },
+    {
+      "id": "toyota-tundra",
+      "brand": "Toyota",
+      "model": "Tundra",
+      "body": "pickup",
+      "visualSize": [2.04, 1.98, 5.93],
+      "model3d": null,
+      "colors": ["#f2f4f5", "#1f2328", "#7b1e24", "#31506f", "#9aa0a6", "#5a5f4c"]
+    },
+    {
+      "id": "subaru-ascent",
+      "brand": "Subaru",
+      "model": "Ascent",
+      "body": "suv",
+      "visualSize": [1.93, 1.82, 5.00],
+      "model3d": null,
+      "colors": ["#2f4a3c", "#e7eaec", "#26456b", "#6e2a30", "#33383e", "#a59a86"]
     },
     {
       "id": "tesla-model-y",
@@ -70,6 +88,15 @@
       "visualSize": [1.92, 1.62, 4.75],
       "model3d": null,
       "colors": ["#24478f", "#f2f4f7", "#a61c24", "#454b54", "#1c1f24", "#b0b8c1"]
+    },
+    {
+      "id": "tesla-cybertruck",
+      "brand": "Tesla",
+      "model": "Cybertruck",
+      "body": "pickup",
+      "visualSize": [2.03, 1.79, 5.68],
+      "model3d": null,
+      "colors": ["#b4b8bb", "#8f9498", "#1b1d20", "#e4e6e7"]
     }
   ]
 }

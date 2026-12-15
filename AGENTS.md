@@ -85,6 +85,8 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Road data | `npm run fetch:osm`, then `npm run fetch:heights` | needs network; rewrites `data/loop-roads.json` and `data/loop-heights.json` |
 | Scenery cache | `npm run fetch:scenery` | needs network; downloads terrain, imagery and OSM buildings into `data/cache/` |
 | State road data (Rainier, WA, OR, city streets) | `npx tsx tools/fetch-roads.ts` | needs network (OSRM `router.project-osrm.org` for the corridor choice, AWS Terrarium tiles) and the Geofabrik extracts `data/cache/geofabrik/washington-latest.osm.pbf` and `oregon-latest.osm.pbf` (download them there first, about 620 MB); reads `data/loop-roads.json`; rewrites `data/{rainier,wa,or,local}-{roads,heights}.json` from real OSM ways (tags, bridges, one-way, shared nodes); about 2 min, OSRM answers cached in `data/cache/osrm/`. It checks the whole network first and stops with the list, changing no file, on a motorway that ends or starts nowhere or a way id used twice; all 8 files are replaced together at the end. Its logic is in `tools/lib/road-select.ts`. The old names `tools/fetch-rainier.ts`, `fetch-wa.ts`, `fetch-or.ts`, `fetch-local-roads.ts` run the same script |
+| Off-road areas (P10 F1) | `npx tsx tools/fetch-areas.ts` | no network, but needs the same two Geofabrik extracts as the row above; writes `data/areas.json` (parking lots and squares of the fine zones, 3 viewpoints; under 500 KB). Stops when a viewpoint has no area within 300 m. Not run yet (2026-12-15) |
+| Far backdrop (P10 F7) | `npx tsx tools/fetch-backdrop.ts` | needs network (AWS Terrarium, 259 z9 tiles the first time, cached in `data/cache/`); about 20 s; rewrites `data/backdrop.json` (140 KB): the ridge lines on the horizon of 9 regions. Run again only after changing the regions or distance bands in `src/engine/scenery/backdrop.ts` |
 | Road health check | `npm run health-check` | no network; drives a car briefly on `RD_HEALTH_SAMPLES` random road segments of WA + OR; writes `reports/health-check/<time>.md`; exits 1 when a segment fails |
 | Build | `npm run build` | not used by the loop |
 
@@ -95,6 +97,10 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
 | `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
+| `?time=` (URL) | not given = the real time in Seattle (dark in the evening); `HH:MM` = that Seattle clock time today, standing still; `game` = a day in 24 minutes, from noon; `noon` = the fixed light of before P10 | any; an unknown value = not given. Screenshots and pixel checks: use `time=noon` |
+| `?weather=` (URL) | `clear` (default), `rain`, `fog`; looks only, the car drives the same | any, also with `?time=`; an unknown value = `clear` |
+| `VITE_RD_TIME` (env of the dev server) | any `?time=` value; used when the URL has no `?time=` | Playwright sets `noon` on the server it starts; with `RD_TEST_PORT=5173` (your own server) start that server with it too, or pixel tests fail after dark |
+| Sound (key, no parameter) | starts at low volume on the first key press; `N` = off / on; state in `__rd.audio()` | every scene; needs no setup in tests (silent until a key is pressed) |
 | `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 
@@ -179,13 +185,19 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **Git hooks** (`.githooks/`, installed by `scripts/session-start.sh`, active in every tool): `pre-commit` refuses a commit that changes code without a new Progress entry; `post-commit` pushes the lane's branch. Never bypass them with `--no-verify`.
 - **No `gh` (some cloud tools)**: push anyway; write `PR: none (no gh)` in the Progress entry and "open a pull request for <branch>" in its "For the user" line. Never stack a new branch on an unmerged one.
 - **Phase gate** (`.githooks/commit-msg`): a commit whose task id would put a third unmerged phase on the branch is refused. Stop, label `needs-review`, hand off.
-- **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
-- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
-  - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts for merging.
-- **Review findings**: reports go in `reports/review/` (committed). The pull request label is the state: `needs-review` (waiting for review) → `needs-fixes` (findings listed) → `needs-review` → merge.
+- **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green: never with a red check, an open P1, or a locked test edited without the user's approval.
+  - PC only (user, 2026-12-15): `tests/e2e/fps.spec.ts` and the P2 browser acceptance tests "shows terrain" and "Downtown has its buildings" may be red for a merge from the cloud; the PC runs them with the review.
+- **Review, then merge** (user, 2026-12-15): the pull request label is the state, and it hands the lane over between cloud and PC.
+  1. Lane done (its tasks done, full check green): open the pull request if missing, label it `needs-review`, write the time in its body. Go on with tasks that do not depend on the merge, or hand off.
+  2. The PC review job (hourly, Codex, skill `review-code`) reviews every open pull request labelled `needs-review`: report in `reports/review/` on the lane, an open inbox entry, label `needs-fixes`, or `reviewed` when there is no P1 or P2.
+  3. `needs-fixes`: the next session fixes, reruns the check and labels it `needs-review` again. `reviewed`: any session, cloud too, merges it (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`), tags `p<n>-done` when a phase finished and starts the next lane from `main`.
+  4. PC off (a done lane waits on `needs-review` for more than 60 minutes with no review): the cloud session merges it on green, labels it `review-pending`, and makes "review pending for PR #<n>" the first task of the next lane. The PC job reviews `review-pending` pull requests later and puts its findings in the current lane's inbox.
+  - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts as `reviewed`.
+- **Review findings**: reports go in `reports/review/` (committed).
   - The fixer verifies each finding first (reproduce it or confirm it in the code), fixes the confirmed ones and marks every finding in the report: fixed, rejected with the reason, or needs the user.
   - Fix commits are `Fix #<pr>: <finding>`; they pass the phase gate.
   - GitHub Codex review (if installed) reads the Code Review Rules section below; ask for a re-review after fixes with a `@codex review` comment.
+- **Approved tasks run out**: write a proposal for every remaining phase of `docs/Roadmap.md` (`docs/proposals/P<n> Plan.md`, with decision cards and recommendations), so the user approves them in one batch; then stop.
 - **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
 - **End of a session**: clean working tree, everything pushed, a new top entry in `.agents/state/PROGRESS.md`, a new top entry in `.agents/history.md`.
 - **Push rules**: push only your lane's branch; never `main`, never forced, never rebase a branch that was pushed.

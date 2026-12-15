@@ -13,7 +13,7 @@ import {
 } from 'three';
 import type { Pose } from '../sim';
 
-export type CarBody = 'sedan' | 'suv' | 'wagon';
+export type CarBody = 'sedan' | 'suv' | 'wagon' | 'pickup';
 
 export interface CarAppearance {
   body: CarBody;
@@ -37,16 +37,24 @@ export interface CarMesh {
   root: Object3D;
   setAppearance(a: CarAppearance): void;
   setPose(pose: Pose): void;
+  /** Head and tail lamps glow (night, rain, fog). */
+  setLamps(on: boolean): void;
   dispose(): void;
 }
 
 const WHEEL_R = 0.33;
 const TAIL_COLOR = 0xd41a1a;
+const TAIL_GLOW = { off: 0x500000, on: 0xff1a10 };
+const HEAD_GLOW = { off: 0x000000, on: 0xfff0c8 };
 const CLEARANCE = 0.28;
+/** Pickup bed: height of the side rails over the bed floor, and their thickness (m). */
+const BED_RAIL_H = 0.2;
+const BED_RAIL_W = 0.1;
 const SHAPE = {
   sedan: { cabinLen: 0.48, cabinZ: 0.08, bodyFrac: 0.5 },
   suv: { cabinLen: 0.68, cabinZ: 0.1, bodyFrac: 0.48 },
   wagon: { cabinLen: 0.76, cabinZ: 0.12, bodyFrac: 0.5 },
+  pickup: { cabinLen: 0.36, cabinZ: -0.07, bodyFrac: 0.44 },
 } as const;
 
 export function createCarMesh(spec: CarMeshSpec): CarMesh {
@@ -58,8 +66,8 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
   );
   const tailMat = new MeshLambertMaterial(
     spec.silhouette
-      ? { color: TAIL_COLOR, emissive: 0x500000, transparent: true, opacity: 1, depthWrite: false }
-      : { color: TAIL_COLOR, emissive: 0x500000 },
+      ? { color: TAIL_COLOR, emissive: TAIL_GLOW.off, transparent: true, opacity: 1, depthWrite: false }
+      : { color: TAIL_COLOR, emissive: TAIL_GLOW.off },
   );
   const silMat = spec.silhouette
     ? new MeshBasicMaterial({
@@ -95,6 +103,19 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     };
     add(new BoxGeometry(w, bodyH, l), bodyMat, 0, bodyY, 0);
     add(new BoxGeometry(w * 0.9, cabinH, l * s.cabinLen), bodyMat, 0, bodyY + bodyH / 2 + cabinH / 2, l * s.cabinZ);
+    if (a.body === 'pickup') {
+      // open bed behind the cabin: a dark floor, two side rails and the tailgate
+      const front = l * (s.cabinZ + s.cabinLen / 2);
+      const rear = l / 2;
+      const top = bodyY + bodyH / 2;
+      const mid = (front + rear) / 2;
+      add(new BoxGeometry(w - 2 * BED_RAIL_W, 0.02, rear - front - BED_RAIL_W), wheelMat, 0, top + 0.01, mid - BED_RAIL_W / 2);
+      parts.children[parts.children.length - 1].name = 'bed';
+      for (const sx of [-1, 1]) {
+        add(new BoxGeometry(BED_RAIL_W, BED_RAIL_H, rear - front), bodyMat, sx * (w / 2 - BED_RAIL_W / 2), top + BED_RAIL_H / 2, mid);
+      }
+      add(new BoxGeometry(w - 2 * BED_RAIL_W, BED_RAIL_H, BED_RAIL_W), bodyMat, 0, top + BED_RAIL_H / 2, rear - BED_RAIL_W / 2);
+    }
     // One hull for the see-through pass: per-part shells would show the body's hidden top through the cabin.
     if (silMat) {
       const top = bottom + h;
@@ -133,6 +154,10 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     setPose(pose) {
       root.position.set(pose.position.x, pose.position.y, pose.position.z);
       root.quaternion.set(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
+    },
+    setLamps(on) {
+      tailMat.emissive.setHex(on ? TAIL_GLOW.on : TAIL_GLOW.off);
+      markMat.emissive.setHex(on ? HEAD_GLOW.on : HEAD_GLOW.off);
     },
     dispose() {
       for (const g of geos) g.dispose();

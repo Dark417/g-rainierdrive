@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 89 / 100**
+**Done 104 / 120**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,20 +104,47 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (0/11)
-  - [ ] **P10-F5** (0/2)
-    - [ ] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
-    - [ ] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
-  - [ ] **P10-F4** (0/2)
-    - [ ] `P10-F4-T1` Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)
-    - [ ] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e
+- [ ] **P10** (15/31)
+  - [x] **P10-F5** (2/2)
+    - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
+    - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
+  - [x] **P10-F4** (2/2)
+    - [x] `P10-F4-T1` Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)
+    - [x] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e
   - [ ] **P10-F1** (0/2)
-    - [ ] `P10-F1-T1` Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)
+    - [ ] `P10-F1-T1` Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints) · blocked
     - [ ] `P10-F1-T2` Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back
   - [ ] **P10-F2** (0/2)
     - [ ] `P10-F2-T1` Building collision: static boxes for footprints touching a drivable area, per road chunk, capped
     - [ ] `P10-F2-T2` Building collision regression: P9 endurance memory, health-check, start time
-  - [ ] **P10-F3** (0/3)
-    - [ ] `P10-F3-T1` Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog
-    - [ ] `P10-F3-T2` Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals
+  - [ ] **P10-F3** (2/3)
+    - [x] `P10-F3-T1` Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog
+    - [x] `P10-F3-T2` Headlights (player spot light, NPC emissive), street lights at night, rain and fog visuals
     - [ ] `P10-F3-T3` P10 browser play-test (noon, dusk, night, rain shots), docs sync, P3-P10 regression, eval (READY: P10)
+  - [x] **P10-F6** (5/5)
+    - [x] `P10-F6-T1` Soft road edges, part 1: edge kinds soft / hard and a drivable strip beside soft edges in buildCorridor (option, off by default)
+    - [x] `P10-F6-T2` Soft road edges, part 2: strip on in the city, curb and sidewalk look, 70 % speed on it, on-road invariant, P1-P9 drives green
+    - [x] `P10-F6-T3` Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick
+    - [x] `P10-F6-T4` Pedestrians step aside for a car on the sidewalk, no contact
+    - [x] `P10-F6-T5` The curb is a real low step the car climbs; sidewalks flush with the road at crossings
+  - [x] **P10-F7** (2/2)
+    - [x] `P10-F7-T1` Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region
+    - [x] `P10-F7-T2` Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city
+  - [x] **P10-F8** (1/1)
+    - [x] `P10-F8-T1` No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay
+  - [ ] **P10-F9** (1/3)
+    - [ ] `P10-F9-T1` Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it
+    - [ ] `P10-F9-T2` Landmarks on the minimap and the big map; a click shows a short description card
+    - [x] `P10-F9-T3` Plain ground beside roads where no near terrain tiles exist (outside Puget Sound, with the scenery cache)
+  - [ ] **P10-F10** (0/5)
+    - [ ] `P10-F10-T1` Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use
+    - [ ] `P10-F10-T2` Hero route: shoulders and guard rails drawn along the motorway and the mountain road
+    - [ ] `P10-F10-T3` Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced
+    - [ ] `P10-F10-T4` Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function
+    - [ ] `P10-F10-T5` Hero route: scripted drive Space Needle to Paradise, pictures at 8 places
+  - [ ] **P10-F11** (0/2)
+    - [ ] `P10-F11-T1` Motorcycle for the player: own physics feel (lean, lighter), in the car menu
+    - [ ] `P10-F11-T2` Motorcycles in NPC traffic
+  - [ ] **P10-F12** (0/2)
+    - [ ] `P10-F12-T1` Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC · blocked
+    - [ ] `P10-F12-T2` Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing

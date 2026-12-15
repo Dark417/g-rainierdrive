@@ -3,6 +3,8 @@ export { buildRoadGraph } from './roadgraph';
 export type { LoopHeightsJson, LoopRoadsJson, RoadEdge, RoadGraph } from './roadgraph';
 export { buildCorridor } from './corridor';
 export type { Corridor, WorldConstraint } from './corridor';
+export { isHardEdge } from './soft-edges';
+export type { SoftStrip } from './soft-edges';
 export { DEFAULT_CHUNK_SIZE, chunkKey, createRoadChunkManager, partitionCorridorChunks } from './chunks';
 export type { ChunkRenderHooks, RoadChunkData, RoadChunkIndex, RoadChunkManager, RoadChunkManagerOptions } from './chunks';
 export { DEFAULT_ORIGIN_THRESHOLD, createFloatingOrigin } from './floating-origin';

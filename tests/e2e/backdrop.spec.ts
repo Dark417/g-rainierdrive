@@ -1,0 +1,131 @@
+// P10-F7-T2: what the far backdrop's shaders really draw, on made-up ridges and tiles (the test machines have no scenery cache).
+import { expect, test, type Page } from '@playwright/test';
+
+interface Shot {
+  /** Local metres. */
+  eye: { x: number; z: number };
+  /** Ridge points of one band: bearing (degrees), distance (km), height (m). */
+  ridge: [number, number, number][];
+  /** The terrain tiles: minX, minZ, maxX, maxZ; they lie far below the horizon, so only the ridge is in the picture. */
+  tiles: [number, number, number, number][];
+  bearings: number[];
+}
+
+/** Whether the silhouette is drawn at each bearing, a little above the horizon. */
+const silhouetteAt = (page: Page, shot: Shot): Promise<boolean[]> =>
+  page.evaluate(async (s) => {
+    const load = (url: string): Promise<any> => import(/* @vite-ignore */ url);
+    const src = await (await fetch('/src/engine/scenery/backdrop-layer.ts')).text();
+    const THREE = await load(/from "([^"]*three\.js[^"]*)"/.exec(src)![1]); // the same copy of three.js
+    const { createBackdropLayer } = await load('/src/engine/scenery/backdrop-layer.ts');
+    const { createEnu } = await load('/src/engine/geo/index.ts');
+    const at = { lat: 47.6205, lon: -122.3493 };
+    const band = s.ridge.flatMap(([az, km, h]) => [Math.round(((az + 360) % 360) * 100), km * 10, h]);
+    const layer = createBackdropLayer({ meta: {}, regions: { here: { ...at, bands: [band] } } }, createEnu(at));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(1, 0, 1);
+    scene.add(layer.group);
+    const tiles = s.tiles.map(([x0, z0, x1, z1]) => {
+      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -3000, (z0 + z1) / 2);
+      return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+    });
+    scene.add(...tiles);
+    layer.setTerrain(tiles);
+    layer.update(s.eye);
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
+    renderer.setSize(64, 64, false);
+    const camera = new THREE.PerspectiveCamera(1, 1, 10, 300_000);
+    camera.position.set(s.eye.x, 0, s.eye.z);
+    const out: boolean[] = [];
+    for (const b of s.bearings) {
+      const a = (b * Math.PI) / 180;
+      camera.lookAt(s.eye.x + 1000 * Math.sin(a), 20, s.eye.z - 1000 * Math.cos(a));
+      renderer.render(scene, camera);
+      const px = new Uint8Array(4), gl = renderer.getContext();
+      gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      out.push(!(px[0] === 255 && px[1] === 0 && px[2] === 255));
+    }
+    renderer.dispose();
+    return out;
+  }, shot);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/?scene=physics&tiles=off');
+});
+
+test('a ridge from 27 to 35 km is cut at 30 km where terrain lies, and whole where none does (review PR15 round 3 finding 3)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const shot: Shot = { eye: { x: 0, z: 0 }, ridge: [[-10, 27, 3000], [10, 35, 3000], [180, 100, 0]], tiles: [[-30_000, -50_000, 30_000, -5_000]], bearings: [-8, -4, 6, 9] };
+  expect(await silhouetteAt(page, shot)).toEqual([false, false, true, true]);
+  expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, 5_000, 30_000, 50_000]] })).toEqual([true, true, true, true]);
+  // a tile under the near end only (it ends at x = -2.5 km): the rest of the near part has no terrain and stays
+  expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, -50_000, -2_500, -5_000]] })).toEqual([false, true, true, true]);
+  expect(errors).toEqual([]);
+});
+
+test('rain and fog: the ground near the car stays where only coarse terrain lies, and fades out far off; clear: no fog on it (review PR15 round 3 finding 4)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+  const look = (weather: string) => page.evaluate(async (w) => {
+    const load = (url: string): Promise<any> => import(/* @vite-ignore */ url);
+    const [{ createView }, { createOpenDataScenery }, { createEnu }, game, { chaseCameraConfig }] = await Promise.all(
+      ['engine/render', 'engine/scenery', 'engine/geo', 'games/rainier-drive/environment.ts', 'games/rainier-drive/camera.ts'].map((m) => load(`/src/${m.endsWith('.ts') ? m : `${m}/index.ts`}`)));
+    // a scenery cache that holds one thing: coarse terrain 500 m high all round Paradise
+    const dem = document.createElement('canvas');
+    dem.width = dem.height = 16;
+    const g = dem.getContext('2d')!;
+    g.fillStyle = 'rgb(129, 244, 0)';
+    g.fillRect(0, 0, 16, 16);
+    const png = await new Promise<Blob>((ok) => dem.toBlob((b) => ok(b!), 'image/png'));
+    const real = window.fetch;
+    window.fetch = (async (url: string) => (url.endsWith('manifest.json')
+      ? Response.json({ available: true, areas: { near: [47.4, -122.4, 47.6, -122.2], far: [46.5, -122.1, 47, -121.4] }, terrain: { zooms: [10] }, imagery: { zooms: [10] } })
+      : url.includes('/terrain/10/') ? new Response(png) : new Response(null, { status: 404 }))) as typeof fetch;
+    const enu = createEnu({ lat: 47.6205, lon: -122.3493 });
+    const backdrop = await (await real('/data/backdrop.json')).json();
+    const scenery = createOpenDataScenery(enu, { backdrop });
+    const canvas = document.createElement('canvas');
+    document.body.append(canvas);
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:960px';
+    const view = createView(canvas, chaseCameraConfig);
+    view.resize(960, 960);
+    view.attach(scenery.object3d);
+    const p = enu.toLocal({ lat: 46.7865, lon: -121.7366 }), car = { x: p.x, y: 500.6, z: p.z };
+    view.setOrigin({ x: p.x, y: 500, z: p.z });
+    view.setEnvironment(game.lookFor({ elevation: 60, azimuth: 180 }, w));
+    view.snapCamera();
+    view.follow({ pose: { position: car, rotation: { x: 0, y: 0, z: 0, w: 1 } }, heading: 0, speed: 0 }, 0.1);
+    view.orbit(0, -0.2); // look along the ground, so that the sky is in the picture
+    view.follow({ pose: { position: car, rotation: { x: 0, y: 0, z: 0, w: 1 } }, heading: 0, speed: 0 }, 0.1);
+    for (let k = 0; k < 100 && !scenery.ready(); k++) { scenery.update(view.cameraPos()); await new Promise((ok) => setTimeout(ok, 50)); }
+    window.fetch = real;
+    scenery.update(view.cameraPos());
+    view.render();
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width; copy.height = canvas.height;
+    const c = copy.getContext('2d')!;
+    c.drawImage(canvas, 0, 0);
+    // the median of a row of pixels: raindrops in front of some do not count. (960 high: one row is a narrow range of distance)
+    const row = (y: number): number[] => {
+      const d = c.getImageData(canvas.width / 4, y, canvas.width / 2, 1).data;
+      return [0, 1, 2].map((k) => [...d].filter((_, i) => i % 4 === k).sort((a, b) => a - b)[canvas.width / 4]);
+    };
+    const at = (z: number): number[] => {
+      const q = view.project({ x: car.x + 2, y: 500, z: car.z + z });
+      if (!q.visible) throw new Error(`the point ${z} m ahead is not in the picture`);
+      return row(Math.floor((q.y * canvas.height) / 960));
+    };
+    return { near: at(-4), far: at(-3000), sky: row(2) };
+  }, weather);
+  const apart = (a: number[], b: number[]): number => Math.max(...a.map((v, k) => Math.abs(v - b[k])));
+  for (const weather of ['rain', 'fog']) {
+    const s = await look(weather);
+    expect(apart(s.near, s.sky), `${weather}: ground beside the car ${s.near}, sky ${s.sky}`).toBeGreaterThan(15);
+    expect(apart(s.far, s.sky), `${weather}: ground 3 km off ${s.far}, sky ${s.sky}`).toBeLessThan(6);
+  }
+  const s = await look('clear');
+  expect(apart(s.near, s.far), `clear: ground beside the car ${s.near}, 3 km off ${s.far}`).toBeLessThan(6);
+  expect(errors).toEqual([]);
+});

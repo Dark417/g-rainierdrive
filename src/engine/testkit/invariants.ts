@@ -25,6 +25,7 @@ export interface Invariant {
 
 interface SurfaceConstraint extends WorldConstraint {
   surfaceHeight?(p: Vec3): number | null;
+  onRoad?(p: Vec3): boolean;
 }
 
 const UPRIGHT_MIN = 0.3;
@@ -32,6 +33,7 @@ const SPEED_CAP_FACTOR = 1.2;
 const CORRIDOR_TOL = 0.5; // m allowed outside the corridor boundary
 const ON_SURFACE_MIN = 0; // m, car centre above road surface
 const ON_SURFACE_MAX = 2.5;
+const OFF_ROAD_TICKS = 60; // consecutive ticks beside the road before violating: cutting one corner is allowed
 const ON_SURFACE_TICKS = 30; // consecutive ticks off-surface before violating
 const STUCK_THROTTLE = 0.5;
 const STUCK_SPEED = 0.5; // m/s
@@ -129,6 +131,20 @@ const onSurface: Invariant = {
     return h === null
       ? `no road surface under (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) for ${st.bad} ticks`
       : `ride height ${dy.toFixed(2)} m is outside ${ON_SURFACE_MIN}..${ON_SURFACE_MAX} m for ${st.bad} ticks`;
+  },
+};
+
+const onRoadState = perRun(() => ({ lastTick: -1, bad: 0 }));
+/** For autopilot drives on a corridor with soft edges (P10 C13): the car's centre stays on the road, not on the sidewalk. */
+export const ON_ROAD: Invariant = {
+  id: 'on-road',
+  check(ctx) {
+    const c = ctx.constraint as SurfaceConstraint | null;
+    if (!c || typeof c.onRoad !== 'function') return null;
+    const st = onRoadState(ctx);
+    const p = ctx.state.pose.position;
+    st.bad = c.onRoad(p) ? 0 : st.bad + 1;
+    return st.bad < OFF_ROAD_TICKS ? null : `beside the road at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) for ${st.bad} ticks`;
   },
 };
 

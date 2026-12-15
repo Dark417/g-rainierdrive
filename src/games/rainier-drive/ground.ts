@@ -15,15 +15,20 @@ const SKIRT = 30;
  * the mean of their neighbours. Positions are world space minus `origin`. Returns null for a chunk without road.
  * Road triangles are filed by centroid, so one can reach into the next chunk: pass the neighbouring chunks as
  * `neighbours` (add-only, PR #12 review round 2), and their triangles that overlap this chunk lower it too.
+ * Grid cells whose centre (world x, z) is `covered` by terrain tiles are left out; null when none is left.
  */
 export function buildChunkGround(
   chunk: RoadChunkData,
   size: number,
   origin: { x: number; y: number; z: number },
   neighbours: readonly RoadChunkData[] = [],
+  covered?: (x: number, z: number) => boolean,
 ): { positions: Float32Array; indices: Uint32Array } | null {
   const n = Math.round(size / GROUND_STEP); // cells per side
   const x0 = chunk.cx * size, z0 = chunk.cz * size;
+  const open: boolean[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) open.push(!covered?.(x0 + (i + 0.5) * GROUND_STEP, z0 + (j + 0.5) * GROUND_STEP));
+  if (!open.includes(true)) return null;
   const cellMin = new Float64Array(n * n).fill(Infinity);
   const put = (x: number, y: number, z: number): void => {
     const i = Math.min(n - 1, Math.max(0, Math.floor((x - x0) / GROUND_STEP)));
@@ -104,19 +109,22 @@ export function buildChunkGround(
   }
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
+      if (!open[j * n + i]) continue;
       const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
       ind.push(a, c, b, b, c, d); // counter-clockwise seen from above: faces up
     }
   }
-  // skirt along the four borders
+  // skirt along the four borders; `cells` = the grid cell inside each piece
   const ring: number[] = [];
-  for (let i = 0; i < n; i++) ring.push(i); // north edge, west to east
-  for (let j = 0; j < n; j++) ring.push(j * m + n); // east edge
-  for (let i = n; i > 0; i--) ring.push(n * m + i); // south edge, east to west
-  for (let j = n; j > 0; j--) ring.push(j * m); // west edge
+  const cells: number[] = [];
+  for (let i = 0; i < n; i++) { ring.push(i); cells.push(i); } // north edge, west to east
+  for (let j = 0; j < n; j++) { ring.push(j * m + n); cells.push(j * n + n - 1); } // east edge
+  for (let i = n; i > 0; i--) { ring.push(n * m + i); cells.push((n - 1) * n + i - 1); } // south edge, east to west
+  for (let j = n; j > 0; j--) { ring.push(j * m); cells.push((j - 1) * n); } // west edge
   const first = pos.length / 3;
   for (const k of ring) pos.push(pos[k * 3], pos[k * 3 + 1] - SKIRT, pos[k * 3 + 2]);
   for (let r = 0; r < ring.length; r++) {
+    if (!open[cells[r]]) continue;
     const a = ring[r], b = ring[(r + 1) % ring.length];
     const a2 = first + r, b2 = first + (r + 1) % ring.length;
     ind.push(a, a2, b, b, a2, b2, a, b, a2, b, b2, a2); // both faces: seen from either side

@@ -3,6 +3,81 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done in "P10-F9-T3" (answers recorded; the new features are tasks P10-F9 to P10-F12)
+
+The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". Every open card takes its **recommended option**:
+- **Detail Plan, P11 and P12 approved** with every card at its recommendation (Detail D1–D7, P11 W1–W6, P12 G1–G6; G2 = B: real terrain at Rainier right after P10).
+- Merge with PC-only tests red: **A** (`fps.spec` and the two P2 browser tests count as "PC only"; the cloud may merge with them red, the PC runs them with the review). PR #15: **B** (merge after the review; F1, F2 and the P10 exit on a new lane). Plain ground beside roads outside Puget Sound: **do it** (small task). Delete `src/engine/scenery/labels.ts` and `tests/unit/landmark-banner.test.ts`: **yes**.
+
+**New features from the user (2026-12-15 17:09)**, add to the plan as tasks (new P10 feature or a new phase as you see fit; cards only where a real choice remains, take the recommendation yourself):
+1. **Minimap landmarks**: important buildings and places shown on the minimap (and the big map `M`); clicking one shows a short description card.
+2. **Cheat teleport**: open the map, click any point: the car (and later the person on foot, P11) jumps there, placed on the nearest road, facing along it. For testing from anywhere. Also reachable from the debug API (`__rd.teleport(lat, lon)`).
+3. **Seattle → Rainier drive, as real as possible**: from the city out to the motorway and all the way to Rainier (Paradise). Real road widths and lane counts from OSM (`lanes`, `width`), real shoulders, guard rails where OSM has them, trees along the way (rough models, but the Pacific Northwest look: Douglas fir / cedar shapes, density by land use). This is the first "hero route" of the Detail Plan.
+4. **Motorcycles** besides cars: player can pick one in the car menu (`C`); NPC traffic includes some. Own physics feel (lean, lighter), same collision rules.
+- Order after the review fixes: teleport (it speeds up all later testing), minimap landmarks, then the Seattle → Rainier route with the Detail Plan slice, then motorcycles. Follow the review and merge rule of 2026-12-15 12:20.
+
+## 2026-12-15 14:34 · from PC review job (Codex) · done 3285539, bce1084 + 741256a, eee4920, 938537b, 27d22b6, 6a74624 (findings 1 to 6)
+
+**Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15 Round 3.md`, 0 P1, 4 P2, 2 P3.
+
+- Verify each finding, then fix 1, 2, 3, 4 (P2) and 5, 6 (P3), one commit each (`Fix #15: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
+
+## 2026-12-15 13:07 · from PC review job (Codex) · done 1f27e9e, 72042af, 77dceec, e48854d
+
+**Fix these first** (PR #15): `reports/review/Codex Review PR15 2026-12-15.md`, 0 P1, 3 P2, 1 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #15: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
+
+## 2026-12-15 12:25 · from Claude chat (planning session, for the user) · done in "Detail Plan" commit (cards D1 to D7 wait for the user)
+
+**User goal (2026-12-15): reach "small island" visual detail** (a hand-made resort island built with AI in 3 days was the reference) without giving up the big map. Planning only for now; after the current fixes and F6:
+
+- Research (web) how small-scope stylized scenes get their look in three.js: modular kits, procedural generators, instancing, baked vs runtime generation, lighting/post (shadows, SSAO, fog, tone mapping), LOD and impostors. Cite sources.
+- Write `docs/proposals/Detail Plan.md`: the strategy and a vertical slice. Starting point to check, not decided:
+  1. **Hero zones** get island-level detail (Seattle Center, Downtown + Pike Place, SeaTac terminal, Paradise at Rainier); the rest of WA + OR stays generic and cheap.
+  2. **Kit + generator**: parametric modules (building facades by type, curbs and sidewalks, crosswalks, street lamps, real-style road signs, trees, benches, hydrants, bus stops, parked cars), placed by rules from OSM tags, seeded by the OSM id so every run builds the same city.
+  3. **Bake vs runtime**: generic chunks generated at runtime (deterministic, cached in memory/IndexedDB; the state is too big to store); hero landmarks built once by a script into small glTF files (Space Needle etc.), hero zones optionally pre-baked for fast start.
+  4. **Look**: one art style for everything; lighting and post effects first (cheapest big win).
+  5. **Vertical slice**: about 500 m around the Space Needle to island level first; measure fps and memory; then grow the kit.
+- Decision cards with recommendations (art style; hero zone list; bake vs runtime; budget fps/memory; landmark models made by script vs downloaded with license; order relative to the rest of P10/P11). The planning chat sends them to Jarvis.
+
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done in "Rules: review, then merge" (item 6: P11 Plan and P12 Plan are written, cards W1 to W6 and G1 to G6 wait for the user)
+
+**Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
+
+1. A lane is done when its tasks are done and the full check is green (phase check / `verify`). The cloud session then opens the PR if missing (`gh api repos/<owner>/<repo>/pulls -f head=<lane> -f base=main -f title=... -f body=...`), adds the label `needs-review` and writes the time in the PR body. Then it continues with any task that does not depend on the merge, or hands off.
+2. The PC review job (hourly scheduled task on the PC, Codex CLI) reviews every open PR labelled `needs-review`: report in `reports/review/` on the lane, an open INBOX entry, label `needs-fixes` (or `reviewed` when there is no P1 or P2).
+3. The next cloud run: `needs-fixes` → fix, rerun the check, label `needs-review` again. `reviewed` → merge `origin/main` in if it moved (never rebase), rerun the check, merge the PR (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`), tag `p<n>-done` when a phase finished, start the next lane from `main`.
+4. PC off: a PR labelled `needs-review` for more than 60 minutes with no review → the cloud run merges it on green, adds the label `review-pending` to the merged PR, and adds the first task of the next lane: "review pending for PR #<n>". The PC job reviews `review-pending` PRs when it runs and writes the findings as tasks in the current lane's INBOX.
+5. Never merge with red checks, an open P1, or a locked test edited without the user's approval.
+6. When approved tasks run out: write proposals for every remaining phase in `docs/Roadmap.md` (one `docs/proposals/P<n> Plan.md` each, with decision cards and recommendations), so the user approves them in one batch; then stop.
+7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
+
+Status 2026-12-15 12:30 (cloud session): not carried out, left open. The scheduled task that started this session says "Do not merge any pull request", and this entry would let cloud sessions merge to `main` without a review. The two contradict each other, and a file in the repository cannot lift that limit. The user decides it directly: change step 5 of the scheduled task, or say so in a chat with the session; then this entry goes into `AGENTS.md`. PR #15 keeps the label `needs-review`.
+
+Status 2026-12-15 13:10 (cloud session): carried out. The scheduled task now says to follow this entry, so the contradiction is gone. PR #15 is not merged yet: the lane is not done (P10-F1-T1 needs the PC, four tasks wait for it) and `fps.spec` is red without a GPU.
+
+## 2026-12-15 10:00 · from Claude chat (planning session, for the user) · done in "P10-F8-T1" (names gone, banner too); the curb step is task P10-F6-T5 (todo, next)
+
+User game direction (2026-12-15), in addition to the 08:55 answers:
+- **Sidewalks are drivable.** The car can drive onto the sidewalk; the curb ("马路牙子") is a real physical step the car climbs, and on the sidewalk it slows down (C11 = A, about 70 %). Build this into F6 (soft edges): curb as a low step in the physics, not only a speed factor.
+- **No name labels in the 3D view**: hide the floating landmark names (Space Needle and the others) and the floating road-name labels. Keep **road signs** that look like real street signs (street name on a sign post at intersections, highway signs). This changes the 2026-12-13 decision "landmark name on arrival = A" and the P3 labels: if unclear whether the 2D arrival banner also goes, hide it too and say so in Progress. Locked P3 tests that require these labels: write a decision card, do not edit them.
+- Rows in `docs/decisions.md` (By: user); tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`), done right after the review fixes.
+
+## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done 4eb3fef (P5 list), tasks F6 and F7 written; F6-T1, F6-T4 done, the rest goes on as tasks
+
+User answers (Jarvis `261215-0816-rd-p10-r2`, confirmed), all A:
+- **P5 car-list card = A**: the agent may edit `tests/acceptance/P5/*`: replace only the car id list with the user's 9 cars and the `wagon` line with `pickup`. Separate commit, row in `docs/decisions.md` (By: user).
+- **C10 = A**: F6 soft edges is next (after F5 and F4, which are done). **C11 = A**: about 70 % top speed on a sidewalk or curb. **C12 = A**: hard walls stay at bridges and elevated roads, tunnels, motorway and ramp outer edges, water; all other edges soft. **C13 = A**: keep the ids and test files, "corridor" = road plus soft strip; add `on-road` for autopilot drives. **C14 = A**: real terrain replaces the silhouette from 30 km. **C15 = A**: pedestrians step aside, no contact.
+- Rows in `docs/decisions.md`; write the F6 and backdrop tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P10"`); then implement in order after the review fixes. Open a PR for this lane if none exists (`gh api repos/Dark417/g-rainierdrive/pulls -f head=claude/p10-f5-cars -f base=main ...`).
+
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · done 2946284, fb421dd, 57185c6, e0ff1cc, 911a200, faf2f76, 5e65576, 777b956 (new road data: needs PC)
+
+- Review: `reports/review/Codex Review P10 Round 1.md` (1 P1, 5 P2, 2 P3). P1 first, then P2, then P3; one commit each, mark each. Findings 2, 3, 4, 8 are tool logic and tests (cloud is fine); regenerating data with them needs the PC: mark that part `needs PC`.
+- Still waiting for the user (Jarvis `261215-0816-rd-p10-r2`): soft edges C10–C15 and the P5 car-list test card. Do not edit locked tests before it is confirmed. After the fixes, hand off and stop.
+
 ## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
 
 PR #12 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off; it replaces "no merge before review round 7" in the 02:25 Progress entry). These are the first tasks on the next lane, before P10 code. From `reports/review/Codex Review PR12 Round 6.md`: the code of these five is fixed in `tools/fetch-roads.ts`, the road data still has to be regenerated (`needs PC`, Geofabrik extracts):
@@ -16,6 +91,10 @@ PR #12 is merged without a PC review (user decision 2026-12-15 01:02: the PC is 
 One PC run covers all five: `npx tsx tools/fetch-roads.ts` (if it stops with a list of motorway dead ends, fix their cause), then `npx vitest run tests/unit/road-data.test.ts`, acceptance P0 to P9, `npm run health-check`, `npm run verify`.
 
 Also open at the merge (02:25 Progress entry): playtest scenario `city-underpasses` is red (the P0 playtest acceptance test fails on it); `fps.spec.ts` needs the PC GPU; review round 7 was not run, its findings become new tasks.
+
+Status 2026-12-15 (cloud session, lane `claude/p10-f5-cars`): the five findings still need the PC. `city-underpasses`: one cause fixed (Spokane, commit 989a338), two crossings left with a known cause each, see the handoff entry in Progress.
+
+Status 2026-12-15 08:32 (cloud session): `city-underpasses` is green (commit 5c25279). Open here: only the PC items (road data, `fps.spec.ts`, review round 7).
 
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done ea189c7, 4315241, 3c24391, e2008a0, 5d384ad (data regeneration: needs PC), finding 3 in "Fix #12: oncoming NPCs pull over and keep their collider"
 

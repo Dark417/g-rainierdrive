@@ -127,6 +127,19 @@ describe('nearest queries', () => {
     expect(hit.dist).toBeLessThan(500);
   });
 
+  it('edgesNear returns every edge with a segment in the box, once, in edge order', () => {
+    for (const [x0, z0, x1, z1] of [[-500, -500, 500, 500], [3, -2, 5, 2], [90, 5, 95, 8], [9000, 9000, 9100, 9100]]) {
+      const got = g.edgesNear(x0, z0, x1, z1).map((e) => e.id);
+      const touching = g.edges.filter((e) => e.points.some((b, k) => {
+        const a = e.points[Math.max(0, k - 1)];
+        return Math.min(a.x, b.x) <= x1 && Math.max(a.x, b.x) >= x0 && Math.min(a.z, b.z) <= z1 && Math.max(a.z, b.z) >= z0;
+      })).map((e) => e.id);
+      expect(got).toEqual([...new Set(got)].sort((a, b) => a - b));
+      for (const id of touching) expect(got).toContain(id);
+    }
+    expect(g.edgesNear(9000, 9000, 9100, 9100)).toEqual([]);
+  });
+
   it('nearestNode returns the closest graph node id', () => {
     expect(g.nearestNode({ x: 4, y: 0, z: -3 })).toBe(3);
     expect(g.nearestNode({ x: 90, y: 0, z: 10 })).toBe(2);

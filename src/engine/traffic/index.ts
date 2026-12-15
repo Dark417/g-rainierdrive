@@ -16,7 +16,8 @@ export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle, Pedestrian
 export interface TrafficOptions extends VehicleTrafficOptions, Pick<PedestrianOptions, 'maxPedestrians'> {}
 
 export interface TrafficSystem {
-  step(dt: number, playerPos: Vec3, playerHeading: number): void;
+  /** `playerSpeed` (m/s along the nose): pedestrians step aside for the car when it is given. */
+  step(dt: number, playerPos: Vec3, playerHeading: number, playerSpeed?: number): void;
   vehicles(): readonly NpcVehicle[];
   pedestrians(): readonly Pedestrian[];
   stats(): { vehicles: number; pedestrians: number };
@@ -39,8 +40,9 @@ export interface TrafficSnapshot {
 }
 
 /**
- * Fingerprint of a road graph: edge order, end nodes, width and shape (cm). Car and pedestrian snapshots point at edges by
- * index, so they only mean something on the same network: regenerated road data moves every index.
+ * Fingerprint of a road graph: edge order, end nodes, shape with heights (cm) and the tags traffic follows. Car and
+ * pedestrian snapshots point at edges by index, so they only mean something on the same network: regenerated road data
+ * moves every index, and a new height or bridge changes where cars and pedestrians may go.
  */
 export function roadNetworkId(graph: Pick<RoadGraph, 'edges'>): string {
   let h = 0x811c9dc5;
@@ -52,8 +54,11 @@ export function roadNetworkId(graph: Pick<RoadGraph, 'edges'>): string {
     add(e.from);
     add(e.to);
     add(Math.round(e.width * 100));
-    add(e.oneway ? 1 : 0);
-    for (const p of e.points) { add(Math.round(p.x * 100)); add(Math.round(p.z * 100)); }
+    add((e.oneway ? 1 : 0) | (e.bridge ? 2 : 0) | (e.tunnel ? 4 : 0) | (e.covered ? 8 : 0));
+    add(e.lanes);
+    add(e.layer);
+    for (let i = 0; i < e.highway.length; i++) add(e.highway.charCodeAt(i));
+    for (const p of e.points) { add(Math.round(p.x * 100)); add(Math.round(p.y * 100)); add(Math.round(p.z * 100)); }
   }
   return `${graph.edges.length}-${(h >>> 0).toString(16).padStart(8, '0')}`;
 }
@@ -73,9 +78,9 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
     return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders);
   };
   return {
-    step(dt, playerPos, playerHeading) {
+    step(dt, playerPos, playerHeading, playerSpeed) {
       cars.step(dt, playerPos, playerHeading);
-      peds.step(dt, playerPos);
+      peds.step(dt, playerPos, playerSpeed === undefined ? undefined : { heading: playerHeading, speed: playerSpeed });
     },
     vehicles: () => cars.vehicles(),
     pedestrians: () => peds.pedestrians(),

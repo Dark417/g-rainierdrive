@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around a game's scene.
 // src/main.ts starts it with the real game; tests/fixtures/corridor-page.ts with a game built from a fixture.
-import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type ControlInput, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import { createCarAudio } from './engine/audio';
 import type { VehicleState } from './engine/vehicle';
-import { createView, type ChaseCameraConfig } from './engine/render';
+import { createView, type ChaseCameraConfig, type ViewEnvironment } from './engine/render';
 import { preloadFocus, type DetailZone } from './engine/scenery';
 import { createPhysicsWorld } from './engine/sim';
 import { followRoute } from './engine/testkit';
@@ -12,9 +13,23 @@ import { followRoute } from './engine/testkit';
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
   /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
+  /** Optional time of day and weather from the `?time=` and `?weather=` values (null = not given). */
+  createEnvironment?(time: string | null, weather: string | null): {
+    look(): ViewEnvironment;
+    info(): { time: string; weather: string; sunElevation: number; lamps: boolean };
+  };
+  /** Optional car and city sound: starts on the first key press (browsers refuse it earlier); `muteKey` switches it off and on. */
+  sound?: {
+    muteKey: string;
+    /** Master volume, 0..1. */
+    volume: number;
+    topSpeed: number;
+    load(input: ControlInput, speed: number): number;
+    city(scene: Scene): number;
+  };
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
   createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): {
     update(state: VehicleState): void;
@@ -41,6 +56,9 @@ const options = {
   tiles: params.get('tiles'),
   fps: params.get('fps'),
   detail: params.get('detail'),
+  // a test server sets VITE_RD_TIME=noon, so pictures do not depend on when the tests run
+  time: params.get('time') ?? (import.meta.env.VITE_RD_TIME as string | undefined) ?? null,
+  weather: params.get('weather'),
 };
 
 const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
@@ -49,6 +67,8 @@ const DEFAULT_FPS = 30;
 /** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
 const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
+/** The sun moves a quarter of a degree per second at most (a game day in 24 minutes). */
+const ENVIRONMENT_EVERY_MS = 250;
 
 /** Valid cap: 0 (uncapped) or 5 to 240 fps. */
 const validFps = (n: number) => n === 0 || (n >= 5 && n <= 240);
@@ -75,12 +95,15 @@ function resolveFpsCap(): number {
   }
 }
 
-/** Small corner message; there is no HUD in P0. */
+let lastToast: HTMLElement | null = null;
+/** Small corner message; a new one replaces the last. */
 function toast(text: string): void {
+  lastToast?.remove();
   const el = document.createElement('div');
   el.textContent = text;
   el.style.cssText = 'position:fixed;right:12px;bottom:34px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
   document.body.appendChild(el);
+  lastToast = el;
   setTimeout(() => el.remove(), 6000);
 }
 
@@ -166,9 +189,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   if (initialLoaded) loading.hide();
   else loading.show(scene.scenery.progress?.() ?? 0);
 
+  const environment = extras.createEnvironment?.(options.time, options.weather) ?? null;
+  let environmentAt = -Infinity;
+  let streetLights = false;
   const hud = extras.createHud();
-  let landmarkTick = 0;
-  let landmarksNear: string[] | undefined;
   let drawFrame: (dt: number) => void = () => {};
   const afterTeleport = () => {
     view.snapCamera();
@@ -202,7 +226,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     view.follow(s, dt);
-    scene.scenery.update(preloadFocus(view.cameraPos(), s.heading, s.speed));
+    const eye = view.cameraPos();
+    scene.scenery.update(preloadFocus(eye, s.heading, s.speed), eye);
     if (!initialLoaded) {
       if (scene.scenery.ready()) {
         initialLoaded = true;
@@ -211,17 +236,40 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
         loading.show(scene.scenery.progress?.() ?? 0);
       }
     }
+    if (environment && performance.now() - environmentAt >= ENVIRONMENT_EVERY_MS) {
+      environmentAt = performance.now();
+      const look = environment.look();
+      view.setEnvironment(look);
+      // the scene places the lamps while it steps: without this the first frame of a night, or a paused one, has none
+      if (look.streetLights && !streetLights) scene.streetLightsOn?.();
+      streetLights = look.streetLights;
+    }
     view.render();
-    if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
-    hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale());
     map?.update(s);
     ui?.update?.(s);
+    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene) });
   };
+
+  const snd = extras.sound;
+  const audio = snd ? createCarAudio(snd.volume) : null;
+  let lastInput: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+  if (snd && audio) {
+    window.addEventListener('keydown', (e) => {
+      audio.start(); // every key, not only the first: Esc or a lone Shift does not count as a gesture for the browser
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.code !== snd.muteKey || e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      audio.setMuted(!audio.state().muted);
+      toast(audio.state().muted ? 'Sound off (N)' : 'Sound on (N)');
+    });
+    // no frames are drawn in a hidden tab, so the last engine note would go on there
+    document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
+  }
 
   const recorder = createStepRecorder(scene);
   const loop = createLoop({
     stepper: recorder,
-    readInput: () => input.read(),
+    readInput: () => (lastInput = input.read()),
     fpsCap: () => fpsCap,
     timeScale: currentTimeScale,
     render: () => {
@@ -244,13 +292,15 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
       routes: game.routes, followRoute, map: map ? () => map.state() : undefined,
-      passiveKey: (c) => (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
+      passiveKey: (c) => c === snd?.muteKey || (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
       projectWorld: (p) => view.project(p),
       cameraZoom: () => view.cameraZoom(),
       ui: ui ? () => ui.state() : undefined,
       vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
       setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
       timeScale: currentTimeScale,
+      environment: environment ? () => environment.info() : undefined,
+      audio: audio ? () => audio.state() : undefined,
       ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
       searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
       teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,

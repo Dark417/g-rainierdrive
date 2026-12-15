@@ -12,6 +12,8 @@ import {
 } from 'three';
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
+import type { BackdropJson } from './backdrop';
+import { createBackdropLayer } from './backdrop-layer';
 import { buildFarMountains, createSkyDome, createWaterPlane } from './far';
 import type { Scenery, SceneryStats } from './index';
 import {
@@ -44,6 +46,8 @@ export interface OpenDataSceneryOptions {
   roadHeight?: (x: number, z: number) => RoadHeightSample | null;
   /** Returns true when a building footprint centre should be skipped (e.g. inside the road corridor or a landmark). */
   excludeBuilding?: (x: number, z: number) => boolean;
+  /** Ridges on the horizon (data/backdrop.json), drawn from 30 km on; absent = far terrain at every distance, as before P10-F7. */
+  backdrop?: BackdropJson;
   /** Converts local metres to WGS84 lat/lon (used to sample DEM elevation for buildings and far terrain). */
   toLatLon?: (p: Vec3) => { lat: number; lon: number };
   /** Approximate distance (m) from a local point to the nearest road; far terrain drops no earth curvature near roads. */
@@ -350,11 +354,15 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const skyDome = createSkyDome();
   const waterPlane = createWaterPlane();
   const farGroup = new Group();
+  const overcast = { value: 0 }; // set by the view: 1 = rain or fog, and the mountains take the fog
+  farGroup.userData = { overcast };
   const terrainGroup = new Group();
   const buildingsGroup = new Group();
   root.add(skyDome);
   root.add(waterPlane);
   root.add(farGroup);
+  const backdrop = opts.backdrop ? createBackdropLayer(opts.backdrop, enu) : null;
+  if (backdrop) root.add(backdrop.group);
   root.add(terrainGroup);
   root.add(buildingsGroup);
 
@@ -395,6 +403,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let readyKeys = new Set<string>();
   let hasUpdated = false;
   let lastFocus: Vec3 = { x: 0, y: 0, z: 0 };
+  let lastEye: Vec3 = lastFocus;
   let disposed = false;
 
   const manifestPromise: Promise<Manifest | null> = (async () => {
@@ -425,10 +434,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           (z, x, y) => loadDem(z, x, y, true),
           (z, x, y) => loadImagery(z, x, y, true),
           farZ,
-          opts.roadDistance,
+          backdrop ? () => 0 : opts.roadDistance, // shown only near by: no curvature drop, like the roads
+          overcast,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
           farGroup.add(res.group);
+          backdrop?.setTerrain(res.group.children);
           farDispose = res.dispose;
           farReady = true;
         }, () => { farReady = true; });
@@ -654,9 +665,11 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     buildingCount = visible;
   };
 
-  const update = (cameraPos: Vec3): void => {
+  const update = (cameraPos: Vec3, eye: Vec3 = cameraPos): void => {
     lastFocus = cameraPos;
+    lastEye = eye;
     skyDome.position.set(cameraPos.x, 0, cameraPos.z);
+    backdrop?.update(eye);
     if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
     const leaves = selectQuadtreeTiles(cameraPos, enu, {
       nearBbox: manifest.areas.near,
@@ -751,7 +764,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   });
 
   // Trigger initial update as soon as manifest loads
-  manifestPromise.then(() => { if (!disposed) update(lastFocus); });
+  manifestPromise.then(() => { if (!disposed) update(lastFocus, lastEye); });
 
   return {
     object3d: root,
@@ -761,7 +774,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     setDetail(zone) {
       if (detail === zone) return;
       detail = zone;
-      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus);
+      if (!disposed && manifestLoaded && cacheAvailable) update(lastFocus, lastEye);
     },
     ready,
     progress,
@@ -780,6 +793,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     dispose() {
       disposed = true;
       farDispose?.();
+      backdrop?.dispose();
       skyDome.geometry.dispose();
       (skyDome.material as MeshLambertMaterial).dispose();
       waterPlane.geometry.dispose();
