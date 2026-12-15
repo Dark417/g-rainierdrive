@@ -15,11 +15,6 @@ export function hudText(speed: number, roadName?: string, timeScale = 1): string
   return timeScale > 1 ? `${base} · ${timeScale}×` : base;
 }
 
-/** Landmarks entered since the last call: names in `now` that were not in `prev`. Leaving a radius drops the name, so re-entering banners again. */
-export function landmarkEntries(prev: readonly string[], now: readonly string[]): string[] {
-  return now.filter((n) => !prev.includes(n));
-}
-
 /** The `#hud` block, top left. No landmark names: the user wants only real road signs (P10-F8-T1, 2026-12-15). */
 export function createHud(): { update(speed: number, roadName?: string, timeScale?: number): void } {
   const el = document.createElement('div');

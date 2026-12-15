@@ -1,5 +1,7 @@
 # P11 Plan (proposal)
 
+> **Approved 2026-12-15** (inbox 17:15): W1 to W6 = A. Tasks are written when the phase starts.
+>
 > On foot: start as a small person, walk to a car, get in, drive. Planning only, written 2026-12-15 by a cloud run (inbox 2026-12-15 12:20, item 6). No code and no tasks until the cards in section 6 are answered.
 
 ## Index

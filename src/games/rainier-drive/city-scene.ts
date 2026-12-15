@@ -153,9 +153,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const chunkIndex = getChunkIndex(corridor);
     // cells within 50 m of the car load at once, also later in the step the car comes that near (over a second before
     // it can reach them); the rest of the 5 x 5 window streams in, one a second (60 steps), nearest first
-    // Without terrain tiles (`?tiles=off`, or no scenery cache) every road chunk gets a plain ground at road height.
-    // Undecided (null) until the scenery manifest answers; chunks loaded before that get theirs then.
-    let groundOn: boolean | null = tilesOff ? true : null;
+    // Where no near terrain tiles exist (`?tiles=off`, no scenery cache, or outside its near area) a road chunk gets a
+    // plain ground at road height. Off until the scenery manifest answers; chunks loaded before that get theirs then.
+    let groundOn = !!tilesOff;
+    let tileCovered: ((x: number, z: number) => boolean) | undefined;
     const grounds = new Map<string, { build(): void; remove(): void }>();
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       immediateM: 50,
@@ -196,7 +197,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                       if (nb) around.push(nb);
                     }
                   }
-                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin, around);
+                  const g = buildChunkGround(chunk, chunkIndex.chunkSize, origin, around, tileCovered);
                   if (g) groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
                 },
                 remove() {
@@ -313,8 +314,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         disposeLandmarks = lm.dispose;
         scenery = open;
         void open.manifestPromise.then((m) => {
-          groundOn = !m; // no cache: no terrain tiles either
-          if (groundOn) for (const g of grounds.values()) g.build();
+          const near = m?.areas?.near; // [south, west, north, east] with near tiles; none without a cache
+          if (near) tileCovered = (x, z) => {
+            const ll = enu.toLatLon({ x, y: 0, z });
+            return ll.lat >= near[0] && ll.lat <= near[2] && ll.lon >= near[1] && ll.lon <= near[3];
+          };
+          groundOn = true;
+          for (const g of grounds.values()) g.build();
         });
         view.attach(open.object3d);
         view.setFog(FOG_NEAR_CITY, FOG_FAR_CITY);

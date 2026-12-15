@@ -54,14 +54,14 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/?scene=physics&tiles=off');
 });
 
-test('a ridge from 20 to 40 km is cut at 30 km where terrain lies, and whole where none does (review PR15 round 3 finding 3)', async ({ page }) => {
+test('a ridge from 27 to 35 km is cut at 30 km where terrain lies, and whole where none does (review PR15 round 3 finding 3)', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  const shot: Shot = { eye: { x: 0, z: 0 }, ridge: [[-10, 20, 3000], [10, 40, 3000], [180, 100, 0]], tiles: [[-30_000, -50_000, 30_000, -5_000]], bearings: [-8, -4, 6, 9] };
+  const shot: Shot = { eye: { x: 0, z: 0 }, ridge: [[-10, 27, 3000], [10, 35, 3000], [180, 100, 0]], tiles: [[-30_000, -50_000, 30_000, -5_000]], bearings: [-8, -4, 6, 9] };
   expect(await silhouetteAt(page, shot)).toEqual([false, false, true, true]);
   expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, 5_000, 30_000, 50_000]] })).toEqual([true, true, true, true]);
-  // a tile under the near end only (it ends at x = -2 km): the rest of the near part has no terrain and stays
-  expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, -50_000, -2_000, -5_000]] })).toEqual([false, true, true, true]);
+  // a tile under the near end only (it ends at x = -2.5 km): the rest of the near part has no terrain and stays
+  expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, -50_000, -2_500, -5_000]] })).toEqual([false, true, true, true]);
   expect(errors).toEqual([]);
 });
 

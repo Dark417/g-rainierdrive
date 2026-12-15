@@ -1563,7 +1563,7 @@
       "group": "P10-F7",
       "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
       "passes": true,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there."
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there. | 2026-12-15 16:55: false walls: curtains step where ridge points jump over 3 km in distance; dropped within 2 km along their whole length. 10,252 road cells: 859 false walls over 3 degrees before, 7 after."
     },
     {
       "id": "P10-F6-T5",
@@ -1590,8 +1590,172 @@
       "check": "npx playwright test tests/e2e/city.spec.ts",
       "passes": true,
       "notes": "2026-12-15: from the user (inbox 10:00). | 2026-12-15 cloud: check green 5/5. The 2D arrival banner is hidden too (inbox: when unclear, hide it). No locked test needed the drawn labels, so no card. Left unused, for the user to delete: `src/engine/scenery/labels.ts`, `landmarkEntries` in `hud.ts` and `tests/unit/landmark-banner.test.ts`."
+    },
+    {
+      "id": "P10-F9-T1",
+      "phase": "P10",
+      "title": "Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx playwright test tests/e2e/map-teleport.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F9-T2",
+      "phase": "P10",
+      "title": "Landmarks on the minimap and the big map; a click shows a short description card",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx playwright test tests/e2e/map-landmarks.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F9-T3",
+      "phase": "P10",
+      "title": "Plain ground beside roads where no near terrain tiles exist (outside Puget Sound, with the scenery cache)",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F9",
+      "check": "npx vitest run tests/unit/ground.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | cloud: done. A 50 m grid cell is left out when its centre lies in the cache's `near` box; the coarse far terrain may still lie above the ground near mountains (P10-F10-T4)."
+    },
+    {
+      "id": "P10-F10-T1",
+      "phase": "P10",
+      "title": "Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/hero-route.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T2",
+      "phase": "P10",
+      "title": "Hero route: shoulders and guard rails drawn along the motorway and the mountain road",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/roadside.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T3",
+      "phase": "P10",
+      "title": "Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/trees.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T4",
+      "phase": "P10",
+      "title": "Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T3"
+      ],
+      "tier": "hard",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/terrain-boxes.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F10-T5",
+      "phase": "P10",
+      "title": "Hero route: scripted drive Space Needle to Paradise, pictures at 8 places",
+      "status": "todo",
+      "depends": [
+        "P10-F10-T2",
+        "P10-F10-T3",
+        "P10-F10-T4"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/hero-drive.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F11-T1",
+      "phase": "P10",
+      "title": "Motorcycle for the player: own physics feel (lean, lighter), in the car menu",
+      "status": "todo",
+      "depends": [
+        "P10-F9-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F11",
+      "check": "npx vitest run tests/unit/motorcycle.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F11-T2",
+      "phase": "P10",
+      "title": "Motorcycles in NPC traffic",
+      "status": "todo",
+      "depends": [
+        "P10-F11-T1"
+      ],
+      "tier": "normal",
+      "group": "P10-F11",
+      "check": "npx vitest run tests/unit/traffic-motorcycle.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P10-F12-T1",
+      "phase": "P10",
+      "title": "Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC",
+      "status": "blocked",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F12",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15). Needs PC (GPU)."
+    },
+    {
+      "id": "P10-F12-T2",
+      "phase": "P10",
+      "title": "Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing",
+      "status": "todo",
+      "depends": [
+        "P10-F12-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F12",
+      "check": "npx playwright test tests/e2e/light.spec.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 17:15)."
     }
   ],
-  "done": 98,
-  "total": 108
+  "done": 104,
+  "total": 120
 }
