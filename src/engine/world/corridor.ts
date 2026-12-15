@@ -224,8 +224,8 @@ const SEG_FIELDS = 10;
 const CROSS_DY0 = 0.9;
 const CROSS_DY1 = 1.1;
 /** Off its own ribbons, a group's segments count fully up to STRAY_DY0 m from the height of its nearest one, less to STRAY_DY1. */
-const STRAY_DY0 = 4;
-const STRAY_DY1 = 5.5;
+const STRAY_DY0 = 5;
+const STRAY_DY1 = 6.5;
 /** Mesh: sections, columns and fan rings are added until straight lines between vertices stay within MESH_TOL of it. */
 const MESH_TOL = 0.05;
 const MIN_SECTION = 0.25;
@@ -609,14 +609,42 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       const dot = (segsArr[a + 3] * segsArr[b + 3] + segsArr[a + 4] * segsArr[b + 4]) * Math.sqrt(segsArr[a + 6] * segsArr[b + 6]);
       if (dot > 0.5) nextJoint[k] = 1;
     }
+    const smooth = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
     /** How far (x, z) is past the joint of segment a into the next one b: 0 before it, 1 after it, smooth between. */
     const handOver = (a: number, b: number, x: number, z: number): number => {
       const p = a * SEG_FIELDS, n = b * SEG_FIELDS;
       const jx = x - segs[n], jz = z - segs[n + 1];
       const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * Math.sqrt(segs[p + 6]) + (jx * segs[n + 3] + jz * segs[n + 4]) * Math.sqrt(segs[n + 6])) / 2;
-      const t = (q + JOINT_M) / (2 * JOINT_M);
-      return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      return smooth((q + JOINT_M) / (2 * JOINT_M));
     };
+    // The same where a road goes on into the next edge: at a node of just two edges (a way cut in two,
+    // or a bridge that starts; two groups blend fully on the disc of such a node, so their weights add up). Per segment, the
+    // joint at its start and at its end: position, and the mean of the two directions, pointing out of this segment.
+    const nodeJoint: [(number[] | undefined)[], (number[] | undefined)[]] = [[], []];
+    {
+      const at = new Map<number, [number, boolean][]>();
+      graph.edges.forEach((e, i) => {
+        for (const [n, end] of [[e.from, false], [e.to, true]] as [number, boolean][]) {
+          const l = at.get(n);
+          if (l) l.push([i, end]); else at.set(n, [[i, end]]);
+        }
+      });
+      for (const [n, l] of at) {
+        if (l.length !== 2 || l[0][0] === l[1][0]) continue;
+        const [i, j] = [l[0][0], l[1][0]];
+        if (![i, j].every((q) => /^(motorway|trunk)/.test(graph.edges[q].highway))) continue;
+        if (dpts[i].length < 2 || dpts[j].length < 2 || Math.abs(halfOf(i) - halfOf(j)) >= BLEND_MARGIN + 1) continue;
+        // each edge's last segment at the node, and its direction toward the node
+        const [a, b] = l.map(([q, end]) => {
+          const k = end ? segStart[q + 1] - 1 : segStart[q], o = k * SEG_FIELDS, m = Math.sqrt(segsArr[o + 6]) * (end ? 1 : -1);
+          return { k, side: end ? 1 : 0, x: segsArr[o + 3] * m, z: segsArr[o + 4] * m };
+        });
+        if (-(a.x * b.x + a.z * b.z) <= 0.5) continue;
+        const c = graph.nodes.get(n)!.pos, mx = (a.x - b.x) / 2, mz = (a.z - b.z) / 2;
+        nodeJoint[a.side][a.k] = [c.x, c.z, mx, mz];
+        nodeJoint[b.side][b.k] = [c.x, c.z, -mx, -mz];
+      }
+    }
     // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
     // cell lists its segments in the same order as a grid filled all at once
     const RC = REGION_M / CELL;
@@ -666,7 +694,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     // per group at the current point: its nearest segment's weight (before `handOver`) and height, and its lowest and highest segment
     const topW = new Float64Array(groupIds.length), topV = new Float64Array(groupIds.length);
     const lowV = new Float64Array(groupIds.length), highV = new Float64Array(groupIds.length);
-    const sure = new Float64Array(groupIds.length), splitBy = new Float64Array(groupIds.length), here = new Float64Array(groupIds.length);
+    const sure = new Float64Array(groupIds.length), here = new Float64Array(groupIds.length);
     const cw: number[] = [], cr: number[] = [], cv: number[] = [], cs: number[] = []; // per segment counted: weight, weight before `handOver`, height, group slot
     // nodes where groups meet: x, z, height, disc radius, then the slots of its groups (in a 10 m grid by reach)
     const joins: number[][] = [];
@@ -687,7 +715,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     /** 1 on the disc of a node where groups meet, fading out over BLEND_MARGIN. */
     const joinFade = (j: number[], x: number, z: number): number => {
       const t = (j[3] + BLEND_MARGIN - Math.hypot(x - j[0], z - j[1])) / BLEND_MARGIN;
-      return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      return smooth(t);
     };
     const present = new Int32Array(groupIds.length);
     const pair = new Float64Array(groupIds.length * groupIds.length);
@@ -726,6 +754,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         const w0 = w;
         if (nextJoint[k] === 1) w *= 1 - handOver(k, k + 1, x, z);
         if (k > 0 && nextJoint[k - 1] === 1) w *= handOver(k - 1, k, x, z);
+        for (const side of nodeJoint) {
+          const j = side[k];
+          if (j) w *= 1 - smooth(((x - j[0]) * j[2] + (z - j[1]) * j[3] + JOINT_M) / (2 * JOINT_M));
+        }
         if (w <= 0) continue;
         const v = segs[o + 2] + raw * segs[o + 5];
         const sl = segSlot[k];
@@ -747,10 +779,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       // height it lifted that road by up to 1 m. There the nearest road speaks for its group, the others fade out with
       // their height difference to it, and where one of them is about as near, the group blends with no other (`sure`).
       // Not near a node where g and that group meet (there they are one road), and never for g itself: its mesh reaches a little past its ribbons at bends and must not step there.
-      sure[me] = 1; splitBy[me] = 0;
+      sure[me] = 1;
       for (let i = 1; i < np; i++) {
         const q = present[i];
-        sure[q] = 1; splitBy[q] = 0;
+        sure[q] = 1;
         let off = Math.min(1, (1 - topW[q]) * 8);
         if (off <= 0 || topW[q] <= 0 || highV[q] - lowV[q] <= STRAY_DY0) continue;
         for (const ji of joinGrid.get(ck) ?? []) {
@@ -759,17 +791,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         }
         if (off <= 0) continue;
         gw[q] = 0; gh[q] = 0;
-        let stray = 0, split = 0;
+        let stray = 0;
         for (let c = 0; c < nc; c++) {
           if (cs[c] !== q) continue;
-          const t = Math.max(0, Math.min(1, (Math.abs(cv[c] - topV[q]) - STRAY_DY0) / (STRAY_DY1 - STRAY_DY0)));
-          const apart = t * t * (3 - 2 * t), near = cr[c] / topW[q];
+          const apart = smooth((Math.abs(cv[c] - topV[q]) - STRAY_DY0) / (STRAY_DY1 - STRAY_DY0)), near = cr[c] / topW[q];
           const w = cw[c] * (1 - off * apart * (1 - near * near));
           gw[q] += w; gh[q] += w * cv[c];
           stray = Math.max(stray, apart * near);
-          split = Math.max(split, apart);
         }
-        splitBy[q] = off * split;
         sure[q] = 1 - off * Math.min(1, 3 * stray);
       }
       // how fully each pair of groups present here blends: 1 within CROSS_DY0 of each other's own blends (fading out
@@ -793,10 +822,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
           const j = joins[jlist[ji]];
           const f = joinFade(j, x, z);
           if (f === 0) continue;
-          // where such a split group is far from the node's height, its road here is not the one that meets the node
+          // A group other than g whose road here is a level above or below the node is not there with the
+          // road that meets it (a freeway ramp under Denny Way pulled the bridge down by 0.6 m).
           for (let a = 0; a < np; a++) {
-            const q = present[a], t = (Math.abs(gh[q] / gw[q] - j[2]) - STRAY_DY0) / (STRAY_DY1 - STRAY_DY0);
-            here[a] = !j.includes(q, 4) ? 0 : gw[q] <= 0 || t <= 0 ? sure[q] : sure[q] * (1 - splitBy[q] * (t >= 1 ? 1 : t * t * (3 - 2 * t)));
+            const q = present[a];
+            here[a] = !j.includes(q, 4) ? 0 : q === me || gw[q] <= 0 ? 1 : sure[q] * (1 - smooth((Math.abs(gh[q] / gw[q] - j[2]) - STRAY_DY0) / (STRAY_DY1 - STRAY_DY0)));
           }
           for (let a = 0; a < np; a++) {
             for (let b = 0; b < np; b++) pair[a * np + b] = Math.max(pair[a * np + b], f * Math.min(here[a], here[b]));

@@ -357,6 +357,21 @@ describe('roads packed close together at different heights (city-underpasses, PR
     }
   });
 
+  // I-5 north of Seattle: a way cut in two where the grade changes from 1 to 9 % dipped 0.3 m before the cut and kicked
+  // the car up after it; the same where a bridge (its own layer) starts
+  it.each([0, 1])('where a road goes on into the next edge (layer %i) the surface follows the profile', (layer) => {
+    const g = graphOf(
+      { 1: [0, 0], 2: [0, 60], 3: [0, 120] },
+      [{ id: 10, nodes: [1, 2], lanes: 4, highway: 'motorway' }, { id: 11, nodes: [2, 3], lanes: 4, highway: 'motorway', layer }],
+      { 10: [10, 10, 10, 10], 11: [10, 11.8, 13.6, 15.4] },
+    );
+    const c = buildCorridor(g, { layered: true });
+    for (let z = 40; z <= 80; z++) {
+      const i = z < 60 ? 0 : 1;
+      expect(Math.abs(c.surfaceHeight({ x: 0, y: 0, z }, c.edgeGroup[i])! - yOn(g.edges[i], 0, z)), `z ${z}`).toBeLessThan(0.08);
+    }
+  });
+
   // I-5 ramps at I-90: a ramp of a higher layer climbs 3 m beside another one, its edge in that one's lane
   const beside = (layer: number, gap: number): RoadGraph => graphOf(
     { 1: [0, 0], 2: [0, 200], 3: [gap, 20], 4: [gap, 180] },
