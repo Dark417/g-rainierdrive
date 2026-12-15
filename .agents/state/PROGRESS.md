@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 08:39 · in progress: review findings, P10 round 1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: fix the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. [ ] 1 traffic pre-plan (P1); [ ] 2 ramp ends; [ ] 3 claimed extensions; [ ] 4 replace as one set; [ ] 5 road network id; [ ] 6 lamps on the first frame; [ ] 7 lamp query cost; [ ] 8 UTF-8 bytes
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 5c25279 · `npm run verify:logic` green (415/415), `npm run playtest` PASS 30/30 in the cloud; on the PC two scenarios flip (finding 1)
+- Review: in progress (round 1 findings)
+- Next: the steps above, then hand off
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: see the 08:32 entry. No edit of locked tests before the P5 card is confirmed.
+- For the user: unchanged from the 08:32 entry (P5 test card, cards C10 to C15, a PC session for the data).
+
 ## 2026-12-15 08:32 · handoff: playtest `city-underpasses` green; the rest of P10 needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; this run: the last cloud-side item of the open inbox entry (02:54).
