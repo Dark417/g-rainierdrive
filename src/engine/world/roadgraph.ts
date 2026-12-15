@@ -1,7 +1,7 @@
 // Tasks P1-3, P2-2. Road graph from the OSM JSON: way splitting, nearest queries, Dijkstra route; heights optional.
 import type { createEnu } from '../geo';
 import type { Vec3 } from '../sim';
-import { applyProfile, interp, MinHeap, sampleDistances } from './profile';
+import { applyProfile, CLEARANCE, findCrossings, interp, MinHeap, sampleDistances } from './profile';
 
 /** Height samples per way id: every `step` m along the way plus its end, in decimetres (data/loop-heights.json). */
 export interface LoopHeightsJson { meta: { step: number; source: string; fetchedAt: string }; ways: Record<string, number[]> }
@@ -192,7 +192,11 @@ function clearOfDecks(edges: RoadEdge[]): void {
     for (let k = 1; k < e.points.length; k++) {
       const a = e.points[k - 1], b = e.points[k];
       const L = Math.hypot(b.x - a.x, b.z - a.z);
-      const n = Math.max(1, Math.ceil(L / 2));
+      let any = false;
+      for (let i = Math.floor(Math.min(a.x, b.x) / G); i <= Math.floor(Math.max(a.x, b.x) / G) && !any; i++) {
+        for (let j = Math.floor(Math.min(a.z, b.z) / G); j <= Math.floor(Math.max(a.z, b.z) / G) && !any; j++) any = grid.has(key(i, j));
+      }
+      const n = any ? Math.max(1, Math.ceil(L / 2)) : 0;
       for (let m = 0; m < n; m++) {
         const t = m / n, p = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
         for (const [f, q] of grid.get(key(Math.floor(p.x / G), Math.floor(p.z / G))) ?? []) {
@@ -227,6 +231,31 @@ function clearOfDecks(edges: RoadEdge[]): void {
     e.points = pts;
     e.length = 0;
     for (let k = 1; k < pts.length; k++) e.length += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+  }
+  if (!moves.length) return;
+  // A crossing that slid along the slope of the upper road can now be short of CLEARANCE: there the moved road goes down
+  // by what is missing, fading out over DECK_FADE m (its ends stay).
+  const box = (e: RoadEdge): [number, number, number, number] => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of e.points) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    return [x0, x1, z0, z1];
+  };
+  const boxes = edges.map(box);
+  for (const [e] of moves) {
+    const [x0, x1, z0, z1] = box(e);
+    const near = edges.filter((_, i) => boxes[i][0] <= x1 && boxes[i][1] >= x0 && boxes[i][2] <= z1 && boxes[i][3] >= z0);
+    const cum = [0];
+    for (let k = 1; k < e.points.length; k++) cum.push(cum[k - 1] + Math.hypot(e.points[k].x - e.points[k - 1].x, e.points[k].z - e.points[k - 1].z));
+    for (const c of findCrossings(near)) {
+      if (near[c.lower] !== e) continue;
+      const u = near[c.upper].points, at = cum[c.lk] + c.ls * (cum[c.lk + 1] - cum[c.lk]);
+      const weight = cum.map((d, k) => (k === 0 || k === cum.length - 1 ? 0 : Math.max(0, 1 - Math.abs(d - at) / DECK_FADE)));
+      const here = weight[c.lk] + c.ls * (weight[c.lk + 1] - weight[c.lk]);
+      const gap = u[c.uk].y + c.us * (u[c.uk + 1].y - u[c.uk].y) - (e.points[c.lk].y + c.ls * (e.points[c.lk + 1].y - e.points[c.lk].y));
+      if (gap >= CLEARANCE || here <= 0) continue;
+      const down = (CLEARANCE + 0.001 - gap) / here;
+      e.points.forEach((p, k) => { if (weight[k] > 0) p.y -= down * weight[k]; });
+    }
   }
 }
 

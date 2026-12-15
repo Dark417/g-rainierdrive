@@ -19,7 +19,7 @@
 ## 2026-12-15 06:40 · in progress: playtest `city-underpasses`, the last two crossings · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: the last cloud-side item of the open inbox entry (02:54): `npm run playtest` green.
-- Status: in progress `city-underpasses`. [x] (1) ramp 89: `clearOfDecks` in `roadgraph.ts`; [x] (2) ramp 14776: `makeHeights` in `corridor.ts`; [x] (3) unit test per cause, red on the old code; [ ] (4) playtest, unit and acceptance drives P1 to P9
+- Status: in progress `city-underpasses`. [x] (1) ramp 89: `clearOfDecks` in `roadgraph.ts`; [x] (2) ramp 14776: `makeHeights` in `corridor.ts`; [x] (3) unit test per cause, red on the old code; [x] real-data side effects of both fixes repaired (3 unit tests were red); [ ] (4) playtest, unit and acceptance drives P1 to P9
 - Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
 - Verified: b6b0ec6 · `npm run playtest`: 29 of 30 scenarios green, red `city-underpasses`; a run that does not stop at the first failure: exactly 2 of 1,101 crossings fail, the two above
 - Review: needs-review (self-check only)
