@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:15 · Fix #15 review round 2: start · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the four findings of `reports/review/Codex Review PR15 2026-12-15.md` (0 P1, 3 P2, 1 P3).
+- Status: in progress Fix #15. Steps: ⬜ 1 median hole · ⬜ 2 pedestrians step into the next lane · ⬜ 3 silhouette and terrain swap · ⬜ 4 viewpoint candidates · ⬜ full check, label `needs-review`
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: bec9f8a · browser acceptance P0, P1, P4, P6 to P9 17/17; `npm run playtest:browser` PASS (frame budget skipped, no GPU); the rest as in the 12:45 entry
+- Review: round 2 (Codex on the PC) has findings, all four confirmed in the code
+- Next: Fix #15 finding 1, with a test that is red first
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused again from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: cards D1 to D7 (`Detail Plan.md`), W1 to W6 (`P11 Plan.md`), G1 to G6 (`P12 Plan.md`)
+
 ## 2026-12-15 12:45 · handoff: curb, medians and far backdrop done; the rest of P10 waits for the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
