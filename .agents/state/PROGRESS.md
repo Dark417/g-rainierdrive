@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 15:09 · Fix #15 round 3 finding 4 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).
+- Status: in progress Fix #15. Steps: ✅ 1 freeway step aside · ✅ 2 sharp-bend curb surface · ✅ 3 silhouette clip · ✅ 5 clip centre per frame · ✅ 4 near terrain in rain and fog · ⬜ 6 unused distance index · ⬜ full check, label
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-fixes · Base: main@4d9e374
+- Verified: the code of this commit · backdrop.spec 2/2 (the new one red on the old code), backdrop, far, view and scenery unit tests 47/47, typecheck green
+- Review: round 3 (Codex on the PC), finding 4 done
+- Next: the next open finding of the report
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: the five questions of the 13:55 handoff are still open (merge rule for PC-only checks, when to merge PR #15, cards D1 to D7 / W1 to W6 / G1 to G6, ground outside Puget Sound, two unused files)
+
 ## 2026-12-15 15:06 · Fix #15 round 3 finding 5 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); now the six findings of `reports/review/Codex Review PR15 2026-12-15 Round 3.md` (0 P1, 4 P2, 2 P3).

@@ -354,7 +354,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const skyDome = createSkyDome();
   const waterPlane = createWaterPlane();
   const farGroup = new Group();
-  farGroup.userData = { clearOnly: true }; // its mountains take no fog
+  const overcast = { value: 0 }; // set by the view: 1 = rain or fog, and the mountains take the fog
+  farGroup.userData = { overcast };
   const terrainGroup = new Group();
   const buildingsGroup = new Group();
   root.add(skyDome);
@@ -434,6 +435,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           (z, x, y) => loadImagery(z, x, y, true),
           farZ,
           backdrop ? () => 0 : opts.roadDistance, // shown only near by: no curvature drop, like the roads
+          overcast,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
           farGroup.add(res.group);

@@ -77,7 +77,8 @@ export interface SceneView {
   addLines3d(segments: Float32Array, opts: { color: number }): void;
   /**
    * Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). In it,
-   * `userData.daylight = 'sky'` marks an unlit mesh that takes the sky's light, `userData.clearOnly` one that rain and fog hide, `userData.shownWith`
+   * `userData.daylight = 'sky'` marks an unlit mesh that takes the sky's light, `userData.clearOnly` one that rain and fog hide,
+   * `userData.overcast` ({ value }) is set to 1 in rain and fog and to 0 otherwise (for things that take fog only then), `userData.shownWith`
    * ('lamps' or 'streetLights') one that shows only while those are on.
    */
   attach(object3d: unknown): void;
@@ -98,7 +99,7 @@ export interface ViewEnvironment {
   sky: [number, number, number];
   /** Multiplies the colour of things no light reaches (painted road lines). */
   unlit: number;
-  /** Rain or fog: one flat sky colour instead of the dome, and fog from `near` to `far` metres; far mountains are not drawn. */
+  /** Rain or fog: one flat sky colour instead of the dome, and fog from `near` to `far` metres; silhouettes of mountains are not drawn, far terrain takes the fog. */
   overcast: { color: [number, number, number]; near: number; far: number } | null;
   /** Headlights and tail lamps are on. */
   lamps: boolean;
@@ -189,6 +190,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const lineMats = new Map<LineBasicMaterial, Color>();
   const skyMats = new Map<MeshBasicMaterial, Color>();
   const clearOnly: Object3D[] = [];
+  const overcasts: { value: number }[] = [];
   const lit: { obj: Object3D; by: 'lamps' | 'streetLights' }[] = [];
   const cars = new Set<CarMesh>();
   const lineMaterial = (color: number): LineBasicMaterial => {
@@ -207,6 +209,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       if (env) mat.color.multiply(new Color(...env.sky));
     }
     for (const obj of clearOnly) obj.visible = !o;
+    for (const u of overcasts) u.value = o ? 1 : 0;
     for (const { obj, by } of lit) obj.visible = env?.[by] ?? false;
     const near = Math.min(baseFog?.near ?? Infinity, o?.near ?? Infinity);
     const far = Math.min(baseFog?.far ?? Infinity, o?.far ?? Infinity);
@@ -365,6 +368,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
           skyMats.set(mat, mat.color.clone());
         }
         if (o.userData.clearOnly) clearOnly.push(o);
+        if (o.userData.overcast) overcasts.push(o.userData.overcast);
         if (o.userData.shownWith) lit.push({ obj: o, by: o.userData.shownWith });
       });
       applySky();

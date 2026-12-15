@@ -65,7 +65,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let at: { x: number; z: number } | null = null;
   const clipTerrain = (m: Material): void => {
     m.userData.clip = clip;
-    m.onBeforeCompile = (s) => {
+    const own = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      own.call(m, s, r);
       s.uniforms.clipEye = { value: clip.eye };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
