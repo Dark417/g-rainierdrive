@@ -10,6 +10,7 @@ import { createEnu, type LatLon } from '../src/engine/geo';
 import type { LoopHeightsJson, LoopRoadsJson } from '../src/engine/world/roadgraph';
 import { scanPbf } from './lib/pbf';
 import { decodePng, type Png } from './lib/png';
+import { roadSideTags } from './lib/road-tags';
 import {
   createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
   type OsmWay, type Step,
@@ -117,7 +118,7 @@ async function osrmLegs(via: LatLon[]): Promise<number[][]> {
   return body.routes[0].legs.map((l) => l.annotation.nodes);
 }
 
-const TAG_KEYS = ['highway', 'name', 'ref', 'lanes', 'oneway', 'junction', 'bridge', 'tunnel', 'covered', 'layer', 'access', 'motor_vehicle', 'area'];
+const TAG_KEYS = ['highway', 'name', 'ref', 'lanes', 'oneway', 'junction', 'bridge', 'tunnel', 'covered', 'layer', 'width', 'shoulder', 'shoulder:both', 'shoulder:left', 'shoulder:right', 'access', 'motor_vehicle', 'area'];
 
 async function main() {
   const loop = JSON.parse(readFileSync(resolve(ROOT, 'data', 'loop-roads.json'), 'utf8')) as LoopRoadsJson;
@@ -326,6 +327,7 @@ async function main() {
       lanes: Number.isFinite(lanes) ? lanes : null,
       oneway, bridge, tunnel, covered: t.covered === 'yes',
       layer: Number.isFinite(layerTag) ? layerTag : bridge ? 1 : tunnel ? -1 : 0,
+      ...roadSideTags(t, oneWayOf(t) === -1),
       nodes,
     });
   }

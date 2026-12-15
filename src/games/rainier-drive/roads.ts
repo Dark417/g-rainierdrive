@@ -39,6 +39,12 @@ export const LOOP_VIA: LatLon[] = [
   { lat: 47.6032, lon: -122.3376 }, // Alaskan Way northbound
 ];
 
+/** Hero route Space Needle to Paradise (P10-F10): out to I-5 at once, not down SR 99. */
+export const HERO_VIA: LatLon[] = [
+  { lat: 47.6198, lon: -122.3478 }, // John St eastbound (matches the car's start heading)
+  { lat: 47.5364, lon: -122.2982 }, // I-5 southbound at Boeing Field
+];
+
 /** Olympic Peninsula US-101 loop via points (P7-2). */
 export const OLYMPIC_VIA: LatLon[] = [
   { lat: 47.0379, lon: -122.9007 }, // Olympia

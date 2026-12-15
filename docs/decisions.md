@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | Road data may carry `width` (m) and `shoulder` per way, only where OSM has them (add-only); the graph takes a mapped width when it fits the lanes (2.7 to 5.5 m each). Nothing changes until the data is made again on the PC. | Inbox 17:15: real widths and shoulders. The check catches feet without a unit and typos. | agent |
 | 2026-12-15 | Big map: a click on a gold diamond opens the landmark's card, a click anywhere else teleports; with a card open the next click beside it only closes it. | Both were asked for on the same map (inbox 17:15); the card has its own "Go there". | agent |
 | 2026-12-15 | Plain ground beside roads is left out per 50 m grid cell where the scenery cache has near terrain (`buildChunkGround`, optional `covered`, add-only). | A 2 km chunk can lie half inside the cached area; whole chunks would leave a gap or cover the terrain. | agent |
 | 2026-12-15 | New P10 features: F9 map (teleport by click, landmarks with a card, plain ground), F10 Seattle to Rainier as real as possible (lanes, shoulders, guard rails, trees, terrain at Rainier), F11 motorcycles, F12 light (Detail Plan S0 and S1). Order: teleport, landmarks, route, motorcycles. | Inbox 2026-12-15 17:15. The split into tasks is the agent's. | user |

@@ -4,7 +4,7 @@ import { CAR_CATALOG } from './cars';
 import { createPhysicsScene } from './physics-scene';
 import { createCorridorScene } from './corridor-scene';
 import { createCityScene } from './city-scene';
-import { LOOP_VIA, OLYMPIC_VIA, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, roadWorld } from './roads';
+import { HERO_VIA, LOOP_VIA, OLYMPIC_VIA, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, roadWorld } from './roads';
 
 export { carPhysics } from './car-physics';
 export { CAR_CATALOG, DEFAULT_CAR_ID, findCar, hexToColorInt, resolveCarSelection } from './cars';
@@ -56,6 +56,7 @@ const LOOP_TELEPORTS = {
   i5: TELEPORTS.i5,
 };
 let rainierCache: ReturnType<typeof buildPointRoute> | null = null;
+let heroCache: ReturnType<typeof buildPointRoute> | null = null;
 let bellinghamCache: ReturnType<typeof buildPointRoute> | null = null;
 let spokaneCache: ReturnType<typeof buildPointRoute> | null = null;
 let olympicCache: ReturnType<typeof buildLoopRoute> | null = null;
@@ -66,6 +67,10 @@ const routes = {
   loop,
   get rainier() {
     return (rainierCache ??= buildPointRoute(cityWorld(), TELEPORTS.seatac, TELEPORTS.paradise));
+  },
+  /** The hero route (P10-F10): Space Needle, I-5, SR 167, SR 512, SR 161, SR 7, SR 706, Paradise (168 km). */
+  get hero() {
+    return (heroCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.paradise, HERO_VIA));
   },
   get bellingham() {
     return (bellinghamCache ??= buildPointRoute(cityWorld(), TELEPORTS.spaceNeedle, TELEPORTS.bellingham, [

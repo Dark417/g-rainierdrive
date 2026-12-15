@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:53 · P10-F10-T1: hero route · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done: `game.routes.hero` runs 168 km from the Space Needle to Paradise; the road tools keep OSM's width and shoulders
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, hero-route and road-tags 4/4; the full check runs after P10-F10-T3
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: P10-F10-T2, T3 (written, being committed)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
 ## 2026-12-15 17:53 · P10-F9-T1, T2: teleport by click, landmarks with a card · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
