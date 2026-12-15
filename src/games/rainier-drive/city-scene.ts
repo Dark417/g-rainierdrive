@@ -278,7 +278,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     if (view) {
       if (!tilesOff) {
         const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
-        const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
+        const roadHeight = makeRoadHeightQuery(graph, (p) => {
+          const h = corridor.surfaceHeight(p); // terrain follows the road, not the curb
+          return h === null ? null : h - (corridor.curbRise?.(p) ?? 0);
+        });
         // a building over the road is not drawn; one over the sidewalk stays (road widths are estimates, so many are)
         const onRoadPlan = (x: number, z: number): boolean => {
           const h = corridor.surfaceHeight({ x, y: 0, z });

@@ -39,6 +39,8 @@ export interface Corridor extends WorldConstraint {
    * null outside the corridor. With `group`: that group's height there (null where none of its surface reaches).
    */
   surfaceHeight(p: Vec3, group?: number): number | null;
+  /** With a curb (P10-F6-T5): how far (m) the strip under p lies above the road beside it; 0 on a road. In `surfaceHeight(p)`, not in its `group` form. */
+  curbRise?(p: Vec3): number;
   /** With soft edges (P10-F6): whether p is on a road proper, not on the strip beside it. Absent when there is no strip. */
   onRoad?(p: Vec3): boolean;
   /**
@@ -492,6 +494,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   const layerOfGroup = (g: number): number => Math.floor((g + GROUP_STRIDE / 2) / GROUP_STRIDE);
   const edgeIndex = new Map(graph.edges.map((e, i) => [e, i]));
   const soft = layered && opts.softStrip ? createSoftEdges(graph, groupOf, opts.softStrip, SURFACE_PAD, MESH_TOL, segSeg) : null;
+  const curbed = soft !== null && (opts.softStrip!.curb ?? 0) > 0;
   const softGrow = soft ? 2 * soft.width : 0; // a strip reaches this far past the box of its road at most (mitred)
 
   // 1. a ribbon per edge; 2. a 12-gon at every node, radius = half the widest incident edge.
@@ -1414,24 +1417,28 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   /** The surface height at (p.x, p.z) of the group nearest p.y among those whose polygon holds it (or of `group`). */
   function surfaceHeight(p: Vec3, group?: number): number | null {
+    return heightAndGroup(p, group)?.h ?? null;
+  }
+  function heightAndGroup(p: Vec3, group?: number): { h: number; g: number } | null {
     if (group !== undefined) {
       const h = heightAt(group, p.x, p.z);
-      return Number.isNaN(h) ? null : h;
+      return Number.isNaN(h) ? null : { h, g: group };
     }
     // Prefer a surface directly underneath p (ride-height band -0.01..2.5 m below p.y), so a car on a lower deck
     // is not attributed to an overlapping upper deck just above its roof.
     let under: number | null = null;
     let best: number | null = null;
+    let underG = 0, bestG = 0;
     const reg = layered ? regionOf(p.x, p.z) : null;
     for (const l of reg ? reg.groups : layers) {
       if (!(reg ? reg.full.get(l)! : ringIndex.get(l)!).inside(p.x, p.z)) continue;
-      const h = heightAt(l, p.x, p.z);
+      const h = heightAt(l, p.x, p.z) + (curbed ? soft!.rise(l, p.x, p.z) : 0);
       if (Number.isNaN(h)) continue;
       const dy = p.y - h;
-      if (dy >= -0.01 && dy <= 2.5 && (under === null || Math.abs(dy) < Math.abs(p.y - under))) under = h;
-      if (best === null || Math.abs(dy) < Math.abs(p.y - best)) best = h;
+      if (dy >= -0.01 && dy <= 2.5 && (under === null || Math.abs(dy) < Math.abs(p.y - under))) { under = h; underG = l; }
+      if (best === null || Math.abs(dy) < Math.abs(p.y - best)) { best = h; bestG = l; }
     }
-    return under ?? best;
+    return under !== null ? { h: under, g: underG } : best !== null ? { h: best, g: bestG } : null;
   }
 
   /** Ribbons and junction fans; triangles face +y. */
@@ -1743,6 +1750,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     regionKeys: layered ? () => [...regionCells.values()] : undefined,
     surfaceHeight,
     onRoad: onRoad ?? undefined,
+    curbRise: curbed ? (p) => { const s = heightAndGroup(p); return s ? soft!.rise(s.g, p.x, p.z) : 0; } : undefined,
     contains,
     nearestValidPose,
     addColliders(world) {
