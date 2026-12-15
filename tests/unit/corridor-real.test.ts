@@ -364,3 +364,33 @@ describe('layered corridor on real data', () => {
     expect(worst).toBeLessThan(0.5);
   }, 120_000);
 });
+
+describe('highway decks have no humps at the points of their profile (PR #12, P9 endurance drive)', () => {
+  // Near an inner point of an edge both segments used to count in full, each run on in a straight line: 0.2 to 0.3 m up
+  // within 1.5 m. The autopilot hit both places at 22 m/s, took off and landed on its side.
+  it.each([
+    ['SR 518 over Des Moines Memorial Drive', 2272, 16723.6, 98.6],
+    ['1st Avenue South Bridge, beside its ramp', 1141.9, 8623.1, 8.8],
+  ])('%s', (_name, x, z, y) => {
+    const { edge, t } = graph.nearestEdge({ x, y, z });
+    expect(edge.highway).toBe('motorway');
+    const at = t * edge.length;
+    let s0 = 0;
+    let prev: { h: number; own: number } | null = null;
+    let worst = 0; // surface step per metre beyond the road's own grade
+    for (let k = 1; k < edge.points.length; k++) {
+      const a = edge.points[k - 1], b = edge.points[k];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let s = 0; s < len; s++) {
+        if (Math.abs(s0 + s - at) > 12) continue;
+        const u = s / len;
+        const own = a.y + (b.y - a.y) * u;
+        const h = corridor.surfaceHeight({ x: a.x + (b.x - a.x) * u, y: own, z: a.z + (b.z - a.z) * u })!;
+        if (prev) worst = Math.max(worst, Math.abs(h - prev.h - (own - prev.own)));
+        prev = { h, own };
+      }
+      s0 += len;
+    }
+    expect(worst).toBeLessThan(0.05);
+  });
+});

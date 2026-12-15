@@ -218,6 +218,8 @@ const SURFACE_PAD = 0.3;
  * and falls smoothly to 0 over BLEND_MARGIN m more.
  */
 const BLEND_MARGIN = 5;
+const JOINT_M = 3; // m before and after an inner joint of an edge over which one segment hands over to the next
+const FAST_ROAD = /^(motorway|trunk)(_link)?$/; // a hump the car drives over in town throws it at highway speed
 const SEG_FIELDS = 10;
 /** Another group's blend counts fully where it is within CROSS_DY0 of the group's own blend, not past CROSS_DY1. */
 const CROSS_DY0 = 0.9;
@@ -593,6 +595,22 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       edgeBox.push(x0 - reach, x1 + reach, z0 - reach, z1 + reach);
     });
     segStart.push(segGroupArr.length);
+    // 1 where a fast road's segment goes on into the next one of the same edge, turning less than 60 degrees. Streets keep
+    // both segments: at their junctions the doubled weight holds them closer to their own profile against a steep cross street.
+    const nextJoint = new Uint8Array(segGroupArr.length);
+    for (let i = 0; i + 1 < segStart.length; i++) for (let k = segStart[i]; k + 1 < segStart[i + 1] && FAST_ROAD.test(graph.edges[i].highway); k++) {
+      const a = k * SEG_FIELDS, b = a + SEG_FIELDS;
+      const dot = (segsArr[a + 3] * segsArr[b + 3] + segsArr[a + 4] * segsArr[b + 4]) * Math.sqrt(segsArr[a + 6] * segsArr[b + 6]);
+      if (dot > 0.5) nextJoint[k] = 1;
+    }
+    /** How far (x, z) is past the joint of segment a into the next one b: 0 before it, 1 after it, smooth between. */
+    const handOver = (a: number, b: number, x: number, z: number): number => {
+      const p = a * SEG_FIELDS, n = b * SEG_FIELDS;
+      const jx = x - segs[n], jz = z - segs[n + 1];
+      const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * Math.sqrt(segs[p + 6]) + (jx * segs[n + 3] + jz * segs[n + 4]) * Math.sqrt(segs[n + 6])) / 2;
+      const t = (q + JOINT_M) / (2 * JOINT_M);
+      return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+    };
     // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
     // cell lists its segments in the same order as a grid filled all at once
     const RC = REGION_M / CELL;
@@ -684,6 +702,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         if (d2 >= segs[o + 9]) continue;
         let w = 1;
         if (d2 > segs[o + 7]) { const t = (segs[o + 8] - Math.sqrt(d2)) / BLEND_MARGIN; w = t * t * (3 - 2 * t); }
+        // At an inner joint of an edge its two segments share one weight, handed over within JOINT_M of the joint. Both
+        // counting in full there ran each on in a straight line past the joint and doubled the edge's say against a
+        // parallel road: humps and steps of 0.3 m that threw the car at 22 m/s (SR 518 and 1st Ave S bridges, PR #12).
+        if (nextJoint[k] === 1) w *= 1 - handOver(k, k + 1, x, z);
+        if (k > 0 && nextJoint[k - 1] === 1) w *= handOver(k - 1, k, x, z);
+        if (w <= 0) continue;
         const v = segs[o + 2] + raw * segs[o + 5];
         const sl = segSlot[k];
         if (sl !== me) {

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:42 · Fix #12: no humps in highway decks at profile points (P9 endurance) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: found while checking finding 3: the road surface had humps of 0.2 to 0.3 m at the inner points of highway edges; the autopilot took off there at 22 m/s and landed on its side (SR 518 over Des Moines Memorial Dr, 1st Ave S Bridge). The two segments at such a point now share one weight. Streets are unchanged.
+- Status: in progress. Done: 6, 4, 5, 10, this one. Finding 3 is the next commit (acceptance running on both together). Tool logic for 1, 2, 7, 8, 9 is written with tests, next commit after that. Left: P10 planning docs (inbox 22:55), handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npx vitest run tests/unit/corridor-real.test.ts` 9/9 (the two new cases red before); corridor, layers, city-scene, ground, walls 30/30; scratch run of the P9 endurance drive with finding 3: 216,000 ticks, 0 violations
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 3 commit.
+- Blocked: none
+- Watch out: the P2 lap test (`tests/acceptance/P2/drive.acceptance.test.ts`, followRoute lap) is red since before this session: on 8ec0572 the car flips at tick 16287 (the last sessions ran only P6 to P9).
+- For the user: none
+
 ## 2026-12-15 01:13 · Fix #12: review round 6 finding 10 (Columbia bridges test checks each bridge) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P9 / PR #12: review round 6. The Columbia crossings test now requires the bank-to-bank route, in each direction, to run on that bridge's own edges.
