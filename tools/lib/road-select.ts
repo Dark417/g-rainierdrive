@@ -163,24 +163,22 @@ export interface JoinNet {
   metres(a: number, b: number): number;
 }
 
-/** True when a public road that is not a motorway or ramp passes the node: traffic leaves the motorway there. */
-export const isExit = (steps: Step[], isPublic: (w: OsmWay) => boolean): boolean => steps.some((s) => !MOTORWAY.test(s.w.tags.highway) && isPublic(s.w));
-
 /**
  * A street-network box cuts motorways and ramps at its edge (finding 2). Each cut end is extended along the motorway,
- * forwards or backwards, to the imported network within `maxM`, else to the nearest exit within it; an area piece that
- * reaches neither is dropped. `area` = the motorway segments the boxes claimed.
+ * forwards or backwards, to an imported motorway within `maxM`, else to the nearest exit within it; an area piece that
+ * reaches neither is dropped. An exit is an imported road that may be driven on from there: a street that is only in
+ * OSM leaves the end open (review P10 round 1 finding 2). `area` = the motorway segments the boxes claimed.
  */
-export function joinMotorways(net: JoinNet, area: Step[], isPublic: (w: OsmWay) => boolean, maxM: number): { extended: number; dropped: number } {
+export function joinMotorways(net: JoinNet, area: Step[], maxM: number): { extended: number; dropped: number } {
   // way = 1: leaving a node forwards; -1: arriving at it. `far` is the other end of a step seen that way.
   const steps = (n: number, way: 1 | -1): Step[] =>
     net.around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).filter(legal);
   const far = (s: Step, way: 1 | -1): number => (way === 1 ? toOf(s) : fromOf(s));
-  const goesOn = (n: number, way: 1 | -1, besides: number): boolean =>
-    net.loop(n, way) || steps(n, way).some((s) => far(s, way) !== besides && net.claimed(s));
+  const goesOn = (n: number, way: 1 | -1, besides: number, roads?: RegExp): boolean =>
+    net.loop(n, way) || steps(n, way).some((s) => far(s, way) !== besides && net.claimed(s) && (!roads || roads.test(s.w.tags.highway)));
   const open = (s: Step, way: 1 | -1): boolean => {
     const n = far(s, way), other = far(s, way === 1 ? -1 : 1);
-    if (goesOn(n, way, other) || isExit(net.around(n), isPublic)) return false;
+    if (goesOn(n, way, other)) return false;
     return steps(n, way).some((t) => far(t, way) !== other && net.usable(t)); // none in OSM: a real end
   };
   const directions = area.flatMap((s) => ([1, -1] as const).map((dir): Step => ({ ...s, dir })).filter(legal));
@@ -199,8 +197,8 @@ export function joinMotorways(net: JoinNet, area: Step[], isPublic: (w: OsmWay) 
       if (done.has(n)) continue;
       done.add(n);
       if (n !== start) {
-        if (goesOn(n, way, NaN)) { hit = n; break; }
-        if (isExit(net.around(n), isPublic)) exit ??= n; // the nearest one; the network further on still wins
+        if (goesOn(n, way, NaN, MOTORWAY)) { hit = n; break; }
+        if (goesOn(n, way, NaN)) exit ??= n; // the nearest one; a motorway further on still wins
       }
       for (const t of steps(n, way)) {
         const m = far(t, way);
@@ -226,7 +224,7 @@ export function joinMotorways(net: JoinNet, area: Step[], isPublic: (w: OsmWay) 
 
 export interface OutWay { id: number; highway: string; oneway: boolean; nodes: number[] }
 
-/** Ends of the written motorways that lead nowhere or start from nothing; `realEnd` = the road ends there in OSM too, or an exit. */
+/** Ends of the written motorways and ramps that lead nowhere or start from nothing; `realEnd` = the road ends there in OSM too. */
 export function motorwayDeadEnds(ways: OutWay[], loop: OutWay[], realEnd: (node: number, way: 1 | -1) => boolean): string[] {
   const starts = new Set<number>(), ends = new Set<number>(); // nodes some segment leaves / arrives at
   for (const w of [...ways, ...loop]) for (let i = 1; i < w.nodes.length; i++) {
@@ -235,7 +233,7 @@ export function motorwayDeadEnds(ways: OutWay[], loop: OutWay[], realEnd: (node:
   }
   const out: string[] = [];
   for (const w of ways) {
-    if (w.highway !== 'motorway' || !w.oneway) continue;
+    if (!MOTORWAY.test(w.highway) || !w.oneway) continue;
     const a = w.nodes[0], b = w.nodes[w.nodes.length - 1];
     if (!starts.has(b) && !realEnd(b, 1)) out.push(`way ${w.id} ends at node ${b} with no way on`);
     if (!ends.has(a) && !realEnd(a, -1)) out.push(`way ${w.id} starts at node ${a} with no way in`);

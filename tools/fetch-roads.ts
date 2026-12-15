@@ -11,7 +11,7 @@ import type { LoopHeightsJson, LoopRoadsJson } from '../src/engine/world/roadgra
 import { scanPbf } from './lib/pbf';
 import { decodePng, type Png } from './lib/png';
 import {
-  createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, isExit, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
+  createRouteMatcher, duplicateIds, editedLoopPairs, fromOf, fuzzy, joinMotorways, legal, motorwayDeadEnds, oneWayOf, pieceId, stepsByNode, toOf, writeSet,
   type OsmWay, type Step,
 } from './lib/road-select';
 import { getTile, lonLatToTile, mapLimit, USER_AGENT } from './lib/tiles';
@@ -244,7 +244,7 @@ async function main() {
       unclaim: (s) => { owner.get(s.w.id)![s.i] = 0; },
       loop: (n, way) => (way === 1 ? loopOut : loopIn).has(n),
       metres: (a, b) => { const p = coords.get(a), q = coords.get(b); if (!p || !q) return Infinity; const x = enu.toLocal({ lat: p[0], lon: p[1] }), y = enu.toLocal({ lat: q[0], lon: q[1] }); return Math.hypot(x.x - y.x, x.z - y.z); },
-    }, area, isPublic, JOIN_M);
+    }, area, JOIN_M);
     console.log(`motorways cut by the ${file} boxes: ${r.extended} ends joined to the network or an exit, ${r.dropped} segments dropped`);
   }
 
@@ -335,7 +335,7 @@ async function main() {
   // 8. Checks on the whole set, before any file is touched (findings 1, 2, 8).
   const all = FILES.flatMap((f) => out[f]);
   const problems = motorwayDeadEnds(all, loop.ways, (n, way) =>
-    isExit(around(n), isPublic) || !around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).some((s) => legal(s) && usable(s)));
+    !around(n).map((s): Step => (way === 1 ? s : { ...s, dir: s.dir === 1 ? -1 : 1 })).some((s) => legal(s) && usable(s)));
   for (const id of duplicateIds([...loop.ways, ...all].map((w) => w.id))) problems.push(`way id ${id} is used twice`);
   if (problems.length) throw new Error(`the road network is not valid, no file was changed:\n  ${problems.join('\n  ')}`);
 
