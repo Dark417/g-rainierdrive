@@ -55,9 +55,9 @@ const FOOT_Y = -400; // the curtain's lower edge, under every horizon
 const NEAR_HILL = [0.42, 0.53, 0.62], FAR_HAZE = [0.61, 0.72, 0.82], SNOW = [0.8, 0.86, 0.93]; // sRGB, 0..1
 const SNOW_FROM_M = 2000, SNOW_FULL_M = 3000;
 
-/** One region's curtains as one mesh: world positions, vertex colours (sRGB) and triangles, farthest band first. */
-export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): { positions: Float32Array; colors: Float32Array; indices: Uint32Array } {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+/** One region's curtains as one mesh: world positions (heights as seen from the region's centre), each vertex's height above the sea (`alts`), vertex colours (sRGB) and triangles, farthest band first. */
+export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): { positions: Float32Array; colors: Float32Array; indices: Uint32Array; alts: Float32Array } {
+  const alts: number[] = [], pos: number[] = [], col: number[] = [], idx: number[] = [];
   const far = BACKDROP_BANDS_KM[BACKDROP_BANDS_KM.length - 1] * 1000;
   for (const band of [...region.bands].reverse()) {
     const first = pos.length / 3, n = band.length / 3;
@@ -66,6 +66,7 @@ export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): 
       const p = enu.toLocal(destination(region.lat, region.lon, ((band[k * 3] / 100) * Math.PI) / 180, d));
       // roads carry no curvature drop, so the drop counts from the region's centre, not from the world's origin
       pos.push(p.x, alt - curvatureDrop(d), p.z, p.x, FOOT_Y - curvatureDrop(d), p.z);
+      alts.push(alt, FOOT_Y);
       const haze = Math.min(1, d / far), snow = 0.7 * Math.max(0, Math.min(1, (alt - SNOW_FROM_M) / (SNOW_FULL_M - SNOW_FROM_M)));
       const hill = [0, 1, 2].map((c) => NEAR_HILL[c] + haze * (FAR_HAZE[c] - NEAR_HILL[c]));
       col.push(...hill.map((v, c) => v + snow * (SNOW[c] - v)), ...hill);
@@ -73,5 +74,5 @@ export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector): 
       idx.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
-  return { positions: new Float32Array(pos), colors: new Float32Array(col), indices: new Uint32Array(idx) };
+  return { positions: new Float32Array(pos), colors: new Float32Array(col), indices: new Uint32Array(idx), alts: new Float32Array(alts) };
 }

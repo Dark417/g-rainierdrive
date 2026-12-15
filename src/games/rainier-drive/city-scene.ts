@@ -15,6 +15,7 @@ import {
   type RoadHeightSample,
   type Scenery,
   type SignLayerHandle,
+  type BackdropJson,
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
 import { createCar, type Vehicle } from '../../engine/vehicle';
@@ -39,6 +40,7 @@ import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
 import { buildChunkGround } from './ground';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
+import backdrop from '../../../data/backdrop.json';
 
 const FOG_NEAR_OFF = 300;
 const FOG_FAR_OFF = 1500;
@@ -305,6 +307,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           excludeBuilding,
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
+          backdrop: backdrop as unknown as BackdropJson,
           detail: 'fine',
         });
         const lm = buildLandmarksGroup(landmarks);

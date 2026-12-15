@@ -82,6 +82,13 @@ const CHASSIS_ROUND = 0.35;
  */
 const TYRE_GRIP = 5;
 
+/**
+ * Damping of the car's turning while no wheel touches the ground, 1/s. Seattle's streets bend by up to 25 % where they
+ * cross another one: at 20 m/s the car leaves the ground there with its nose or a side still turning, and came down on
+ * it (P2 lap, 5th Avenue, 2026-12-15). 0 rolled over in the drives of car-air.test.ts; with 3 nothing gets below 0.73 upright.
+ */
+const AIR_DAMPING = 3;
+
 /** A wheel ray hit on a face whose normal has a smaller world-up part (steeper than 60 degrees) is not ground. */
 const MIN_GROUND_NORMAL_Y = 0.5;
 
@@ -219,6 +226,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       const k = spec.drag * Math.hypot(vel.x, vel.z);
       body.resetForces(true);
       body.addForce({ x: -k * vel.x, y: 0, z: -k * vel.z }, true);
+      body.setAngularDamping(st.onGround ? 0 : AIR_DAMPING);
 
       // A wheel only stands on a face that points up and lies below its hub. With the chassis side pressed ~0.1 m into
       // a wall (full lock along it), a wheel's suspension ray started at or inside the wall box: it hit the vertical

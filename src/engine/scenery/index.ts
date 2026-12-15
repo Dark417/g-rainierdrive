@@ -33,6 +33,7 @@ export function createFlatScenery(): Scenery {
   };
 }
 
+export type { BackdropJson } from './backdrop';
 export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';

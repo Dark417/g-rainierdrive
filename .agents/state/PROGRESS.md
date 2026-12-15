@@ -16,6 +16,23 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 11:50 · WIP P10-F6-T5, P10-F6-T3, P10-F7-T2: built, all drives running · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T5, P10-F6-T3 and P10-F7-T2. All three are built and their own tests are green.
+  - [x] P10-F6-T5: curb of 0.12 m, `tests/unit/curb.test.ts`
+  - [x] P10-F6-T3: medians, `tests/unit/median.test.ts`
+  - [x] P10-F7-T2: `backdrop-layer.ts` in the city scene, `tests/unit/backdrop-swap.test.ts`
+  - [x] the P2 lap rolled over on 5th Avenue (road humps at crossings, chaotic): turning is damped in the air, `tests/unit/car-air.test.ts`
+  - [ ] acceptance P0 to P9 headless, playtest, unit, `city.spec`, start time; a look at the backdrop with real tiles
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · typecheck green, the new tests green; P2 lap green; the other drives not yet
+- Review: round 1 fixed, needs a new round on the PC
+- Next: the checks above, then tick the three tasks
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: run the locked acceptance tests with `--testTimeout=600000` (building the two-state world takes over 5 s in the cloud). Page tests run at noon through `VITE_RD_TIME`
+- For the user: (1) May these unused files go: `src/engine/scenery/labels.ts`, `tests/unit/landmark-banner.test.ts`? (2) A PC session: playtest rerun, road and area data, review round 2
+
 ## 2026-12-15 11:31 · P10-F7-T1 done; drives for P10-F6-T5 and P10-F6-T3 running · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
