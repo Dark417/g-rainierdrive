@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:01 · in progress: Fix #12 review round 6 (start mark) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P9 / PR #12: inbox 2026-12-15 00:50: fix the 10 findings of `reports/review/Codex Review PR12 Round 6.md`, then inbox 2026-12-14 22:55 (P10 planning docs), then hand off.
+- Status: in progress. Planned steps, one commit each: (6) routeLength does not lock the start; (4) collider history in the traffic snapshot; (5) road-network version in the snapshot; (3) oncoming NPCs pull aside and keep their collider; (10) Columbia bridges test per bridge; (1, 2, 7, 8, 9) `tools/fetch-roads.ts` logic moved into testable functions + tests, data regeneration `needs PC`; P10 planning docs; handoff.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: 8ec0572 · nothing run yet in this session (baseline P6..P9 acceptance is running)
+- Review: review round 6: fixes in progress (10 findings); a later round is needed.
+- Next: finding 6.
+- Blocked: none
+- Watch out: none
+- For the user: none
+
 ## 2026-12-14 23:58 · Fix #12: handoff: P9-5 done (fps.spec and verify green on the PC GPU) · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: PC-only work for PR #12: OSM road data (card A), the 11 road-data findings, acceptance P6..P9 and health-check on the new data, fps.spec on the GPU, `npm run verify`, P9-5. No merge (user).
