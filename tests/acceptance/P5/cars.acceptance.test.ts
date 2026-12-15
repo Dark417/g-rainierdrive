@@ -8,10 +8,13 @@ import { cityWorld, game } from '../../../src/games/rainier-drive';
 const REQUIRED_IDS = [
   'toyota-camry',
   'toyota-rav4',
-  'subaru-outback',
-  'subaru-forester',
-  'tesla-model-3',
+  'toyota-4runner',
+  'toyota-highlander',
+  'toyota-tacoma',
+  'toyota-tundra',
+  'subaru-ascent',
   'tesla-model-y',
+  'tesla-cybertruck',
 ];
 
 describe('P5 car catalog, identical physics, and NPC model variety (F9.1-F9.4)', () => {
@@ -25,7 +28,7 @@ describe('P5 car catalog, identical physics, and NPC model variety (F9.1-F9.4)',
     const bodies = new Set(game.vehicles.map((v) => v.body));
     expect(bodies.has('sedan')).toBe(true);
     expect(bodies.has('suv')).toBe(true);
-    expect(bodies.has('wagon')).toBe(true);
+    expect(bodies.has('pickup')).toBe(true);
 
     for (const v of game.vehicles) {
       expect(v.visualSize[0]).toBeGreaterThan(1.5);

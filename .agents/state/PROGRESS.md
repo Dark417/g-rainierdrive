@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:11 · P5 locked tests take the user's 9 cars (card P5 = A) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T1. This commit: the one edit of `tests/acceptance/P5/*` the user allowed (id list, `wagon` line); decision row written. F6-T1 steps: [x] (1) edge kinds; [x] (2) strip in `buildCorridor`, off by default (not committed yet); [ ] (3) tests; [ ] (4) unit and acceptance unchanged
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/acceptance/P5 --testTimeout=120000` green (3/3), `npx playwright test tests/acceptance/P5` green (1/1); e2e on 777b956 59 or more of 62, red `fps.spec` (needs the PC GPU) and `wa-map.spec` (being looked at)
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: F6-T1 steps 3 and 4
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 09:06 · in progress P10-F6-T1 (soft road edges, part 1) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
