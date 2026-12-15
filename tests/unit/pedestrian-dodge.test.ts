@@ -65,6 +65,26 @@ describe('pedestrians and a car on the sidewalk', () => {
     expect(run(15, () => 1.75).stepped).toBe(0);
   });
 
+  it('beside a median they do not step into the next carriageway, where the car drives (review PR15 round 2 finding 2)', () => {
+    const OTHER = 9; // m between the centre lines: the two 7 m roads are 2 m apart
+    const two = (): RoadGraph => {
+      const [e] = (street() as unknown as { edges: RoadEdge[] }).edges;
+      return { edges: [e, { ...e, id: 1, from: 2, to: 3, points: e.points.map((q) => ({ ...q, z: OTHER })) }] } as unknown as RoadGraph;
+    };
+    const drive = (z: number, tell: boolean) => {
+      const peds = createPedestrianTraffic(two(), { seed: 4, maxPedestrians: 160, spawnRadiusM: 2000, despawnRadiusM: 3000 });
+      for (let t = 0; t < 1200; t++) peds.step(SIM_DT, { x: 450, y: 0.6, z: 400 });
+      const touched = new Set<number>();
+      for (let x = -40; x < 880; x += 10 * SIM_DT) {
+        peds.step(SIM_DT, { x, y: 0.6, z }, tell ? { heading: Math.PI / 2, speed: 10 } : undefined);
+        for (const p of peds.pedestrians()) if (toCar(p.position, { x, z, h: Math.PI / 2 }) < 0.25) touched.add(p.id);
+      }
+      return touched.size;
+    };
+    for (const z of [OTHER - 1.75, OTHER - 1, OTHER, OTHER + 1.75, 1.75]) expect(drive(z, true), `car at ${z}`).toBeLessThanOrEqual(drive(z, false));
+    expect(drive(OTHER, true)).toBe(0);
+  }, 60_000);
+
   it('a recording taken while someone is aside goes on the same', () => {
     const make = () => createTrafficSystem(street(), { seed: 4, maxVehicles: 0, maxPedestrians: 40 });
     const a = make();

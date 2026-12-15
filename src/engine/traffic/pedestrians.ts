@@ -258,18 +258,22 @@ export function createPedestrianTraffic(graph: RoadGraph, opts: PedestrianOption
         }
         // unit vector away from the road
         const ox = Math.cos(sample.heading) * p.dir * p.side, oz = Math.sin(sample.heading) * p.dir * p.side;
-        let want = 0;
+        const aside = p.aside ?? 0;
+        let want = 0, backRate = BACK_RATE;
         if (car && Math.abs(playerPos.y - sample.position.y) < SAME_LEVEL_Y) {
-          // the car's centre line, as far as it gets in ASIDE_LOOK_S, against the pedestrian's way from its line to the safe spot
-          const danger = (out: number): boolean => {
+          // metres from the car's centre line, as far as it gets in ASIDE_LOOK_S, to the pedestrian `out` metres aside
+          const clear = (out: number): number => {
             const dx = sample.position.x + ox * out - playerPos.x, dz = sample.position.z + oz * out - playerPos.z;
             const along = Math.max(-behind, Math.min(ahead, dx * fx + dz * fz));
-            return Math.hypot(dx - fx * along, dz - fz * along) < ASIDE_CLEAR;
+            return Math.hypot(dx - fx * along, dz - fz * along);
           };
-          if (danger(0) || danger(ASIDE_M / 2)) want = ASIDE_M;
+          // a car on the far side of the safe spot (the next carriageway, past a median) is not one to step towards
+          const beyond = (playerPos.x - sample.position.x) * ox + (playerPos.z - sample.position.z) * oz > ASIDE_M / 2 && clear(ASIDE_M) < clear(0);
+          if (beyond) {
+            if (clear(aside) < ASIDE_CLEAR) backRate = ASIDE_RATE;
+          } else if (clear(0) < ASIDE_CLEAR || clear(ASIDE_M / 2) < ASIDE_CLEAR) want = ASIDE_M;
         }
-        const aside = p.aside ?? 0;
-        const next = want > aside ? Math.min(want, aside + ASIDE_RATE * dt) : Math.max(want, aside - BACK_RATE * dt);
+        const next = want > aside ? Math.min(want, aside + ASIDE_RATE * dt) : Math.max(want, aside - backRate * dt);
         if (next > 0) p.aside = next; else delete p.aside;
         p.position = next > 0 ? { x: sample.position.x + ox * next, y: sample.position.y, z: sample.position.z + oz * next } : sample.position;
         p.heading = sample.heading;
