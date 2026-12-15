@@ -34,3 +34,4 @@
 
 - `npm run verify` (typecheck, unit, e2e) and `npm run playtest` (headless, writes `reports/playtest/<run>/`).
 - In Git Bash, `cd /D/1X/g-rainierdrive` with an uppercase drive letter; a lowercase one makes vitest fail with "reading 'config'".
+- State road data: `npx tsx tools/fetch-roads.ts` (Geofabrik extracts in `data/cache/geofabrik/`; Overpass was at capacity 2026-12-14). OSRM prints node ids above 1e10 with 10 significant digits: match them as buckets of 10 and never against a way's one-way direction.

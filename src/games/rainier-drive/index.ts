@@ -87,7 +87,7 @@ const routes = {
     return (us101OregonCache ??= buildPointRoute(
       cityWorld(),
       { lat: 46.1879, lon: -123.8313 }, // Astoria (Astoria-Megler Bridge)
-      { lat: 42.005, lon: -124.212 }, // CA border US-101
+      { lat: 41.9999, lon: -124.2084 }, // US 101 at the California line (OSM node 35858017, 10 m south of 42 N)
       [TELEPORTS.cannonBeach],
     ));
   },

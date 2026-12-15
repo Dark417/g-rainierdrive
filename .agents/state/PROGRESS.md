@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 00:55 · Fix #12: state road data from real OSM ways (road-data findings) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: user card A: `tools/fetch-roads.ts` regenerates `data/{rainier,wa,or,local}-{roads,heights}.json` from OSM ways of the Geofabrik WA + OR extracts (real bridge / layer / one-way tags, shared node ids, Portland / Tacoma / Spokane street networks, ferry dock roads, I-205, Bridge of the Gods, Hood River Bridge, US 101 to the California line).
+- Status: data committed; acceptance P6..P9 and health-check next.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: `npm run verify:logic` 351/352 before the teleport timeout change (only `teleport.test.ts` flat-corridor test over 5 s under parallel load; 3/3 alone); `tests/unit/road-data.test.ts` 7/7.
+- Review: needs-review (round 5 not run).
+- Next: `npx vitest run tests/acceptance/P6 ... P9`, `npm run health-check`, mark the 11 findings in `reports/review/Codex Review P2-P9.md`, fps.spec, `npm run verify`.
+- Blocked: none
+- Watch out: data files total 9.5 MB (approved over 500 KB). The extracts (620 MB) live only in `data/cache/geofabrik/` (git-ignored). Mt. Baker's nearest node is on the one-way Artist Point loop: routes into it work, out of that node do not.
+- For the user: none
+
 ## 2026-12-15 00:45 · Fix #12: Mukilteo-Clinton ferry, Kingston dock on a connected road · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: finding P7 "ferry routes and dock roads": register Mukilteo-Clinton both ways; Kingston dock point moved 190 m inland onto SR 104 (in current OSM the slip road ends at a `construction` way, so the old point had no road out).

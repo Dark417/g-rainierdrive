@@ -24,7 +24,7 @@ describe('teleport spots and menu data (P3-2, F7.1, F7.2)', () => {
       const pose = corridor.nearestValidPose(enu.toLocal(TELEPORTS[id]));
       expect(corridor.contains(pose.position, 0.5), `${id} outside flat corridor`).toBe(true);
     }
-  });
+  }, 20_000); // the first use builds the flat loop corridor: about 3 s alone, over 5 s beside the city-world test files
 
   it('teleportToTarget spawns the car inside the city corridor with a road name for every launch spot', async () => {
     const physics = await createPhysicsWorld();
