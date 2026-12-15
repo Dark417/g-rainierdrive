@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 23:58 · Fix #12: handoff: P9-5 done (fps.spec and verify green on the PC GPU) · Claude Code (Opus 5.5) on PC
+
+- Goal: P9 / PR #12: PC-only work for PR #12: OSM road data (card A), the 11 road-data findings, acceptance P6..P9 and health-check on the new data, fps.spec on the GPU, `npm run verify`, P9-5. No merge (user).
+- Status: all done. P9 is 5/5; board 89/100. PR #12 not merged.
+- Branch: antigravity/p9-all-roads-9.1 · PR: #12 needs-review · Base: main@e8d7f94
+- Verified: e7ff0a2 · `npm run verify` green (typecheck, unit 355/355, e2e 56/56 incl. `tests/e2e/fps.spec.ts` on the PC GPU); `npx vitest run tests/acceptance/P6 tests/acceptance/P7 tests/acceptance/P8 tests/acceptance/P9` 13/13; `npm run health-check` 200/200.
+- Review: needs-review: Codex review round 5 of PR #12 (the road data, `tools/fetch-roads.ts`, the traffic and `followRoute` fixes) not run.
+- Next: review round 5 of PR #12; then the user merges and tags `p9-done`; inbox 22:55 (P10 planning docs: fun-first principle, backdrop check, soft road edges) on the next lane.
+- Blocked: none
+- Watch out: regenerating needs the Geofabrik extracts in `data/cache/geofabrik/` (about 620 MB, git-ignored) and the OSRM cache in `data/cache/osrm/`; `npx tsx tools/fetch-roads.ts` takes about 1.5 min. The P6..P9 drives are chaotic (see the 23:55 entry): a traffic or physics change can surface a latent fault elsewhere. `tests/unit/corridor.test.ts` build-time limit (1.5 s) can fail under parallel load (1.76 s once); passes alone.
+- For the user: (1) inbox 22:55 is still open: it asks for P10 planning docs, outside this PC-only run. (2) The untracked file `docs/Rainier Drive：用 AI 尽量自主地开发一个浏览器驾驶游戏.md` is not from this session; left untouched, so the tree is clean except for it. (3) PR #12 is ready for review round 5 and your merge.
+
 ## 2026-12-14 23:58 · Fix #12: 11 road-data findings marked fixed in the P2-P9 review report · Claude Code (Opus 5.5) on PC
 
 - Goal: P9 / PR #12: `reports/review/Codex Review P2-P9.md`: the 11 findings that waited for a PC session (user card A) now say fixed, with the commit and the check for each; a header note gives the acceptance results on the new data.

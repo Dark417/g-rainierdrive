@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code (Opus 5.5) on PC · antigravity/p9-all-roads-9.1
+- Done: inbox 21:15 (C8 list, 9 cars). Road data regenerated from OSM ways of the Geofabrik WA + OR extracts (`tools/fetch-roads.ts`, `tools/lib/pbf.ts`; Overpass was at capacity); Mukilteo-Clinton ferry, Kingston dock, US 101 to the state line; the 11 road-data findings of the P2-P9 report fixed and marked. Acceptance follow-ups on the new data: I-5 corridor avoids the SR 509 spur (P6), NPC box jump onto the player, head-on NPCs, `followRoute` start ties (P9 lap restart). P6..P9 13/13, health-check 200/200, fps.spec green on the GPU, `npm run verify` green; P9-5 done (board 89/100).
+- Decisions: see `docs/decisions.md` (C8 final list, by user; road data card A carried out).
+- Next: Codex review round 5 of PR #12, then merge and tag `p9-done` (user); inbox 22:55 (P10 planning docs).
+
 ## 2026-12-14 · Claude Code on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
 - Done: inbox 20:05. Review round 4: finding 3 (snapshot check refuses holes), finding 2 (`phase` on every P9/P10 task), finding 1 (regions file edges out to the largest miter, sharp-turn regression test); all red-first. Card A was already in 33673a3: P9 acceptance rerun 4/4. C8 car list from the user written into decisions, Tasks, tasks.json (F5 adds Tacoma and Cybertruck; menu 8).
 - Decisions: see `docs/decisions.md` (C8 list, by user; Model 3 kept as the agent's reading).
