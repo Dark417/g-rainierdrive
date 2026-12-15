@@ -350,6 +350,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const skyDome = createSkyDome();
   const waterPlane = createWaterPlane();
   const farGroup = new Group();
+  farGroup.userData = { clearOnly: true }; // its mountains take no fog
   const terrainGroup = new Group();
   const buildingsGroup = new Group();
   root.add(skyDome);

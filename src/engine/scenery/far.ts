@@ -143,6 +143,7 @@ export function createSkyDome(): Mesh {
   const mat = new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false });
   const mesh = new Mesh(geo, mat);
   mesh.renderOrder = -10;
+  mesh.userData = { daylight: 'sky', clearOnly: true };
   return mesh;
 }
 
@@ -153,6 +154,7 @@ export function createWaterPlane(): Mesh {
   const mat = new MeshBasicMaterial({ color: 0x3b7294, fog: true });
   const mesh = new Mesh(geo, mat);
   mesh.position.y = -0.6;
+  mesh.userData = { daylight: 'sky' };
   return mesh;
 }
 

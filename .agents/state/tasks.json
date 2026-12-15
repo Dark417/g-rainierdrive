@@ -1443,13 +1443,13 @@
       "id": "P10-F3-T1",
       "phase": "P10",
       "title": "Environment state: real Seattle time by default, ?time= (noon | game | HH:MM) and ?weather= (clear | rain | fog); sun, sky, fog",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "hard",
       "group": "P10-F3",
       "check": "npx vitest run tests/unit/environment.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 12/12. Sun within 0.5 degrees of published values; sunset of 2026-12-15 checked. Looked at screenshots (tiles off): noon, sunset, dusk, night, rain, fog. Not seen with the real scenery (no cache in the cloud)."
     },
     {
       "id": "P10-F3-T2",

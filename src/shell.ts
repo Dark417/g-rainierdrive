@@ -4,7 +4,7 @@
 import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type ControlInput, type DebugApi, type GameDefinition, type Scene } from './engine/core';
 import { createCarAudio } from './engine/audio';
 import type { VehicleState } from './engine/vehicle';
-import { createView, type ChaseCameraConfig } from './engine/render';
+import { createView, type ChaseCameraConfig, type ViewEnvironment } from './engine/render';
 import { preloadFocus, type DetailZone } from './engine/scenery';
 import { createPhysicsWorld } from './engine/sim';
 import { followRoute } from './engine/testkit';
@@ -16,6 +16,11 @@ export interface ShellExtras {
   createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
+  /** Optional time of day and weather from the `?time=` and `?weather=` values (null = not given). */
+  createEnvironment?(time: string | null, weather: string | null): {
+    look(): ViewEnvironment;
+    info(): { time: string; weather: string; sunElevation: number; lamps: boolean };
+  };
   /** Optional car and city sound: starts on the first key press (browsers refuse it earlier); `muteKey` switches it off and on. */
   sound?: {
     muteKey: string;
@@ -51,6 +56,9 @@ const options = {
   tiles: params.get('tiles'),
   fps: params.get('fps'),
   detail: params.get('detail'),
+  // a test server sets VITE_RD_TIME=noon, so pictures do not depend on when the tests run
+  time: params.get('time') ?? (import.meta.env.VITE_RD_TIME as string | undefined) ?? null,
+  weather: params.get('weather'),
 };
 
 const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
@@ -59,6 +67,8 @@ const DEFAULT_FPS = 30;
 /** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
 const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
+/** The sun moves a quarter of a degree per second at most (a game day in 24 minutes). */
+const ENVIRONMENT_EVERY_MS = 250;
 
 /** Valid cap: 0 (uncapped) or 5 to 240 fps. */
 const validFps = (n: number) => n === 0 || (n >= 5 && n <= 240);
@@ -179,6 +189,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   if (initialLoaded) loading.hide();
   else loading.show(scene.scenery.progress?.() ?? 0);
 
+  const environment = extras.createEnvironment?.(options.time, options.weather) ?? null;
+  let environmentAt = -Infinity;
   const hud = extras.createHud();
   let landmarkTick = 0;
   let landmarksNear: string[] | undefined;
@@ -223,6 +235,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       } else {
         loading.show(scene.scenery.progress?.() ?? 0);
       }
+    }
+    if (environment && performance.now() - environmentAt >= ENVIRONMENT_EVERY_MS) {
+      environmentAt = performance.now();
+      view.setEnvironment(environment.look());
     }
     view.render();
     if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
@@ -280,6 +296,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
       setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
       timeScale: currentTimeScale,
+      environment: environment ? () => environment.info() : undefined,
       audio: audio ? () => audio.state() : undefined,
       ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
       searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,

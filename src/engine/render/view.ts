@@ -69,7 +69,10 @@ export interface SceneView {
   addMesh(positions: Float32Array, indices: Uint32Array, opts: { color: number; uvs?: Float32Array; texture?: unknown }): void;
   /** Line segments `x1, y1, z1, x2, y2, z2, ...` as ONE LineSegments. */
   addLines3d(segments: Float32Array, opts: { color: number }): void;
-  /** Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). */
+  /**
+   * Adds a three.js Object3D (a `Scenery.object3d`) to the picture (automatically shifted by `-origin`). In it,
+   * `userData.daylight = 'sky'` marks an unlit mesh that takes the sky's light, `userData.clearOnly` one that rain and fog hide.
+   */
   attach(object3d: unknown): void;
   /** Sets the floating render origin (P6-3, D6): world-space attached objects, camera target, and projection shift by `-origin`. */
   setOrigin?(origin: Vec3): void;
@@ -79,7 +82,22 @@ export interface SceneView {
   addRemovableLines3d?(segments: Float32Array, opts: { color: number }): { remove(): void };
 }
 
+/** Light, sky and fog of one moment (P10-F3). Colours are linear RGB, 0..1. */
+export interface ViewEnvironment {
+  ambient: { color: [number, number, number]; intensity: number };
+  /** Sun or moon; `direction` is a unit vector toward it. */
+  sun: { color: [number, number, number]; intensity: number; direction: Vec3 };
+  /** Multiplies the noon colours of the sky, the water and the fog. */
+  sky: [number, number, number];
+  /** Multiplies the colour of things no light reaches (painted road lines). */
+  unlit: number;
+  /** Rain or fog: one flat sky colour instead of the dome, and fog from `near` to `far` metres; far mountains are not drawn. */
+  overcast: { color: [number, number, number]; near: number; far: number } | null;
+}
+
 export interface View extends SceneView {
+  /** Sets the light, sky and fog; before the first call the picture is a clear noon. */
+  setEnvironment(e: ViewEnvironment): void;
   /** Advance the chase camera by `dt` seconds toward `target`. */
   follow(target: VehicleState, dt: number): void;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
@@ -127,7 +145,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const scene = new Scene();
   const SKY = 0x9ec5e8;
   scene.background = new Color(SKY);
-  scene.add(new AmbientLight(0xffffff, 0.7));
+  const ambient = new AmbientLight(0xffffff, 0.7);
+  scene.add(ambient);
   const sun = new DirectionalLight(0xffffff, 1.2);
   sun.position.set(50, 100, 30);
   scene.add(sun);
@@ -137,7 +156,49 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   scene.add(worldGroup);
   let origin: Vec3 = { x: 0, y: 0, z: 0 };
 
+  // Unlit things the environment has to dim by itself, with their noon colour.
+  let env: ViewEnvironment | null = null;
+  let baseFog: { near: number; far: number } | null = null;
+  const lineMats = new Map<LineBasicMaterial, Color>();
+  const skyMats = new Map<MeshBasicMaterial, Color>();
+  const clearOnly: Object3D[] = [];
+  const lineMaterial = (color: number): LineBasicMaterial => {
+    const mat = new LineBasicMaterial({ color });
+    lineMats.set(mat, mat.color.clone());
+    if (env) mat.color.multiplyScalar(env.unlit);
+    return mat;
+  };
+  const applySky = (): void => {
+    const o = env?.overcast ?? null;
+    const sky = (scene.background as Color).setHex(SKY);
+    if (o) sky.setRGB(...o.color);
+    else if (env) sky.multiply(new Color(...env.sky));
+    for (const [mat, base] of skyMats) {
+      mat.color.copy(base);
+      if (env) mat.color.multiply(new Color(...env.sky));
+    }
+    for (const obj of clearOnly) obj.visible = !o;
+    const near = Math.min(baseFog?.near ?? Infinity, o?.near ?? Infinity);
+    const far = Math.min(baseFog?.far ?? Infinity, o?.far ?? Infinity);
+    if (far === Infinity) return;
+    if (scene.fog) {
+      (scene.fog as Fog).color.copy(sky);
+      (scene.fog as Fog).near = near;
+      (scene.fog as Fog).far = far;
+    } else scene.fog = new Fog(sky.getHex(), near, far);
+  };
+
   return {
+    setEnvironment(e) {
+      env = e;
+      ambient.color.setRGB(...e.ambient.color);
+      ambient.intensity = e.ambient.intensity;
+      sun.color.setRGB(...e.sun.color);
+      sun.intensity = e.sun.intensity;
+      sun.position.set(e.sun.direction.x, e.sun.direction.y, e.sun.direction.z).multiplyScalar(100);
+      for (const [mat, base] of lineMats) mat.color.copy(base).multiplyScalar(e.unlit);
+      applySky();
+    },
     addBox({ center, halfExtents: h, rotationY = 0, color, grid, marker, occludedSilhouette }) {
       const root = new Object3D();
       root.position.set(center.x, center.y, center.z);
@@ -234,10 +295,11 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       }
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(pos, 3));
-      scene.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+      scene.add(new LineSegments(geo, lineMaterial(color)));
     },
     setFog(near, far) {
-      scene.fog = new Fog(SKY, near, far);
+      baseFog = { near, far };
+      applySky();
     },
     addMesh(positions, indices, { color, uvs, texture }) {
       const geo = new BufferGeometry();
@@ -255,10 +317,19 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     addLines3d(segments, { color }) {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(segments, 3));
-      worldGroup.add(new LineSegments(geo, new LineBasicMaterial({ color })));
+      worldGroup.add(new LineSegments(geo, lineMaterial(color)));
     },
     attach(object3d) {
-      worldGroup.add(object3d as Object3D);
+      const root = object3d as Object3D;
+      worldGroup.add(root);
+      root.traverse((o) => {
+        if (o.userData.daylight === 'sky') {
+          const mat = (o as Mesh).material as MeshBasicMaterial;
+          skyMats.set(mat, mat.color.clone());
+        }
+        if (o.userData.clearOnly) clearOnly.push(o);
+      });
+      applySky();
     },
     setOrigin(o) {
       // The chase camera's smoothed state lives in origin-local coordinates: move it with the frame (D6).
@@ -285,12 +356,13 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     addRemovableLines3d(segments, { color }) {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(segments, 3));
-      const mat = new LineBasicMaterial({ color });
+      const mat = lineMaterial(color);
       const lines = new LineSegments(geo, mat);
       scene.add(lines);
       return {
         remove() {
           scene.remove(lines);
+          lineMats.delete(mat);
           geo.dispose();
           mat.dispose();
         },

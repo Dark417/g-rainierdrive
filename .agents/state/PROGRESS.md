@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:34 · P10-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane; F1 and F2 wait for the PC.
+- Status: in progress P10-F3-T2. Done: F5 (T1, T2), F4 (T1, T2), F3-T1 (time, sun, weather light). F3-T2 steps: (1) player headlight (one spot light), NPC head and tail lamps as unlit patches; (2) street lights at night; (3) rain drops; (4) `tests/e2e/environment.spec.ts`.
+- Branch: claude/p10-f5-cars · PR: #15 draft · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/environment.test.ts` green (12/12), typecheck green
+- Review: n.a.
+- Next: P10-F3-T2 headlights, street lights, rain
+- Blocked: P10-F1-T1: needs PC (OSM areas), and with it F1-T2, F2-T1, F2-T2, F3-T3; inbox 2026-12-15 02:54 (road data, findings 1, 2, 7, 8, 9): needs PC
+- Watch out: (1) `tests/acceptance/P5` is red: it demands the dropped Outback, Forester, Model 3 and a wagon body. Locked, not edited. (2) Vite 8 allows one dev server per project: stop your own before Playwright. (3) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Listen to the sound once: engine, wind, city; say if it is too loud or annoying.
+
 ## 2026-12-15 03:28 · P10-F4-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.

@@ -95,6 +95,9 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
 | `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
+| `?time=` (URL) | not given = the real time in Seattle (dark in the evening); `HH:MM` = that Seattle clock time today, standing still; `game` = a day in 24 minutes, from noon; `noon` = the fixed light of before P10 | any; an unknown value = not given. Screenshots and pixel checks: use `time=noon` |
+| `?weather=` (URL) | `clear` (default), `rain`, `fog`; looks only, the car drives the same | any, also with `?time=`; an unknown value = `clear` |
+| `VITE_RD_TIME` (env of the dev server) | any `?time=` value; used when the URL has no `?time=` | Playwright sets `noon` on the server it starts; with `RD_TEST_PORT=5173` (your own server) start that server with it too, or pixel tests fail after dark |
 | Sound (key, no parameter) | starts at low volume on the first key press; `N` = off / on; state in `__rd.audio()` | every scene; needs no setup in tests (silent until a key is pressed) |
 | `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
