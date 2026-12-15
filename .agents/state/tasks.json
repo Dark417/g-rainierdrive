@@ -1476,7 +1476,8 @@
         "P10-F4-T2",
         "P10-F5-T2",
         "P10-F6-T3",
-        "P10-F6-T4"
+        "P10-F6-T4",
+        "P10-F6-T5"
       ],
       "tier": "normal",
       "group": "P10-F3",
@@ -1563,8 +1564,34 @@
       "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
       "passes": false,
       "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+    },
+    {
+      "id": "P10-F6-T5",
+      "phase": "P10",
+      "title": "The curb is a real low step the car climbs; sidewalks flush with the road at crossings",
+      "status": "todo",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/curb.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from the user (inbox 10:00). Hints: strip cells of `soft-edges.ts` may lie up to 4 m over a crossing street (MIN_OVER); with a raised strip they must end at its edge or come down to it. Wheel radius 0.35 m, chassis edge radius 0.35 m, ground clearance to check. Every drive must be run again (about 15 min)."
+    },
+    {
+      "id": "P10-F8-T1",
+      "phase": "P10",
+      "title": "No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F8",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 10:00). | 2026-12-15 cloud: check green 5/5. The 2D arrival banner is hidden too (inbox: when unclear, hide it). No locked test needed the drawn labels, so no card. Left unused, for the user to delete: `src/engine/scenery/labels.ts`, `landmarkEntries` in `hud.ts` and `tests/unit/landmark-banner.test.ts`."
     }
   ],
-  "done": 97,
-  "total": 106
+  "done": 98,
+  "total": 108
 }

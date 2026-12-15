@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 10:22 · P10-F8-T1 done: no floating names in the 3D view · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: P10-F8-T1 done (landmark labels and the arrival banner are gone, road signs stay); new task P10-F6-T5 (real curb step) written; P10-F6-T2 open on its start time only
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx playwright test tests/e2e/city.spec.ts` green (5/5), typecheck green
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 10:14 · WIP P10-F6-T2: sidewalks checked on all drives; start time open · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

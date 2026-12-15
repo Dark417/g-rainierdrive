@@ -6,14 +6,12 @@ import type { Pose, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
   createFlatScenery,
-  createLandmarkLabelLayer,
   createOpenDataScenery,
   createRoadDistance,
   createLampFinder,
   createSignLayer,
   createStreetLampLayer,
   type StreetLampLayer,
-  type LandmarkLabelLayer,
   type RoadHeightSample,
   type Scenery,
   type SignLayerHandle,
@@ -274,7 +272,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
     let signLayer: SignLayerHandle | null = null;
-    let labelLayer: LandmarkLabelLayer | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
     let lampLayer: StreetLampLayer | null = null;
     const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
@@ -326,9 +323,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       signLayer = createSignLayer(roadSigns, 250);
       signLayer.update(start.position);
       view.attach(signLayer.group);
-      labelLayer = createLandmarkLabelLayer(landmarkLabels);
-      labelLayer.update(start.position);
-      view.attach(labelLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
       trafficMesh = createTrafficMesh(44, 56);
@@ -410,7 +404,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
           signLayer?.update(pose.position, scene.active.state().heading);
-          labelLayer?.update(pose.position);
           lampLayer?.update(pose.position);
         }
       },
@@ -424,7 +417,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         }
         road = roadLabel(graph.nearestEdge(pose.position).edge);
         signLayer?.update(pose.position, scene.active.state().heading);
-        labelLayer?.update(pose.position);
         lampLayer?.update(pose.position);
       },
       streetLightsOn: () => lampLayer?.update(scene.active.state().pose.position),
@@ -437,7 +429,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         chunks.dispose();
         trafficMesh?.dispose();
         trafficColliders?.dispose();
-        labelLayer?.dispose();
         signLayer?.dispose();
         lampLayer?.dispose();
         disposeLandmarks?.();

@@ -13,7 +13,7 @@ import { followRoute } from './engine/testkit';
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
   /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional time of day and weather from the `?time=` and `?weather=` values (null = not given). */
@@ -193,8 +193,6 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   let environmentAt = -Infinity;
   let streetLights = false;
   const hud = extras.createHud();
-  let landmarkTick = 0;
-  let landmarksNear: string[] | undefined;
   let drawFrame: (dt: number) => void = () => {};
   const afterTeleport = () => {
     view.snapCamera();
@@ -246,8 +244,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       streetLights = look.streetLights;
     }
     view.render();
-    if (scene.signs && ++landmarkTick % 6 === 1) landmarksNear = scene.signs().landmarks;
-    hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale());
     map?.update(s);
     ui?.update?.(s);
     if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene) });

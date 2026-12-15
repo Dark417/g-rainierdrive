@@ -1191,6 +1191,8 @@
 | P10-F6-T2 | 软路边（下）：city 场景打开带子（约 3 m），画出路缘和人行道；车在带子上最高速约 70%（C11 = A，规则在游戏层）；新不变量 `on-road` 给自动驾驶用（C13 = A） | P10-F6-T1 | Opus | P10-F6 |
 | P10-F6-T3 | 中央分隔带可以开过去：同一条路的两个方向并行、间隔不超过约 12 m、高度接近、都不是 hard 时，中间补成路面，画低路缘加草或砖，没有碰撞体 | P10-F6-T2 | Opus | P10-F6 |
 | P10-F6-T4 | 车开上人行道时行人让开，不接触（C15 = A） | P10-F6-T2 | Sonnet | P10-F6 |
+| P10-F6-T5 | 路缘是真实的小台阶（用户 2026-12-15）：人行道碰撞面比路面高约 12 cm，车能开上去；路口处人行道降到路面（不在横穿的路上留坎） | P10-F6-T2 | Opus | P10-F6 |
+| P10-F8-T1 | 3D 画面里不再有漂浮的名字（用户 2026-12-15）：去掉地标名牌和到达横幅，保留真实路牌 | — | Sonnet | P10-F8 |
 | P10-F7-T1 | 远景剪影数据与数学：`tools/fetch-backdrop.ts`（新，AWS Terrarium z8/z9，云端可用）按区域算一圈山脊高度角 -> `data/backdrop.json`；`engine/scenery/backdrop.ts`（新）由它生成剪影带 | — | Sonnet | P10-F7 |
 | P10-F7-T2 | 剪影接入 city 场景：30 km 外是剪影，30 km 内换成真地形（C14 = A）；从市区看 Rainier 用柔和的剪影色（`far.ts` 雪的雾化上限） | P10-F7-T1 | Opus | P10-F7 |
 
@@ -1283,6 +1285,18 @@
 - **目标**：车开上人行道时行人让开，不接触（C15 = A）。
 - **验收**：`tests/unit/pedestrian-dodge.test.ts`（新）：车以 10 m/s 沿带子开过 20 个行人，车身与行人从不重叠，行人之后回到人行道继续走。
 - **检查命令**：`npx vitest run tests/unit/pedestrian-dodge.test.ts`
+
+### P10-F6-T5
+
+- **目标**：路缘是真实的小台阶：人行道碰撞面比路面高约 12 cm，车能开上去；路口处降到路面，横穿的路上没有坎。
+- **验收**：`tests/unit/curb.test.ts`（新）：8 m/s 与 20 m/s、30 到 90 度开上路缘，车身正、能开上去也能下来，车身高度变化等于台阶高度；沿路行驶的车感觉不到（路面网格与现在逐位相同，横穿处没有高于路面 5 cm 的三角形）；`surfaceHeight` 在人行道上给出台阶后的高度；P1–P9 自动驾驶保持绿。
+- **检查命令**：`npx vitest run tests/unit/curb.test.ts`
+
+### P10-F8-T1
+
+- **目标**：3D 画面里不再有漂浮的名字：去掉地标名牌（Space Needle 等）和到达横幅，保留真实路牌。
+- **验收**：`tests/e2e/city.spec.ts`：Pike Place 处画面里没有名牌的颜色，没有 `#landmark-banner`，路牌仍在；锁定的 P3 验收不改、保持绿。
+- **检查命令**：`npx playwright test tests/e2e/city.spec.ts`
 
 ### P10-F7-T1
 
