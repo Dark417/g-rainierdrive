@@ -34,6 +34,8 @@ export interface RoadGraph {
    * `planar`: p.y is unknown (a lat/lon has no altitude): the plan distance alone decides.
    */
   nearestEdge(p: Vec3, opts?: { planar?: boolean }): { edge: RoadEdge; t: number; dist: number };
+  /** Edges that may touch the box, in edge order: every edge with a segment in it, and some from up to 200 m around it. */
+  edgesNear(x0: number, z0: number, x1: number, z1: number): RoadEdge[];
   /** Id of the graph node closest to p. */
   nearestNode(p: Vec3): number;
   /** Node ids from `fromNode` to `toNode` (shortest by length, oneway respected); [] when unreachable. */
@@ -79,6 +81,14 @@ class Grid {
         if (c) c.push(id); else this.cells.set(k, [id]);
       }
     }
+  }
+  /** Ids filed in the cells the box touches, ascending, each once. */
+  within(x0: number, z0: number, x1: number, z1: number): number[] {
+    const ids = new Set<number>();
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) for (const id of this.cells.get(this.key(i, j)) ?? []) ids.add(id);
+    }
+    return [...ids].sort((a, b) => a - b);
   }
   /** `dist(id)` returns the exact distance from p to the item; the closest item id (or -1) is returned. */
   nearest(p: Vec3, dist: (id: number) => number): number {
@@ -436,6 +446,7 @@ export function buildRoadGraph(
       if (id < 0) throw new Error('nearestEdge: the road graph has no edges');
       return { edge: edges[id], ...pr(p, edges[id]) };
     },
+    edgesNear: (x0, z0, x1, z1) => edgeGrid.within(x0, z0, x1, z1).map((id) => edges[id]),
     nearestNode(p) {
       const i = nodeGrid.nearest(p, (k) => {
         const q = nodes.get(nodeIds[k])!.pos;

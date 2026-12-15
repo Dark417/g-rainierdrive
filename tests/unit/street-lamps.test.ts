@@ -33,6 +33,23 @@ describe('street lights (P10-F3-T2)', () => {
     expect(few).toEqual(all.slice(0, 10));
   });
 
+  it('never walks the whole road network, and finds the same lamps (review P10 round 1 finding 7)', () => {
+    // the first look at dusk used to test a box per edge of the state graph: 26 ms, more than a 60 fps frame
+    const asked: number[] = [];
+    const local = {
+      get edges(): never { throw new Error('walked every edge'); },
+      edgesNear: (...box: Parameters<typeof graph.edgesNear>) => {
+        const found = graph.edgesNear(...box);
+        asked.push(found.length);
+        return found;
+      },
+    } as unknown as typeof graph;
+    const p = at('pikePlace');
+    expect(createLampFinder(local, (q) => corridor.surfaceHeight(q) !== null).near(p, 260, 90)).toEqual(finder.near(p, 260, 90));
+    expect(asked.length).toBeLessThanOrEqual(9); // 400 m squares
+    expect(asked.reduce((a, n) => a + n, 0)).toBeLessThan(graph.edges.length / 10);
+  });
+
   it('a mountain road has none', () => {
     expect(finder.near(at('paradise'), 260, 90)).toEqual([]);
   });

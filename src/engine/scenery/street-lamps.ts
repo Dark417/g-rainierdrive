@@ -33,8 +33,7 @@ const SPACING = 36; // m between two lamps; they change sides
 const BESIDE = 0.7; // m from the road edge to the post
 const REACH = 2; // m from the post to the head, over the road
 const CELL = 200;
-const TOWN_CELL = 400;
-const BLOCK = 2000; // a multiple of CELL and TOWN_CELL
+const TOWN_CELL = 400; // a multiple of CELL
 const TOWN_STREET_M = 1000; // m of street in a TOWN_CELL square that make it a town; a lone country road has at most about 600
 const FREEWAYS = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
 
@@ -42,41 +41,23 @@ const cellKey = (x: number, z: number, size: number): string => `${Math.floor(x 
 
 /**
  * Finds lamp places on town streets; `onRoad` says whether a point lies on a road surface (no post stands there).
- * Everything is made when it is first needed: one box test per edge on the first call, then 2 km and 200 m squares
- * around the player (a whole-network index took 0.5 s for 25,000 edges, a visible stop at dusk).
+ * Everything is made when it is first needed, in 400 m and 200 m squares around the player, from the graph's own road
+ * index: no call looks at the whole network (one box test per edge of 25,000 took 26 ms, review P10 round 1 finding 7).
  */
 export function createLampFinder(graph: RoadGraph, onRoad: (p: Vec3) => boolean): LampFinder {
-  let blocks: Map<string, RoadEdge[]> | null = null; // streets whose box touches a BLOCK square
   const indexed = new Set<string>();
   const edgesIn = new Map<string, Set<RoadEdge>>(); // streets per CELL square
-  const street = new Map<string, number>(); // street length per TOWN_CELL square
+  const street = new Map<string, number>(); // street length per TOWN_CELL square seen so far
   const lampsIn = new Map<string, StreetLamp[]>();
 
-  const buildBlocks = (): Map<string, RoadEdge[]> => {
-    const out = new Map<string, RoadEdge[]>();
-    for (const e of graph.edges) {
+  /** Files the streets of one TOWN_CELL square into `edgesIn` and `street`. */
+  const indexTown = (tx: number, tz: number): void => {
+    const town = `${tx},${tz}`;
+    if (indexed.has(town)) return;
+    indexed.add(town);
+    let total = 0;
+    for (const e of graph.edgesNear(tx * TOWN_CELL, tz * TOWN_CELL, (tx + 1) * TOWN_CELL, (tz + 1) * TOWN_CELL)) {
       if (FREEWAYS.has(e.highway) || e.tunnel || e.covered || e.bridge) continue;
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const p of e.points) {
-        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
-        z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
-      }
-      for (let cx = Math.floor(x0 / BLOCK); cx <= Math.floor(x1 / BLOCK); cx++) {
-        for (let cz = Math.floor(z0 / BLOCK); cz <= Math.floor(z1 / BLOCK); cz++) {
-          const list = out.get(`${cx},${cz}`);
-          if (list) list.push(e); else out.set(`${cx},${cz}`, [e]);
-        }
-      }
-    }
-    return out;
-  };
-
-  /** Files the streets of one BLOCK square into `edgesIn` and `street`. */
-  const indexBlock = (block: string): void => {
-    if (indexed.has(block)) return;
-    indexed.add(block);
-    blocks ??= buildBlocks();
-    for (const e of blocks.get(block) ?? []) {
       for (let i = 1; i < e.points.length; i++) {
         const a = e.points[i - 1], b = e.points[i];
         const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -84,22 +65,22 @@ export function createLampFinder(graph: RoadGraph, onRoad: (p: Vec3) => boolean)
         for (let k = 0; k < n; k++) { // the middle of pieces of at most 50 m
           const t = (k + 0.5) / n;
           const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
-          if (cellKey(x, z, BLOCK) !== block) continue;
+          if (cellKey(x, z, TOWN_CELL) !== town) continue;
           const key = cellKey(x, z, CELL);
           const set = edgesIn.get(key);
           if (set) set.add(e); else edgesIn.set(key, new Set([e]));
-          const town = cellKey(x, z, TOWN_CELL);
-          street.set(town, (street.get(town) ?? 0) + len / n);
+          total += len / n;
         }
       }
     }
+    street.set(town, total);
   };
 
   const lampsOf = (cx: number, cz: number): StreetLamp[] => {
     const key = `${cx},${cz}`;
     const known = lampsIn.get(key);
     if (known) return known;
-    indexBlock(cellKey((cx + 0.5) * CELL, (cz + 0.5) * CELL, BLOCK));
+    indexTown(Math.floor((cx * CELL) / TOWN_CELL), Math.floor((cz * CELL) / TOWN_CELL));
     const out: StreetLamp[] = [];
     for (const e of edgesIn.get(key) ?? []) {
       let s = 0; // arc length at the start of the segment

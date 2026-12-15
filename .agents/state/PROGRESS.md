@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 7 · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.
+- Status: in progress. This commit: finding 7, the first lamp query no longer scans the state road graph. Left: none; full checks running
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/street-lamps.test.ts tests/unit/roadgraph.test.ts` green (22/22), typecheck green
+- Review: round 1 findings being fixed; each is marked in the report
+- Next: the findings left, then the full checks and the handoff
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: no edit of locked tests before the P5 card is confirmed; the long autopilot drives are chaotic (08:32 entry)
+- For the user: unchanged: card P5 locked tests vs. your car list; cards C10 to C15; a PC session for road and area data
+
 ## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 6 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.

@@ -355,6 +355,7 @@ export interface RoadGraph {
   nodes: Map<number, { id: number; pos: Vec3 }>;
   edges: RoadEdge[];
   nearestEdge(p: Vec3): { edge: RoadEdge; t: number; dist: number };
+  edgesNear(x0: number, z0: number, x1: number, z1: number): RoadEdge[]; // 方框附近的边（按边的顺序，最多多出 200 m 内的边）
   nearestNode(p: Vec3): number;                             // 最近的节点 id
   route(fromNode: number, toNode: number): number[];        // 节点 id 序列；最短（按长度），单行线按方向；够不到或 id 不存在给 []；route(a, a) = [a]
 }
