@@ -7,7 +7,6 @@ import {
   buildLandmarksGroup,
   createFlatScenery,
   createOpenDataScenery,
-  createRoadDistance,
   createLampFinder,
   createSignLayer,
   createStreetLampLayer,
@@ -303,7 +302,6 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           onRoadPlan(x, z) || isInsideLandmark(landmarks, x, z);
         const open = createOpenDataScenery(enu, {
           roadHeight,
-          roadDistance: createRoadDistance((graph.edges as RoadEdge[]).map((e) => e.points)),
           excludeBuilding,
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
