@@ -1,6 +1,6 @@
 // P10-F7-T2: the far backdrop in the scene: ridges from BACKDROP_SWAP_M on are curtains (`backdrop.ts`), nearer ones the far
 // terrain mesh, where there is one (card C14).
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, type Material, type Object3D } from 'three';
 import { backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
 import { curvatureDrop } from './far';
 import type { TileProjector } from './tiles';
@@ -25,7 +25,7 @@ const gapTo = (b: Box, x: number, z: number): number => Math.hypot(Math.max(b.mi
 
 export interface BackdropLayer {
   readonly group: Group;
-  /** The far terrain's tiles; the layer shows those within BACKDROP_SWAP_M. */
+  /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
   setTerrain(tiles: readonly Object3D[]): void;
   update(cam: { x: number; z: number }): void;
   region(): string;
@@ -51,6 +51,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
+  // The one switch: terrain is drawn inside this circle, the silhouettes outside it (a tile is 27 km wide: whole tiles
+  // would show a summit 40 km away twice). Shared by the terrain's shader and `real` below.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M };
+  const inside = (x: number, z: number): boolean => Math.hypot(x - clip.eye.x, z - clip.eye.y) < clip.radius;
+  const clipTerrain = (m: Material): void => {
+    m.userData.clip = clip;
+    m.onBeforeCompile = (s) => {
+      s.uniforms.clipEye = { value: clip.eye };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;')
+        .replace('void main() {', `void main() {\nif (distance(vPlan, clipEye) >= ${clip.radius}.0) discard;`);
+    };
+    m.needsUpdate = true;
+  };
 
   const show = (id: string): void => {
     region = id;
@@ -72,6 +87,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       tiles = objs.map((obj) => {
         const g = (obj as Mesh).geometry;
         g.computeBoundingBox();
+        clipTerrain((obj as Mesh).material as Material);
         const b = g.boundingBox!;
         return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z } };
       });
@@ -80,19 +96,20 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
     update(cam) {
       if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
       at = { x: cam.x, z: cam.z };
+      clip.eye.set(cam.x, cam.z);
       const near = backdropRegionAt(data, enu, cam.x, cam.z);
       if (near !== region) {
         const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
         if (!region || dist(near) < dist(region) - KEEP_M) show(near);
       }
-      for (const t of tiles) t.obj.visible = gapTo(t.box, cam.x, cam.z) < BACKDROP_SWAP_M;
+      for (const t of tiles) t.obj.visible = gapTo(t.box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
       const attr = mesh.geometry.getAttribute('position'), P = attr.array;
       for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
       attr.needsUpdate = true;
       /** Whether the ridge point is not drawn as a curtain from here. */
       const real = (v: number): boolean => {
-        const x = P[v * 3], z = P[v * 3 + 2], d = Math.hypot(x - cam.x, z - cam.z);
-        return d < BARE_M || (d < BACKDROP_SWAP_M && tiles.some((t) => gapTo(t.box, x, z) === 0));
+        const x = P[v * 3], z = P[v * 3 + 2];
+        return Math.hypot(x - cam.x, z - cam.z) < BARE_M || (inside(x, z) && tiles.some((t) => gapTo(t.box, x, z) === 0));
       };
       const keep: number[] = [];
       for (let k = 0; k < all.length; k += 6) {

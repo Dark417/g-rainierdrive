@@ -1,6 +1,6 @@
 // P10-F7-T2 (card C14): a mountain is a silhouette from 30 km on and real terrain nearer, and its outline does not jump there.
 import { describe, expect, it } from 'vitest';
-import type { BufferGeometry, Mesh, Object3D } from 'three';
+import { ShaderLib, type BufferGeometry, type Material, type Mesh, type Object3D } from 'three';
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
 import { BACKDROP_SWAP_M, createBackdropLayer } from '../../src/engine/scenery/backdrop-layer';
@@ -106,6 +106,42 @@ describe('backdrop and real terrain', () => {
     for (const t of tiles) t.visible = true;
     const asTerrain = outline(tiles, eye);
     for (let o = -10; o <= 10; o += 1) expect(Math.abs(asCurtain(bearing + o) - asTerrain(bearing + o)), `${o} degrees beside the summit`).toBeLessThan(0.2);
+  }, 60_000);
+
+  it('the summit 40 km away stays a silhouette alone, also when its terrain tile reaches within 30 km (review PR15 round 2 finding 3)', async () => {
+    const layer = createBackdropLayer(cone(), enu), tiles = await terrain();
+    layer.setTerrain(tiles);
+    const curtain = layer.group.children[0] as Mesh;
+    const L = Math.hypot(top.x, top.z);
+    /** Whether the summit is drawn: as terrain (a visible tile's point there that its material does not clip), as silhouette. */
+    const summit = (d: number): { tile: boolean; terrain: boolean; silhouette: boolean } => {
+      const eye = { x: top.x * (1 - d / L), z: top.z * (1 - d / L) };
+      layer.update(eye);
+      let tile = false, terrain = false;
+      for (const t of tiles as Mesh[]) {
+        const P = t.geometry.getAttribute('position').array;
+        const clip = (t.material as Material).userData.clip as { eye: { x: number; y: number }; radius: number } | undefined;
+        for (let v = 0; v < P.length; v += 3) {
+          if (!t.visible || Math.hypot(P[v] - top.x, P[v + 2] - top.z) > 1000) continue;
+          tile = true;
+          if (!clip || Math.hypot(P[v] - clip.eye.x, P[v + 2] - clip.eye.y) < clip.radius) terrain = true;
+        }
+      }
+      const I = [...curtain.geometry.getIndex()!.array], Q = curtain.geometry.getAttribute('position').array;
+      return { tile, terrain, silhouette: I.some((v) => Math.hypot(Q[v * 3] - top.x, Q[v * 3 + 2] - top.z) < 500) };
+    };
+    expect(summit(35_000)).toEqual({ tile: true, terrain: false, silhouette: true });
+    for (let km = 60; km >= 20; km -= 2.5) {
+      if (Math.abs(km - 30) < 2) continue; // the summit's points lie a kilometre apart
+      const s = summit(km * 1000);
+      expect([s.terrain, s.silhouette], `${km} km`).toEqual(km < 30 ? [true, false] : [false, true]);
+    }
+    // the clip is in the shader, with the same eye
+    const mat = (tiles[0] as Mesh).material as Material;
+    const sh = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
+    mat.onBeforeCompile(sh as never, null as never);
+    expect(sh.fragmentShader).toContain('discard');
+    expect(Object.values(sh.uniforms).some((u) => u.value === mat.userData.clip.eye)).toBe(true);
   }, 60_000);
 
   it('where there is no terrain the silhouette stays until 2 km, and the next region takes over on the way', () => {

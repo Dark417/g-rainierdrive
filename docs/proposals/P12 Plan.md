@@ -67,6 +67,7 @@ What follows from it:
 - **The Roadmap's "10 minutes from Rainier" works from Camp Muir, not from Paradise or Sunrise** (the places a road reaches). Lift near slopes makes it easier everywhere.
 - **A wingsuit cannot start from any of these on foot**: the slopes are flatter than its glide. It needs a start in the air. From 1,000 m above Camp Muir it flies 2.8 min and 7.5 km.
 - **The 600 m mesh is wrong by 29 m in the middle case and 104 m in 1 of 20 places** against zoom 12 around Rainier (4,000 random points). A pilot would fly through visible ridges or crash into air. So the same heights must be used for the picture and for the collision.
+- **The same roughness already hurts driving.** Seen 2026-12-15 in the browser with real elevation tiles: on the road below Rainier (46.757 N, 121.960 W) the 600 m mesh lies above the valley, so the car looks at the mountains from underneath, with holes. F1 repairs that.
 - Cost of zoom 12 around one mountain, 40 x 40 km: about 50 tiles of 128 KB, some 6 MB. Zoom 13: about 4 times as much. Measured on 101 tiles.
 
 ## 4. Features
