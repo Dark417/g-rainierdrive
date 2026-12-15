@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | P10-F4: sound details the cards left open: master volume 0.12; only a key starts it (not a click); it pauses while the tab is hidden; mute is not remembered between loads; "how busy the city is" = people and half the NPC cars near the player, 40 = full; the engine note rises evenly, no gears. | Smallest thing that meets C6 and C7; every number is in `src/games/rainier-drive/sound.ts` or `src/engine/audio/mix.ts`. | agent |
 | 2026-12-15 | P10-F5: pickups are drawn as a full-length low body, a cabin in front and an open dark bed; real public sizes (Tundra 5.93 m). The Cybertruck uses the same `pickup` body in steel greys, not its own wedge shape. | Approved task text (new body `pickup` for all three). The shared collision box (4.6 m) is unchanged, so a long pickup's ends can clip into what it touches, about 0.7 m at most. | agent |
 | 2026-12-14 | Fun and "looks right" beat realism: main things first, roadside detail can be skipped. | Principle for every later choice (`docs/Requirements.md` section 1). | user (inbox 2026-12-14 22:55) |
 | 2026-12-14 | Near detailed, far as a backdrop: far scenery is fixed and cheap, the real thing loads only past a distance threshold. Rainier from the city is a silhouette. | Looks right at low cost. Check of today and the gap: `docs/proposals/P10 Plan.md` section 7 and F7. | user (inbox 2026-12-14 22:55) |

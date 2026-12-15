@@ -58,6 +58,8 @@ export interface DebugApi {
   chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
   /** Current simulation time multiplier (1 normal, 4 while Shift is held, P6-5 / F10.3). */
   timeScale(): number;
+  /** Car and city sound (P10-F4): really playing, muted, master volume 0..1, and the last mix (null before the first frame). */
+  audio(): { running: boolean; muted: boolean; volume: number; mix: object | null };
   /** Boards a Puget Sound ferry crossing by id (e.g. 'seattle-bainbridge', P7-3). */
   ferry(id: string): { from: string; to: string };
   /** Searches WA/OR places and named roads (P9-3). */
@@ -196,6 +198,7 @@ export interface DebugDeps {
   setVehicle?: (id: string, color?: string) => void;
   timeScale?: () => number;
   ferry?: (id: string) => { from: string; to: string };
+  audio?: () => { running: boolean; muted: boolean; volume: number; mix: object | null };
   searchPlaces?: (query: string) => { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
   teleportToPlace?: (query: string) => boolean;
 }
@@ -313,6 +316,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       deps.drawFrame?.();
       return res;
     },
+    audio: () => deps.audio?.() ?? { running: false, muted: false, volume: 0, mix: null },
     searchPlaces: (query) => deps.searchPlaces?.(query) ?? [],
     teleportToPlace(query) {
       if (!deps.teleportToPlace) return false;

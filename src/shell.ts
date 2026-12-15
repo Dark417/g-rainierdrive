@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 // Browser shell: reads the URL parameters, wires physics + view + input + loop around a game's scene.
 // src/main.ts starts it with the real game; tests/fixtures/corridor-page.ts with a game built from a fixture.
-import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import { createDebugApi, createFrameStats, createKeyboardInput, createLoop, createStepRecorder, type ControlInput, type DebugApi, type GameDefinition, type Scene } from './engine/core';
+import { createCarAudio } from './engine/audio';
 import type { VehicleState } from './engine/vehicle';
 import { createView, type ChaseCameraConfig } from './engine/render';
 import { preloadFocus, type DetailZone } from './engine/scenery';
@@ -15,6 +16,15 @@ export interface ShellExtras {
   createHud(): { update(speed: number, roadName?: string, timeScale?: number, landmarks?: readonly string[]): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
+  /** Optional car and city sound: starts on the first key press (browsers refuse it earlier); `muteKey` switches it off and on. */
+  sound?: {
+    muteKey: string;
+    /** Master volume, 0..1. */
+    volume: number;
+    topSpeed: number;
+    load(input: ControlInput, speed: number): number;
+    city(scene: Scene): number;
+  };
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
   createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): {
     update(state: VehicleState): void;
@@ -75,12 +85,15 @@ function resolveFpsCap(): number {
   }
 }
 
-/** Small corner message; there is no HUD in P0. */
+let lastToast: HTMLElement | null = null;
+/** Small corner message; a new one replaces the last. */
 function toast(text: string): void {
+  lastToast?.remove();
   const el = document.createElement('div');
   el.textContent = text;
   el.style.cssText = 'position:fixed;right:12px;bottom:34px;padding:8px 12px;background:#000c;color:#fff;font:13px monospace;border-radius:4px;z-index:10;pointer-events:none';
   document.body.appendChild(el);
+  lastToast = el;
   setTimeout(() => el.remove(), 6000);
 }
 
@@ -216,12 +229,28 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     hud.update(s.speed, scene.roadName?.(), currentTimeScale(), landmarksNear);
     map?.update(s);
     ui?.update?.(s);
+    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene) });
   };
+
+  const snd = extras.sound;
+  const audio = snd ? createCarAudio(snd.volume) : null;
+  let lastInput: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+  if (snd && audio) {
+    window.addEventListener('keydown', (e) => {
+      audio.start(); // every key, not only the first: Esc or a lone Shift does not count as a gesture for the browser
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.code !== snd.muteKey || e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      audio.setMuted(!audio.state().muted);
+      toast(audio.state().muted ? 'Sound off (N)' : 'Sound on (N)');
+    });
+    // no frames are drawn in a hidden tab, so the last engine note would go on there
+    document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
+  }
 
   const recorder = createStepRecorder(scene);
   const loop = createLoop({
     stepper: recorder,
-    readInput: () => input.read(),
+    readInput: () => (lastInput = input.read()),
     fpsCap: () => fpsCap,
     timeScale: currentTimeScale,
     render: () => {
@@ -244,13 +273,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     const rd = createDebugApi({
       sceneName, scene, keyboard: input, keyTarget: window, loop, frameStats, recorder, canvas, drawFrame: () => drawFrame(0), snapCamera: () => view.snapCamera(),
       routes: game.routes, followRoute, map: map ? () => map.state() : undefined,
-      passiveKey: (c) => (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
+      passiveKey: (c) => c === snd?.muteKey || (map?.ownsKey(c) ?? false) || (ui?.ownsKey(c) ?? false),
       projectWorld: (p) => view.project(p),
       cameraZoom: () => view.cameraZoom(),
       ui: ui ? () => ui.state() : undefined,
       vehicle: ui?.vehicle ? () => ui.vehicle!() : undefined,
       setVehicle: ui?.setVehicle ? (id, color) => ui.setVehicle!(id, color) : undefined,
       timeScale: currentTimeScale,
+      audio: audio ? () => audio.state() : undefined,
       ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
       searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
       teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,

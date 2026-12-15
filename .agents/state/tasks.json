@@ -1375,27 +1375,27 @@
       "id": "P10-F4-T2",
       "phase": "P10",
       "title": "Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F4-T1"
       ],
       "tier": "normal",
       "group": "P10-F4",
       "check": "npx playwright test tests/e2e/audio.spec.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15 cloud: check green 2/2 (silent before the first key, running at volume 0.12 after it, N mutes, typing n in the map search does not, N keeps the autopilot). Not heard by a person."
     },
     {
       "id": "P10-F1-T1",
       "phase": "P10",
       "title": "Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)",
-      "status": "todo",
+      "status": "blocked",
       "depends": [],
       "tier": "normal",
       "group": "P10-F1",
       "check": "npx vitest run tests/unit/areas-data.test.ts",
       "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-15: needs PC: OSM areas come from Overpass or the Geofabrik extracts, both refused from the cloud."
     },
     {
       "id": "P10-F1-T2",

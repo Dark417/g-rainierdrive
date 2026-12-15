@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 92 / 100**
+**Done 93 / 100**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,15 +104,15 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (3/11)
+- [ ] **P10** (4/11)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
-  - [ ] **P10-F4** (1/2)
+  - [x] **P10-F4** (2/2)
     - [x] `P10-F4-T1` Engine audio module: pure speed/throttle → pitch/gain mapping + generated Web Audio graph (engine, wind, city)
-    - [ ] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e
+    - [x] `P10-F4-T2` Sound in the game: on at low volume after the first key, mute N, __rd.audio(); e2e
   - [ ] **P10-F1** (0/2)
-    - [ ] `P10-F1-T1` Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints)
+    - [ ] `P10-F1-T1` Off-road area data: tools/fetch-areas.ts -> data/areas.json (fine-zone parking/squares + hand list of viewpoints) · blocked
     - [ ] `P10-F1-T2` Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back
   - [ ] **P10-F2** (0/2)
     - [ ] `P10-F2-T1` Building collision: static boxes for footprints touching a drivable area, per road chunk, capped

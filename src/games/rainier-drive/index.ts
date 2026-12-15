@@ -42,6 +42,7 @@ export type { FerryRoute } from './ferries';
 export { PLACES, searchPlaces } from './places';
 export type { PlaceEntry } from './places';
 export { RESET_KEY } from './bindings';
+export { sound } from './sound';
 
 const loop = buildLoopRoute(roadWorld(), LOOP_VIA);
 /** The destinations on the Seattle loop: the only ones the corridor scene (loop roads only) can reach. */

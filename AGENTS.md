@@ -95,6 +95,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?tiles=off` (URL) | no Google 3D Tiles | tests always pass it; the Google mode is not built |
 | `?menu=1` (URL) | opens the car and start menu (`C`) at load | any; without it the menu starts closed |
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
+| Sound (key, no parameter) | starts at low volume on the first key press; `N` = off / on; state in `__rd.audio()` | every scene; needs no setup in tests (silent until a key is pressed) |
 | `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
 

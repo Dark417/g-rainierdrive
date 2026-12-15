@@ -477,8 +477,8 @@ export interface SceneView {
   attach(object3d: unknown): void;                                      // 挂上 Scenery.object3d
 }
 export function createView(canvas, cameraConfig): View;   // View = SceneView + follow、orbit、zoom、cameraZoom、render、resize、dispose、snapCamera、cameraPos、project
-export function createCarMesh(spec: CarMeshSpec): CarMesh; // P5-2：车身+车厢+4 轮+车头标记，sedan/suv/wagon，setAppearance 换外观；SceneView.addCar 包装它
-export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：4 个 InstancedMesh 批量绘制 NPC 车与行人；P5-3 按每辆车的 visualSize/body 缩放
+export function createCarMesh(spec: CarMeshSpec): CarMesh; // P5-2：车身+车厢+4 轮+车头标记，sedan/suv/wagon/pickup，setAppearance 换外观；SceneView.addCar 包装它
+export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：5 个 InstancedMesh 批量绘制 NPC 车与行人（P10-F5：皮卡多一个货斗）；P5-3 按每辆车的 visualSize/body 缩放
 ```
 
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
@@ -555,12 +555,24 @@ interface RdDebug {
   trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
   chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：2 km 分块与 floating origin 状态
   timeScale(): number; // P6-5：当前时间倍率（正常 1，按住 Shift 为 4）
+  audio(): { running: boolean; muted: boolean; volume: number; mix: object | null }; // P10-F4：声音是否真的在放、静音、主音量、上一次混音
   ferry(id: string): { from: string; to: string }; // P7-3：Puget Sound 渡轮跨海传送
 }
 ```
 
 - `DebugRecording`（core）和 `Recording`（testkit）形状相同但各自定义，因为 core 不能 import testkit。
 - `R` 调 `scene.reset()`；键名 `RESET_KEY` 在游戏层 `bindings.ts`，由外壳监听。
+
+### 4.11 `engine/audio`（P10）
+
+- **职责**：引擎声、风声、城区环境声，全部用 Web Audio 振荡器和噪声生成，没有音频文件（C7 = A）。没有游戏规则。
+- **规则**：`mixFor` 是纯函数，各值随速度、油门单调不减；浏览器在第一次按键前不许出声，所以 `start()` 从按键里调用；没有 `AudioContext` 时全部静默；标签页隐藏时暂停。
+- **游戏侧**：音量、静音键 `N`、城区繁忙度在 `games/rainier-drive/sound.ts`，经 `ShellExtras.sound` 交给外壳。
+
+```ts
+export function mixFor(i: AudioInput): AudioMix; // speed, topSpeed, throttle, city → 频率与音量
+export function createCarAudio(volume: number, createContext?: () => AudioContext | null): CarAudio; // start / update / setMuted / setPaused / state / dispose
+```
 
 ### 4.10 `games/rainier-drive`
 
@@ -597,7 +609,7 @@ export interface Scene {
 
 - 游戏层的导出（`src/games/rainier-drive/index.ts`）：`game`、`carPhysics`、`chaseCameraConfig`、`createHud`、`createMap`（P2-M）、`createUiControls` / `createUiState` / `CONTROLS_HELP`（P3-3）、`createTeleportMenu` / `TELEPORT_MENU_ITEMS` / `teleportToTarget`（P3-2）、`extractRoadSigns` / `nearbySigns`（P3-4）、`RESET_KEY`、`ORIGIN`、`TELEPORTS`（`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`）、`LOOP_VIA`、`FINE_ZONES`、`buildLoopRoute`、`roadWorld()`、`createCorridorScene`、`cityWorld()`、`createCityWorld(data, heights)`、`createCityScene`、`BRIDGE_SIDE_DEPTH`、`CAR_SILHOUETTE_COLOR`、`buildBridgeSides`、`LANDMARK_LOCATIONS`、`LANDMARK_LABELS`、`createLandmarks`、`createP3Landmarks`、`resolveLandmarkLabels`、`nearbyLandmarkLabels`、`isInsideLandmark`。
 - `game.routes.loop`：闭合的稠密折线（经纬度）；`game.teleports`：`spaceNeedle`、`pikePlace`、`stadiums`、`seatac`、`i5`。
-- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, createUi, resetKey })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、P3 浮层（`T` `#teleport-menu`、`H`/`?` `#help-overlay`、`U` `body.ui-hidden`、右上角 `#ui-hint`）、鼠标滚轮缩放、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`）。
+- `src/shell.ts` 的 `startShell(game, { cameraConfig, createHud, createMap, createUi, resetKey, sound })` 是浏览器外壳：读 `?scene=`、`?tiles=`、`?fps=`、`?detail=`，建场景、加载条（`#loading`）、循环、HUD、小地图/大地图（`#minimap`/`#bigmap`）、P3 浮层（`T` `#teleport-menu`、`H`/`?` `#help-overlay`、`U` `body.ui-hidden`、右上角 `#ui-hint`）、鼠标滚轮缩放、`__rd`、F9。`index.html` 右下角显示公开数据署名（`#attribution`）。
 - HUD：左上角车速与路名；右上角快捷键提示；左下角 GTA 风格小地图（`=`/`-` 缩放，`M` 大地图）；右下角数据署名；按 `U` 一键隐藏全部 UI。
 - 场景
   - `physics`：500 m 平地 + 几面墙。P0。用 `?scene=physics` 打开。

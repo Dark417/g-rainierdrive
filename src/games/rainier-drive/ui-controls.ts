@@ -67,6 +67,7 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'F', action: 'Board nearby Puget Sound ferry' },
   { key: 'C', action: 'Car & start menu (9 models, colours, start spot)' },
   { key: 'M / = / -', action: 'Big map (click WA city to teleport) / zoom minimap' },
+  { key: 'N', action: 'Sound off / on' },
   { key: 'H or ?', action: 'Show or hide this Controls help' },
   { key: 'U', action: 'Hide or show all UI' },
   { key: 'F9', action: 'Save a snapshot report' },
