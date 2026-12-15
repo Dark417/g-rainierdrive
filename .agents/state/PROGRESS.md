@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:06 · in progress P10-F6-T1 (soft road edges, part 1) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T1. Review findings 1 to 8 done; inbox 08:55 (cards all A): decisions and tasks F6, F7 written; P5 list edited, browser half still to run. Steps: [ ] (1) edge kinds; [ ] (2) strip in `buildCorridor`, off by default; [ ] (3) `tests/unit/soft-edges.test.ts`; [ ] (4) unit and acceptance unchanged
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 777b956 · `npm run verify:logic` green (423/423); acceptance P1 to P4, P6 to P9 green (52/52); e2e and playtest running
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: the steps above, then P10-F6-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 08:59 · Fix #15: P10 review round 1, finding 7 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: open inbox entry 2026-12-15 08:40: the 8 findings of `reports/review/Codex Review P10 Round 1.md`, one commit each.

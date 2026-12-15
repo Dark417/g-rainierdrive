@@ -1171,6 +1171,7 @@
 ## 13. P10 精修
 
 > 2026-12-14 拆，依据已批准的 `docs/proposals/P10 Plan.md`（Jarvis `261214-0115-rd-p10-plan`）。顺序 F5 → F4 → F1 → F2 → F3；每个 feature 一条 lane、一个 PR，从 PR #12 合并后的 `main` 开新 lane（不在 `antigravity/p9-all-roads-9.1` 上写 P10 代码）。卡片答案见 `docs/decisions.md` 2026-12-14 各行。
+> 2026-12-15 加 F6、F7（Jarvis `261215-0816-rd-p10-r2`，C10 到 C15 全 A）：新顺序 F5 → F4 → F6 → F1 → F2 → F3 → F7；F6、F7 也在 lane `claude/p10-f5-cars` 上做。
 > P9 仍欠的 11 个路网数据问题在单独的 PC lane 做（提案第 2 节），不属于 P10 任务。
 
 | 编号 | 做什么 | 依赖 | 模型 | 组 |
@@ -1186,6 +1187,12 @@
 | P10-F3-T1 | 游戏层 `src/games/rainier-drive/environment.ts`（新）：默认时间为西雅图真实本地时间（America/Los_Angeles，C4 = B），`?time=noon` 固定正午、`?time=game` 24 分钟一天、`?time=HH:MM` 固定时刻；`?weather=clear|rain|fog`，默认 clear，天气只影响画面（C5 = A）；驱动 `engine/render/view.ts` 的光照、雾和天空；AGENTS.md 第 4 节写明新参数 | — | Opus | P10-F3 |
 | P10-F3-T2 | 车灯：玩家一个 spot light，NPC 车用自发光贴片（不每车一盏灯）；夜里路灯；雨和雾的画面效果 | P10-F3-T1 | Sonnet | P10-F3 |
 | P10-F3-T3 | `tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md` | P10-F3-T2、P10-F2-T2、P10-F4-T2、P10-F5-T2 | Sonnet | P10-F3 |
+| P10-F6-T1 | 软路边（上）：每条边分 `soft` / `hard`（C12 = A：桥、高架、隧道、高速与匝道、水边是 hard），`buildCorridor` 加选项 `softStrip`（m，默认 0 = 今天的结果），soft 边外长出一条可行驶的带子，墙移到带子外侧；带子不碰 hard 路面 | — | Opus | P10-F6 |
+| P10-F6-T2 | 软路边（下）：city 场景打开带子（约 3 m），画出路缘和人行道；车在带子上最高速约 70%（C11 = A，规则在游戏层）；新不变量 `on-road` 给自动驾驶用（C13 = A） | P10-F6-T1 | Opus | P10-F6 |
+| P10-F6-T3 | 中央分隔带可以开过去：同一条路的两个方向并行、间隔不超过约 12 m、高度接近、都不是 hard 时，中间补成路面，画低路缘加草或砖，没有碰撞体 | P10-F6-T2 | Opus | P10-F6 |
+| P10-F6-T4 | 车开上人行道时行人让开，不接触（C15 = A） | P10-F6-T2 | Sonnet | P10-F6 |
+| P10-F7-T1 | 远景剪影数据与数学：`tools/fetch-backdrop.ts`（新，AWS Terrarium z8/z9，云端可用）按区域算一圈山脊高度角 -> `data/backdrop.json`；`engine/scenery/backdrop.ts`（新）由它生成剪影带 | — | Sonnet | P10-F7 |
+| P10-F7-T2 | 剪影接入 city 场景：30 km 外是剪影，30 km 内换成真地形（C14 = A）；从市区看 Rainier 用柔和的剪影色（`far.ts` 雪的雾化上限） | P10-F7-T1 | Opus | P10-F7 |
 
 ### P10-F5-T1
 
@@ -1252,3 +1259,39 @@
 - **目标**：`tools/playtest/browser.ts` `PHASE='P10'` 加正午、黄昏、夜晚、雨天截图；文档同步（README、AGENTS.md、Developer Guide、decisions）；P3–P10 回归；`reports/eval/P10.md`。
 - **验收**：`npm run playtest:browser` PASS（PC 硬件 GPU，帧预算不变）；`npm run verify` 与 `npm run verify:phase` 绿；评审由 PC 上另一家模型做，同厂商只写 `READY (self-check)`。
 - **检查命令**：`npm run verify`
+
+### P10-F6-T1
+
+- **目标**：软路边（上）：每条边分 `soft` / `hard`（C12 = A：桥、高架、隧道、高速与匝道、水边是 hard），`buildCorridor` 加选项 `softStrip`（m，默认 0 = 今天的结果），soft 边外长出一条可行驶的带子，墙移到带子外侧；带子不碰 hard 路面。
+- **验收**：`tests/unit/soft-edges.test.ts`（新）：不给 `softStrip` 时输出与今天逐字节相同；给了以后街道两侧的墙外移、hard 边的墙不动；带子不会把街道和高速连通；25 m/s 撞每种 hard 边不出走廊。
+- **检查命令**：`npx vitest run tests/unit/soft-edges.test.ts`
+
+### P10-F6-T2
+
+- **目标**：软路边（下）：city 场景打开带子（约 3 m），画出路缘和人行道；车在带子上最高速约 70%（C11 = A，规则在游戏层）；新不变量 `on-road` 给自动驾驶用（C13 = A）。
+- **验收**：`tests/unit/sidewalk.test.ts`（新）：在带子上 2 s 内最高速降到约 70%，回到路上恢复；P1–P9 自动驾驶保持绿，`on-road` 0 违约；`npm run playtest` PASS；city 启动时间不超过 City start time 卡 A 的预算；NPC 车仍走车道（P4 验收绿）。
+- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts`
+
+### P10-F6-T3
+
+- **目标**：中央分隔带可以开过去：同一条路的两个方向并行、间隔不超过约 12 m、高度接近、都不是 hard 时，中间补成路面，画低路缘加草或砖，没有碰撞体。
+- **验收**：`tests/unit/median.test.ts`（新）：在一条有名字的街上以 15 m/s 横穿分隔带，3 s 内到对向车道，车身正，`on-surface` 0 违约；高速的分隔带仍是墙。
+- **检查命令**：`npx vitest run tests/unit/median.test.ts`
+
+### P10-F6-T4
+
+- **目标**：车开上人行道时行人让开，不接触（C15 = A）。
+- **验收**：`tests/unit/pedestrian-dodge.test.ts`（新）：车以 10 m/s 沿带子开过 20 个行人，车身与行人从不重叠，行人之后回到人行道继续走。
+- **检查命令**：`npx vitest run tests/unit/pedestrian-dodge.test.ts`
+
+### P10-F7-T1
+
+- **目标**：远景剪影数据与数学：`tools/fetch-backdrop.ts`（新，AWS Terrarium z8/z9，云端可用）按区域算一圈山脊高度角 -> `data/backdrop.json`；`engine/scenery/backdrop.ts`（新）由它生成剪影带。
+- **验收**：`tests/unit/backdrop.test.ts`（新）：从 6 个地点（Space Needle、Portland、Hood River、Bend、Spokane、Olympia）看最近的大山，方位角与仰角误差 0.2 度内；每个区域一次 draw call，总共不超过 20,000 个三角形。
+- **检查命令**：`npx vitest run tests/unit/backdrop.test.ts`
+
+### P10-F7-T2
+
+- **目标**：剪影接入 city 场景：30 km 外是剪影，30 km 内换成真地形（C14 = A）；从市区看 Rainier 用柔和的剪影色（`far.ts` 雪的雾化上限）。
+- **验收**：`tests/unit/backdrop-swap.test.ts`（新）：30 km 处切换，且两侧轮廓仰角差 0.2 度内；启动时间变化不超过 0.2 s；截图对比由评审看。
+- **检查命令**：`npx vitest run tests/unit/backdrop-swap.test.ts`

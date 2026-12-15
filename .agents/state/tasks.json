@@ -1474,15 +1474,97 @@
         "P10-F3-T2",
         "P10-F2-T2",
         "P10-F4-T2",
-        "P10-F5-T2"
+        "P10-F5-T2",
+        "P10-F6-T3",
+        "P10-F6-T4"
       ],
       "tier": "normal",
       "group": "P10-F3",
       "check": "npm run verify",
       "passes": false,
       "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+    },
+    {
+      "id": "P10-F6-T1",
+      "phase": "P10",
+      "title": "Soft road edges, part 1: edge kinds soft / hard and a drivable strip beside soft edges in buildCorridor (option, off by default)",
+      "status": "todo",
+      "depends": [],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/soft-edges.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+    },
+    {
+      "id": "P10-F6-T2",
+      "phase": "P10",
+      "title": "Soft road edges, part 2: strip on in the city, curb and sidewalk look, 70 % speed on it, on-road invariant, P1-P9 drives green",
+      "status": "todo",
+      "depends": [
+        "P10-F6-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/sidewalk.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+    },
+    {
+      "id": "P10-F6-T3",
+      "phase": "P10",
+      "title": "Medians of streets can be crossed: the gap between two carriageways becomes surface with a low curb, grass or brick",
+      "status": "todo",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "hard",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/median.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+    },
+    {
+      "id": "P10-F6-T4",
+      "phase": "P10",
+      "title": "Pedestrians step aside for a car on the sidewalk, no contact",
+      "status": "todo",
+      "depends": [
+        "P10-F6-T2"
+      ],
+      "tier": "normal",
+      "group": "P10-F6",
+      "check": "npx vitest run tests/unit/pedestrian-dodge.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
+    },
+    {
+      "id": "P10-F7-T1",
+      "phase": "P10",
+      "title": "Far backdrop data and math: ridge rings from elevation tiles, silhouette strip per region",
+      "status": "todo",
+      "depends": [],
+      "tier": "normal",
+      "group": "P10-F7",
+      "check": "npx vitest run tests/unit/backdrop.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. Last in the order, but it needs nothing from F1 to F3."
+    },
+    {
+      "id": "P10-F7-T2",
+      "phase": "P10",
+      "title": "Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city",
+      "status": "todo",
+      "depends": [
+        "P10-F7-T1"
+      ],
+      "tier": "hard",
+      "group": "P10-F7",
+      "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
+      "passes": false,
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3."
     }
   ],
-  "done": 88,
-  "total": 100
+  "done": 95,
+  "total": 106
 }
