@@ -23,6 +23,8 @@ export interface RoadChunkData {
    * per-region corridor only (the eager partition leaves it out: its neighbours are built anyway).
    */
   readonly overlap?: { readonly positions: Float32Array; readonly indices: Uint32Array };
+  /** With soft edges: the first `roadIndices` of `indices` are road, the rest is the strip beside it. */
+  readonly roadIndices?: number;
 }
 
 export interface RoadChunkIndex {
@@ -126,10 +128,11 @@ export function partitionCorridorChunks(corridor: Corridor, chunkSize = DEFAULT_
       const r = region(cx, cz);
       if (!r) return null;
       const lines: number[] = [];
-      for (let k = 0; k < r.walls.length / 4; k++) {
+      if (r.edgeLines) for (let k = 0; k < r.edgeLines.length; k++) lines.push(r.edgeLines[k] + (k % 3 === 1 ? LINE_LIFT : 0));
+      else for (let k = 0; k < r.walls.length / 4; k++) {
         lines.push(r.walls[k * 4], r.wallY[k * 2] + LINE_LIFT, r.walls[k * 4 + 1], r.walls[k * 4 + 2], r.wallY[k * 2 + 1] + LINE_LIFT, r.walls[k * 4 + 3]);
       }
-      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap };
+      return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap, roadIndices: r.roadIndices };
     };
     return { chunkSize, chunks: new LazyChunks(make, keys), total: keys.size };
   }

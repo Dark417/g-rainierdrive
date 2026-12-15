@@ -6,7 +6,7 @@ import { createLampFinder, createStreetLampLayer, type LampFinder } from '../../
 import { TELEPORTS, cityWorld } from '../../src/games/rainier-drive';
 
 const { graph, corridor } = cityWorld();
-const finder = createLampFinder(graph, (p) => corridor.surfaceHeight(p) !== null);
+const finder = createLampFinder(graph, (p) => corridor.onRoad!(p));
 const at = (name: keyof typeof TELEPORTS) => corridor.nearestValidPose(graphPoint(name)).position;
 const graphPoint = (name: keyof typeof TELEPORTS) => cityWorld().enu.toLocal(TELEPORTS[name]);
 
@@ -17,12 +17,12 @@ describe('street lights (P10-F3-T2)', () => {
     expect(lamps.length).toBeGreaterThan(20);
     for (const l of lamps) {
       expect(Math.hypot(l.foot.x - p.x, l.foot.z - p.z)).toBeLessThanOrEqual(260);
-      expect(corridor.surfaceHeight(l.foot)).toBeNull();
+      expect(corridor.onRoad!(l.foot)).toBe(false);
       const { edge } = graph.nearestEdge(l.under);
       expect(['motorway', 'motorway_link', 'trunk', 'trunk_link']).not.toContain(edge.highway);
       expect(Math.hypot(l.along.x, l.along.y, l.along.z)).toBeCloseTo(1);
     }
-    expect(lamps.filter((l) => corridor.surfaceHeight(l.under) !== null).length / lamps.length).toBeGreaterThan(0.95);
+    expect(lamps.filter((l) => corridor.onRoad!(l.under)).length / lamps.length).toBeGreaterThan(0.95);
   });
 
   it('respects the cap, nearest first', () => {
@@ -45,7 +45,7 @@ describe('street lights (P10-F3-T2)', () => {
       },
     } as unknown as typeof graph;
     const p = at('pikePlace');
-    expect(createLampFinder(local, (q) => corridor.surfaceHeight(q) !== null).near(p, 260, 90)).toEqual(finder.near(p, 260, 90));
+    expect(createLampFinder(local, corridor.onRoad!).near(p, 260, 90)).toEqual(finder.near(p, 260, 90));
     expect(asked.length).toBeLessThanOrEqual(9); // 400 m squares
     expect(asked.reduce((a, n) => a + n, 0)).toBeLessThan(graph.edges.length / 10);
   });

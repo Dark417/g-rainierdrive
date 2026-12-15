@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:31 · WIP P10-F6-T2: sidewalks on in the city · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.
+- Status: in progress P10-F6-T2. [x] (1) strip on in the city, hard at the shore (road under 2 m above the sea); [x] (2) sidewalk and curb drawn, lamps, buildings and ground follow the road; [x] (3) 70 % speed on the strip; [x] (4) `on-road` invariant (not used by the drives yet); [ ] (5) P1 to P9 drives, playtest, start time, e2e
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: this commit · `npx vitest run tests/unit/sidewalk.test.ts tests/unit/street-lamps.test.ts tests/unit/soft-edges.test.ts` green; three city laps of the playtest green with sidewalks; acceptance running
+- Review: round 1 fixed (8 of 8, marked in the report), needs a new round on the PC
+- Next: step 5; if a locked drive flips and cannot be fixed, take `softStrip: SIDEWALK` out of `createCityWorld` (roads.ts): that alone turns it off
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; regenerating road data: needs PC
+- Watch out: the long autopilot drives are chaotic: any change of a surface can flip one (08:32 entry); page tests run at noon through `VITE_RD_TIME`; stop your own dev server before Playwright
+- For the user: a PC session for road and area data; listen once to the sound, look once at `?time=22:00` and `?weather=rain`
+
 ## 2026-12-15 09:26 · P10-F6-T1 done: soft road edges, part 1; start P10-F6-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), order F5 → F4 → F6 → F1 → F2 → F3 → F7 (card C10 = A), all on this lane.

@@ -4,7 +4,7 @@
 import polygonClipping from 'polygon-clipping';
 import type { Pair, Polygon } from 'polygon-clipping';
 import type { Vec3 } from '../sim';
-import { ribbon } from './offset';
+import { offsetPolyline, ribbon } from './offset';
 import type { RoadEdge, RoadGraph } from './roadgraph';
 
 /**
@@ -66,6 +66,41 @@ export interface SoftEdges {
   /** Surface cells (four corners x, z; a-b-c-d in turn) of the strip beside edge i. `yAt` = the surface height, NaN where unknown. */
   edgeCells(i: number, yAt: (x: number, z: number) => number): [number, number][][];
   nodeCells(n: number, yAt: (x: number, z: number) => number): [number, number][][];
+  /** The curb of edge i: pieces `x1, z1, x2, z2` along the road edge where the strip begins; not across a junction. */
+  curb(i: number): number[];
+}
+
+/**
+ * Whether a point lies on a road proper (within half its width of the centre line, at its level), not on a strip. Made
+ * per 200 m square when first asked.
+ */
+export function createOnRoad(graph: RoadGraph): (p: Vec3) => boolean {
+  const CELL = 200, FIELDS = 8;
+  const cells = new Map<string, Float64Array>();
+  return (p) => {
+    const ci = Math.floor(p.x / CELL), cj = Math.floor(p.z / CELL), key = `${ci},${cj}`;
+    let segs = cells.get(key);
+    if (!segs) {
+      const out: number[] = [];
+      const x0 = ci * CELL, z0 = cj * CELL;
+      for (const e of graph.edgesNear(x0 - 20, z0 - 20, x0 + CELL + 20, z0 + CELL + 20)) {
+        const r = e.width / 2;
+        for (let k = 1; k < e.points.length; k++) {
+          const a = e.points[k - 1], b = e.points[k];
+          if (Math.max(a.x, b.x) + r < x0 || Math.min(a.x, b.x) - r > x0 + CELL || Math.max(a.z, b.z) + r < z0 || Math.min(a.z, b.z) - r > z0 + CELL) continue;
+          const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+          out.push(a.x, a.z, a.y, dx, dz, b.y - a.y, l2 === 0 ? 0 : 1 / l2, r * r);
+        }
+      }
+      cells.set(key, (segs = new Float64Array(out)));
+    }
+    for (let o = 0; o < segs.length; o += FIELDS) {
+      const ex = p.x - segs[o], ez = p.z - segs[o + 1], dx = segs[o + 3], dz = segs[o + 4];
+      const s = Math.max(0, Math.min(1, (ex * dx + ez * dz) * segs[o + 6]));
+      if ((ex - s * dx) ** 2 + (ez - s * dz) ** 2 <= segs[o + 7] && Math.abs(p.y - segs[o + 2] - s * segs[o + 5]) < LEVEL_DY) return true;
+    }
+    return false;
+  };
 }
 
 /** `groupOf` = surface group of each edge; `pad` = how far the road's own surface reaches past its edge; `tol` = allowed height error (m). */
@@ -255,6 +290,29 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     nodePieces(n) {
       const b = roundNode(n);
       return b ? cutOut([[gon(b.c.x, b.c.z, b.h, false)]], b.cuts) : [];
+    },
+    curb(i) {
+      const b = beside(i);
+      const out: number[] = [];
+      if (!b) return out;
+      for (const sgn of [1, -1]) {
+        const line = offsetPolyline(b.pts, sgn * (graph.edges[i].width / 2));
+        for (let k = 1; k < line.length; k++) {
+          const a = line[k - 1], c = line[k];
+          const n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 2));
+          let from = -1;
+          for (let m = 0; m <= n; m++) {
+            const x = a.x + ((c.x - a.x) * (m + 0.5)) / n, z = a.z + ((c.z - a.z) * (m + 0.5)) / n;
+            const on = m < n && ![b.cuts, b.roads].some((l) => l.some((q) => inCut(q, x, z, 0)));
+            if (on && from < 0) from = m;
+            if (!on && from >= 0) {
+              out.push(a.x + ((c.x - a.x) * from) / n, a.z + ((c.z - a.z) * from) / n, a.x + ((c.x - a.x) * m) / n, a.z + ((c.z - a.z) * m) / n);
+              from = -1;
+            }
+          }
+        }
+      }
+      return out;
     },
     edgeCells(i, yAt) {
       const b = beside(i);

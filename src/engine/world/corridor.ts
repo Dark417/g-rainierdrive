@@ -7,7 +7,7 @@ import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
 import { ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
-import { createSoftEdges, type SoftStrip } from './soft-edges';
+import { createOnRoad, createSoftEdges, type SoftStrip } from './soft-edges';
 
 /** Design Doc 4.5. What the world allows a vehicle; the car uses the corridor. */
 export interface WorldConstraint {
@@ -39,6 +39,8 @@ export interface Corridor extends WorldConstraint {
    * null outside the corridor. With `group`: that group's height there (null where none of its surface reaches).
    */
   surfaceHeight(p: Vec3, group?: number): number | null;
+  /** With soft edges (P10-F6): whether p is on a road proper, not on the strip beside it. Absent when there is no strip. */
+  onRoad?(p: Vec3): boolean;
   /**
    * Layered only (City start time, card A): the corridor is built in squares of `regionSize` m, each on first use.
    * `polygons`, `walls`, `wallY`, `surface()` and `wallBoxes()` still describe everything, but building them builds
@@ -51,6 +53,10 @@ export interface Corridor extends WorldConstraint {
     positions: Float32Array; indices: Uint32Array; groups: Int32Array; boxes: StaticBox[]; walls: Float32Array; wallY: Float32Array;
     /** Surface triangles filed in another square (centroid outside) whose box overlaps this one; no other square is built. */
     overlap?: { positions: Float32Array; indices: Uint32Array };
+    /** With soft edges: the first `roadIndices` of `indices` are road, the rest is the strip. */
+    roadIndices?: number;
+    /** With soft edges: lines to draw at the road edges (walls of hard edges, curbs of soft ones), `x1, y1, z1, x2, y2, z2`. */
+    edgeLines?: Float32Array;
   } | null;
   /** The squares (ci, cj) that have road. */
   regionKeys?(): [number, number][];
@@ -858,10 +864,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    */
   let edgesAt: Map<number, number[]> | null = null;
   /** The mesh of the given edges' strips and nodes' fans (default: all, in graph order); region meshes use parts. */
-  function makeMesh(edgeIds?: Iterable<number>, nodeIds?: Iterable<number>): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+  function makeMesh(edgeIds?: Iterable<number>, nodeIds?: Iterable<number>): { positions: Float32Array; indices: Uint32Array; groups: Int32Array; strip: boolean[] } {
     const pos: number[] = [];
     const idx: number[] = [];
     const triLayer: number[] = [];
+    const triStrip: boolean[] = []; // per triangle: part of a soft strip
+    let onStrip = false;
     const tri = (a: number, b: number, c: number, l: number): void => {
       const ax = pos[a * 3], az = pos[a * 3 + 2];
       // y of (b - a) x (c - a)
@@ -869,6 +877,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (Math.abs(ny) < 1e-6) return;
       if (ny > 0) idx.push(a, b, c); else idx.push(a, c, b);
       triLayer.push(l);
+      triStrip.push(onStrip);
     };
     /** Triangles between two rows of vertices ordered by q (from 0 to 1), always advancing the row whose next q is smaller. */
     const zip = (a: { ids: number[]; qs: number[] }, b: { ids: number[]; qs: number[] }, l: number): void => {
@@ -969,12 +978,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     };
     /** The soft strip's surface: separate cells, each corner on the group's height function. */
     const addCells = (cells: [number, number][][], l: number, y: number): void => {
+      onStrip = true;
       for (const c of cells) {
         const v = pos.length / 3;
         for (const [x, z] of c) pos.push(x, yOf(l, x, z, y), z);
         tri(v, v + 1, v + 2, l);
         tri(v, v + 2, v + 3, l);
       }
+      onStrip = false;
     };
     for (const i of edgeIds ?? graph.edges.keys()) {
       strip(graph.edges[i], i);
@@ -1027,7 +1038,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         }
       }
     }
-    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer) };
+    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer), strip: triStrip };
   }
   let mesh: ReturnType<typeof makeMesh> | null = null;
 
@@ -1127,7 +1138,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     readonly wallY: Float32Array;
     readonly wallIdx: SegIndex;
     boxes?: StaticBox[];
-    mesh?: { positions: Float32Array; indices: Uint32Array; groups: Int32Array };
+    mesh?: { positions: Float32Array; indices: Uint32Array; groups: Int32Array; roadIndices: number };
+    edgeLines?: Float32Array;
     overlap?: { positions: Float32Array; indices: Uint32Array };
   }
   const regions = new Map<number, Region>();
@@ -1607,12 +1619,13 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   const edgeMeshes = new Map<number, ReturnType<typeof makeMesh>>();
   const nodeMeshes = new Map<number, ReturnType<typeof makeMesh>>();
   /** Surface triangles whose centroid lies in the region, from the parts of the edges and nodes that reach it. */
-  function regionMesh(reg: Region): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
+  function regionMesh(reg: Region): NonNullable<Region['mesh']> {
     if (reg.mesh) return reg.mesh;
     if (!regionEdges) fileEdgesAndNodes();
     const key = cellKey(reg.ci, reg.cj);
     const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M, x1 = x0 + REGION_M, z1 = z0 + REGION_M;
     const pos: number[] = [], idx: number[] = [], grp: number[] = [];
+    const sIdx: number[] = [], sGrp: number[] = []; // the soft strips, put after the road
     // triangles filed in a neighbour square that still overlap this one (review PR12 round 3: the plain ground needs
     // them, and building the neighbour region for them cost about 1.1 s at the Seattle start)
     const oPos: number[] = [], oIdx: number[] = [];
@@ -1632,9 +1645,9 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         for (const v of [a, b, c]) {
           let nv = remap.get(v);
           if (nv === undefined) { nv = pos.length / 3; remap.set(v, nv); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); }
-          idx.push(nv);
+          (m.strip[t / 3] ? sIdx : idx).push(nv);
         }
-        grp.push(m.groups[t / 3]);
+        (m.strip[t / 3] ? sGrp : grp).push(m.groups[t / 3]);
       }
     };
     for (const i of regionEdges!.get(key) ?? []) {
@@ -1648,7 +1661,37 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       take(m);
     }
     reg.overlap = { positions: new Float32Array(oPos), indices: new Uint32Array(oIdx) };
-    return (reg.mesh = { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(grp) });
+    const roadIndices = idx.length;
+    for (const v of sIdx) idx.push(v);
+    for (const g of sGrp) grp.push(g);
+    return (reg.mesh = { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(grp), roadIndices });
+  }
+
+  const onRoad = soft ? createOnRoad(graph) : null;
+  /** Soft edges: the lines at the road edges of a region (see `edgeLines`). */
+  function regionLines(reg: Region): Float32Array {
+    if (reg.edgeLines) return reg.edgeLines;
+    const out: number[] = [];
+    const w = reg.walls, wy = reg.wallY;
+    for (let k = 0; k < w.length / 4; k++) {
+      const x = (w[k * 4] + w[k * 4 + 2]) / 2, z = (w[k * 4 + 1] + w[k * 4 + 3]) / 2, y = (wy[k * 2] + wy[k * 2 + 1]) / 2;
+      const L = Math.hypot(w[k * 4 + 2] - w[k * 4], w[k * 4 + 3] - w[k * 4 + 1]) || 1;
+      const nx = (-(w[k * 4 + 3] - w[k * 4 + 1]) / L) * 0.3, nz = ((w[k * 4 + 2] - w[k * 4]) / L) * 0.3;
+      // a wall at the edge of a road: the road is 0.3 m away on one side (behind a strip it is 1.5 m or more away)
+      if (!onRoad!({ x: x + nx, y, z: z + nz }) && !onRoad!({ x: x - nx, y, z: z - nz })) continue;
+      out.push(w[k * 4], wy[k * 2], w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1], w[k * 4 + 3]);
+    }
+    const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M;
+    for (const i of regionEdges!.get(cellKey(reg.ci, reg.cj)) ?? []) {
+      const c = soft!.curb(i);
+      for (let k = 0; k < c.length; k += 4) {
+        const mx = (c[k] + c[k + 2]) / 2, mz = (c[k + 1] + c[k + 3]) / 2;
+        if (mx < x0 || mx >= x0 + REGION_M || mz < z0 || mz >= z0 + REGION_M) continue;
+        const y1 = heightAt(groupOf[i], c[k], c[k + 1]), y2 = heightAt(groupOf[i], c[k + 2], c[k + 3]);
+        if (Number.isFinite(y1 + y2)) out.push(c[k], y1, c[k + 1], c[k + 2], y2, c[k + 3]);
+      }
+    }
+    return (reg.edgeLines = new Float32Array(out));
   }
 
   function layeredColliders(world: PhysicsWorld): void {
@@ -1672,11 +1715,16 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         if (!regionPieces.has(cellKey(ci, cj))) return null;
         const reg = regionAt(ci, cj);
         const m = regionMesh(reg);
-        return { ...m, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY, overlap: reg.overlap };
+        const { roadIndices, ...road } = m;
+        return {
+          ...road, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY, overlap: reg.overlap,
+          ...(soft ? { roadIndices, edgeLines: regionLines(reg) } : {}),
+        };
       }
       : undefined,
     regionKeys: layered ? () => [...regionCells.values()] : undefined,
     surfaceHeight,
+    onRoad: onRoad ?? undefined,
     contains,
     nearestValidPose,
     addColliders(world) {
