@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 12:55) · claude/p10-f5-cars
+- Done: review round 2 of PR #15, all 4 findings (median hole, pedestrians beside a median, terrain and silhouette swap, viewpoint candidates). The user's review-and-merge rule is in `AGENTS.md`. Proposals for P11 (on foot) and P12 (paraglider, with computed flight times).
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 user row, 2 agent rows). Not merged: the lane has open tasks and three checks need the PC.
+- Next: PC: review round 3, road and area data; user: cards D, W, G, and what counts as green in the cloud.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 10:55) · claude/p10-f5-cars
 - Done: P10-F6-T2 (start time), P10-F6-T5 (curb step), P10-F6-T3 (medians), P10-F7-T1 and P10-F7-T2 (far backdrop). The car keeps level in the air. Proposal `docs/proposals/Detail Plan.md`.
 - Decisions: see `docs/decisions.md` 2026-12-15 (agent rows). Not carried out: the merge rule of inbox 12:20 (it contradicts the scheduled task).
