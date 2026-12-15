@@ -151,6 +151,85 @@ function labelUnnamedLinks(edges: RoadEdge[]): void {
 /** Max spacing of edge points when heights are given (m). */
 const HEIGHT_STEP = 20;
 
+/** A road of a higher OSM layer whose surface is this far above another road (m) is in the way of a car there. */
+const DECK_DY0 = 0.9;
+const DECK_DY1 = 2.6;
+/** The room a lower road's centre line gets beside the edge of such a road (m): half a car and a little. */
+const DECK_CLEAR = 1.3;
+/** A lower road is moved at most this far (m); one that needs more is left as it is (its heights are the problem). */
+const DECK_MAX_SHIFT = 1.5;
+/** The shift is full this far along the road from where it is needed, then fades out over DECK_FADE m. */
+const DECK_HOLD = HEIGHT_STEP;
+const DECK_FADE = 40;
+
+/**
+ * Roads are drawn wider than they are, so a ramp that climbs close beside another road can have its edge and its wall
+ * in that road's lane (I-5 at I-90: the ramp's wall stood 0.3 m from the centre line of the ramp beside it). Where that
+ * happens the lower road moves sideways, away from the upper one. End nodes stay where they are. Looks only at roads of
+ * layer 1 and up as the upper ones, filed in a 50 m grid, so the cost grows with the length of road, not its square.
+ */
+function clearOfDecks(edges: RoadEdge[]): void {
+  const G = 50, MAX_WIDTH = 30;
+  const key = (i: number, j: number): number => (i + 50_000) * 100_000 + (j + 50_000);
+  const grid = new Map<number, [RoadEdge, number][]>();
+  for (const f of edges) {
+    if (f.layer < 1) continue;
+    for (let k = 1; k < f.points.length; k++) {
+      const a = f.points[k - 1], b = f.points[k], r = Math.min(MAX_WIDTH, f.width) / 2 + DECK_CLEAR;
+      for (let i = Math.floor((Math.min(a.x, b.x) - r) / G); i <= Math.floor((Math.max(a.x, b.x) + r) / G); i++) {
+        for (let j = Math.floor((Math.min(a.z, b.z) - r) / G); j <= Math.floor((Math.max(a.z, b.z) + r) / G); j++) {
+          const l = grid.get(key(i, j));
+          if (l) l.push([f, k]); else grid.set(key(i, j), [[f, k]]);
+        }
+      }
+    }
+  }
+  const moves: [RoadEdge, Vec3[]][] = [];
+  for (const e of edges) {
+    /** Where room is needed: distance along the edge, metres to the left (negative: to the right). */
+    const needs: [number, number][] = [];
+    const cum = [0];
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k];
+      const L = Math.hypot(b.x - a.x, b.z - a.z);
+      const n = Math.max(1, Math.ceil(L / 2));
+      for (let m = 0; m < n; m++) {
+        const t = m / n, p = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+        for (const [f, q] of grid.get(key(Math.floor(p.x / G), Math.floor(p.z / G))) ?? []) {
+          if (f.layer <= e.layer || f.from === e.from || f.from === e.to || f.to === e.from || f.to === e.to) continue;
+          const c = f.points[q - 1], d = f.points[q];
+          const near = nearOnSeg(p, c, d), room = f.width / 2 + DECK_CLEAR - near.d;
+          const dy = c.y + near.s * (d.y - c.y) - p.y;
+          if (room <= 0 || dy < DECK_DY0 || dy > DECK_DY1) continue;
+          // side of p the upper road is on; left of a -> b is (dz, -dx)
+          const side = (c.x + near.s * (d.x - c.x) - p.x) * (b.z - a.z) - (c.z + near.s * (d.z - c.z) - p.z) * (b.x - a.x);
+          needs.push([cum[k - 1] + t * L, side > 0 ? -room : room]);
+        }
+      }
+      cum.push(cum[k - 1] + L);
+    }
+    if (!needs.length) continue;
+    const most = Math.max(...needs.map((v) => v[1])), least = Math.min(...needs.map((v) => v[1]));
+    if (Math.max(most, -least) > DECK_MAX_SHIFT || (most > 0 && least < 0)) continue;
+    const pts = e.points.map((p, k): Vec3 => {
+      if (k === 0 || k === e.points.length - 1) return p;
+      let shift = 0;
+      for (const [at, room] of needs) {
+        const u = Math.max(0, Math.min(1, 1 - (Math.abs(cum[k] - at) - DECK_HOLD) / DECK_FADE)), v = room * u * u * (3 - 2 * u);
+        if (Math.abs(v) > Math.abs(shift)) shift = v;
+      }
+      const a = e.points[k - 1], b = e.points[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+      return L === 0 ? p : { x: p.x + (shift * (b.z - a.z)) / L, y: p.y, z: p.z - (shift * (b.x - a.x)) / L };
+    });
+    moves.push([e, pts]);
+  }
+  for (const [e, pts] of moves) {
+    e.points = pts;
+    e.length = 0;
+    for (let k = 1; k < pts.length; k++) e.length += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+  }
+}
+
 /**
  * Without `heights` the graph is flat (y = 0, the OSM points only). With `heights` every edge gets a point at least
  * every 20 m and each point's y is the road surface height (docs/Tasks.md P2-2).
@@ -261,6 +340,7 @@ export function buildRoadGraph(
       raw.push(r);
     });
     applyProfile(edges, raw, nodeY);
+    clearOfDecks(edges);
   }
 
   const edgeGrid = new Grid();

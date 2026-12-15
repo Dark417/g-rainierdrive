@@ -340,3 +340,38 @@ describe('roads of one layer that start level and drift apart in height', () => 
     expect(new Set(c.edgeGroup).size).toBe(2);
   });
 });
+
+describe('roads packed close together at different heights (city-underpasses, PR #12)', () => {
+  // I-405 ramp under NW Glisan St, Portland: two roads of one layer, 7 m apart in height, on both sides of the ramp
+  it('the gap between two roads of one layer does not lift the road of another layer between them', () => {
+    const g = graphOf(
+      { 1: [0, 0], 2: [0, 60], 3: [5.3, 0], 4: [5.3, 60], 5: [-8, 0], 6: [-8, 60] },
+      [{ id: 10, nodes: [1, 2] }, { id: 11, nodes: [3, 4], layer: 1 }, { id: 12, nodes: [5, 6], layer: 1 }],
+      { 10: [17.5, 17.5, 17.5, 17.5], 11: [16.6, 16.6, 16.6, 16.6], 12: [23.3, 23.3, 23.3, 23.3] },
+    );
+    const c = buildCorridor(g, { layered: true });
+    for (let x = -3; x <= 3; x += 0.1) {
+      const y = c.surfaceHeight({ x, y: 0, z: 30 }, c.edgeGroup[0])!;
+      expect(y, `x ${x.toFixed(1)}`).toBeLessThan(17.55);
+      expect(y, `x ${x.toFixed(1)}`).toBeGreaterThan(16.55);
+    }
+  });
+
+  // I-5 ramps at I-90: a ramp of a higher layer climbs 3 m beside another one, its edge in that one's lane
+  const beside = (layer: number, gap: number): RoadGraph => graphOf(
+    { 1: [0, 0], 2: [0, 200], 3: [gap, 20], 4: [gap, 180] },
+    [{ id: 10, nodes: [1, 2] }, { id: 11, nodes: [3, 4], layer }],
+    { 10: Array(11).fill(10), 11: Array(9).fill(11.5) },
+  );
+  it('the lower road moves away from a deck edge in its lane, its ends stay', () => {
+    const e = beside(1, 3.8).edges[0]; // 7 m wide: the deck edge is 0.3 m from the centre line, 1.3 m is wanted
+    const mid = e.points.filter((p) => p.z > 60 && p.z < 140);
+    expect(mid.length).toBeGreaterThan(2);
+    for (const p of mid) expect(p.x).toBeCloseTo(-1, 1);
+    expect(e.points[0].x).toBeCloseTo(0, 3);
+    expect(e.points[e.points.length - 1].x).toBeCloseTo(0, 3);
+  });
+  it('no move on the same layer, with room enough, or when more than 1.5 m is missing', () => {
+    for (const g of [beside(0, 3.8), beside(1, 5), beside(1, 2.5)]) for (const p of g.edges[0].points) expect(p.x).toBeCloseTo(0, 3);
+  });
+});
