@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · claude/p10-f5-cars
+- Done: new lane after the merge of PR #12, draft PR #15. P10-F5 (the user's 9 cars, pickup body, NPC traffic from all 9), P10-F4 (generated engine, wind and city sound, mute `N`), P10-F3-T1 and T2 (real Seattle time, weather, headlights, street lights, rain). P10-F1-T1: tool and its tests only. Playtest `city-underpasses`: traced all failing crossings, fixed the bank under a Spokane bridge.
+- Decisions: see `docs/decisions.md` 2026-12-15 (agent rows; one wider fix tried and dropped because it stopped the P2 lap).
+- Next: PC: road data, area data, then P10-F1-T2; user: card on the P5 locked tests, cards C10 to C15.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run) · antigravity/p9-all-roads-9.1
 - Done: review round 6 of PR #12: findings 3, 4, 5, 6, 10 fixed; 1, 2, 7, 8, 9 fixed in the tool (`tools/lib/road-select.ts`), data regeneration left for the PC. Found on the way: humps in the road surface at the inner points of every edge (car took off at 22 m/s); fixed, which also turned the P2 lap green (red since the new road data). Inbox 22:55: P10 plan with F6 (soft road edges), F7 (far backdrop), the far-scenery check and cards C10 to C15; no P10 code.
 - Decisions: see `docs/decisions.md` (3 user rows from the inbox; agent rows: snapshot `colliders` and `network`, NPC pull-over, hand-over at inner points, road-select module).

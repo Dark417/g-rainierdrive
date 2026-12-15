@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 04:45 · handoff: P10 F5, F4, F3 (T1, T2) done; the rest needs the PC · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), approved order F5 → F4 → F1 → F2 → F3, all on this lane.
+- Status: handed off, stopped because every remaining task is blocked. Done: P10-F5-T1, F5-T2 (9 cars, pickups), F4-T1, F4-T2 (sound), F3-T1, F3-T2 (Seattle time, weather, lights, rain). P10-F1-T1: tool written, data not made.
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: 989a338 · typecheck and unit green (410/410); e2e 60/61, red `fps.spec.ts` (needs the PC GPU); acceptance P1 to P4 and P6 to P9 headless green (52/52, `--testTimeout=120000`); browser acceptance 20/23. Red: P5 headless (3) and browser (1), by design of the new car list; P2 browser (2), no scenery cache in the cloud; P0 `npm run playtest` (`city-underpasses`).
+- Review: needs-review (self-check only)
+- Next: on the PC, in this order: (1) `npx tsx tools/fetch-roads.ts` and its checks (inbox 02:54); (2) `npx tsx tools/fetch-areas.ts`, then `tests/unit/areas-data.test.ts` (contents in the notes of P10-F1-T1 in `tasks.json`), commit both: P10-F1-T1 done; (3) `npm run playtest:browser` at noon and a look at `?time=22:00` with the real scenery: frame rate at night is not measured; then P10-F1-T2 (any device)
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data findings 1, 2, 7, 8, 9: needs PC
+- Watch out: (1) `city-underpasses`, what is left: (a) I-5 ramp 89 under I-90 at (1804, 3119): ramp 6 (layer 2) runs 4.2 m beside it, only 1 m higher; both are 5.5 m wide, so its wall stands 0.4 m from the centre line of ramp 89; (b) I-405 ramp 14776 under NW Glisan St, Portland: group 1 holds both I-405 and Glisan St, its blend between them passes the height of the ramp and lifts it up to 1 m; raising the gap to 10 m fixes it but puts a wall across I-5 at (2163, 3734), because a whole edge changes group; (c) Spokane 17889 over 17892 stopped at 98 % once, not in later runs. (2) Edge ids change with new road data. (3) Vite 8 allows one dev server per project: stop your own before Playwright. (4) The page is dark after sunset in Seattle; tests get noon from `VITE_RD_TIME` (AGENTS.md section 4).
+- For the user: (1) card **P5 locked tests vs. your car list**. A: allow an edit of `tests/acceptance/P5/*` that replaces only the id list (your 9) and the `wagon` line with `pickup` (recommended). B: keep Outback, Forester and Model 3 beside your 9 (12 cars, no test edit). C: leave P5 red. (2) Cards C10 to C15 in `docs/proposals/P10 Plan.md` section 5 are still open. (3) A PC session for road and area data. (4) Look and listen once: the sound, the night at `?time=22:00`, rain at `?weather=rain`.
+
 ## 2026-12-15 04:30 · Fix #12: banked road under a Spokane bridge · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish) lane; this entry: the red playtest scenario `city-underpasses`, left open at the merge of PR #12.
