@@ -393,6 +393,7 @@ export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number; layere
 
 export interface Corridor extends WorldConstraint {
   readonly polygons: Vec3[][][];     // 每块 = [外环, ...洞]；环是闭合的但不重复首点，y = 0
+  drawPolygons?(): Vec3[][][];      // 仅平面走廊：同一片路面切成约 2 km 的块，相邻块重叠，只用来画
   readonly polygonLayer: number[];   // 每块的层（不分层时全 0），按层排序（P2）
   readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段（分层时去掉换层口）
   readonly wallY: Float32Array;      // 每个墙段两端的路面高度 y1, y2（P2）
