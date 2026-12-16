@@ -5,6 +5,8 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | Further places with near terrain are `sites` in `data/scenery-areas.json` and in the cache's manifest (add-only); one so far, Rainier. An old cache keeps working without it. | Card G2 = B. The box loads only within 32 km, so the start in Seattle does not change. | agent |
+| 2026-12-15 | Where the game draws plain ground, the coarse far terrain is cut out in its shader, at most 49 squares of 2 km (`setPlainGround`, add-only). | Its points are 600 m apart and lay over the road at Elbe and Eatonville. | agent |
 | 2026-12-15 | Country roads have a level paved shoulder instead of a sidewalk with a curb (`SoftStrip.curbed`, add-only); same drivable outline. Country = under 900 m of road in a 400 m square and outside a town's centre. | A grey sidewalk along SR 706 looked wrong; real ones have shoulders (inbox 17:15). | agent |
 | 2026-12-15 | Trees and guard rails are placed by rule and seed, for all roads, not only the hero route; pictures only, no colliders. | Same code and cost everywhere; the corridor's walls already stop the car before them. OSM data replaces the rules in P10-F10-T6. | agent |
 | 2026-12-15 | `TELEPORTS` and `ORIGIN` moved from `roads.ts` to `teleports.ts` (still exported from `roads.ts`). | The roads now ask whether a place is a town, and the towns come from the place list: an import cycle otherwise. | agent |

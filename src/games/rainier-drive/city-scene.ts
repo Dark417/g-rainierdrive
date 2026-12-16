@@ -92,7 +92,7 @@ export function buildBridgeSides(graph: RoadGraph, depth = BRIDGE_SIDE_DEPTH): {
 }
 
 /** Fast spatial query for flattening terrain under non-bridge, non-tunnel, non-covered roads (Tasks P2-8). */
-function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => number | null): (x: number, z: number) => RoadHeightSample | null {
+export function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) => number | null): (x: number, z: number) => RoadHeightSample | null {
   const CELL = 60;
   const MAX_DIST = 60;
   const segs: { ax: number; az: number; ay: number; dx: number; dz: number; dy: number; invL2: number; half: number }[] = [];
@@ -164,8 +164,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     // plain ground at road height. Off until the scenery manifest answers; chunks loaded before that get theirs then.
     let groundOn = !!tilesOff;
     let tileCovered: ((x: number, z: number) => boolean) | undefined;
-    const grounds = new Map<string, { build(): void; remove(): void; at(x: number, z: number): number | null }>();
+    const grounds = new Map<string, { build(): void; remove(): void; at(x: number, z: number): number | null; built(): boolean }>();
     const country = createCountry(graph, enu);
+    /** Set with terrain tiles: tells the scenery where plain ground lies. */
+    let onGrounds: ((boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[]) => void) | null = null;
+    const groundsChanged = (): void => {
+      groundsBuilt++;
+      const S = chunkIndex.chunkSize;
+      onGrounds?.([...grounds].filter(([, g]) => g.built()).map(([key]) => {
+        const [cx, cz] = key.split(',').map(Number);
+        return { minX: cx * S, maxX: (cx + 1) * S, minZ: cz * S, maxZ: (cz + 1) * S };
+      }));
+    };
     let groundsBuilt = 0; // counts up: what stands on the ground is placed again
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       immediateM: 50,
@@ -220,13 +230,16 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                   groundMesh = view.addRemovableMesh!(g.positions, g.indices, { color: GROUND_COLOR });
                   const S = chunkIndex.chunkSize;
                   groundAt = (x, z) => groundHeight(g.positions, S, x - chunk.cx * S, z - chunk.cz * S) + origin.y;
-                  groundsBuilt++;
+                  groundsChanged();
                 },
+                built: () => groundMesh !== null,
                 at: (x: number, z: number) => groundAt?.(x, z) ?? null,
                 remove() {
-                  groundMesh?.remove();
+                  if (!groundMesh) return;
+                  groundMesh.remove();
                   groundMesh = null;
                   groundAt = null;
+                  groundsChanged();
                 },
               };
               grounds.set(chunk.key, ground);
@@ -350,11 +363,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         disposeLandmarks = lm.dispose;
         scenery = open;
         void open.manifestPromise.then((m) => {
-          const near = m?.areas?.near; // [south, west, north, east] with near tiles; none without a cache
-          if (near) tileCovered = (x, z) => {
+          // [south, west, north, east] of every area with near tiles; none without a cache
+          const near = m?.areas ? [m.areas.near, ...(m.areas.sites ?? []).map((s) => s.box)] : [];
+          if (near.length) tileCovered = (x, z) => {
             const ll = enu.toLatLon({ x, y: 0, z });
-            return ll.lat >= near[0] && ll.lat <= near[2] && ll.lon >= near[1] && ll.lon <= near[3];
+            return near.some((b) => ll.lat >= b[0] && ll.lat <= b[2] && ll.lon >= b[1] && ll.lon <= b[3]);
           };
+          onGrounds = (boxes) => open.setPlainGround(boxes);
           groundOn = true;
           for (const g of grounds.values()) g.build();
         });

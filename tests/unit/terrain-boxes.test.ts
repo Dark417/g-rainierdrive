@@ -1,0 +1,93 @@
+// P10-F10-T4: real terrain at Rainier: its tiles are in the download plan, they never cover the mountain road, and the
+// coarse far terrain inside the box is a part of its own that can be hidden.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { BufferGeometry, Mesh } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createEnu } from '../../src/engine/geo';
+import { buildFarMountains } from '../../src/engine/scenery/far';
+import { buildTileGeometry } from '../../src/engine/scenery/open-data';
+import { latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
+import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
+import { makeRoadHeightQuery } from '../../src/games/rainier-drive/city-scene';
+import { planScenery, tilesForBbox, type SceneryAreasConfig } from '../../tools/lib/scenery-plan';
+
+const cfg = JSON.parse(readFileSync(resolve(__dirname, '../../data/scenery-areas.json'), 'utf8')) as SceneryAreasConfig;
+const rainier = cfg.sites!.rainier;
+
+describe('terrain box at Rainier', () => {
+  it('its tiles are planned, few enough for a small extra download, and hold the road from Ashford to Paradise and the summit', () => {
+    const plan = planScenery(cfg), without = planScenery({ ...cfg, sites: undefined });
+    expect(plan.terrain.length - without.terrain.length).toBeLessThan(80); // about 120 KB each
+    expect(plan.imagery.length - without.imagery.length).toBeLessThan(250);
+    expect(plan.terrain.filter((t) => t.z === 12).length).toBeGreaterThanOrEqual(tilesForBbox(rainier.box, 12).length);
+    for (const [lat, lon] of [[46.757, -121.96], [46.7865, -121.7366], [46.8523, -121.7603]]) {
+      expect(lat > rainier.box[0] && lat < rainier.box[2] && lon > rainier.box[1] && lon < rainier.box[3]).toBe(true);
+    }
+  });
+
+  it('the far terrain inside the box is split off without losing or doubling a triangle', async () => {
+    const enu = createEnu(ORIGIN);
+    const dem = { w: 2, h: 2, heights: new Float32Array([900, 1400, 1200, 1700]) };
+    const build = (sites: GeoBbox[]) => buildFarMountains(enu, rainier.box, cfg.near, async () => dem, async () => null, 10, () => 0, undefined, sites);
+    const tris = (g: BufferGeometry): number => g.getIndex()!.count / 3;
+    const count = (group: { children: unknown[] }) => {
+      let main = 0, site = 0;
+      for (const m of group.children as Mesh[]) {
+        main += tris(m.geometry);
+        for (const c of m.children as Mesh[]) {
+          expect(c.userData.site).toBe(0);
+          site += tris(c.geometry);
+        }
+      }
+      return { main, site };
+    };
+    const whole = count((await build([])).group), split = count((await build([rainier.box])).group);
+    expect(whole.site).toBe(0);
+    expect(split.site).toBeGreaterThan(1000);
+    expect(split.main + split.site).toBe(whole.main);
+  });
+
+  it('the terrain tiles near the car stay under the road from Ashford to Paradise, on a slope of 60 % too', () => {
+    const { enu, graph, corridor } = cityWorld();
+    const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
+    const pts = game.routes.hero.map((p) => enu.toLocal(p)).filter((p) => {
+      const ll = enu.toLatLon(p);
+      return ll.lat > rainier.box[0] && ll.lat < rainier.box[2] && ll.lon > rainier.box[1];
+    });
+    expect(pts.length).toBeGreaterThan(500);
+    let worst = -Infinity, seen = 0, covered = 0, where = '';
+    for (let i = 0; i < pts.length; i += 45) {
+      const p = pts[i], ll = enu.toLatLon(p);
+      const leaf = selectQuadtreeTiles(p, enu, { nearBbox: rainier.box, minZoom: 11, maxZoom: 16 })[0];
+      expect(leaf.z).toBe(16);
+      const t = latLonToTile(ll.lat, ll.lon, 16), id = { z: 16, x: Math.floor(t.x), y: Math.floor(t.y) };
+      const b = tileLocalBounds(id, enu);
+      const y0 = corridor.surfaceHeight(p)!;
+      const hill = (x: number, z: number): number => y0 + 0.6 * (x - p.x) + 0.3 * (z - p.z) + 8 * Math.sin(x / 30);
+      const { geo } = buildTileGeometry(id, b, enu, (u, v) => hill(b.minX + u * (b.maxX - b.minX), b.minZ + v * (b.maxZ - b.minZ)), roadHeight);
+      const P = geo.getAttribute('position').array, I = geo.getIndex()!.array;
+      for (const q of pts.slice(Math.max(0, i - 6), i + 7)) {
+        // on a bridge, and one grid step before it, the made-up hill is no guide: the real ground falls away there
+        if ([[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]].some(([dx, dz]) => graph.nearestEdge({ x: q.x + dx, y: 0, z: q.z + dz }, { planar: true }).edge.bridge)) continue;
+        const road = corridor.surfaceHeight(q)!;
+        for (let k = 0; k < 32 * 32 * 6; k += 3) {
+          const [A, B, C] = [I[k] * 3, I[k + 1] * 3, I[k + 2] * 3];
+          const det = (P[B + 2] - P[C + 2]) * (P[A] - P[C]) + (P[C] - P[B]) * (P[A + 2] - P[C + 2]);
+          const u = ((P[B + 2] - P[C + 2]) * (q.x - P[C]) + (P[C] - P[B]) * (q.z - P[C + 2])) / det;
+          const v = ((P[C + 2] - P[A + 2]) * (q.x - P[C]) + (P[A] - P[C]) * (q.z - P[C + 2])) / det;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          seen++;
+          const over = u * P[A + 1] + v * P[B + 1] + (1 - u - v) * P[C + 1] - road;
+          if (over > 0) covered++;
+          if (over > worst) { worst = over; where = JSON.stringify(enu.toLatLon(q)) + ' ' + JSON.stringify(roadHeight(q.x, q.z)) + road; }
+        }
+      }
+    }
+    console.log(`Ashford to Paradise: ${seen} road points, terrain at most ${worst.toFixed(2)} m over the road, at ${where}`);
+    expect(seen).toBeGreaterThan(80);
+    // the park entrance: the way in and the way out run 14 m apart at different heights, and one grid point serves both
+    expect(covered).toBeLessThanOrEqual(1);
+    expect(worst).toBeLessThan(0.5);
+  }, 120_000);
+});

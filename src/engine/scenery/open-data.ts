@@ -14,17 +14,21 @@ import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
 import type { BackdropJson } from './backdrop';
 import { createBackdropLayer } from './backdrop-layer';
-import { buildFarMountains, createSkyDome, createWaterPlane } from './far';
+import { buildFarMountains, createCuts, createSkyDome, createWaterPlane } from './far';
 import type { Scenery, SceneryStats } from './index';
 import {
+  SITE_REACH_M,
+  bboxesOverlap,
   distToBox,
   hasFineImagery,
   latLonToTile,
   selectQuadtreeTiles,
   terrariumHeight,
+  tileGeoBbox,
   tileToLatLon,
   type DetailZone,
   type GeoBbox,
+  type TerrainSite,
   type TileBoundsLocal,
   type TileId,
   type TileProjector,
@@ -62,7 +66,7 @@ export interface OpenDataSceneryOptions {
 
 interface Manifest {
   available?: boolean;
-  areas?: { near: GeoBbox; far: GeoBbox; fine?: Record<string, GeoBbox> };
+  areas?: { near: GeoBbox; far: GeoBbox; fine?: Record<string, GeoBbox>; sites?: TerrainSite[] };
   terrain?: { zooms: number[] };
   imagery?: { zooms: number[] };
   buildings?: { files: { file: string; count: number; bounds: [number, number, number, number] }[] };
@@ -344,6 +348,8 @@ export interface OpenDataScenery extends Scenery {
   loadDem(z: number, x: number, y: number): Promise<DecodedDem | null>;
   /** Loads an imagery Texture for (z, x, y), or null when unavailable. */
   loadImagery(z: number, x: number, y: number): Promise<Texture | null>;
+  /** Squares where the game draws plain ground of its own: the coarse far terrain is left out there (P10-F10-T4). At most 49. */
+  setPlainGround(boxes: readonly TileBoundsLocal[]): void;
   dispose(): void;
 }
 
@@ -367,6 +373,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   root.add(buildingsGroup);
 
   let farReady = false;
+  const cuts = createCuts();
   let farDispose: (() => void) | null = null;
 
   let detail: DetailZone = opts.detail ?? 'medium';
@@ -374,6 +381,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let manifestLoaded = false;
   let cacheAvailable = false;
   let missing = new Set<string>();
+  let sites: (TerrainSite & { bounds: TileBoundsLocal })[] = [];
+  const siteTiles: string[][] = []; // per site: the tiles it wants now; empty while the camera is far away
   let fineBoxes: GeoBbox[] = opts.fineZones ? [...opts.fineZones] : [];
   let maxTerrainZoom = MAX_TERRAIN_ZOOM;
   let maxImageryZoom = 16;
@@ -418,6 +427,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (fineBoxes.length === 0) fineBoxes = Object.values(m.areas.fine ?? {});
       if (m.terrain?.zooms?.length) maxTerrainZoom = Math.max(...m.terrain.zooms);
       if (m.imagery?.zooms?.length) maxImageryZoom = Math.max(...m.imagery.zooms);
+      sites = (m.areas.sites ?? []).map((s) => {
+        const a = enu.toLocal({ lat: s.box[2], lon: s.box[1] }), b = enu.toLocal({ lat: s.box[0], lon: s.box[3] });
+        return { ...s, bounds: { minX: a.x, maxX: b.x, minZ: a.z, maxZ: b.z } };
+      });
       buildingCells = (m.buildings?.files ?? [])
         .filter((f) => f.count > 0 && !missing.has(f.file))
         .map((f) => ({
@@ -436,6 +449,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           farZ,
           backdrop ? () => 0 : opts.roadDistance, // shown only near by: no curvature drop, like the roads
           overcast,
+          sites.map((s) => s.box),
+          cuts,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
           farGroup.add(res.group);
@@ -501,10 +516,11 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   };
 
   const findAvailableImagery = async (id: TileId): Promise<{ tex: Texture | null; srcId: TileId }> => {
+    const top = siteOf(id)?.imageryZoom ?? maxImageryZoom;
     let cur = id;
     while (cur.z >= 8) {
       const rel = `imagery/${cur.z}/${cur.x}/${cur.y}.jpg`;
-      if (cur.z <= maxImageryZoom && hasFineImagery(cur, fineBoxes) && !missing.has(rel)) {
+      if (cur.z <= top && hasFineImagery(cur, fineBoxes) && !missing.has(rel)) {
         const tex = await loadImagery(cur.z, cur.x, cur.y);
         if (tex) {
           texCache.acquire(`${cur.z}/${cur.x}/${cur.y}`); // held by the tile (or released on bail-out)
@@ -516,11 +532,16 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     return { tex: null, srcId: id };
   };
 
+  const siteOf = (id: TileId): TerrainSite | undefined => {
+    const box = tileGeoBbox(id);
+    return bboxesOverlap(box, manifest!.areas!.near) ? undefined : sites.find((s) => bboxesOverlap(box, s.box));
+  };
+
   const requestTile = (id: TileId, bounds: TileBoundsLocal): void => {
     const key = `${id.z}/${id.x}/${id.y}`;
     if (activeTiles.has(key) || pendingBuild.has(key) || inFlight.has(key)) return;
     inFlight.add(key);
-    const dz = Math.max(0, id.z - maxTerrainZoom);
+    const dz = Math.max(0, id.z - (siteOf(id)?.terrainZoom ?? maxTerrainZoom));
     const demId: TileId = { z: id.z - dz, x: id.x >> dz, y: id.y >> dz };
     Promise.all([loadDem(demId.z, demId.x, demId.y), findAvailableImagery(id)]).then(([dem, img]) => {
       inFlight.delete(key);
@@ -678,6 +699,14 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       minZoom: 11,
       maxZoom: Math.min(16, maxImageryZoom),
     });
+    for (const [k, s] of sites.entries()) {
+      siteTiles[k] = [];
+      if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > SITE_REACH_M) continue;
+      const own = selectQuadtreeTiles(cameraPos, enu, { nearBbox: s.box, detail: detail === 'fine' ? 'medium' : detail, minZoom: 11, maxZoom: 16 });
+      leaves.push(...own);
+      siteTiles[k] = own.map((t) => `${t.z}/${t.x}/${t.y}`);
+    }
+    if (sites.length) leaves.sort((a, b) => a.dist - b.dist);
     const nextDesired = new Set<string>();
     const nextReady = new Set<string>();
     for (const leaf of leaves) {
@@ -709,6 +738,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         tile.mat.polygonOffsetUnits = 1;
       }
     }
+    // the coarse terrain of a site goes when its own tiles are built, and comes back when the camera leaves
+    const drawn = siteTiles.map((own) => own.length > 0 && own.every((t) => activeTiles.has(t)));
+    if (sites.length) farGroup.traverse((m) => { if (m.userData.site !== undefined) m.visible = !drawn[m.userData.site as number]; });
     updateBuildings(cameraPos);
   };
 
@@ -783,6 +815,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (obj) root.add(obj as Group);
       if (counts?.buildings !== undefined) buildingCount = counts.buildings;
       if (counts?.landmarks !== undefined) landmarkCount = counts.landmarks;
+    },
+    setPlainGround(boxes) {
+      cuts.forEach((c, i) => {
+        const b = boxes[i];
+        if (b) c.set(b.minX, b.minZ, b.maxX, b.maxZ); else c.set(1, 1, 0, 0);
+      });
     },
     setCounts(counts) {
       if (counts.buildings !== undefined) buildingCount = counts.buildings;
