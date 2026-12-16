@@ -1,6 +1,6 @@
 # P13 Plan (proposal)
 
-> **Waits for the user**: cards S1 to S8 in section 7. Written 2026-12-16 by a cloud run. Planning only: no code and no tasks until the cards are answered.
+> **Waits for the user**: cards S1 to S8 in section 7. Written 2026-12-16 by a cloud run; corrected the same day after the Codex review of PR #22 (parking in F1 and F3, order of F2 and F3). Planning only: no code and no tasks until the cards are answered.
 >
 > Street detail: the steps S2 and S3 of the [Detail Plan](Detail%20Plan.md), which the user approved as a phase on 2026-12-15 (inbox 17:15). This page cuts them into features with checks, from the code and the road data as they are today.
 
@@ -75,8 +75,10 @@ Every feature is one lane and one pull request. Limits until the PC has measured
   - `src/engine/scenery/road-paint.ts` (new): flat strips from the middle line of each road edge, one mesh per road chunk, made when the chunk loads. No collider.
   - Crosswalks and stop lines only in towns (the rule that gives sidewalks), where at least 3 streets meet, on street ends longer than 25 m.
   - Two carriageways beside each other get no yellow line between them.
+  - One cross-section rule per street, used by paint and by parked cars (F3): which strip is a driving lane, which is parking. With S3 = A the outer 2.2 m on each side of a parking street are parking: a white line marks them, and what is between them is painted as lanes. Example: John Street, 14 m and 4 lanes in the data, gets 1 lane each way and parking on both sides.
 - Acceptance:
-  - A street with n lanes has n - 1 lines; checked on 5 named streets of the slice.
+  - A street with n driving lanes by the cross-section rule has n - 1 lines between them; checked on 5 named streets of the slice, one of them with parking.
+  - No painted driving lane overlaps a parking strip (every street in the slice).
   - No point of a strip lies off its own road or inside a junction (every strip in the slice).
   - No two crosswalks overlap.
   - Corridor, walls and colliders are the same to the bit; the locked tests of P0 to P9 stay green.
@@ -103,12 +105,14 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 - Approach (card S3 = A):
   - Places only on streets of 14 m or more that are not `primary`; about 60 % are taken, by seed.
   - Drawn with the NPC car shapes. Solid through a pool of 12 boxes for the nearest ones, as NPC cars have.
-  - NPC cars pull over for an oncoming player today; beside parked cars they may move at most 0.5 m.
+  - NPC cars pull over for an oncoming player today. Beside parked cars they may move only by what is free there less 0.4 m: 0.26 m on a 14 m two-way street, 0.55 m on a one-way one.
+  - Today's list of parked cars (the player's car after getting out) makes an NPC stop when one is within 3.2 m beside its line. Cars at the side stand 2.4 m beside it, so this list cannot carry them: for them an NPC stops only when its own box would touch theirs on its way.
 - Acceptance:
-  - In 10 minutes of traffic in the slice no NPC comes closer than 0.4 m to a parked car.
+  - In 10 minutes of traffic in the slice no NPC comes closer than 0.4 m to a parked car, also while the player's car comes towards it on the middle line of a 14 m street.
+  - NPCs drive past: in the same 10 minutes as many pass a row of taken places as pass it when the places are empty (at most 10 % fewer).
   - The player's car at 25 m/s stops at a parked car: 100 hits, none flips, none goes through.
   - The P2 lap and the P4 acceptance tests stay green without an edit. The autopilot's line must be free: if it is not, those streets get no cars.
-  - A recording from before P13 still replays (the cars are an optional field).
+  - A recording from before P13 ends where it ended: the cars are an optional field, and without it the replay runs with no parked car and no effect of one on the traffic. Tested with an old recording that drives through a place that is taken now.
 - Touches: `src/engine/traffic/parked.ts` (new), `vehicles.ts` (add-only: limit for pulling over), `traffic-mesh.ts`, `city-scene.ts`, tests.
 
 ### F4 Facades and Roofs
@@ -137,7 +141,7 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 | 0 | Faster start (card S8 = A) | cloud | nothing | 1 session |
 | 1 | F1 Paint | cloud | nothing | 1 session |
 | 2 | F2 Trees and furniture | cloud | F1 (both change `city-scene.ts`) | 1 to 2 |
-| 3 | F3 Parked cars | cloud | F1 | 2 |
+| 3 | F3 Parked cars | cloud | F2 (the same file again, and F1's cross-section rule) | 2 |
 | 4 | F4 Facades and roofs | cloud, pictures on the PC | the light of P10-F12-T2 to judge it | 3 |
 | 5 | F5 Space Needle, review | cloud, then you | F4 | 1 |
 
@@ -161,7 +165,7 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 |---|---|---|---|
 | S1 | May F1 to F3 start before the PC has measured speed (S0) and light (S1) is done? | A: yes, with the fixed limits of section 4 (may need trimming after the measurement). B: no, wait for the PC (the order of card D7). | **A**: the three are cheap to draw, and the cloud has nothing else to do |
 | S2 | Lane and centre lines: not in the Detail Plan's list, found missing here | A: everywhere, motorways too. B: only in towns. C: only crosswalks and stop lines, as listed. | **A**: same code, and the drive to Rainier gains most |
-| S3 | Where do cars park? | A: on streets of 14 m or more, no arterials (342 places in the slice, nothing else changes). B: as A, and 7 m streets get a 2.3 m parking lane on each side (every wall there moves; all locked drives must be checked again; about 3 sessions more). C: half on the sidewalk (people have no way through). | **A**; B later if the small streets feel empty |
+| S3 | Where do cars park? | A: on streets of 14 m or more, no arterials (342 places in the slice; a parking street is painted with fewer driving lanes, nothing else changes). B: as A, and 7 m streets get a 2.3 m parking lane on each side (every wall there moves; all locked drives must be checked again; about 3 sessions more). C: half on the sidewalk (people have no way through). | **A**; B later if the small streets feel empty |
 | S4 | Are parked cars solid? | A: yes, they stop the car and do not move. B: they can be pushed (hundreds of moving bodies, recordings get bigger). C: no, one drives through. | **A**, as the Detail Plan says |
 | S5 | Roof and wall data from OSM | A: rules only, no new data. B: the PC fetches the buildings again with `roof:shape`, `building:material` and `building:colour` (the cache format gets 3 optional fields). | **A** first; B when the PC is on anyway for the road data |
 | S6 | Does rule "people cross at crosswalks" belong here? Today nobody crosses a street | A: no, people stay on their sidewalk. B: yes, NPC cars then stop for them (about 2 sessions, changes the traffic). | **A** |

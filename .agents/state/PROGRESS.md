@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 14:27 · Fix #22: the P13 plan: parking and lanes by one rule, NPCs drive past parked cars, old recordings without them, F3 after F2 · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #22 finding 2, 3, 4, 5, 6. Still open in `reports/review/`: #22: 1 (P2)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: docs only; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
 ## 2026-12-16 14:26 · Fix #19, #18: the ten minutes on foot check the NPCs' boxes against the parked car; the car's physics against places from before the motorcycle · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
 
 - Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
