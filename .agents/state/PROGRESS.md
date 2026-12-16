@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 20:57 · start: full check again (the 01:55 run stopped) · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 1 to 5 in code · ⬜ full check (the long city drives are in it) · ⬜ label needs-review again; then the full check of claude/p10-f11-motorcycle
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@8d6c0a7
+- Verified: 99e4db8 · typecheck and curb unit tests green; full check running now
+- Review: PR #16 needs-review, PR #17 needs-review (19:40), PR #18 draft
+- Next: full check of this lane, then of claude/p10-f11-motorcycle
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19: another session leaves them alone while this entry is under two hours old. Run the locked acceptance tests alone
+- For the user: none
+
 ## 2026-12-15 19:58 · start: full check of the PR #15 round 4 fixes · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
