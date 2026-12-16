@@ -31,12 +31,16 @@ interface CheckpointDef {
   expectTraffic?: boolean;
   /** A P3 teleport spot (P3-6): reached through the `T` menu, and road data must name a street sign within 250 m (legibility: screenshot review). */
   viaMenu?: boolean;
+  /** On foot (P11): where the game starts, then beside the car after walking to it; no teleport, in this order. */
+  foot?: 'start' | 'car';
 }
 
 /** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
 const TRAFFIC_WARMUP_TICKS = 180;
 
 export const CHECKPOINTS: readonly CheckpointDef[] = [
+  { id: 'on-foot-start', label: 'On foot at the start (P11)', target: 'spaceNeedle', expectTraffic: true, foot: 'start' },
+  { id: 'on-foot-car', label: 'On foot beside the car (P11)', target: 'spaceNeedle', expectTraffic: true, foot: 'car' },
   { id: 'space-needle', label: 'Space Needle', target: 'spaceNeedle', expectTraffic: true, viaMenu: true },
   { id: 'pike-place', label: 'Pike Place', target: 'pikePlace', expectTraffic: true, viaMenu: true },
   { id: 'downtown-i5', label: 'Downtown I-5', target: { lat: 47.6085, lon: -122.3302 } },
@@ -210,6 +214,19 @@ async function teleportViaMenu(page: Page, id: string): Promise<string | undefin
   return undefined;
 }
 
+/** Walks straight on (the start looks at the car) until the page offers to get in. Returns what failed. */
+async function walkToCar(page: Page): Promise<string | undefined> {
+  const hint = page.locator('#car-hint');
+  await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.pause());
+  await page.keyboard.down('KeyW');
+  for (let i = 0; i < 80 && !(await hint.isVisible()); i++) {
+    await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.step(15));
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  }
+  await page.keyboard.up('KeyW');
+  return (await hint.isVisible()) ? undefined : 'never reached the car on foot';
+}
+
 async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> {
   await page.waitForFunction(
     () => (window as unknown as { __rd?: BrowserRd }).__rd?.sceneryStats().ready === true,
@@ -314,7 +331,7 @@ async function main(): Promise<void> {
 
     // fps=0 (uncapped): the game then renders on every animation frame, so the gaps sampled in driveSegment are the
     // game's real frame times. With the default 30 fps cap they would read ~16.7 ms on a 60 Hz screen whatever the game does.
-    await page.goto(`${server.url}/?scene=city&fps=0&time=noon&start=car`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${server.url}/?scene=city&fps=0&time=noon&start=foot`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city',
       undefined,
@@ -325,7 +342,10 @@ async function main(): Promise<void> {
     const checkpoints: CheckpointShot[] = [];
     for (const cp of CHECKPOINTS) {
       const menuError = cp.viaMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
-      if (!cp.viaMenu || menuError) {
+      if (cp.foot) {
+        const lost = cp.foot === 'car' ? await walkToCar(page) : undefined;
+        if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
+      } else if (!cp.viaMenu || menuError) {
         await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
       }
       await waitSceneryReady(page);

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 22:32 · WIP P11-F4-T1: play-test on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress P11-F4-T1. Steps: ✅ bot `walk-to-car`, `npm run playtest` PASS · ✅ docs · ⬜ the two pictures of `playtest:browser` looked at · ⬜ full check · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; `npm run playtest` PASS (31 runs, 0 violations, walk-to-car 1,082 m); browser e2e running
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review; #18 waits for its full check
+- Next: pictures, then the full check
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works here until 04:55 UTC. PR #16 brings a click teleport on the big map: it needs intoCar() too
+- For the user: none
+
 ## 2026-12-15 21:46 · P11-F3-T2: menus and teleports on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

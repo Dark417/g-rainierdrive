@@ -103,7 +103,8 @@ const SHAPE = {
 export function createCarMesh(spec: CarMeshSpec): CarMesh {
   const root = new Object3D();
   const bodyMat = new MeshLambertMaterial({ color: spec.color });
-  const wheelMat = new MeshLambertMaterial({ color: TYRE_COLOR });
+  // drawn after the see-through pass, which otherwise paints the wheels that stand in front of the body
+  const wheelMat = new MeshLambertMaterial({ color: TYRE_COLOR, transparent: !!spec.silhouette });
   const markMat = new MeshLambertMaterial(
     spec.silhouette ? { color: 0xf2e6b0, transparent: true, opacity: 1, depthWrite: false } : { color: 0xf2e6b0 },
   );
@@ -161,7 +162,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     if (a.body === 'motorcycle') {
       for (const [mat, pw, ph, pl, x, y, z] of MOTORCYCLE) add(new BoxGeometry(pw, ph, pl), { paint: bodyMat, dark: wheelMat, rider: riderMat }[mat], x, bottom + y, z);
       hull();
-      for (const z of [-TYRE_Z, TYRE_Z]) add(tyre(), wheelMat, 0, bottom + WHEEL_R, z);
+      for (const z of [-TYRE_Z, TYRE_Z]) add(tyre(), wheelMat, 0, bottom + WHEEL_R, z, 21);
       add(new BoxGeometry(0.22, 0.18, 0.1), markMat, 0, bottom + 0.92, -0.74, 21);
       add(new BoxGeometry(0.18, 0.08, 0.06), tailMat, 0, bottom + 0.86, 1.01, 21);
       root.add(parts);
@@ -190,6 +191,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
       for (const sz of [-1, 1]) {
         const wm = new Mesh(wheelGeo, wheelMat);
         wm.position.set(sx * (w / 2 - 0.05), bottom + WHEEL_R, sz * l * 0.32);
+        wm.renderOrder = 21;
         parts.add(wm);
       }
     }

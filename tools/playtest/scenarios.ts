@@ -3,6 +3,7 @@
 import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
 import { INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
+import type { Vec3 } from '../../src/engine/sim';
 import type { VehicleState } from '../../src/engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
 import { cityWorld, roadWorld } from '../../src/games/rainier-drive';
@@ -672,11 +673,50 @@ const cityTraffic5Min: CorridorScenario = {
   },
 };
 
+/** P11-F4-T1: from the start on foot to the car, in, 1 km of the loop, stop, out, and a short walk away from the car. */
+const walkToCar: CorridorScenario = {
+  name: 'walk-to-car',
+  seed: 0,
+  run: (game) => driven(game, (scene, step) => {
+    const { car, person } = scene;
+    const at = (): Vec3 => scene.active.state().pose.position;
+    const gap = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
+    let tick = 0;
+    const go = (input: ControlInput): void => { step(input); tick++; };
+    const fail = (detail: string): Violation => violation('walk-to-car', tick, detail, scene.active.state());
+    scene.startOnFoot!();
+    if (scene.active !== person) return fail('the game did not start on foot');
+    const to = car!.state().pose.position, away = gap(at(), to);
+    if (away < 10 || away > 30) return fail(`the car stands ${away.toFixed(1)} m from the start`);
+    for (let i = 0; i < 60 * 40 && gap(at(), to) > 2.5; i++) go({ ...NONE, throttle: 1, look: Math.atan2(to.x - at().x, -(to.z - at().z)) });
+    const why = scene.getInOut!();
+    if (why) return fail(`no way into the car after the walk: ${why}`);
+    const { enu } = cityWorld();
+    const bot = followRoute(game.routes.loop.map((p) => enu.toLocal(p)), { start: at() });
+    let driven = 0;
+    for (let i = 0; i < 60 * 240 && driven < 1000; i++) {
+      const before = at();
+      go(bot(scene.active.state(), i));
+      driven += gap(before, at());
+    }
+    if (driven < 1000) return fail(`drove only ${driven.toFixed(0)} m in 4 minutes`);
+    for (let i = 0; i < 600 && Math.abs(scene.active.state().speed) > 0.2; i++) go({ ...NONE, handbrake: 1 });
+    const stay = scene.getInOut!();
+    if (stay) return fail(`no way out of the car after the drive: ${stay}`);
+    const parked = car!.state().pose.position, heading = car!.state().heading;
+    for (let i = 0; i < 600; i++) go({ ...NONE, throttle: 1, look: heading + Math.PI });
+    if (gap(at(), parked) < 8) return fail(`walked only ${gap(at(), parked).toFixed(1)} m away from the car`);
+    if (gap(car!.state().pose.position, parked) > 0.01) return fail('the parked car moved');
+    return null;
+  }, CITY),
+};
+
 export const CITY_SCENARIOS: CorridorScenario[] = [
   ...LOOP_STARTS.map(cityLoopScenario),
   ...CORRIDOR_MONKEY_SEEDS.map(cityMonkeyScenario),
   cityWallHits,
   cityReset,
+  walkToCar,
   cityUnderpasses,
   cityTraffic5Min,
 ];
