@@ -314,7 +314,7 @@ async function main(): Promise<void> {
 
     // fps=0 (uncapped): the game then renders on every animation frame, so the gaps sampled in driveSegment are the
     // game's real frame times. With the default 30 fps cap they would read ~16.7 ms on a 60 Hz screen whatever the game does.
-    await page.goto(`${server.url}/?scene=city&fps=0&time=noon`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${server.url}/?scene=city&fps=0&time=noon&start=car`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city',
       undefined,

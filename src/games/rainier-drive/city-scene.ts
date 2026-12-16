@@ -37,7 +37,7 @@ import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
-import { canGetIn, exitSpot, GET_OUT_SPEED, PERSON_HEIGHT } from './on-foot';
+import { canGetIn, exitSpot, GET_OUT_SPEED, PERSON_HEIGHT, startSpot } from './on-foot';
 import { buildChunkGround } from './ground';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
@@ -461,6 +461,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         }
         drawPlayer();
         return null;
+      },
+      startOnFoot() {
+        const spot = startSpot(worldCar.state().pose, corridor, { x: 0, y: 0, z: 0 }); // the Space Needle is the map's origin
+        if (parked || !spot) return;
+        person.spawn(spot);
+        scene.possess(person);
+        scene.refresh!();
       },
       constraint: corridor,
       scenery,

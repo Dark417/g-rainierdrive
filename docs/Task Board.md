@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 111 / 128**
+**Done 112 / 128**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -148,7 +148,7 @@
   - [ ] **P10-F12** (0/2)
     - [ ] `P10-F12-T1` Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC · blocked
     - [ ] `P10-F12-T2` Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing
-- [ ] **P11** (5/8)
+- [ ] **P11** (6/8)
   - [x] **P11-F1** (2/2)
     - [x] `P11-F1-T1` A person who walks: capsule on Rapier's character controller, walk and run, curbs, walls
     - [x] `P11-F1-T2` The drawn person: low-poly figure, limbs swing with the way walked
@@ -156,8 +156,8 @@
     - [x] `P11-F2-T1` The person in the city scene: possess() swaps person and car; the parked car is frozen, drawn and solid, also after its chunks unloaded
     - [x] `P11-F2-T2` E gets in and out: distance and speed rules, a free spot beside the car, hint on screen; W A S D follow the camera, Shift runs; closer camera on foot
     - [x] `P11-F2-T3` F9 replay on foot: the recording says who is active and where the car stands; older recordings still load
-  - [ ] **P11-F3** (0/2)
-    - [ ] `P11-F3-T1` The new start: on foot at the Space Needle, the car 10 to 30 m away; ?start=car and the tests' server start in the car (W1 = A)
+  - [ ] **P11-F3** (1/2)
+    - [x] `P11-F3-T1` The new start: on foot at the Space Needle, the car 10 to 30 m away; ?start=car and the tests' server start in the car (W1 = A)
     - [ ] `P11-F3-T2` Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it
   - [ ] **P11-F4** (0/1)
     - [ ] `P11-F4-T1` Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation

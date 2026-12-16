@@ -47,6 +47,8 @@ export interface Scene {
   person?: Vehicle;
   /** The player gets into the car or out of it. Returns why that is not possible now, or null when it is done. */
   getInOut?(): string | null;
+  /** The start of the game on foot (P11): the player stands a few steps from the parked car. */
+  startOnFoot?(): void;
   constraint: WorldConstraint | null;
   scenery: Scenery;
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */

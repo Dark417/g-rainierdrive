@@ -35,7 +35,8 @@ The Space Needle to SeaTac loop sits inside a living 3D Seattle with street sign
 - Other cars cruise the lanes around you, turn at intersections, slow down behind traffic, and block you if you bump into them; pedestrians walk along city sidewalks (never on freeways).
 - Street signs at intersections and highway exit signs appear as you approach them.
 - Look south on a clear road and Mount Rainier sits on the horizon.
-- The car starts beside the Space Needle, pointing along the road. Press `T` anytime to jump straight to Space Needle, Pike Place, Stadiums, or SeaTac.
+- You start on foot beside the Space Needle, and your car stands a few steps away. Walk over, press `E` to get in, and drive off. Stop anywhere and press `E` to get out again: the car waits where you left it. (Add `?start=car` to the address to start in the car.)
+- The car points along the road. Press `T` anytime to jump straight to Space Needle, Pike Place, Stadiums, or SeaTac.
 - Mountains stand on the horizon wherever you are, as hazy silhouettes: Rainier from Seattle, Hood from Portland, the Sisters from Bend. Around Puget Sound they turn into real terrain when you come near.
 - City streets have sidewalks you can drive on, a little slower than on the road: the car bumps up over the curb. Where a street has a planted strip between its two directions, you can cut across it. Behind them, and at the edge of bridges, tunnels, highways and the shore, there is a wall you slide along. When you pass under an overpass or inside a covered section, a bright outline keeps your car visible.
 - Look around with the mouse, scroll the wheel to zoom from close-up to a city overview, press `H` for controls, and press `U` to hide all UI for clean scenery views.
@@ -60,6 +61,8 @@ Two steps, then drive.
 
 | Key | What it does |
 |---|---|
+| `E` | get into the car (within 3 m), or out of it (when it is nearly stopped) |
+| On foot: `W` `A` `S` `D`, hold `Shift` | walk to where you look, run |
 | `W` / `S` | go / brake; hold `S` when stopped to reverse |
 | `A` / `D` | steer left / right |
 | `Space` | handbrake |

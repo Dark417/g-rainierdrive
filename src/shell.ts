@@ -61,6 +61,8 @@ const options = {
   // a test server sets VITE_RD_TIME=noon, so pictures do not depend on when the tests run
   time: params.get('time') ?? (import.meta.env.VITE_RD_TIME as string | undefined) ?? null,
   weather: params.get('weather'),
+  // the game starts on foot; a test server sets VITE_RD_START=car, so tests start where they always did
+  start: params.get('start') ?? (import.meta.env.VITE_RD_START as string | undefined) ?? null,
 };
 
 const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
@@ -69,6 +71,7 @@ const DEFAULT_FPS = 30;
 /** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
 const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
+const FOOT_SETTLE_STEPS = 10; // the person comes to stand on the ground
 /** The sun moves a quarter of a degree per second at most (a game day in 24 minutes). */
 const ENVIRONMENT_EVERY_MS = 250;
 
@@ -182,6 +185,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
   // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
   for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+  if (options.start !== 'car' && scene.startOnFoot) {
+    scene.startOnFoot();
+    for (let i = 0; i < FOOT_SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+  }
   const input = createKeyboardInput(window, game.bindings);
   const fpsCap = resolveFpsCap();
   const frameStats = createFrameStats();

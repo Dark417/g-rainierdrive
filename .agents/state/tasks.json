@@ -1827,15 +1827,15 @@
       "id": "P11-F3-T1",
       "phase": "P11",
       "title": "The new start: on foot at the Space Needle, the car 10 to 30 m away; ?start=car and the tests' server start in the car (W1 = A)",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F2-T2"
       ],
       "tier": "normal",
       "group": "P11-F3",
       "check": "npx playwright test tests/e2e/start-on-foot.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 2/2; unit test in on-foot-exit.test. The person starts 14.0 m from the car at (52.7, 75.9), looking at it, so W alone walks there. Picture looked at."
     },
     {
       "id": "P11-F3-T2",

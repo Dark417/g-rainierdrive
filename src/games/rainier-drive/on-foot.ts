@@ -22,6 +22,33 @@ export function canGetIn(scene: Scene): boolean {
   return Math.hypot(a.x - b.x, a.z - b.z) < GET_IN_M && Math.abs(a.y - b.y) < 2;
 }
 
+/** How far from the car the game starts on foot, m. */
+export const START_M = { near: 12, far: 28 };
+
+/**
+ * Where the game starts on foot: the place on a sidewalk nearest to `goal` (the Space Needle) among those START_M from
+ * the car, on its level and in a straight line to it without a wall, facing the car; null when there is none.
+ */
+export function startSpot(car: Pose, corridor: Corridor, goal: Vec3): Pose | null {
+  const c = car.position;
+  let best: { p: Vec3; d: number } | null = null;
+  for (let r = START_M.near; r <= START_M.far; r += 2) {
+    for (let k = 0; k < 72; k++) {
+      const a = (k * Math.PI) / 36, p = { x: c.x + r * Math.sin(a), y: c.y, z: c.z - r * Math.cos(a) };
+      const d = Math.hypot(p.x - goal.x, p.z - goal.z);
+      if (best && d >= best.d) continue;
+      if (!corridor.contains(p, R + 0.2) || corridor.onRoad?.(p) !== false) continue;
+      const h = corridor.surfaceHeight(p)!;
+      let open = Math.abs(h - c.y) < 3;
+      for (let s = 1; s < r && open; s++) open = corridor.contains({ x: p.x + ((c.x - p.x) * s) / r, y: h + PERSON_HEIGHT + ((c.y - h - PERSON_HEIGHT) * s) / r, z: p.z + ((c.z - p.z) * s) / r });
+      if (open) best = { p: { ...p, y: h + PERSON_HEIGHT }, d };
+    }
+  }
+  if (!best) return null;
+  const h = Math.atan2(c.x - best.p.x, -(c.z - best.p.z));
+  return { position: best.p, rotation: { x: 0, y: Math.sin(-h / 2), z: 0, w: Math.cos(-h / 2) } };
+}
+
 /** Whether `p` is inside the box `half` (plus `grow` m) of something at `at` with this heading. */
 function inBox(p: Vec3, at: Vec3, heading: number, half: { x: number; z: number }, grow: number): boolean {
   const dx = p.x - at.x, dz = p.z - at.z, s = Math.sin(heading), c = Math.cos(heading);

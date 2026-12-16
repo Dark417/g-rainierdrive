@@ -109,6 +109,37 @@ describe('getting out of the car (P11-F2-T2)', () => {
   }, 60_000);
 });
 
+describe('the start on foot (P11-F3-T1)', () => {
+  it('the person stands on a sidewalk, 10 to 30 m from the car, sees it and can walk to it; the car drives off', async () => {
+    physics = await createPhysicsWorld();
+    scene = await game.scenes.city({ physics, view: null });
+    const s = scene, { corridor } = cityWorld();
+    const go = (n: number, i: Partial<ControlInput> = {}) => { for (let k = 0; k < n; k++) s.step({ ...IDLE, ...i }); };
+    go(120);
+    const before = s.car!.state().pose.position;
+    s.startOnFoot!();
+    expect(s.active).toBe(s.person);
+    go(10);
+    const me = s.person!.state(), p = me.pose.position, c = s.car!.state().pose.position, gap = Math.hypot(p.x - c.x, p.z - c.z);
+    console.log(`starts at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, ${gap.toFixed(1)} m from the car`);
+    expect(c).toEqual(before);
+    expect(gap).toBeGreaterThan(10);
+    expect(gap).toBeLessThan(30);
+    expect(corridor.contains(p, R)).toBe(true);
+    expect(corridor.onRoad!(p)).toBe(false);
+    expect(me.onGround).toBe(true);
+    expect(Math.cos(me.heading - Math.atan2(c.x - p.x, -(c.z - p.z)))).toBeGreaterThan(0.99);
+    let ticks = 0;
+    for (; ticks < 60 * 30 && s.getInOut!() !== null; ticks += 10) {
+      const q = s.person!.state().pose.position;
+      go(10, { throttle: 1, look: Math.atan2(c.x - q.x, -(c.z - q.z)) });
+    }
+    expect(s.active).toBe(s.car);
+    go(180, { throttle: 1 });
+    expect(Math.hypot(s.car!.state().pose.position.x - c.x, s.car!.state().pose.position.z - c.z)).toBeGreaterThan(8);
+  }, 60_000);
+});
+
 describe('keys and camera on foot (P11-F2-T2)', () => {
   it('Shift runs, and a tick without it has no extra field', () => {
     expect(game.bindings(new Set(['KeyW', 'ShiftRight']))).toEqual({ throttle: 1, brake: 0, steer: 0, handbrake: 0, run: 1 });

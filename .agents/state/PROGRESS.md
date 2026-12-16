@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:24 · P11-F3-T1: the game starts on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F3-T1: start on foot at the Space Needle, the car 14 m away; `?start=car` and the tests' server start in the car
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; start-on-foot.spec 2/2, on-foot-exit.test 6/6; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F3-T2, help, car menu, teleport and big map on foot
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Your own server on 5173 needs VITE_RD_START=car before tests use it. Nothing heavy beside a running acceptance test: it was killed twice for memory
+- For the user: none
+
 ## 2026-12-15 21:21 · P11-F2-T3: F9 replay on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
