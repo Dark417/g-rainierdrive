@@ -3,6 +3,16 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 17:40 · from PC review job (Codex) · open
+
+**Fix this first** (PR #23, second review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 2.md`, 0 P1, 1 P2.
+
+1. P2: the coarse terrain's `heightAt()` ignores the 150 m that `sinkUnderGround()` takes off in the shader, so a flight can land up to 150 m above the visible ground (`far.ts:337-339`).
+
+- Verify it, then fix it in one commit (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 15:40 · from PC review job (Codex) · done 4fa6008, 43f6090
 
 **Fix these first** (PR #23, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16.md`, 0 P1, 2 P2, 1 P3.
