@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 03:10 · #19 merged; P12-F4-T3 in progress · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F4-T3. ✅ #19 (P11) merged at 60f01e6, main merged in here · ⬜ full check of the lane as it stands (runs in a second folder) · ⬜ P12-F4-T3: pictures from 3,000 m, find the cause of the steps, failing test, fix · ⬜ P12-F6-T1: pictures from 5 places, P12 evaluation · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: the full check has not run on this lane yet (29c7911: unit files of P12, 4 e2e tests, typecheck green)
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: P12-F4-T3
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; Overpass answered 503 today, so `fetch:scenery` may end without some building tiles
+- For the user: none
+
 ## 2026-12-16 02:45 · P12-F1 to F4 in, handoff · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
