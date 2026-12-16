@@ -26,6 +26,16 @@
 - Next: `npm run playtest`, `npm run playtest:browser`, full check, then PR #20 `needs-review`
 - Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
 - Watch out: `playtest:browser` starts its server with `--bypass-lock`; e2e beside a dev server needs `RD_TEST_PORT`
+## 2026-12-16 03:58 · start mark P12-F6-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1. ⬜ pictures from 5 places in the air in `playtest:browser` · ⬜ look at them, fix what is wrong · ⬜ docs · ⬜ full check of the lane (verify, acceptance P0 to P9, playtest) · ⬜ P12 evaluation (self-check) · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d8c9d58 · backdrop.spec 3/3, 4 unit files 30/30, typecheck. The full check has not finished on this lane
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: P12-F6-T1
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: only one dev server per folder (vite's lock): a test run beside a server needs `RD_TEST_PORT` set to that server's port, started with `VITE_RD_TIME=noon VITE_RD_START=car`
 - For the user: none
 
 ## 2026-12-16 03:30 · P12-F4-T3 the horizon from the air · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
