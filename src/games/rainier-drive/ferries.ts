@@ -1,5 +1,5 @@
 // Tasks P7-3: Puget Sound ferry crossings (Roadmap P7: dock-to-dock teleport across water).
-import type { LatLon, Scene } from '../../engine/core';
+import { intoCar, type LatLon, type Scene } from '../../engine/core';
 import type { Vec3 } from '../../engine/sim';
 
 export interface FerryRoute {
@@ -94,6 +94,7 @@ export function takeFerry(scene: Scene, id: string): { from: string; to: string 
   if (!route) throw new Error(`__rd.ferry: unknown ferry "${id}"; available: ${FERRY_ROUTES.map((r) => r.id).join(', ')}`);
   if (!scene.toLocal || !scene.constraint) throw new Error('__rd.ferry: scene has no map');
   const pose = scene.constraint.nearestValidPose(scene.toLocal(route.toPos), { planar: true });
+  intoCar(scene);
   scene.active.spawn(pose, 0);
   scene.refresh?.();
   return { from: route.from, to: route.to };

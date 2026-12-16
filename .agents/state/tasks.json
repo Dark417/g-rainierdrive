@@ -1841,15 +1841,15 @@
       "id": "P11-F3-T2",
       "phase": "P11",
       "title": "Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F3-T1"
       ],
       "tier": "normal",
       "group": "P11-F3",
       "check": "npx playwright test tests/e2e/menus-on-foot.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 1/1. intoCar(scene) runs before every teleport: menu, car menu's start spot, map search, ferry, __rd.teleport, autopilot. PR #16 adds a click teleport on the big map: call intoCar there when main comes in."
     },
     {
       "id": "P11-F4-T1",

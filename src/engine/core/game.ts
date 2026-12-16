@@ -85,6 +85,11 @@ export interface Scene {
   dispose(): void;
 }
 
+/** Before a teleport: a player on foot gets into the car first, so that the car comes along (P11). */
+export function intoCar(scene: Scene): void {
+  if (scene.car && scene.active === scene.person) scene.possess(scene.car);
+}
+
 export interface GameDefinition {
   id: string;
   defaultScene: string;

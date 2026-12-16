@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:46 · P11-F3-T2: menus and teleports on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F3-T2: help shows the keys of now; car menu on foot; every teleport takes the car along and puts the person in it
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; menus-on-foot.spec 1/1; on-foot, replay, ui-controls, teleport, ferries unit tests 28/28; the full check has not run on this lane
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review, its full check is running (unit 496/496); #18 waits for its full check
+- Next: P11-F4-T1, play-test on foot (scenario and two pictures written, not run)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. PR #16 brings a click teleport on the big map: it needs intoCar() too. Nothing heavy beside a running acceptance test
+- For the user: none
+
 ## 2026-12-15 21:24 · P11-F3-T1: the game starts on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

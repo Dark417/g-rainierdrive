@@ -16,5 +16,6 @@ export type {
   VehicleAppearance,
   LatLon,
 } from './game';
+export { intoCar } from './game';
 export { createDebugApi, createFrameStats, createStepRecorder, REPORT_STEPS } from './debug';
 export type { DebugApi, DebugRecording, DebugState } from './debug';

@@ -57,7 +57,7 @@ export function createUiState(): UiStateController {
 }
 
 export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
-  { key: 'E', action: 'Get out of the car / get in (on foot: W A S D walk, Shift runs)' },
+  { key: 'E', action: 'Get out of the car (below 5 mph)' },
   { key: 'W / S', action: 'Go / brake & reverse' },
   { key: 'A / D', action: 'Steer left / right' },
   { key: 'Space', action: 'Handbrake' },
@@ -73,6 +73,17 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'H or ?', action: 'Show or hide this Controls help' },
   { key: 'U', action: 'Hide or show all UI' },
   { key: 'F9', action: 'Save a snapshot report' },
+];
+
+/** The same list while the player is on foot (P11): its first rows are the keys that differ. */
+export const FOOT_HELP: readonly { key: string; action: string }[] = [
+  { key: 'E', action: 'Get into the car (within 3 m of it)' },
+  { key: 'W / S', action: 'Walk to where you look / towards you' },
+  { key: 'A / D', action: 'Walk left / right' },
+  { key: 'Shift (hold)', action: 'Run' },
+  { key: 'Left mouse drag', action: 'Look around' },
+  { key: 'R', action: 'Back to the sidewalk' },
+  ...CONTROLS_HELP.filter((c) => !['E', 'W / S', 'A / D', 'Space', 'Shift (hold)', 'Left mouse drag', 'R'].includes(c.key)),
 ];
 
 export interface UiControlsHandle {
@@ -115,14 +126,16 @@ export function createUiControls(
     'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);min-width:340px;max-width:90vw;padding:16px 20px;' +
     'background:rgba(14,19,28,0.93);color:#f2f5f8;border:1px solid rgba(255,255,255,0.18);' +
     'border-radius:10px;font:13px/1.5 sans-serif;z-index:25;box-shadow:0 12px 32px rgba(0,0,0,0.45)';
-  const rows = CONTROLS_HELP.map(
+  const rows = (list: typeof CONTROLS_HELP): string => list.map(
     (c) =>
       `<tr><td style="padding:3px 12px 3px 0;font:12px monospace;color:#80d8ff;white-space:nowrap">${c.key}</td>` +
       `<td style="padding:3px 0">${c.action}</td></tr>`,
   ).join('');
-  help.innerHTML =
+  /** The keys of what the player controls now. */
+  const fillHelp = (): void => void (help.innerHTML =
     `<div style="font:600 15px sans-serif;margin-bottom:8px;color:#80d8ff">Controls (H or Esc to close)</div>` +
-    `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
+    `<table style="border-collapse:collapse;width:100%">${rows(scene.active === scene.person ? FOOT_HELP : CONTROLS_HELP)}</table>`);
+  fillHelp();
   document.body.appendChild(help);
 
   const ferryHint = document.createElement('div');
@@ -149,6 +162,7 @@ export function createUiControls(
     if (s.hidden || s.helpOpen || s.teleportOpen) carOpen = false;
     carMenu.setVisible(carOpen);
     document.body.classList.toggle('ui-hidden', s.hidden);
+    if (s.helpOpen) fillHelp();
     help.hidden = !s.helpOpen;
     teleportMenu.setVisible(s.teleportOpen);
   };
@@ -197,6 +211,7 @@ export function createUiControls(
       const why = scene.getInOut();
       carHint.textContent = why ?? '';
       refusedUntil = why ? performance.now() + 2500 : 0;
+      fillHelp();
       return;
     }
     if (e.code === 'KeyF' && scene.toLocal) {

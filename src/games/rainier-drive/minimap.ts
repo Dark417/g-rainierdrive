@@ -1,7 +1,7 @@
 // Task P2-M: the minimap (bottom left, follows the car, nose up) and the big map (M, north up, pan and zoom).
 // Maths and road selection are pure (tested without a DOM); the canvas drawing is a thin layer on top.
 // World axes: x = east, z = south; heading 0 = north (-z), clockwise positive.
-import type { LatLon, Scene } from '../../engine/core';
+import { intoCar, type LatLon, type Scene } from '../../engine/core';
 import { createEnu } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
 import type { VehicleState } from '../../engine/vehicle';
@@ -310,6 +310,7 @@ export function createMap(
   const jumpToPlace = (place: PlaceEntry): boolean => {
     if (!scene.constraint || !covered(place)) return false;
     const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }), { planar: true });
+    intoCar(scene);
     scene.active.spawn(pose);
     scene.refresh?.(); // car mesh, road name and signs follow at once, also while paused
     onAfterTeleport?.();

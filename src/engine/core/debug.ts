@@ -3,7 +3,7 @@ import type { Pose, Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
 import type { ControlInput, Stepper } from './loop';
-import type { LatLon, Scene, VehicleAppearance } from './game';
+import { intoCar, type LatLon, type Scene, type VehicleAppearance } from './game';
 
 const BODIES = new Set<string>(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle'] satisfies VehicleAppearance['body'][]);
 
@@ -281,12 +281,14 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const { constraint, toLocal } = scene;
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
         if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
+        intoCar(scene);
         scene.active.spawn(constraint.nearestValidPose(toLocal(p), { planar: true }));
         return jumped();
       }
       const poses = scene.safePoses ?? {};
       const pose = Object.prototype.hasOwnProperty.call(poses, p) ? poses[p] : undefined;
       if (!pose) throw new Error(`__rd.teleport: unknown pose "${p}"; available: ${Object.keys(poses).join(', ') || '(none)'}`);
+      intoCar(scene);
       scene.active.spawn(pose);
       jumped();
     },
@@ -297,6 +299,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       if (!route) throw new Error(`__rd.autopilot: unknown route "${name}"; available: ${Object.keys(routes).join(', ') || '(none)'}`);
       const { toLocal } = scene;
       if (!toLocal || !deps.followRoute) throw new Error('__rd.autopilot needs a scene on the map (P1 corridor)');
+      intoCar(scene);
       const local = route.map((p) => toLocal(p));
       const car = scene.active.state();
       const { constraint } = scene;
@@ -398,7 +401,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         if (!car || !person) throw new Error('__rd.replay: the player cannot get out of the car in this scene');
       }
       if (look) scene.setVehicleAppearance?.(look);
-      if (car && scene.active === person) scene.possess(car);
+      intoCar(scene);
       if (walk?.car) {
         car!.spawn(walk.car);
         person!.spawn(rec.spawn, rec.speed ?? 0);

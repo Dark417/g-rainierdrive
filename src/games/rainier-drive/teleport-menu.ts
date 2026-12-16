@@ -1,5 +1,5 @@
 // Tasks P3-2: Teleport menu data, pure teleport helper, and DOM overlay (#teleport-menu) for F7.1 / F7.2.
-import type { LatLon, Scene } from '../../engine/core';
+import { intoCar, type LatLon, type Scene } from '../../engine/core';
 import type { TeleportId } from './roads';
 
 export interface TeleportMenuItem {
@@ -50,6 +50,7 @@ export function sceneHasTeleport(scene: Scene, id: string): boolean {
 /** Teleports the active vehicle onto a valid road pose for `id` (prefers scene.safePoses, else nearestValidPose). */
 export function teleportToTarget(scene: Scene, id: string, teleports: Record<string, LatLon>): boolean {
   if (!sceneHasTeleport(scene, id)) return false;
+  intoCar(scene);
   const safe = scene.safePoses?.[id];
   if (safe) {
     scene.active.spawn(safe, 0);
