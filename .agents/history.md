@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p10-f11-motorcycle
+- Done: full check of the motorcycles with PR #16 in; PR #18 is out of draft and `needs-review`.
+- Decisions: none.
+- Next: review or merge of PR #18, then PR #19 gets `main` as its base.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p10-f9-map, claude/p11-f1-on-foot
 - Done: PR #17 merged on green without a second review (review-pending). Main into this lane, full check again. The run's feature work (P11 on foot) is on claude/p11-f1-on-foot.
 - Decisions: none here. PR #16 not merged: two load-time tests are red on this cloud machine, on main as well, and they are not on the user's list of PC-only tests.
