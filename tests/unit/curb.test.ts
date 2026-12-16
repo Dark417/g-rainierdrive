@@ -66,6 +66,25 @@ describe('curb', () => {
     expect(c.curbRise!({ x: 0, y: 10.5, z: 300 })).toBe(0);
   });
 
+  it('at a bend the road reaches to its corner: no curb and no sidewalk on it (review PR15 round 4 finding 1)', () => {
+    // west to the bend at (0, 0), then south; mirrored and turned the other way round too
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1]]) for (const way of [[1, 2, 3], [3, 2, 1]]) {
+      const c = build(graphOf({ 1: [-200 * sx, 0], 2: [0, 0], 3: [0, 200 * sz] }, [way]));
+      const at = (out: number) => ({ x: sx * out, y: 10.5, z: -sz * out }); // out from the corner on both axes
+      for (const out of [2, 3, 3.4]) {
+        expect(c.onRoad!(at(out)), `${out}`).toBe(true);
+        expect(c.surfaceHeight(at(out))! - 10, `${out}`).toBeCloseTo(0, 3);
+      }
+      for (const out of [3.8, 4.2]) {
+        expect(c.onRoad!(at(out)), `${out}`).toBe(false);
+        expect(c.surfaceHeight(at(out))! - 10, `${out}`).toBeCloseTo(CURB_M, 3);
+      }
+      // inside the bend the sidewalk begins at the road's edge as before
+      expect(c.onRoad!({ x: -sx * 4.5, y: 10.5, z: sz * 4.5 })).toBe(false);
+      expect(c.onRoad!({ x: -sx * 3.7, y: 10.5, z: sz * 60 })).toBe(false);
+    }
+  });
+
   it('8 and 20 m/s at 30 to 90 degrees: the car gets onto the sidewalk, upright, and stands a curb higher', async () => {
     const c = build(town(), 4);
     const { car, run } = await carOn(c);
