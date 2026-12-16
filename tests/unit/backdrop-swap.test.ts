@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ShaderLib, type BufferGeometry, type Material, type Mesh, type Object3D } from 'three';
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
-import { BACKDROP_SWAP_M, createBackdropLayer } from '../../src/engine/scenery/backdrop-layer';
+import { BACKDROP_SWAP_M, createBackdropLayer, inOutline, tileOutline } from '../../src/engine/scenery/backdrop-layer';
 import { createOpenDataScenery } from '../../src/engine/scenery/open-data';
 import { BACKDROP_REGIONS, buildBackdropStrip, destination, type BackdropJson } from '../../src/engine/scenery/backdrop';
 import { tileToLatLon } from '../../src/engine/scenery/tiles';
@@ -272,6 +272,38 @@ describe('backdrop and real terrain', () => {
     const climb = jump(); // the same place, only higher
     climb({ x: 21_300, y: 0, z: -18_400 });
     expect(climb({ x: 21_300, y: 1300, z: -18_400 })).toEqual(STRAIGHT);
+  });
+
+  it('whether a ridge at 4,500 m is joined counts from the camera, its curvature too (review PR17, 2026-12-16, finding 1)', () => {
+    const high = () => {
+      const layer = createBackdropLayer({ meta: {} as BackdropJson['meta'], regions: { seattle: { ...CENTRE, bands: [[35000, 200, 4500, 1000, 400, 4500, 18000, 1000, 0]] } } }, enu);
+      return (eye: { x: number; y?: number; z: number }): string => { layer.update(eye); return [...(layer.group.children[0] as Mesh).geometry.getIndex()!.array.slice(0, 6)].join(); };
+    };
+    let both = 0;
+    const seen = new Set<string>();
+    for (let x = -26_000; x <= -24_500; x += 50) {
+      const straight = high()({ x, z: -43_800 }), drive = high();
+      drive({ x: x + 400, z: -43_800 });
+      expect(drive({ x, z: -43_800 }), `at ${x}`).toBe(straight);
+      if (!seen.has(straight)) { seen.add(straight); both++; }
+    }
+    expect(both, 'joined at one end of the line, cut at the other').toBe(2);
+  });
+
+  it('a tile\'s outline follows its bent sides (review PR17, 2026-12-16, finding 2)', async () => {
+    const [tx, ty] = [164, 358], mid = tileToLatLon(tx + 0.5, ty + 0.5, 10);
+    const dem = async (z: number, x: number, y: number) => (z === 10 && x === tx && y === ty ? { w: 2, h: 2, heights: new Float32Array(4).fill(500) } : null);
+    const { group } = await buildFarMountains(enu, [mid.lat, mid.lon, mid.lat, mid.lon], [0, 0, 0, 0], dem, async () => null, 10, () => 0);
+    const o = tileOutline((group.children[0] as Mesh).geometry.getAttribute('position').array);
+    expect(Math.max(...o.bulge)).toBeGreaterThan(14);
+    expect(Math.max(...o.bulge)).toBeLessThan(16);
+    for (let k = 1; k < 100; k++) {
+      for (const [x, y, dx, dz] of [[k / 100, 0, 0, -1], [k / 100, 1, 0, 1], [0, k / 100, -1, 0], [1, k / 100, 1, 0]]) {
+        const p = enu.toLocal(tileToLatLon(tx + x, ty + y, 10));
+        expect(inOutline(o, p.x - dx * 0.5, p.z - dz * 0.5), `inside at ${x}, ${y}`).toBe(true);
+        expect(inOutline(o, p.x + dx * 0.5, p.z + dz * 0.5), `outside at ${x}, ${y}`).toBe(false);
+      }
+    }
   });
 
   it('beside a terrain tile, but inside its bounding box, the silhouette stays (review PR15 round 4 finding 3)', async () => {

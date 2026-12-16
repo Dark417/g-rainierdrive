@@ -204,3 +204,46 @@ test('from the air: land without a gap from below the pilot to the horizon, wher
   expect(seen.after).toEqual(seen.ground);
   expect(errors).toEqual([]);
 });
+
+test('from the air: mist behind a far ridge does not shine through it, mist in front of it and over the terrain stays (review PR21 finding 3)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const seen = await page.evaluate(async () => {
+    const load = (url: string): Promise<any> => import(/* @vite-ignore */ url);
+    const src = await (await fetch('/src/engine/scenery/backdrop-layer.ts')).text();
+    const THREE = await load(/from "([^"]*three\.js[^"]*)"/.exec(src)![1]);
+    const [{ createBackdropLayer }, { createEnu }, { HIGH_BINS, HIGH_RINGS_KM }] = await Promise.all(['scenery/backdrop-layer.ts', 'geo/index.ts', 'scenery/high-horizon.ts'].map((m) => load(`/src/engine/${m}`)));
+    const at = { lat: 47.6205, lon: -122.3493 };
+    // flat land at 100 m, and one ridge 2,600 m high 43.9 km away
+    const rings = HIGH_RINGS_KM.slice(1).map((end: number, r: number) => Array.from({ length: 360 * HIGH_BINS }, () => [(end - HIGH_RINGS_KM[r]) * 10 - 1, end === 44 ? 260 : 10]).flat());
+    const layer = createBackdropLayer({ meta: {}, regions: { here: { ...at, bands: [[0, 400, 3000, 9000, 400, 3000, 18000, 400, 3000, 27000, 400, 3000]] } } }, createEnu(at), { meta: {}, places: { here: { ...at, alt: 3000, rings } } });
+    const scene = new THREE.Scene();
+    scene.add(layer.group);
+    const tile = new THREE.Mesh(new THREE.PlaneGeometry(90_000, 90_000).rotateX(-Math.PI / 2).translate(0, 300, 0), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+    scene.add(tile);
+    layer.setTerrain([tile]);
+    layer.fromAbove(true);
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+    renderer.setSize(8, 8, false);
+    const camera = new THREE.PerspectiveCamera(0.1, 1, 10, 300_000);
+    camera.position.set(0, 3000, 0);
+    layer.update({ x: 0, y: 3000, z: 0 });
+    /** Whether a faint wall of mist `km` north shows in the picture towards a point `to` km north at height `y`. */
+    const shows = (km: number, to: number, y: number): boolean => {
+      const mist = new THREE.Mesh(new THREE.PlaneGeometry(40_000, 20_000).translate(0, 0, -km * 1000), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, depthWrite: false }));
+      camera.lookAt(0, y, -to * 1000);
+      const pixel = (): number[] => { renderer.render(scene, camera); const px = new Uint8Array(4), gl = renderer.getContext(); gl.readPixels(4, 4, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; };
+      const without = pixel();
+      scene.add(mist);
+      const withMist = pixel();
+      scene.remove(mist);
+      return without.some((v, k) => Math.abs(v - withMist[k]) > 8);
+    };
+    const out = { behind: shows(55, 43.9, 2200), before: shows(38, 43.9, 2200), overTerrain: shows(15, 20, 300), behindTerrain: shows(25, 20, 300) };
+    renderer.dispose();
+    return out;
+  });
+  expect(seen).toEqual({ behind: false, before: true, overTerrain: true, behindTerrain: false });
+  expect(errors).toEqual([]);
+});
