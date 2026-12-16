@@ -1,9 +1,10 @@
 // Tasks P5-1: Car catalog loader & lookup helpers (Design Doc 6, F9.1, F9.2).
-// Pure data only (no three.js); every vehicle shares `carPhysics` (F9.3).
+// Pure data only (no three.js); every car shares `carPhysics` (F9.3), a motorcycle has `motorcyclePhysics` (P10-F11).
 import type { VehicleCatalogEntry } from '../../engine/core';
 import carsJson from '../../../data/cars.json';
+import motorcyclesJson from '../../../data/motorcycles.json';
 
-export const CAR_CATALOG: readonly VehicleCatalogEntry[] = carsJson.cars.map((c) => ({
+const entry = (c: (typeof carsJson.cars)[number]): VehicleCatalogEntry => ({
   id: c.id,
   brand: c.brand,
   model: c.model,
@@ -11,13 +12,17 @@ export const CAR_CATALOG: readonly VehicleCatalogEntry[] = carsJson.cars.map((c)
   visualSize: [c.visualSize[0], c.visualSize[1], c.visualSize[2]],
   model3d: c.model3d,
   colors: [...c.colors],
-}));
+});
+export const CAR_CATALOG: readonly VehicleCatalogEntry[] = carsJson.cars.map(entry);
+export const MOTORCYCLES: readonly VehicleCatalogEntry[] = motorcyclesJson.motorcycles.map(entry);
+/** Everything the player can pick. */
+export const PLAYER_VEHICLES: readonly VehicleCatalogEntry[] = [...CAR_CATALOG, ...MOTORCYCLES];
 
 export const DEFAULT_CAR_ID = CAR_CATALOG[0]?.id ?? 'toyota-camry';
 
 export function findCar(id: string | null | undefined): VehicleCatalogEntry | undefined {
   if (!id) return undefined;
-  return CAR_CATALOG.find((c) => c.id === id);
+  return PLAYER_VEHICLES.find((c) => c.id === id);
 }
 
 /** Resolves a car id and optional hex paint color, falling back cleanly to the default car and its first color. */

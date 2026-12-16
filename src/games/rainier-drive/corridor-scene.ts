@@ -2,8 +2,8 @@
 import type { EngineContext, LatLon, Scene } from '../../engine/core';
 import type { Pose, Vec3 } from '../../engine/sim';
 import { createFlatScenery } from '../../engine/scenery';
-import { createCar, type Vehicle } from '../../engine/vehicle';
-import { carPhysics } from './car-physics';
+import type { Vehicle } from '../../engine/vehicle';
+import { createPlayerVehicle } from './player-vehicle';
 import { createCarVisual } from './car-visual';
 import type { RoadWorld } from './roads';
 import { roadLabel } from './hud';
@@ -60,7 +60,7 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       return poseOnRoute(local, p, fallback.position.y) ?? fallback;
     };
     const start = place({ x: 0, y: 0, z: 0 });
-    const car = createCar(physics, carPhysics);
+    const car = createPlayerVehicle(physics);
     car.spawn(start);
 
     const safePoses: Record<string, Pose> = {};
@@ -100,14 +100,18 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
       toLocal: (p) => enu.toLocal(p),
       roads: graph,
       roadName: () => road,
-      setVehicleAppearance: (a) => carBox.setAppearance(a),
+      setVehicleAppearance(a) {
+        car.use(a.body);
+        carBox.setAppearance(a);
+      },
       vehicleAppearance: () => carBox.appearance(),
       step(input) {
         const v = scene.active;
         v.applyInput(input);
         physics.step();
         v.postStep();
-        carBox.setPose(v.state().pose);
+        const s = v.state();
+        carBox.setPose(s.pose, s.lean);
         if (++steps % ROAD_NAME_EVERY === 0) road = roadLabel(graph.nearestEdge(v.state().pose.position).edge);
       },
       refresh() {

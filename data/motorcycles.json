@@ -1,0 +1,31 @@
+{
+  "physics": {
+    "massKg": 280,
+    "halfExtents": [0.4, 0.75, 1.05],
+    "wheelRadius": 0.35,
+    "suspensionRest": 0.3,
+    "suspensionStiffness": 30,
+    "suspensionDamping": 4,
+    "engineForce": 1900,
+    "brakeForce": 2300,
+    "handbrakeForce": 1100,
+    "maxSteer": 0.45,
+    "steerAtTopSpeed": 0.05,
+    "steerRate": 4,
+    "topSpeed": 30,
+    "drag": 0.1,
+    "rollingResistance": 130,
+    "bike": { "wheelX": 0.28, "wheelZ": 0.7, "maxLean": 0.75 }
+  },
+  "motorcycles": [
+    {
+      "id": "motorcycle",
+      "brand": "Motorcycle",
+      "model": "650",
+      "body": "motorcycle",
+      "visualSize": [0.8, 1.6, 2.1],
+      "model3d": null,
+      "colors": ["#a61c24", "#1c1f24", "#24478f", "#e8ecef", "#3b5e4c", "#d07a1f"]
+    }
+  ]
+}

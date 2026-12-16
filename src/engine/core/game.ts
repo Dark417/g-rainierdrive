@@ -27,10 +27,10 @@ export interface VehicleCatalogEntry {
   colors: string[];
 }
 
-/** Visual-only look of the player's car (P5-2); physics never changes. */
+/** Look of the player's car (P5-2): every car shares one physics; only `motorcycle` has its own (P10-F11). */
 export interface VehicleAppearance {
   id: string;
-  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
   visualSize: [number, number, number];
   color: number;
 }
@@ -54,7 +54,7 @@ export interface Scene {
   trafficStats?(): { vehicles: number; pedestrians: number };
   /** Active 2 km road chunk counts and floating-origin shift stats (P6-3, D6). */
   chunkStats?(): { loaded: number; total: number; originShifts: number; origin: Vec3 };
-  /** Swaps the drawn player car (shape, size, colour); never touches physics (P5-2). */
+  /** Swaps the drawn player car (shape, size, colour); between a car and a motorcycle the physics too (P5-2, P10-F11). */
   setVehicleAppearance?(a: VehicleAppearance): void;
   /** The last appearance set, or null before any. */
   vehicleAppearance?(): VehicleAppearance | null;

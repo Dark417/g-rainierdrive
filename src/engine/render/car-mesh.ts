@@ -1,4 +1,4 @@
-// A compound low-poly car (body + cabin + wheels + nose marker + two tail lights) whose look can be swapped at run time (P5-2).
+// A compound low-poly car (or motorcycle with its rider) (body + cabin + wheels + nose marker + two tail lights) whose look can be swapped at run time (P5-2).
 // Visual only: the physics box is not touched; the car's bottom sits at `-halfHeight` of the physics box.
 import {
   BoxGeometry,
@@ -13,7 +13,7 @@ import {
 } from 'three';
 import type { Pose } from '../sim';
 
-export type CarBody = 'sedan' | 'suv' | 'wagon' | 'pickup';
+export type CarBody = 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
 
 export interface CarAppearance {
   body: CarBody;
@@ -47,6 +47,22 @@ const TAIL_COLOR = 0xd41a1a;
 const TAIL_GLOW = { off: 0x500000, on: 0xff1a10 };
 const HEAD_GLOW = { off: 0x000000, on: 0xfff0c8 };
 const CLEARANCE = 0.28;
+/** The boxes of a motorcycle and its rider: material, size (w, h, l), centre x, height over the road, z. The tyres are drawn apart. */
+type Part = ['paint' | 'dark' | 'rider', number, number, number, number, number, number];
+const MOTORCYCLE: readonly Part[] = [
+  ['dark', 0.3, 0.36, 0.55, 0, 0.5, 0.02], // engine
+  ['paint', 0.28, 0.26, 0.6, 0, 0.8, -0.18], // tank
+  ['dark', 0.26, 0.1, 0.6, 0, 0.84, 0.4], // seat
+  ['paint', 0.2, 0.12, 0.34, 0, 0.86, 0.82], // tail
+  ['dark', 0.1, 0.7, 0.1, 0, 0.66, -0.66], // fork
+  ['dark', 0.76, 0.05, 0.05, 0, 1.02, -0.5], // handlebar
+  ['rider', 0.42, 0.55, 0.28, 0, 1.14, 0.22], // back
+  ['paint', 0.25, 0.27, 0.28, 0, 1.5, 0.12], // helmet
+  ['rider', 0.1, 0.1, 0.62, -0.28, 1.12, -0.16], ['rider', 0.1, 0.1, 0.62, 0.28, 1.12, -0.16], // arms
+  ['rider', 0.14, 0.16, 0.5, -0.21, 0.86, 0.1], ['rider', 0.14, 0.16, 0.5, 0.21, 0.86, 0.1], // thighs
+  ['rider', 0.12, 0.5, 0.14, -0.23, 0.58, 0.12], ['rider', 0.12, 0.5, 0.14, 0.23, 0.58, 0.12], // shins
+];
+const RIDER_COLOR = 0x2b3350;
 /** Pickup bed: height of the side rails over the bed floor, and their thickness (m). */
 const BED_RAIL_H = 0.2;
 const BED_RAIL_W = 0.1;
@@ -80,7 +96,8 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     : null;
   let parts: Object3D | null = null;
   let geos: BufferGeometry[] = [];
-  const mats: Material[] = [bodyMat, wheelMat, markMat, tailMat];
+  const riderMat = new MeshLambertMaterial({ color: RIDER_COLOR });
+  const mats: Material[] = [bodyMat, wheelMat, markMat, tailMat, riderMat];
   if (silMat) mats.push(silMat);
 
   const build = (a: CarAppearance): void => {
@@ -89,8 +106,8 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     geos = [];
     parts = new Object3D();
     const [w, h, l] = a.visualSize;
-    const s = SHAPE[a.body];
     const bottom = -(spec.rideHeight ?? spec.physicsHalfHeight);
+    const s = SHAPE[a.body === 'motorcycle' ? 'sedan' : a.body];
     const bodyH = Math.max(0.3, h * s.bodyFrac);
     const bodyY = bottom + CLEARANCE + bodyH / 2;
     const cabinH = Math.max(0.2, bottom + h - (bodyY + bodyH / 2));
@@ -101,6 +118,28 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
       m.renderOrder = order;
       parts!.add(m);
     };
+    // One hull for the see-through pass: per-part shells would show the body's hidden top through the cabin.
+    const hull = (): void => {
+      if (!silMat) return;
+      const top = bottom + h;
+      const hullH = top - (bottom + CLEARANCE);
+      const hg = new BoxGeometry(w, hullH, l);
+      geos.push(hg);
+      const sm = new Mesh(hg, silMat);
+      sm.position.set(0, bottom + CLEARANCE + hullH / 2, 0);
+      sm.scale.setScalar(1.02);
+      sm.renderOrder = 20;
+      parts!.add(sm);
+    };
+    if (a.body === 'motorcycle') {
+      for (const [mat, pw, ph, pl, x, y, z] of MOTORCYCLE) add(new BoxGeometry(pw, ph, pl), { paint: bodyMat, dark: wheelMat, rider: riderMat }[mat], x, bottom + y, z);
+      hull();
+      for (const z of [-l / 2 + WHEEL_R, l / 2 - WHEEL_R]) add(new CylinderGeometry(WHEEL_R, WHEEL_R, 0.13, 14).rotateZ(Math.PI / 2), wheelMat, 0, bottom + WHEEL_R, z);
+      add(new BoxGeometry(0.22, 0.18, 0.1), markMat, 0, bottom + 0.92, -0.74, 21);
+      add(new BoxGeometry(0.18, 0.08, 0.06), tailMat, 0, bottom + 0.86, 1.01, 21);
+      root.add(parts);
+      return;
+    }
     add(new BoxGeometry(w, bodyH, l), bodyMat, 0, bodyY, 0);
     add(new BoxGeometry(w * 0.9, cabinH, l * s.cabinLen), bodyMat, 0, bodyY + bodyH / 2 + cabinH / 2, l * s.cabinZ);
     if (a.body === 'pickup') {
@@ -116,18 +155,7 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
       }
       add(new BoxGeometry(w - 2 * BED_RAIL_W, BED_RAIL_H, BED_RAIL_W), bodyMat, 0, top + BED_RAIL_H / 2, rear - BED_RAIL_W / 2);
     }
-    // One hull for the see-through pass: per-part shells would show the body's hidden top through the cabin.
-    if (silMat) {
-      const top = bottom + h;
-      const hullH = top - (bottom + CLEARANCE);
-      const hg = new BoxGeometry(w, hullH, l);
-      geos.push(hg);
-      const sm = new Mesh(hg, silMat);
-      sm.position.set(0, bottom + CLEARANCE + hullH / 2, 0);
-      sm.scale.setScalar(1.02);
-      sm.renderOrder = 20;
-      parts.add(sm);
-    }
+    hull();
     const wheelGeo = new CylinderGeometry(WHEEL_R, WHEEL_R, 0.22, 10);
     wheelGeo.rotateZ(Math.PI / 2);
     geos.push(wheelGeo);
