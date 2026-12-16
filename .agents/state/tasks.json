@@ -1689,7 +1689,7 @@
       "id": "P10-F10-T5",
       "phase": "P10",
       "title": "Hero route: scripted drive Space Needle to Paradise, pictures at 8 places",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F10-T2",
         "P10-F10-T3",
@@ -1698,8 +1698,8 @@
       "tier": "normal",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/hero-drive.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. The bot drives all of it with 0 violations of INVARIANTS_P2; the test takes 3.3 minutes alone, so the fast check is that much longer. `playtest:browser` has 5 new checkpoints; with Space Needle, Boeing Field and Paradise that makes 8 on the route."
     },
     {
       "id": "P10-F10-T6",
@@ -1771,6 +1771,6 @@
       "notes": "2026-12-15: from the user (inbox 17:15)."
     }
   ],
-  "done": 110,
+  "done": 111,
   "total": 121
 }

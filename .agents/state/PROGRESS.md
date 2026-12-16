@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:18 · P10-F10-T5: scripted hero drive · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done; every F9 and F10 task that does not need the PC is done; the full check of the lane is running
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, hero-drive 1/1 (168 km, 0 violations); full check running
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: full check, label needs-review; then P10-F11-T1 (motorcycle) on this lane or, after the merge, a new one
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain
+
 ## 2026-12-15 18:18 · P10-F10-T4 follow-up: no hole round plain ground · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
