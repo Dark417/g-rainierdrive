@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 02:38 · from the cloud run that merged PR #18 · open
+
+**Review pending for PR #18** (merged at d23a7d6 by the user's rule: the PC was off, no review for 66 minutes after `needs-review`; label `review-pending`). For the PC review job: review `a1507db..d23a7d6` (motorcycles). GitHub's Codex review did not run on #18 and #19: its usage limit is reached. Findings become tasks here.
+
 ## 2026-12-16 00:45 · from the cloud run that merged PR #16 · open
 
 **Review pending for PR #16** (merged at a1507db by the user's rule: no review since `needs-review` of 2026-12-15 18:56; label `review-pending`). For the PC review job: review `f3149e9..a1507db`, and run the three "PC only" browser tests. Its last three commits are about the load time: typed arrays in `profile.ts` and `SegIndex`, `deferFrom` in `chunks.ts`. Findings become tasks here.

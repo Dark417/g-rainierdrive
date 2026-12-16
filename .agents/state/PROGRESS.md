@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:38 · #18 merged, main in; #19 waits for a review · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: every P11 task is done, READY (self-check). ✅ #18 merged at d23a7d6 · ✅ main merged in here (changes only Progress and history) · the next lane is claude/p12-f2-wing, stacked on this one
+- Branch: claude/p11-f1-on-foot · PR: #19 needs-review · Base: main@d23a7d6
+- Verified: 9152948, same code as this commit · typecheck; unit 531/531; acceptance P0 to P9 headless 88/88; browser 90/93, red: only the three PC-only tests
+- Review: #19 needs-review since 02:00; #16, #17 and #18 merged, review-pending
+- Next: without a PC review by 03:00 merge #19 on green, label it review-pending; then P12 on claude/p12-f2-wing
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: the Codex usage limit is reached on GitHub; the PC's reviews use Codex too, so they may fail until it resets
+
 ## 2026-12-16 02:00 · P11 done (READY, self-check); #18 and #19 need review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
