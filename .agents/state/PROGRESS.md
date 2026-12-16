@@ -39,6 +39,18 @@
 - Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
 - Watch out: three scheduled runs on one phase: `git fetch` before every commit
 - For the user: none
+## 2026-12-16 06:47 · Fix #20 checked: full check green, merge at 07:02 · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check) · ✅ the P1 load test has room again, the corridor scene loads 1.2 s sooner · ⬜ merge of #20
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: 1c1a792, same code as this commit · typecheck; unit 571/571; acceptance P0 to P9 headless 88/88; `playtest` PASS; browser 92/95, red: only the three PC-only tests
+- Review: #20 needs-review, last code change 06:02; #16, #17, #18, #19 merged, review-pending
+- Next: 1. without a PC review by 07:02 this run merges #20 and labels it review-pending. 2. claude/p12-f4-far-shards (#21): `origin/main` in, base to main, inbox entry for the review of #20, full check, label needs-review
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: the first browser run of a chain can fail at once when the dev server of the run before it is still closing (vite's lock); start it again. Frame time in the air is measured on no real GPU yet
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. The merged pull requests #16 to #20 have no review yet. The card about the P1 load test (05:46) is settled, no answer needed
+
 ## 2026-12-16 06:02 · Fix #20: the corridor scene loads 1.2 s sooner; full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
