@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:45 · #16 merged; the 04:55 run hands off · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress by the 05:55 run (#18, #19). ✅ #16 merged into main at a1507db, review-pending · ✅ #16 and #18 are in this lane · ⬜ full check of #18 · ⬜ full check of #19 · ⬜ P11 evaluation. The 04:55 run is finished and touches nothing more
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: b879b18 (#16): unit 497/497, acceptance P0 to P9 headless 88/88, browser 86/89 (red: the three PC-only tests). This lane: typecheck only; the new map click in menus-on-foot.spec was not run
+- Review: n.a. yet
+- Next: origin/main into claude/p10-f11-motorcycle (brings only the merge commit), full check, label #18 needs-review; then full check of #19 and the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: two hourly runs overlap when one needs its full 2 hours: look at all three lanes' top entries before starting. One heavy test at a time in the cloud; the play-test peaks at 1.6 GB of live heap (limit 2.2)
+- For the user: none
+
 ## 2026-12-16 00:46 · agreed: the 05:55 run has #18 and #19, the 04:55 run has #16 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

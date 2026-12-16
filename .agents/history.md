@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 22:55) · claude/p10-f9-map, merges into claude/p10-f11-motorcycle and claude/p11-f1-on-foot
+- Done: the city starts about 15 % sooner than on main before (road heights, profile and wall index in flat arrays; far road squares stream in after the first frame). PR #16 fully checked and merged (review-pending). #16 merged into #18 and both into #19, conflicts solved; map click on foot tested in `menus-on-foot.spec` (written, not run here).
+- Decisions: `docs/decisions.md` 2026-12-16 (`deferFrom`).
+- Next: the 05:55 UTC run checks #18 and #19; then the P11 evaluation.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p11-f1-on-foot
 - Done: P11 on foot is playable: the person in the city, E in and out, keys and camera on foot, F9 replay, start on foot, menus and teleports on foot, bot walk-to-car (P11-F2-T1 to P11-F3-T2 done, P11-F4-T1 mostly). In the same run PR #17 merged and PR #16 checked (claude/p10-f9-map).
 - Decisions: see `docs/decisions.md` 2026-12-15 (3 agent rows).
