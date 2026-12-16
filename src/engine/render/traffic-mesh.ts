@@ -1,6 +1,7 @@
 // Tasks P4-4: Single-draw-call InstancedMesh renderer for NPC vehicles and urban pedestrians (Design Doc 11 P4).
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Object3D } from 'three';
 import type { Vec3 } from '../sim';
+import { motorcycleGeometry } from './car-mesh';
 
 export interface TrafficRenderItem {
   position: Vec3;
@@ -8,7 +9,7 @@ export interface TrafficRenderItem {
   color: number;
   /** Cars only: width, height, length (m); absent = 1.85 x 1.45 x 4.5. */
   visualSize?: [number, number, number];
-  body?: 'sedan' | 'suv' | 'wagon' | 'pickup';
+  body?: 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
   /** Cars only: the pose to draw when it differs from `position` / `heading` (NPC junction easing, Fix #12). */
   drawPose?: { position: Vec3; heading: number };
 }
@@ -47,7 +48,7 @@ function lampPair(): BufferGeometry {
 
 /**
  * Renders up to `maxVehicles` NPC cars (body + cabin, and a dark bed on pickups) and `maxPedestrians` people (torso + head)
- * using 5 InstancedMeshes; 2 more for head and tail lamps, which the view shows only while lamps are on.
+ * using 5 InstancedMeshes, and motorcycles with their riders using 2; 2 more for head and tail lamps, which the view shows only while lamps are on.
  */
 export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): TrafficMeshHandle {
   const group = new Group();
@@ -71,6 +72,14 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   carBeds.name = 'beds';
   carBeds.frustumCulled = false;
   carBeds.count = 0;
+
+  // motorcycles only, in place of body and cabin: what is painted, and the rest with the rider
+  const bikeGeo = { paint: motorcycleGeometry(['paint']), rest: motorcycleGeometry(['dark', 'rider']) };
+  const bikeMat = { paint: new MeshLambertMaterial({ color: 0xffffff }), rest: new MeshLambertMaterial({ vertexColors: true }) };
+  const bikes = new InstancedMesh(bikeGeo.paint, bikeMat.paint, maxVehicles), riders = new InstancedMesh(bikeGeo.rest, bikeMat.rest, maxVehicles);
+  bikes.name = 'motorcycles';
+  riders.name = 'riders';
+  for (const m of [bikes, riders]) { m.frustumCulled = false; m.count = 0; }
 
   // unlit patches, two per car, seen only while lamps are on: no light of their own on the road
   const headGeo = lampPair();
@@ -98,7 +107,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
   pedHeads.frustumCulled = false;
   pedHeads.count = 0;
 
-  group.add(carBodies, carCabins, carBeds, carHeads, carTails, pedBodies, pedHeads);
+  group.add(carBodies, carCabins, carBeds, bikes, riders, carHeads, carTails, pedBodies, pedHeads);
 
   const dummy = new Object3D();
   const color = new Color();
@@ -108,6 +117,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
     carBodies.setMatrixAt(i, zero);
     carBodies.setColorAt(i, color.setHex(0xffffff));
     carCabins.setMatrixAt(i, zero);
+    bikes.setColorAt(i, color);
   }
   for (let i = 0; i < maxPedestrians; i++) {
     pedBodies.setMatrixAt(i, zero);
@@ -123,20 +133,21 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       carCabins.count = nv;
       carHeads.count = nv;
       carTails.count = nv;
-      let beds = 0;
+      let beds = 0, rides = 0;
       for (let i = 0; i < nv; i++) {
         const v = vehicles[i];
         const pos = v.drawPose?.position ?? v.position;
         const heading = v.drawPose?.heading ?? v.heading;
         const [w, h, l] = v.visualSize ?? DEFAULT_SIZE;
-        const sh = SHAPES[v.body ?? 'sedan'];
+        const bike = v.body === 'motorcycle';
+        const sh = SHAPES[!v.body || v.body === 'motorcycle' ? 'sedan' : v.body];
         const bodyH = h * 0.5;
         const cabinH = h * sh.cabinH;
         dummy.rotation.set(0, -heading, 0);
         dummy.scale.set(w / 1.85, bodyH / 0.72, l / 4.5);
         dummy.position.set(pos.x, pos.y + 0.2 + bodyH / 2, pos.z);
         dummy.updateMatrix();
-        carBodies.setMatrixAt(i, dummy.matrix);
+        carBodies.setMatrixAt(i, bike ? zero : dummy.matrix);
         carBodies.setColorAt(i, color.setHex(v.color));
 
         // Cabin slightly behind geometric center
@@ -148,11 +159,19 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
           pos.z + Math.cos(heading) * off,
         );
         dummy.updateMatrix();
-        carCabins.setMatrixAt(i, dummy.matrix);
+        carCabins.setMatrixAt(i, bike ? zero : dummy.matrix);
 
+        if (bike) {
+          dummy.scale.set(1, 1, 1);
+          dummy.position.set(pos.x, pos.y, pos.z);
+          dummy.updateMatrix();
+          bikes.setMatrixAt(rides, dummy.matrix);
+          bikes.setColorAt(rides, color.setHex(v.color));
+          riders.setMatrixAt(rides++, dummy.matrix);
+        }
         for (const [m, end] of [[carHeads, -1], [carTails, 1]] as const) {
-          const z = end * (l / 2 + 0.02);
-          dummy.scale.set(w, 1, 1);
+          const z = end * (bike ? 0.8 : l / 2 + 0.02);
+          dummy.scale.set(bike ? 0.16 : w, 1, 1); // (on a motorcycle the two run into one)
           dummy.position.set(pos.x - Math.sin(heading) * z, pos.y + 0.2 + bodyH * 0.62, pos.z + Math.cos(heading) * z);
           dummy.updateMatrix();
           m.setMatrixAt(i, dummy.matrix);
@@ -168,6 +187,8 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
         }
       }
       carBeds.count = beds;
+      for (const m of [bikes, riders]) { m.count = rides; m.instanceMatrix.needsUpdate = true; }
+      if (bikes.instanceColor) bikes.instanceColor.needsUpdate = true;
       carBeds.instanceMatrix.needsUpdate = true;
       carHeads.instanceMatrix.needsUpdate = true;
       carTails.instanceMatrix.needsUpdate = true;
@@ -200,6 +221,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
       bodyMat.dispose();
       cabinGeo.dispose();
       cabinMat.dispose();
+      for (const d of [bikeGeo.paint, bikeGeo.rest, bikeMat.paint, bikeMat.rest]) d.dispose();
       bedGeo.dispose();
       bedMat.dispose();
       headGeo.dispose();

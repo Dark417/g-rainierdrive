@@ -19,7 +19,7 @@ const all = (a: unknown[], ok: (v: unknown) => boolean): boolean => {
   return true;
 };
 
-const BODIES = new Set(['sedan', 'suv', 'wagon', 'pickup']);
+const BODIES = new Set(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle']);
 
 /** Checks a `VehicleTrafficSnapshot` against a graph with `edgeCount` edges. */
 export function checkVehicleSnapshot(s: unknown, edgeCount: number): string | null {

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:27 · WIP P10-F11-T1, P10-F11-T2: the loop ride, motorcycles in traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress P10-F11-T1 and T2. Steps: ✅ physics, shape, menu, replay · ✅ pictures looked at · ✅ T2: 5 % of the traffic, own shape and collision box, test 4/4 · ⬜ loop ride of the city on it (running) · ⬜ full check
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck green; traffic-motorcycle 4/4; motorcycle 7 of 8, the loop ride is running
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: the loop ride, tick both tasks, full check, label needs-review
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: none
+
 ## 2026-12-15 19:13 · WIP P10-F11-T1: motorcycle physics, shape and menu · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

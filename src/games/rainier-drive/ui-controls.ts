@@ -65,7 +65,7 @@ export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
   { key: 'R', action: 'Put car back on the road' },
   { key: 'T (1–5)', action: 'Teleport menu (1–5: Space Needle, Pike Place, Stadiums, SeaTac, Paradise; plus WA and OR towns)' },
   { key: 'F', action: 'Board nearby Puget Sound ferry' },
-  { key: 'C', action: 'Car & start menu (9 models, colours, start spot)' },
+  { key: 'C', action: 'Car & start menu (9 cars, a motorcycle, colours, start spot)' },
   { key: 'M / = / -', action: 'Big map (click WA city to teleport) / zoom minimap' },
   { key: 'N', action: 'Sound off / on' },
   { key: 'H or ?', action: 'Show or hide this Controls help' },

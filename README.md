@@ -73,7 +73,7 @@ Two steps, then drive.
 | `M` | open or close the big map (north up); `Esc` also closes it |
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
 | `N` | sound off / on (engine, wind, city; it starts quietly with your first key press) |
-| `C` | open the car menu: pick one of 9 cars (Toyota Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Subaru Ascent; Tesla Model Y, Cybertruck), change colour, choose a start spot, press Drive |
+| `C` | open the car menu: pick one of 9 cars (Toyota Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Subaru Ascent; Tesla Model Y, Cybertruck) or the motorcycle, change colour, choose a start spot, press Drive |
 | `H` or `?` | show or hide the controls help panel |
 | `U` | hide or show all on-screen UI |
 | `F9` | save a snapshot of the moment, to report a problem |

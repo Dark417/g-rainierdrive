@@ -3,7 +3,9 @@ import type { Pose, Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
 import type { ControlInput, Stepper } from './loop';
-import type { LatLon, Scene } from './game';
+import type { LatLon, Scene, VehicleAppearance } from './game';
+
+const BODIES = new Set<string>(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle'] satisfies VehicleAppearance['body'][]);
 
 /** Same shape as testkit's Recording (core may not import testkit). */
 export interface DebugRecording {
@@ -15,6 +17,8 @@ export interface DebugRecording {
   inputs: ControlInput[];
   /** The scene's `trafficSnapshot()` at `spawn`; absent in recordings without traffic (and in older ones). */
   traffic?: unknown;
+  /** What was driven: a motorcycle does not go where a car goes. Absent in older recordings, which play with the vehicle at hand. */
+  vehicle?: VehicleAppearance;
 }
 
 export type DebugState = VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
@@ -142,6 +146,8 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
       const rec: DebugRecording = { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
       // Only when every recorded step has its snapshot: the oldest one is the traffic at `spawn`.
       if (traffic.length > 0 && traffic.length === inputs.length) rec.traffic = structuredClone(traffic[0]);
+      const vehicle = scene.vehicleAppearance?.();
+      if (vehicle) rec.vehicle = structuredClone(vehicle);
       return rec;
     },
   };
@@ -353,6 +359,10 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         !p || !p.position || !p.rotation || !finite(p.position.x, p.position.y, p.position.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w) ||
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
       if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
+      const look = rec.vehicle;
+      if (look !== undefined && !(look && typeof look.id === 'string' && BODIES.has(look.body) && Array.isArray(look.visualSize) && look.visualSize.length === 3 && finite(...look.visualSize, look.color))) {
+        throw new Error('__rd.replay: vehicle must have id, body, visualSize and color');
+      }
       // Check the whole traffic snapshot before anything moves (review PR12 round 2); files without `traffic` stay valid.
       if (rec.traffic !== undefined && rec.traffic !== null) {
         const t = rec.traffic as { vehicles?: Record<string, unknown>; pedestrians?: Record<string, unknown> };
@@ -366,6 +376,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const err = scene.checkTraffic?.(rec.traffic);
         if (err) throw new Error(`__rd.replay: ${err}`);
       }
+      if (look) scene.setVehicleAppearance?.(look);
       scene.active.spawn(rec.spawn, rec.speed ?? 0);
       if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
       for (const input of rec.inputs) scene.step(input);

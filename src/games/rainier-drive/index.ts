@@ -7,7 +7,7 @@ import { createCityScene } from './city-scene';
 import { LOOP_VIA, OLYMPIC_VIA, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, roadWorld } from './roads';
 
 export { carPhysics, motorcyclePhysics } from './car-physics';
-export { CAR_CATALOG, DEFAULT_CAR_ID, MOTORCYCLES, PLAYER_VEHICLES, findCar, hexToColorInt, resolveCarSelection } from './cars';
+export { CAR_CATALOG, DEFAULT_CAR_ID, MOTORCYCLES, PLAYER_VEHICLES, TRAFFIC_MODELS, findCar, hexToColorInt, resolveCarSelection } from './cars';
 export { chaseCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
 export { FINE_ZONES, LOOP_VIA, OLYMPIC_VIA, ORIGIN, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';

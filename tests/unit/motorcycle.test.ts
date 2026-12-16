@@ -1,6 +1,6 @@
 // P10-F11-T1: the player's motorcycle: quicker and lighter than a car, leans into turns, never falls over, same walls.
-import { afterEach, describe, expect, it } from 'vitest';
-import { createRng, type ControlInput, type Scene } from '../../src/engine/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDebugApi, createRng, createStepRecorder, type ControlInput, type DebugRecording, type Scene } from '../../src/engine/core';
 import { createCarMesh } from '../../src/engine/render';
 import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
 import { INVARIANTS_P2, followRoute, runHeadless } from '../../src/engine/testkit';
@@ -157,6 +157,27 @@ describe('motorcycle (P10-F11-T1)', () => {
     expect(createCar(a, carPhysics).state()).not.toHaveProperty('lean');
     a.dispose();
   });
+
+  it('a recorded ride (F9) is played on the motorcycle again, also where a car was picked', async () => {
+    const scene = await sceneWith('corridor', BIKE);
+    scene.active.spawn(scene.safePoses!.spaceNeedle, 0);
+    const recorder = createStepRecorder(scene, 300);
+    for (let i = 0; i < 300; i++) recorder.step({ ...NONE, throttle: 1, steer: 0.1 * Math.sin(i / 40) });
+    const end = scene.active.state().pose.position;
+    const rec: DebugRecording = JSON.parse(JSON.stringify(recorder.recording('corridor', 0)));
+    world!.dispose();
+    const other = await sceneWith('corridor', 'toyota-camry');
+    const api = createDebugApi({
+      sceneName: 'corridor', scene: other, keyboard: { setOverride: vi.fn() } as never, keyTarget: { addEventListener: () => {} } as never,
+      loop: { stepManually: vi.fn(), setPaused: vi.fn() }, frameStats: { read: () => ({ fps: 0, frameMsP95: 0 }) },
+      recorder: { recording: () => { throw new Error('unused'); } }, canvas: null as never,
+    });
+    expect(() => api.replay({ ...rec, vehicle: { ...rec.vehicle!, body: 'tank' as never } })).toThrow(/vehicle/);
+    api.replay(rec);
+    expect(other.vehicleAppearance!()!.body).toBe('motorcycle');
+    const p = other.active.state().pose.position;
+    expect(Math.hypot(p.x - end.x, p.z - end.z)).toBeLessThan(0.01);
+  }, 60_000);
 
   it('the autopilot rides the whole loop of the city on it with no violation', async () => {
     const { enu } = cityWorld();

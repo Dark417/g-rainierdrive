@@ -99,6 +99,8 @@ const AIR_DAMPING = 3;
 /** A motorcycle comes upright at this rate, 1/s, and its lean follows its turn at this one. */
 const BIKE_UPRIGHT = 10;
 const BIKE_LEAN = 6;
+/** Damping of its nose going up and down, 1/s: half as long as a car, it was thrown over backwards by a bump on 5th Avenue at 22 m/s. */
+const BIKE_PITCH = 8;
 
 /** A wheel ray hit on a face whose normal has a smaller world-up part (steeper than 60 degrees) is not ground. */
 const MIN_GROUND_NORMAL_Y = 0.5;
@@ -186,13 +188,15 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     };
   }
 
-  /** Turns a motorcycle's body upright about its own long axis; nose up and down and the heading stay free. */
+  /** Turns a motorcycle's body upright about its own long axis and calms its nose; the heading stays free. */
   function holdUpright(): void {
     const q = body.rotation(), w = body.angvel();
     const bx = 2 * (q.x * q.z + q.w * q.y), by = 2 * (q.y * q.z - q.w * q.x), bz = 1 - 2 * (q.x * q.x + q.y * q.y); // its back (+z)
     const roll = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)); // positive = on its left side
     const add = -BIKE_UPRIGHT * roll - (w.x * bx + w.y * by + w.z * bz);
-    body.setAngvel({ x: w.x + add * bx, y: w.y + add * by, z: w.z + add * bz }, true);
+    const rx = 1 - 2 * (q.y * q.y + q.z * q.z), ry = 2 * (q.x * q.y + q.w * q.z), rz = 2 * (q.x * q.z - q.w * q.y); // its right (+x)
+    const calm = -Math.min(1, BIKE_PITCH * SIM_DT) * (w.x * rx + w.y * ry + w.z * rz);
+    body.setAngvel({ x: w.x + add * bx + calm * rx, y: w.y + add * by + calm * ry, z: w.z + add * bz + calm * rz }, true);
   }
 
   return {

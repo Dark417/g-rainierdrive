@@ -30,7 +30,7 @@ import {
 } from '../../engine/world';
 import { createPlayerVehicle } from './player-vehicle';
 import { createCarVisual } from './car-visual';
-import { CAR_CATALOG } from './cars';
+import { TRAFFIC_MODELS } from './cars';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
@@ -278,7 +278,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const traffic = hasTraffic ? createTrafficSystem(graph, {
           maxVehicles: 36,
           maxPedestrians: 44,
-          models: CAR_CATALOG.map((c) => ({ id: c.id, body: c.body as 'sedan' | 'suv' | 'wagon' | 'pickup', visualSize: c.visualSize, colors: c.colors })),
+          models: TRAFFIC_MODELS,
         }) : null;
     const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
     let scenery: Scenery = createFlatScenery();
