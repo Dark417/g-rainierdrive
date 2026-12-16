@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-16 | When finer terrain arrives under the wing and lies higher, the wing is lifted to keep its height over the land, up to 30 m; land that changes far below moves nothing. Take-off stands the pilot on the land as it is at that moment. | The coarse tiles at Mount Si lie up to 45 m under the fine ones: an early `E` ended the flight at once. Refusing `E` until everything is loaded would make the player wait, for ever when a tile is missing. | agent |
 | 2026-12-16 | While the player flies, the horizon is a sheet of land made for the launch place (`data/high-horizon.json`, new file, 180 KB; `Scenery.fromAbove`, optional, add-only) instead of the curtains; near its end the terrain takes the sheet's pale colour. On the ground nothing changes. | Curtains hide what is behind them only for an eye near the ground. A wider circle of real terrain would need more tiles to download, which is the user's to decide. | agent |
 | 2026-12-16 | The tools that read z9 elevation tiles replace a pixel more than 400 m off the median of the 5 x 5 round it; `data/backdrop.json` is made again with it. | The source has broken pixels: 6,020 m beside the Columbia, 8,420 m south of Medford. They stood as needles on the horizon, from the roads too. | agent |
 | 2026-12-16 | Wingsuit (card G5 = "A if F3 feels good"): P12-F5-T1 waits until the user has flown once. | Whether it feels good is the user's to say. | agent |

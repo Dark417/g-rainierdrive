@@ -64,6 +64,7 @@ const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road na
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
 const TAKE_OFF_M = 10; // m the wing lifts the pilot at take-off: on a gentle slope it would touch down again at once
+const SWAP_CLEAR_M = 30; // m over the land the wing keeps when finer terrain arrives under it
 const AFTER_LANDING = 90; // steps on the ground before the player is back in the car
 const HIGH_UP_M = 300; // m over the ground from which on there is no traffic and no street sign: too small to see
 const FOREST_M = 1500; // m, trees around a wing
@@ -383,6 +384,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let launch: LaunchPlace | null = null;
     let waiting = false; // at the launch place, not in the air yet
     let landedFor = 0; // steps since the landing
+    let under: Vec3 | null = null; // the land below the wing after the last step
+    /** A finer terrain tile took the place of a coarse one and lies higher: the wing keeps its height over it, up to SWAP_CLEAR_M. */
+    const keepClearOfNewLand = (): void => {
+      if (!under) return;
+      const g = wing.glideState(), now = floorAt(under.x, under.z);
+      const least = now + Math.min(g.position.y - under.y, SWAP_CLEAR_M);
+      if (now > under.y && g.position.y < least) wing.setGlideState({ ...g, position: { ...g.position, y: least } });
+    };
     /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded. */
     const standAtLaunch = (): void => {
       const { at, height, heading } = launch!, p = enu.toLocal(at);
@@ -618,6 +627,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         air.wind = place.wind;
         waiting = true;
         landedFor = 0;
+        under = null;
         standAtLaunch();
         scene.possess(wing);
         scene.refresh!();
@@ -641,6 +651,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       getInOut() {
         if (flying()) {
           if (!waiting) return 'Land first';
+          standAtLaunch(); // the land may have loaded since the last step
           const { pose } = wing.state();
           waiting = false;
           wing.spawn({ position: { ...pose.position, y: pose.position.y - PERSON.originHeight + TAKE_OFF_M }, rotation: pose.rotation });
@@ -714,9 +725,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         }
         if (v === wing) {
           if (waiting) standAtLaunch();
-          else if (landedFor === 0) v.applyInput(input);
+          else if (landedFor === 0) {
+            keepClearOfNewLand();
+            v.applyInput(input);
+          }
           physics.step(); // the rest of the world: the parked car, the boxes of the NPCs
           const s = v.state(), p = s.pose.position;
+          under = waiting ? null : { x: p.x, y: floorAt(p.x, p.z), z: p.z };
           if (!waiting && (s.onGround || p.y <= floorAt(p.x, p.z) + LANDING_HEIGHT) && ++landedFor > AFTER_LANDING) {
             // card G3 = A: the player and the car are on the nearest road
             scene.possess(worldCar);

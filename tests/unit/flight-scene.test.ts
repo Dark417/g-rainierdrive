@@ -82,6 +82,37 @@ describe('flying in the city scene (P12-F3-T1)', () => {
     expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeGreaterThan(5);
   }, 120_000);
 
+  // P12-F6-T1: coarse terrain tiles lay up to 45 m below the fine ones that replaced them; the flight was over at once.
+  it.each([['before E', 0], ['after E', 120]])('finer land that arrives %s does not end the flight', async (_when, ticksAfterE) => {
+    let fine = false;
+    await city((x, z) => { const h = groundAt(x, z); return h === null ? null : fine ? h : h - 40; });
+    scene.toLaunch!('campMuir');
+    go(10, () => ({}), AIR);
+    if (ticksAfterE === 0) fine = true; // no step in between: the page draws tiles while the game is paused
+    expect(scene.getInOut!()).toBeNull();
+    go(ticksAfterE, () => ({}), AIR);
+    fine = true;
+    go(1200, () => ({}), AIR.filter((i) => i.id !== 'no-tunnel'));
+    expect(scene.flight!()).not.toBeNull();
+    const { x, y, z } = scene.active.state().pose.position;
+    expect(y - groundAt(x, z)!).toBeGreaterThan(5);
+  }, 120_000);
+
+  // ... and land that rises far below does not move the wing.
+  it('finer land far below changes nothing', async () => {
+    let more = 0;
+    await city((x, z) => { const h = groundAt(x, z); return h === null ? null : h - 300 + more; });
+    scene.toLaunch!('campMuir');
+    scene.getInOut!();
+    go(600, () => ({}), AIR);
+    more = -300;
+    go(60, () => ({}), AIR);
+    const before = scene.active.state().pose.position.y;
+    more = 0;
+    go(1, () => ({}), AIR);
+    expect(Math.abs(scene.active.state().pose.position.y - before)).toBeLessThan(0.1);
+  }, 120_000);
+
   it('without known land the flight still ends, at the height of the nearest road', async () => {
     await city();
     scene.toLaunch!('tigerMountain');

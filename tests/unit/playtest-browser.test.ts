@@ -152,4 +152,12 @@ describe('browser playtest report & helpers (P2-14)', () => {
     expect(md).toContain('| T menu: did not open on T |');
     expect(md).toContain('| NONE |');
   });
+
+  // P12-F6-T1: a shot "from the air" of a car on the nearest road would prove nothing.
+  it('counts a flight checkpoint where nobody flies as a failure', () => {
+    const flown = makeShots(7).map((c, i) => (i === 0 ? { ...c, flightM: 240 } : c));
+    expect(browserFailures(cleanBrowser({ checkpoints: flown }))).toEqual([]);
+    const landed = makeShots(7).map((c, i) => (i === 0 ? { ...c, flightM: null } : c));
+    expect(browserFailures(cleanBrowser({ checkpoints: landed }))).toEqual(['checkpoint cp-0: not in flight']);
+  });
 });

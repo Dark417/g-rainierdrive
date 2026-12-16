@@ -32,6 +32,8 @@ export interface CheckpointShot {
   expectSigns?: boolean;
   /** The HUD shows the road name at the shot. */
   hudShown?: boolean;
+  /** A shot of a flight (P12): height over the ground (m); null = nobody was flying, a finding. */
+  flightM?: number | null;
 }
 
 export interface BrowserDriveResult {
@@ -87,6 +89,7 @@ export function browserFailures(browser: BrowserPlaytestData): string[] {
     if (cp.expectTraffic && (cp.vehicles ?? 0) === 0) reasons.push(`checkpoint ${cp.id} shows no traffic (0 NPC cars after the warm-up)`);
     if (cp.menuError) reasons.push(`checkpoint ${cp.id}: teleport menu ${cp.menuError}`);
     if (cp.expectSigns && (cp.signs ?? []).length === 0) reasons.push(`checkpoint ${cp.id} has no street sign name within 250 m in the road data`);
+    if (cp.flightM === null) reasons.push(`checkpoint ${cp.id}: not in flight`);
     if (cp.hudShown === false) reasons.push(`checkpoint ${cp.id}: the HUD does not show the road name`);
   }
   if (browser.consoleErrors.length > 0) {

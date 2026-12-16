@@ -33,6 +33,8 @@ interface CheckpointDef {
   viaMenu?: boolean;
   /** On foot (P11): where the game starts, then beside the car after walking to it; no teleport, in this order. */
   foot?: 'start' | 'car';
+  /** In the air (P12): `target` is a launch place of the T menu; take off with E and fly straight on for this long (0 = still on the ground there). */
+  flyS?: number;
 }
 
 /** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
@@ -60,6 +62,12 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'crater-lake', label: 'Crater Lake', target: 'craterLake' },
   { id: 'portland', label: 'Portland downtown (P9 streets)', target: 'portland', expectTraffic: true },
   { id: 'tacoma', label: 'Tacoma downtown (P9 streets)', target: 'tacoma', expectTraffic: true },
+  // from the air (P12-F6-T1): look at the ridges, the horizon, the trees, the haze, the towns
+  { id: 'air-muir-launch', label: 'Flight: ready at Camp Muir', target: 'campMuir', flyS: 0 },
+  { id: 'air-muir', label: 'Flight: 60 s from Camp Muir', target: 'campMuir', flyS: 60 },
+  { id: 'air-muir-far', label: 'Flight: 10 min from Camp Muir', target: 'campMuir', flyS: 600 },
+  { id: 'air-mount-si', label: 'Flight: 60 s from Mount Si', target: 'mountSi', flyS: 60 },
+  { id: 'air-tiger', label: 'Flight: 60 s from Tiger Mountain', target: 'tigerMountain', flyS: 60 },
 ];
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
@@ -200,6 +208,7 @@ type BrowserRd = {
   step(n: number): void;
   resume(): void;
   signs?(): { street: string[]; landmarks: string[] };
+  flight(): { waiting: boolean; height: number } | null;
 };
 
 /** Teleports like a player: T opens `#teleport-menu`, a click on the spot's button, the menu closes. Returns what failed. */
@@ -231,6 +240,23 @@ async function walkToCar(page: Page): Promise<string | undefined> {
   }
   await page.keyboard.up('KeyW');
   return (await hint.isVisible()) ? undefined : 'never reached the car on foot';
+}
+
+/** Takes off with E and flies straight on for `seconds`, 10 s at a time so the terrain keeps up. Returns what failed. */
+async function flyOn(page: Page, seconds: number): Promise<string | undefined> {
+  await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.pause());
+  await page.keyboard.press('KeyE');
+  for (let t = 0; t < seconds; t += 10) {
+    const flight = await page.evaluate((n) => {
+      const rd = (window as unknown as { __rd: BrowserRd }).__rd;
+      rd.step(n);
+      return rd.flight();
+    }, 600);
+    if (!flight) return `landed within ${t + 10} s`;
+    if (flight.waiting) return 'did not take off on E';
+    await waitSceneryReady(page);
+  }
+  return undefined;
 }
 
 async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> {
@@ -347,9 +373,14 @@ async function main(): Promise<void> {
 
     const checkpoints: CheckpointShot[] = [];
     for (const cp of CHECKPOINTS) {
-      const menuError = cp.viaMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
+      const byMenu = cp.viaMenu === true || cp.flyS !== undefined;
+      const menuError = byMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
       if (cp.foot) {
         const lost = cp.foot === 'car' ? await walkToCar(page) : undefined;
+        if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
+      } else if (cp.flyS !== undefined) {
+        await waitSceneryReady(page);
+        const lost = cp.flyS > 0 && !menuError ? await flyOn(page, cp.flyS) : undefined;
         if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
       } else if (!cp.viaMenu || menuError) {
         await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
@@ -373,16 +404,18 @@ async function main(): Promise<void> {
         const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
         const sg = rd.signs?.() ?? { street: [], landmarks: [] };
         const hud = document.getElementById('hud');
-        const hudShown = !!hud && hud.getClientRects().length > 0 && !!st.roadName // fixed-position: offsetParent is always null
-           && (hud.textContent ?? '').includes(st.roadName);
-        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown };
+        const hudWants = rd.flight() ? 'm up' : st.roadName; // in the air the HUD shows the height, not a road
+        const hudShown = !!hud && hud.getClientRects().length > 0 && !!hudWants // fixed-position: offsetParent is always null
+           && (hud.textContent ?? '').includes(hudWants);
+        return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown, flightM: rd.flight()?.height ?? null };
       });
       checkpoints.push({
         id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings,
         landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true,
-        viaMenu: cp.viaMenu === true && !menuError, menuError, signs: info.signs, expectSigns: cp.viaMenu === true, hudShown: info.hudShown,
+        viaMenu: byMenu && !menuError, menuError, signs: info.signs, expectSigns: cp.viaMenu === true, hudShown: info.hudShown,
+        flightM: cp.flyS === undefined ? undefined : info.flightM,
       });
-      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, ${cp.viaMenu ? `T menu ${menuError ?? 'ok'}, ` : ''}signs=${info.signs.length}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
+      console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, ${byMenu ? `T menu ${menuError ?? 'ok'}, ` : ''}${info.flightM === null ? '' : `${Math.round(info.flightM)} m up, `}signs=${info.signs.length}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
     }
 
     await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());
