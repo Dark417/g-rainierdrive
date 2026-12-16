@@ -2,7 +2,7 @@
 // ignores throttle, brake, steering or handbrake (or a scene without its test wall) fails (P0-14).
 import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
-import { ABOVE_GROUND, INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, soarBot, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
+import { ABOVE_GROUND, INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, soarBot, type Bot, type Recording, type RunResult, type Violation } from '../../src/engine/testkit';
 import type { Vec3 } from '../../src/engine/sim';
 import { DEFAULT_PARAGLIDER, type VehicleState } from '../../src/engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
@@ -202,6 +202,20 @@ async function driven(
         inputs = [];
       };
     }
+    let flight: Recording['flight'];
+    if (scene.getInOut) {
+      const inOut = scene.getInOut.bind(scene);
+      scene.getInOut = () => {
+        const why = inOut(), start = why === null ? scene.flightState?.() : null;
+        if (start) { // a take-off: the recording begins in the air
+          flight = { start, changes: [] };
+          spawn = scene.active.state().pose;
+          speed = 0;
+          inputs = [];
+        }
+        return why;
+      };
+    }
     let ticks = 0;
     let distanceM = 0;
     const step = (i: ControlInput) => {
@@ -213,7 +227,7 @@ async function driven(
       ticks++;
     };
     const v = body(scene, step);
-    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: sceneName, spawn, speed, inputs } };
+    return { ok: v === null, ticks, topSpeed: scene.active.topSpeed, distanceM, violations: v ? [v] : [], recording: { seed: 0, scene: sceneName, spawn, speed, inputs, ...(flight ? { flight } : {}) } };
   } finally {
     scene.dispose();
     physics.dispose();

@@ -248,3 +248,29 @@ describe('city scenarios (P2-6)', () => {
     expect(r.violations.length).toBeGreaterThan(0);
   }, 120_000);
 });
+
+// Review PR #20, finding 6: the recording of a failed flight starts in the air, not with the car.
+it('a failed flight of the bot is recorded from its take-off on', async () => {
+  const sinking: GameDefinition = {
+    ...game,
+    scenes: {
+      [CITY]: async (ctx): Promise<Scene> => {
+        const scene = await game.scenes[CITY](ctx), step = scene.step.bind(scene);
+        let n = 0;
+        return Object.assign(scene, {
+          step(i: ControlInput) {
+            step(i);
+            if (++n !== 200) return;
+            const f = scene.flightState!()!, p = f.wing.position;
+            scene.trackFlight!({ ...f.wing, position: { ...p, y: p.y - 400 } }, 0); // into the ground
+          },
+        });
+      },
+    },
+  };
+  const { ok, recording } = await CITY_SCENARIOS.find((s) => s.name === 'soar-camp-muir')!.run(sinking, { ticks: 400 });
+  expect(ok).toBe(false);
+  expect(recording.flight!.start).toMatchObject({ launch: 'campMuir', waiting: false });
+  expect(recording.spawn.position).toEqual(recording.flight!.start.wing.position);
+  expect(recording.inputs.length).toBeGreaterThan(199);
+}, 60_000);
