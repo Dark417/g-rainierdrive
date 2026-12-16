@@ -466,10 +466,14 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     s0: number, s1: number, q0: number, q1: number, out: number[], g: number, foot: (s: number) => [number, number],
   ): void => {
     const at5 = (f: typeof to): [number, number][] => [f(s0, q0), f(s1, q0), f(s1, q1), f(s0, q1), f((s0 + s1) / 2, (q0 + q1) / 2)];
-    const probe = at5(test);
+    const probe = at5(test), [px, pz] = probe[4];
+    let reach = 0; // of the probes from the middle one: a cut further off holds none of them
+    for (const [x, z] of probe) reach = Math.max(reach, Math.hypot(x - px, z - pz));
     let least = Infinity; // the size down to which this cell is split
     for (const list of [b.cuts, b.roads]) {
       for (const c of list) {
+        const t = c.l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - c.ax) * c.dx + (pz - c.az) * c.dz) / c.l2));
+        if ((px - c.ax - t * c.dx) ** 2 + (pz - c.az - t * c.dz) ** 2 > (c.r + reach) ** 2) continue;
         let n = 0;
         for (const [x, z] of probe) if (inCut(c, x, z, 0.1)) n++; // (0.1: the probes lie a little inside the cell)
         if (n === 5) return; // wholly inside one convex cut

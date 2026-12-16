@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 23:05 · PR #16: the city loads faster than on main, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: ✅ load time fixed · ⬜ full check of this commit · ⬜ merge #16 by the 60-minute rule
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: this commit · typecheck; `city.spec` "loads in under 10 s" 5 of 5 (8.5 to 9.1 s); side by side in the same minutes: main 8.6 to 9.4 s, this lane 8.5 to 8.8 s (before: 9.0 to 9.1 s); the start square's mesh is the same to 0.1 mm (hash). Full check: running
+- Review: needs-review since 2026-12-15 18:56 (PC); its GitHub Codex findings are fixed
+- Next: full check green, then merge #16, label it review-pending; main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the city's load is still 85 to 90 % of its 10 s limit on a cloud machine; a slow machine can go over. The cost sits in the road heights (`makeHeights`), the unions and the streamed squares of the first 120 steps
+- For the user: none
+
 ## 2026-12-15 22:43 · PR #16: the city loads about 9 % slower than on main · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
