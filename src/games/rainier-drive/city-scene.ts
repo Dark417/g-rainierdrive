@@ -352,6 +352,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const s = body.state();
         return { ...s, pose: { position: fo.toWorld(s.pose.position), rotation: s.pose.rotation } };
       },
+      motion: () => body!.motion!(),
+      setMotion: (to) => body!.setMotion!(to),
       dispose() {
         body?.dispose();
         body = null;
@@ -660,6 +662,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         landedFor = to.landedFor;
         wing.setGlideState(to.wing);
         scene.refresh!();
+      },
+      trackFlight(to, landed) {
+        if (!flying() || waiting) return;
+        wing.setGlideState(to);
+        landedFor = landed;
+        under = null; // the land of the recording may lie elsewhere
+        drawPlayer();
       },
       getInOut() {
         if (flying()) {

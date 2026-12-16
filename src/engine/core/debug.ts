@@ -1,11 +1,19 @@
 // Debug API behind window.__rd (Design Doc 4.9). Pure logic: main.ts wires it to `window`.
 import type { Pose, Vec3 } from '../sim';
-import type { VehicleState } from '../vehicle';
+import type { CharacterMotion, Vehicle, VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
 import type { ControlInput, Stepper } from './loop';
 import { intoCar, type FlightState, type LatLon, type Scene, type VehicleAppearance } from './game';
 
 const BODIES = new Set<string>(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle'] satisfies VehicleAppearance['body'][]);
+
+/** What was moved without an input before input `tick`: a teleport or R (`car`, `person`), another vehicle. */
+export interface RecordedJump {
+  tick: number;
+  vehicle?: VehicleAppearance;
+  car?: { pose: Pose; speed: number };
+  person?: Pose;
+}
 
 /** Same shape as testkit's Recording (core may not import testkit). */
 export interface DebugRecording {
@@ -19,15 +27,27 @@ export interface DebugRecording {
   traffic?: unknown;
   /** What was driven: a motorcycle does not go where a car goes. Absent in older recordings, which play with the vehicle at hand. */
   vehicle?: VehicleAppearance;
+  /** Absent in older recordings and when nothing jumped. */
+  jumps?: RecordedJump[];
   /** Only when the player was on foot at some time (P11); absent = in the car all the time, as in every older recording. */
   onFoot?: {
     /** The player walked at `spawn`, which is then the person's pose, and the car stood here. */
     car?: Pose;
+    /** How the person moved at `spawn`; absent in older recordings, which begin at `speed` along the nose. */
+    motion?: CharacterMotion;
     /** Before input `tick` the player got out and stood at `pose`, or got into the car (`pose` null). */
     changes: { tick: number; pose: Pose | null }[];
   };
   /** Only when the player flew at some time (P12): the flight at `spawn`, if it had begun, and what changed before input `tick` (null = in the car or on foot again). */
-  flight?: { start: FlightState | null; changes: { tick: number; to: FlightState | null }[] };
+  flight?: {
+    start: FlightState | null;
+    changes: { tick: number; to: FlightState | null }[];
+    /**
+     * The wing after every input: x, y, z, heading, bank, speed, climb, steps since the landing; null when it was not
+     * in the air. The land of the replay may be finer or coarser than the one flown over. Absent in older recordings.
+     */
+    track?: (number[] | null)[];
+  };
 }
 
 export type DebugState = VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
@@ -128,56 +148,95 @@ const WINDOW_MS = 2000;
 export const REPORT_STEPS = 600; // last 10 s at 60 Hz
 const REPORT_URL = '/__rd/report';
 
+/** What the recorder keeps of one step; everything but `input` and `flown` as it was before the step. */
+interface Frame {
+  input: ControlInput;
+  pose: Pose;
+  speed: number;
+  /** Where the car stood while the player walked; null = in the car or flying. */
+  car: Pose | null;
+  motion: CharacterMotion | null;
+  flight: FlightState | null;
+  traffic: unknown; // the scene's traffic snapshot, null in scenes without traffic
+  look: VehicleAppearance | null;
+  /** What moved since the step before, without an input. */
+  jump: Omit<RecordedJump, 'tick'> | null;
+  /** The flight after the step. */
+  flown: FlightState | null;
+}
+
+const JUMP_M = 0.01; // m; less is the rounding of a moved origin
+const moved = (a: Pose, b: Pose): boolean => {
+  const p = a.position, q = b.position, r = a.rotation, s = b.rotation;
+  return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > JUMP_M || Math.abs(r.x * s.x + r.y * s.y + r.z * s.z + r.w * s.w) < 1 - 1e-6;
+};
+
 /**
  * Wraps a scene as the loop's stepper and remembers the inputs actually applied in the last REPORT_STEPS steps,
- * plus the pose and forward speed before the oldest one (the replay's spawn). Sideways and vertical velocity and spin
- * are not recorded, so a replay that starts mid-slide is close, not exact.
+ * plus the pose and forward speed before the oldest one (the replay's spawn), and what moved the player between two
+ * steps (teleport, R, another vehicle). Sideways and vertical velocity and spin of a car are not recorded, so a replay
+ * that starts mid-slide is close, not exact.
  */
 export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepper & { recording(sceneName: string, seed: number): DebugRecording } {
-  const inputs: ControlInput[] = [];
-  const poses: Pose[] = [];
-  const speeds: number[] = [];
-  const cars: (Pose | null)[] = []; // where the car stood before each step; null = the player was in it
-  const flights: (FlightState | null)[] = []; // the flight before each step; null = not flying
-  const traffic: unknown[] = []; // the scene's traffic snapshot before each recorded step (scenes with traffic only)
+  const frames: Frame[] = [];
+  const theCar = (): Vehicle => scene.car ?? scene.active;
+  /** Where everybody is after a step. */
+  const places = () => ({ active: scene.active, player: scene.active.state(), car: theCar().state(), look: scene.vehicleAppearance?.() ?? null });
+  let after: ReturnType<typeof places> | null = null;
+  const jumpSince = (last: ReturnType<typeof places>, now: ReturnType<typeof places>): Frame['jump'] => {
+    const jump: NonNullable<Frame['jump']> = {};
+    if (now.look && JSON.stringify(now.look) !== JSON.stringify(last.look)) jump.vehicle = now.look;
+    const driving = now.active === last.active && now.active === theCar();
+    if (moved(now.car.pose, last.car.pose) || (driving && Math.abs(now.car.speed - last.car.speed) > 0.01)) jump.car = { pose: now.car.pose, speed: now.car.speed };
+    if (now.active === scene.person && last.active === scene.person && moved(now.player.pose, last.player.pose)) jump.person = now.player.pose;
+    return Object.keys(jump).length > 0 ? jump : null;
+  };
+  const capture = (input: ControlInput, now: ReturnType<typeof places>): Frame => {
+    const onFoot = !!scene.car && scene.active === scene.person;
+    return {
+      input: { ...input },
+      pose: structuredClone(now.player.pose),
+      speed: now.player.speed,
+      car: onFoot ? now.car.pose : null,
+      motion: onFoot ? scene.person!.motion?.() ?? null : null,
+      flight: scene.flightState?.() ?? null,
+      traffic: scene.trafficSnapshot?.() ?? null,
+      look: now.look,
+      jump: after && jumpSince(after, now),
+      flown: null,
+    };
+  };
   return {
     step(input) {
-      const { pose, speed } = scene.active.state();
-      inputs.push({ ...input });
-      poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
-      speeds.push(speed);
-      cars.push(scene.car && scene.active === scene.person ? scene.car.state().pose : null);
-      flights.push(scene.flightState?.() ?? null);
-      const snap = scene.trafficSnapshot?.() ?? null;
-      if (snap !== null) traffic.push(snap);
-      if (inputs.length > capacity) {
-        inputs.shift();
-        poses.shift();
-        speeds.shift();
-        cars.shift();
-        flights.shift();
-      }
-      if (traffic.length > inputs.length) traffic.shift();
+      frames.push(capture(input, places()));
+      if (frames.length > capacity) frames.shift();
       scene.step(input);
+      after = places();
+      frames[frames.length - 1].flown = scene.flightState?.() ?? null;
     },
     recording(sceneName, seed) {
-      const spawn = poses[0] ?? scene.active.state().pose;
-      const speed = speeds[0] ?? scene.active.state().speed;
-      const rec: DebugRecording = { seed, scene: sceneName, spawn: structuredClone(spawn), speed, inputs: inputs.map((i) => ({ ...i })) };
+      const first = frames[0] ?? capture({ throttle: 0, brake: 0, steer: 0, handbrake: 0 }, places()); // F9 before the first step
+      const all = frames.length > 0 ? frames : [first];
+      const rec: DebugRecording = { seed, scene: sceneName, spawn: first.pose, speed: first.speed, inputs: frames.map((f) => f.input) };
       // Only when every recorded step has its snapshot: the oldest one is the traffic at `spawn`.
-      if (traffic.length > 0 && traffic.length === inputs.length) rec.traffic = structuredClone(traffic[0]);
-      const vehicle = scene.vehicleAppearance?.();
-      if (vehicle) rec.vehicle = structuredClone(vehicle);
-      if (cars.some((c) => c !== null)) {
-        const changes = cars.flatMap((c, tick) => (tick > 0 && (c === null) !== (cars[tick - 1] === null) ? [{ tick, pose: c && poses[tick] }] : []));
-        rec.onFoot = structuredClone({ ...(cars[0] ? { car: cars[0] } : {}), changes });
+      if (frames.length > 0 && frames.every((f) => f.traffic !== null)) rec.traffic = first.traffic;
+      if (first.look) rec.vehicle = first.look;
+      const jumps = frames.flatMap((f, tick) => (tick > 0 && f.jump ? [{ tick, ...f.jump }] : []));
+      if (jumps.length > 0) rec.jumps = jumps;
+      if (all.some((f) => f.car !== null)) {
+        const changes = all.flatMap((f, tick) => (tick > 0 && (f.car === null) !== (all[tick - 1].car === null) ? [{ tick, pose: f.car && f.pose }] : []));
+        rec.onFoot = { ...(first.car ? { car: first.car } : {}), ...(first.motion ? { motion: first.motion } : {}), changes };
       }
-      if (flights.some((f) => f !== null)) {
+      if (all.some((f) => f.flight !== null)) {
         // a launch place, a take-off, a return to the launch place and the end of a flight are not in the inputs
         const phase = (f: FlightState | null): string => (f ? `${f.launch} ${f.waiting}` : '');
-        rec.flight = structuredClone({ start: flights[0], changes: flights.flatMap((to, tick) => (tick > 0 && phase(to) !== phase(flights[tick - 1]) ? [{ tick, to }] : [])) });
+        rec.flight = {
+          start: first.flight,
+          changes: all.flatMap(({ flight: to }, tick) => (tick > 0 && phase(to) !== phase(all[tick - 1].flight) ? [{ tick, to }] : [])),
+          track: frames.map(({ flown: f }) => (f && !f.waiting ? [f.wing.position.x, f.wing.position.y, f.wing.position.z, f.wing.heading, f.wing.bank, f.wing.speed, f.wing.climb, f.landedFor] : null)),
+        };
       }
-      return rec;
+      return structuredClone(rec);
     },
   };
 }
@@ -399,7 +458,10 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         !Array.isArray(rec.inputs) || !rec.inputs.every((i) => i && finite(i.throttle, i.brake, i.steer, i.handbrake));
       if (bad || (rec.speed !== undefined && !finite(rec.speed))) throw new Error('__rd.replay: spawn, speed and every input must be finite numbers');
       const look = rec.vehicle;
-      if (look !== undefined && !(look && typeof look.id === 'string' && BODIES.has(look.body) && Array.isArray(look.visualSize) && look.visualSize.length === 3 && finite(...look.visualSize, look.color))) {
+      const okLook = (v: VehicleAppearance) => !!v && typeof v.id === 'string' && BODIES.has(v.body) && Array.isArray(v.visualSize) && v.visualSize.length === 3 && finite(...v.visualSize, v.color);
+      const okPose = (q: Pose | null | undefined) => !!q?.position && !!q.rotation && finite(q.position.x, q.position.y, q.position.z, q.rotation.x, q.rotation.y, q.rotation.z, q.rotation.w);
+      const okTick = (t: unknown) => Number.isInteger(t) && (t as number) >= 0;
+      if (look !== undefined && !okLook(look)) {
         throw new Error('__rd.replay: vehicle must have id, body, visualSize and color');
       }
       // Check the whole traffic snapshot before anything moves (review PR12 round 2); files without `traffic` stay valid.
@@ -415,11 +477,16 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const err = scene.checkTraffic?.(rec.traffic);
         if (err) throw new Error(`__rd.replay: ${err}`);
       }
-      const walk = rec.onFoot, { car, person } = scene;
+      const { car, person } = scene;
+      if (rec.jumps !== undefined && !(Array.isArray(rec.jumps) && rec.jumps.every((j) => !!j && okTick(j.tick) && (j.vehicle === undefined || okLook(j.vehicle)) &&
+        (j.car === undefined || (!!j.car && okPose(j.car.pose) && finite(j.car.speed))) && (j.person === undefined || (okPose(j.person) && !!person))))) {
+        throw new Error('__rd.replay: jumps must be [{tick, vehicle?, car?: {pose, speed}, person?}]');
+      }
+      const walk = rec.onFoot;
       if (walk !== undefined) {
-        const okPose = (q: Pose | null | undefined) => !!q?.position && !!q.rotation && finite(q.position.x, q.position.y, q.position.z, q.rotation.x, q.rotation.y, q.rotation.z, q.rotation.w);
-        const okChanges = Array.isArray(walk?.changes) && walk.changes.every((c) => !!c && Number.isInteger(c.tick) && c.tick >= 0 && (c.pose === null || okPose(c.pose)));
-        if (!okChanges || (walk.car !== undefined && !okPose(walk.car))) throw new Error('__rd.replay: onFoot must have changes [{tick, pose}] and, when it starts on foot, the place of the car');
+        const okChanges = Array.isArray(walk?.changes) && walk.changes.every((c) => !!c && okTick(c.tick) && (c.pose === null || okPose(c.pose)));
+        const go = walk?.motion, okMotion = go === undefined || (!!go && finite(go.vx, go.vz, go.fall) && typeof go.onGround === 'boolean');
+        if (!okChanges || !okMotion || (walk.car !== undefined && !okPose(walk.car))) throw new Error('__rd.replay: onFoot must have changes [{tick, pose}] and, when it starts on foot, the place of the car');
         if (!car || !person) throw new Error('__rd.replay: the player cannot get out of the car in this scene');
       }
       const air = rec.flight;
@@ -429,8 +496,9 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
           finite(f.landedFor, f.wing.position.x, f.wing.position.y, f.wing.position.z, f.wing.heading, f.wing.bank, f.wing.speed, f.wing.climb,
             f.car.position.x, f.car.position.y, f.car.position.z, f.car.rotation.x, f.car.rotation.y, f.car.rotation.z, f.car.rotation.w));
         if (!scene.restoreFlight) throw new Error('__rd.replay: nobody can fly in this scene');
-        if (!air || air.start === undefined || !okFlight(air.start) || !Array.isArray(air.changes) || !air.changes.every((c) => !!c && Number.isInteger(c.tick) && c.tick >= 0 && c.to !== undefined && okFlight(c.to))) {
-          throw new Error('__rd.replay: flight must have a start (or null) and changes [{tick, to}], each with launch, waiting, landedFor, wing and car');
+        if (!air || air.start === undefined || !okFlight(air.start) || !Array.isArray(air.changes) || !air.changes.every((c) => !!c && okTick(c.tick) && c.to !== undefined && okFlight(c.to)) ||
+          (air.track !== undefined && !(Array.isArray(air.track) && air.track.every((w) => w === null || (Array.isArray(w) && w.length === 8 && finite(...w)))))) {
+          throw new Error('__rd.replay: flight must have a start (or null) and changes [{tick, to}], each with launch, waiting, landedFor, wing and car; track: 8 numbers or null per input');
         }
       }
       if (look) scene.setVehicleAppearance?.(look);
@@ -439,20 +507,29 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       else if (walk?.car) {
         car!.spawn(walk.car);
         person!.spawn(rec.spawn, rec.speed ?? 0);
+        if (walk.motion) person!.setMotion?.(walk.motion);
         scene.possess(person!);
       } else scene.active.spawn(rec.spawn, rec.speed ?? 0);
       if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
       const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
       const flights = new Map(air?.changes.map((c) => [c.tick, c.to]));
+      const jumps = new Map(rec.jumps?.map((j) => [j.tick, j]));
       rec.inputs.forEach((input, tick) => {
-        const to = changes.get(tick);
+        const jump = jumps.get(tick), to = changes.get(tick), flight = flights.get(tick);
+        // in the order of the game: out of everything into the car, the car to its place, then out of it
+        if (jump?.vehicle) scene.setVehicleAppearance?.(jump.vehicle);
+        if (flight === null) scene.restoreFlight!(null);
+        if (to === null) scene.possess(car!);
+        if (jump?.car) (car ?? scene.active).spawn(jump.car.pose, jump.car.speed);
         if (to) {
           person!.spawn(to);
           scene.possess(person!);
-        } else if (to === null) scene.possess(car!);
-        const flight = flights.get(tick);
-        if (flight !== undefined) scene.restoreFlight!(flight);
+        } else if (jump?.person) person!.spawn(jump.person, 0);
+        if (jump?.car || jump?.person) scene.refresh?.();
+        if (flight) scene.restoreFlight!(flight);
         scene.step(input);
+        const w = air?.track?.[tick];
+        if (w) scene.trackFlight?.({ position: { x: w[0], y: w[1], z: w[2] }, heading: w[3], bank: w[4], speed: w[5], climb: w[6], landed: w[7] > 0 }, w[7]);
       });
     },
     async report(note = '') {

@@ -28,7 +28,13 @@ export interface Vehicle {
   dispose(): void;
   /** Cars: stands fixed at `pose`, a solid obstacle that nothing moves and that needs no ground under it; null lets it go, at rest (P11). */
   hold?(pose: Pose | null): void;
+  /** A person: what `spawn` does not set. A recording that begins in the middle of a run needs it (F9). */
+  motion?(): CharacterMotion;
+  setMotion?(to: CharacterMotion): void;
 }
+
+/** The wanted speed on the map (m/s), the fall speed (positive = down) and whether the feet are on the ground. */
+export interface CharacterMotion { vx: number; vz: number; fall: number; onGround: boolean }
 
 /** The one physics spec every car shares (Design Doc 6). Forces in newtons, totals for the whole car. */
 export interface CarPhysicsSpec {
