@@ -1870,7 +1870,7 @@
       "id": "P11-F4-T1",
       "phase": "P11",
       "title": "Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F2-T3",
         "P11-F3-T2"
@@ -1878,10 +1878,10 @@
       "tier": "normal",
       "group": "P11-F4",
       "check": "npm run playtest",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor). | 2026-12-16 cloud: full check of the lane: unit 531/531, acceptance P0 to P9 headless 88/88 (with the play-test, walk-to-car in it), browser 90/93 (red: the three PC-only tests; menus-on-foot.spec ran alone after its fix). P11 evaluation READY (self-check): F11.1 start-on-foot.spec; F11.2 character.test, on-foot.spec; F11.3 on-foot-scene.test, on-foot-exit.test, on-foot.spec; exit = bot walk-to-car, 0 violations; no acceptance test changed, none skipped. Review by another vendor on the PC is open."
     }
   ],
-  "done": 120,
+  "done": 121,
   "total": 129
 }

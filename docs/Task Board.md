@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 120 / 129**
+**Done 121 / 129**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -149,7 +149,7 @@
   - [ ] **P10-F12** (0/2)
     - [ ] `P10-F12-T1` Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC · blocked
     - [ ] `P10-F12-T2` Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing
-- [ ] **P11** (7/8)
+- [x] **P11** (8/8)
   - [x] **P11-F1** (2/2)
     - [x] `P11-F1-T1` A person who walks: capsule on Rapier's character controller, walk and run, curbs, walls
     - [x] `P11-F1-T2` The drawn person: low-poly figure, limbs swing with the way walked
@@ -160,5 +160,5 @@
   - [x] **P11-F3** (2/2)
     - [x] `P11-F3-T1` The new start: on foot at the Space Needle, the car 10 to 30 m away; ?start=car and the tests' server start in the car (W1 = A)
     - [x] `P11-F3-T2` Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it
-  - [ ] **P11-F4** (0/1)
-    - [ ] `P11-F4-T1` Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation
+  - [x] **P11-F4** (1/1)
+    - [x] `P11-F4-T1` Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation

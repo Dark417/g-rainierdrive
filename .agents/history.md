@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p10-f11-motorcycle, claude/p11-f1-on-foot
+- Done: full checks of PR #18 (motorcycles) and PR #19 (on foot), both `needs-review`; P11 evaluation as a self-check. A wrong click point in `menus-on-foot.spec` fixed. P12 F1 to F4 (paraglider) written, not committed yet (phase gate).
+- Decisions: none on this lane. The 04:55 run and this one shared the lanes; that run merged PR #16.
+- Next: PR #18 merges after the review or the 60 minutes, then PR #19 gets `main` as its base, then P12 is committed.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 22:55) · claude/p10-f9-map, merges into claude/p10-f11-motorcycle and claude/p11-f1-on-foot
 - Done: the city starts about 15 % sooner than on main before (road heights, profile and wall index in flat arrays; far road squares stream in after the first frame). PR #16 fully checked and merged (review-pending). #16 merged into #18 and both into #19, conflicts solved; map click on foot tested in `menus-on-foot.spec` (written, not run here).
 - Decisions: `docs/decisions.md` 2026-12-16 (`deferFrom`).

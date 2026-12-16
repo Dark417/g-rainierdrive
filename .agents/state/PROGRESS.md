@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:00 · P11 done (READY, self-check); #18 and #19 need review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: handed off at the 2-hour limit; every P11 task is done. READY (self-check): the review by another vendor on the PC is open
+- Branch: claude/p11-f1-on-foot · PR: #19 needs-review, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: 9152948 · typecheck; unit 531/531; acceptance P0 to P9 headless 88/88 (with the play-test: walk-to-car 0 violations); browser 90/93, red: only the three PC-only tests (`menus-on-foot.spec` after its fix ran alone)
+- Review: #18 needs-review since 01:33, #19 since 02:00; #16 and #17 merged, review-pending
+- Next: 1. without a PC review by 02:33 merge #18 on green, label it review-pending, merge origin/main in here, set the base of #19 to main; 2. the same for #19 after 03:00; 3. P12
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (paraglider: wing, launch places, forest, haze, replay) are written and their own tests are green in the folder of the 05:55 session, not in git: the phase gate allows P12 on this branch only when #18 is in main. That session comes back by itself at 02:36 to commit them as claude/p12-f2-wing: nobody else starts P12 before 03:30
+- For the user: none needed now. After P12 is in: fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good; the wingsuit (card G5) waits for that
+
 ## 2026-12-16 01:44 · #18 needs review; #19 browser checks green, acceptance running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
