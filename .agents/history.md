@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 13:55) · claude/p12-review-fixes
+- Done: all 41 findings of the Codex reviews of PRs #16 to #22 verified and handled, each fix with a test. Main ones: getting out at the 5 km origin shift no longer moves the car; F9 recordings hold teleports, vehicle changes and the flown path; missing elevation no longer drops a slope to sea level; a flight lands on the land one sees; motorways have a shoulder; the P13 plan has one rule for lanes and parking. Full check green but for the PC-only tests.
+- Decisions: see `docs/decisions.md` 2026-12-16 (6 agent rows).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p13-street-detail-plan
 - Done: no approved task could start; no product code changed. The two load tests that were red are green on this machine (10/10), PR #22 (docs only) merges by the review rule.
 - Decisions: none; cards S1 to S8 and G5 wait for the user.

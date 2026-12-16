@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 15:13 · handoff: all findings of PRs #16 to #22 handled, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the findings of the PC review (Codex) of PRs #16 to #22 before anything new starts.
+- Status: ✅ 41 findings verified, all confirmed: 1 P1, 29 P2, 11 P3; 40 fixed, 1 (#22 finding 1) is about a merge that already happened: the rule is followed from here on · each has its status in `reports/review/Codex Review PR<n> 2026-12-16.md` · findings with one cause share a commit (the F9 recording; missing elevation tiles; the far ridges)
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 36ee206 · typecheck green; unit 607/607; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88 (with the headless play-test); acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #22 reviewed, findings fixed here; #23 needs-review since 15:13
+- Next: 1. #23: `reviewed`, or 60 minutes without a review and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7, corrected after the review (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways now have an 0.8 m shoulder inside the rail; say so if you want it wider
+
 ## 2026-12-16 14:46 · Fix #22: decision rows, design doc; a red check blocks a merge, also after 60 minutes · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
 
 - Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
