@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p12-review-fixes
+- Done: the 3 findings of the Codex review of PR #23 confirmed and fixed, each with a test that was red before: coarse terrain counts as land until finer is drawn (also at take-off); ramps on a 200 m grid border have both shoulders, wide streets keep their sidewalk. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 13:55) · claude/p12-review-fixes
 - Done: all 41 findings of the Codex reviews of PRs #16 to #22 verified and handled, each fix with a test. Main ones: getting out at the 5 km origin shift no longer moves the car; F9 recordings hold teleports, vehicle changes and the flown path; missing elevation no longer drops a slope to sea level; a flight lands on the land one sees; motorways have a shoulder; the P13 plan has one rule for lanes and parking. Full check green but for the PC-only tests.
 - Decisions: see `docs/decisions.md` 2026-12-16 (6 agent rows).
