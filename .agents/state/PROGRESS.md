@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:46 · agreed: the 05:55 run has #18 and #19, the 04:55 run has #16 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ⬜ full check of #18 at its newest commit (running) · ⬜ label it needs-review · ⬜ full check of #19 · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: for #16 at dc59da4 (before the two newest fixes): typecheck, unit, `city.spec` 5/5 (first test 10.3 s in the log, its limit counts less), e2e 65/66 (`fps.spec`), acceptance P0 to P9 headless 87/88 (the play-test's heap, which fc62c8f fixes)
+- Review: #16 needs-review since 2026-12-15 18:56; #18 and #19 drafts
+- Next: full check of #18
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written and tested in the 05:55 run's folder; they are committed when #16 and #18 are in main (phase gate): nobody else should start P12
+- For the user: none
+
 ## 2026-12-16 00:44 · checks of #16: its play-test ran out of memory, cause found · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
