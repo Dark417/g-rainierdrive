@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 01:08 · #18 almost checked, unit tests of #19 running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: #18 at 04f310e: ✅ typecheck, unit 509/509, browser e2e and acceptance (red: only the three PC-only tests) · ⬜ acceptance headless, running · ⬜ label needs-review · #19: ⬜ unit, running · ⬜ browser · ⬜ acceptance · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: nothing on this lane yet in this run
+- Review: #16 and #17 merged, review-pending; #18 and #19 drafts
+- Next: label #18 needs-review when its acceptance is green; then the rest of #19
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written in this run's folder and are committed when #18 is in main (phase gate): nobody else starts P12
+- For the user: none
+
 ## 2026-12-16 00:45 · #16 merged, the 04:55 run is finished; P12 belongs to the 05:55 run · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
