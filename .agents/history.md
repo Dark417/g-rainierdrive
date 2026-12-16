@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55) · claude/p12-f2-wing
+- Done: PR #19 (on foot) merged after 69 minutes without a review (review-pending). From the air the horizon is one sheet of land without steps; broken pixels of the elevation source filtered, also on the horizon seen from the roads. Five flight pictures in the browser play-test. P12 evaluated as a self-check, its findings fixed. Full check green, PR #20 needs-review.
+- Decisions: see `docs/decisions.md` 2026-12-16 (4 agent rows).
+- Next: the review or the 60-minute rule for PR #20; then the PC items and the user's word on flying.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (follow-up of the 23:55 run, 02:37) · claude/p12-f2-wing
 - Done: PR #18 merged (PC off, 66 minutes without a review; review-pending). P12 paraglider committed: wing and lift, three launch places, flight in the city scene, F9 replay, forest and haze from the air, terrain box for Mount Si and Tiger Mountain.
 - Decisions: see `docs/decisions.md` 2026-12-16 (5 agent rows).

@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 128 / 138**
+**Done 129 / 138**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -162,7 +162,7 @@
     - [x] `P11-F3-T2` Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it
   - [x] **P11-F4** (1/1)
     - [x] `P11-F4-T1` Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation
-- [ ] **P12** (7/9)
+- [ ] **P12** (8/9)
   - [x] **P12-F1** (1/1)
     - [x] `P12-F1-T1` Real terrain at Mount Si and Tiger Mountain: one more box in the scenery cache (Rainier is P10-F10-T4)
   - [x] **P12-F2** (1/1)
@@ -176,5 +176,5 @@
     - [x] `P12-F4-T3` The horizon from high up: the ridge silhouettes look like steps and boxes from 3,000 m
   - [ ] **P12-F5** (0/1)
     - [ ] `P12-F5-T1` Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5) · blocked
-  - [ ] **P12-F6** (0/1)
-    - [ ] `P12-F6-T1` Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation
+  - [x] **P12-F6** (1/1)
+    - [x] `P12-F6-T1` Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation
