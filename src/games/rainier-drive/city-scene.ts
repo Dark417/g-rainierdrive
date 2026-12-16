@@ -563,13 +563,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return (SIDEWALK.hard!(edge) ? null : stand(side) ?? stand(-side)) ?? stand(0) ?? road;
     };
 
+    /** Whether the wing is high up, from its place alone: a replay then has traffic in the same steps. */
+    const lookDown = (p: Vec3): void => {
+      const up = p.y - floorAt(p.x, p.z) > HIGH_UP_M;
+      if (up !== highUp) { highUp = up; dressForFlight(); }
+    };
+
     /** The road's name and what stands beside the road, around the player. */
     const followPlayer = (p: Vec3, heading: number): void => {
       // in the air in plan: from 3,000 m up every road is 3,000 m away, and the search would go through all of them (18 ms)
       road = roadLabel(graph.nearestEdge(p, { planar: flying() }).edge);
       if (flying()) {
-        const up = p.y - floorAt(p.x, p.z) > HIGH_UP_M;
-        if (up !== highUp) { highUp = up; dressForFlight(); }
+        lookDown(p);
         airTrees?.update(p);
         haze?.update(p);
       } else updateTrees(p);
@@ -707,6 +712,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const v = scene.active;
         const prev = v.state();
         syncOriginAndChunks(prev.pose.position, true);
+        if (v === wing) lookDown(prev.pose.position);
         if (traffic && !highUp) {
           if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true });
           else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
@@ -716,8 +722,16 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           if (waiting) standAtLaunch();
           else if (landedFor === 0) v.applyInput(input);
           physics.step(); // the rest of the world: the parked car, the boxes of the NPCs
-          const s = v.state(), p = s.pose.position;
-          if (!waiting && (s.onGround || p.y <= floorAt(p.x, p.z) + LANDING_HEIGHT) && ++landedFor > AFTER_LANDING) {
+          let s = v.state();
+          const floor = floorAt(s.pose.position.x, s.pose.position.z) + LANDING_HEIGHT;
+          if (!waiting && !s.onGround && s.pose.position.y <= floor) {
+            // land the wing does not know of (the nearest road's height): it stands on it, whatever loads there later
+            const g = wing.glideState();
+            wing.setGlideState({ ...g, position: { ...g.position, y: floor }, bank: 0, speed: 0, climb: 0, landed: true });
+            s = v.state();
+          }
+          const p = s.pose.position;
+          if (!waiting && s.onGround && ++landedFor > AFTER_LANDING) {
             // card G3 = A: the player and the car are on the nearest road
             scene.possess(worldCar);
             worldCar.spawn(corridor.nearestValidPose(p, { planar: true }), 0);
