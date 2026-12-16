@@ -162,22 +162,42 @@ function segDist2(w: Float32Array, k: number, px: number, pz: number): number {
 
 /** Segments `x1, z1, x2, z2` indexed by band floor(z / 20). */
 class SegIndex {
-  readonly bands = new Map<number, number[]>();
+  // flat arrays, not a Map of lists: many regions stay loaded, and their lists filled the heap. `list` holds the
+  // segments of band `low + i` from start[i] to start[i + 1].
+  private low = 0;
+  private start = new Int32Array(1);
+  private list = new Int32Array(0);
   constructor(readonly segs: Float32Array) {
-    for (let k = 0; k < segs.length / 4; k++) {
-      const z1 = segs[k * 4 + 1], z2 = segs[k * 4 + 3];
-      for (let b = Math.floor(Math.min(z1, z2) / BAND); b <= Math.floor(Math.max(z1, z2) / BAND); b++) {
-        const l = this.bands.get(b);
-        if (l) l.push(k); else this.bands.set(b, [k]);
-      }
-    }
+    const n = segs.length / 4;
+    if (n === 0) return;
+    const from = (k: number): number => Math.floor(Math.min(segs[k * 4 + 1], segs[k * 4 + 3]) / BAND);
+    const to = (k: number): number => Math.floor(Math.max(segs[k * 4 + 1], segs[k * 4 + 3]) / BAND);
+    let low = Infinity, high = -Infinity;
+    for (let k = 0; k < n; k++) { low = Math.min(low, from(k)); high = Math.max(high, to(k)); }
+    const start = new Int32Array(high - low + 2);
+    for (let k = 0; k < n; k++) for (let b = from(k); b <= to(k); b++) start[b - low + 1]++;
+    for (let i = 1; i < start.length; i++) start[i] += start[i - 1];
+    const list = new Int32Array(start[start.length - 1]), fill = start.slice();
+    for (let k = 0; k < n; k++) for (let b = from(k); b <= to(k); b++) list[fill[b - low]++] = k;
+    this.low = low;
+    this.start = start;
+    this.list = list;
+  }
+
+  /** Where the segments of the bands b0 to b1 stand in `list`: [first, end). */
+  private span(b0: number, b1: number): [number, number] {
+    const last = this.start.length - 1, at = (b: number): number => this.start[Math.max(0, Math.min(last, b - this.low))];
+    return [at(b0), at(b1 + 1)];
   }
 
   /** Even-odd ray cast towards +x over the segments of p's band. */
   inside(px: number, pz: number): boolean {
     const w = this.segs;
     let odd = false;
-    for (const k of this.bands.get(Math.floor(pz / BAND)) ?? []) {
+    const i = Math.floor(pz / BAND) - this.low;
+    if (!(i >= 0 && i < this.start.length - 1)) return false;
+    for (let j = this.start[i]; j < this.start[i + 1]; j++) {
+      const k = this.list[j];
       const x1 = w[k * 4], z1 = w[k * 4 + 1], x2 = w[k * 4 + 2], z2 = w[k * 4 + 3];
       if ((z1 > pz) !== (z2 > pz) && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
     }
@@ -186,19 +206,20 @@ class SegIndex {
 
   /** Indices of the segments whose band is within r of pz (may repeat). */
   *around(pz: number, r: number): Generator<number> {
-    for (let b = Math.floor((pz - r) / BAND); b <= Math.floor((pz + r) / BAND); b++) yield* this.bands.get(b) ?? [];
+    const [a, b] = this.span(Math.floor((pz - r) / BAND), Math.floor((pz + r) / BAND));
+    for (let j = a; j < b; j++) yield this.list[j];
   }
 
   /** True if a segment's box overlaps the box of (x1, z1)-(x2, z2) grown by 0.2 m. */
   touches(x1: number, z1: number, x2: number, z2: number): boolean {
     const w = this.segs;
     const x0 = Math.min(x1, x2) - 0.2, xm = Math.max(x1, x2) + 0.2, z0 = Math.min(z1, z2) - 0.2, zm = Math.max(z1, z2) + 0.2;
-    for (let b = Math.floor(z0 / BAND); b <= Math.floor(zm / BAND); b++) {
-      for (const k of this.bands.get(b) ?? []) {
-        if (Math.max(w[k * 4], w[k * 4 + 2]) < x0 || Math.min(w[k * 4], w[k * 4 + 2]) > xm) continue;
-        if (Math.max(w[k * 4 + 1], w[k * 4 + 3]) < z0 || Math.min(w[k * 4 + 1], w[k * 4 + 3]) > zm) continue;
-        return true;
-      }
+    const [a, b] = this.span(Math.floor(z0 / BAND), Math.floor(zm / BAND));
+    for (let j = a; j < b; j++) {
+      const k = this.list[j];
+      if (Math.max(w[k * 4], w[k * 4 + 2]) < x0 || Math.min(w[k * 4], w[k * 4 + 2]) > xm) continue;
+      if (Math.max(w[k * 4 + 1], w[k * 4 + 3]) < z0 || Math.min(w[k * 4 + 1], w[k * 4 + 3]) > zm) continue;
+      return true;
     }
     return false;
   }
@@ -888,11 +909,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
    */
   let edgesAt: Map<number, number[]> | null = null;
   /** The mesh of the given edges' strips and nodes' fans (default: all, in graph order); region meshes use parts. */
-  function makeMesh(edgeIds?: Iterable<number>, nodeIds?: Iterable<number>): { positions: Float32Array; indices: Uint32Array; groups: Int32Array; strip: boolean[] } {
+  function makeMesh(edgeIds?: Iterable<number>, nodeIds?: Iterable<number>): { positions: Float32Array; indices: Uint32Array; groups: Int32Array; strip: Uint8Array } {
     const pos: number[] = [];
     const idx: number[] = [];
     const triLayer: number[] = [];
-    const triStrip: boolean[] = []; // per triangle: part of a soft strip
+    const triStrip: number[] = []; // per triangle: 1 = part of a soft strip
     let onStrip = false;
     const tri = (a: number, b: number, c: number, l: number): void => {
       const ax = pos[a * 3], az = pos[a * 3 + 2];
@@ -901,7 +922,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (Math.abs(ny) < 1e-6) return;
       if (ny > 0) idx.push(a, b, c); else idx.push(a, c, b);
       triLayer.push(l);
-      triStrip.push(onStrip);
+      triStrip.push(onStrip ? 1 : 0);
     };
     /** Triangles between two rows of vertices ordered by q (from 0 to 1), always advancing the row whose next q is smaller. */
     const zip = (a: { ids: number[]; qs: number[] }, b: { ids: number[]; qs: number[] }, l: number): void => {
@@ -1075,7 +1096,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
       for (const l of nodeLayers.get(n)!) fan(c, r + SURFACE_PAD, l);
     }
-    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer), strip: triStrip };
+    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(triLayer), strip: new Uint8Array(triStrip) };
   }
   let mesh: ReturnType<typeof makeMesh> | null = null;
 
