@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 08:05 · in progress: full check on main, proposal for the street detail phase · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
+
+- Goal: no approved task can start (each is done or blocked), so `.agents/rules/session-start.md` "What to work on" (5): one full check, one proposal for the next phase, hand off.
+- Status: in progress · ✅ #21 merged at eda8c27 (07:52, review-pending) · ⬜ full check on eda8c27 · ⬜ `docs/proposals/P13 Plan.md`: the Detail Plan's S2 and S3 as a phase (features, acceptance checks, cards; no code)
+- Branch: claude/p13-street-detail-plan · PR: none yet · Base: main@eda8c27
+- Verified: not run yet on this lane; eda8c27 has the same code as 3fa64f9 (unit 576/576, acceptance headless 88/88, browser 93/95)
+- Review: #16 to #21 merged, review-pending
+- Next: write the proposal from the code as it is, then the handoff
+- Blocked: P12-F5-T1 waits for the user (card G5); P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54 need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T2 waits for F12-T1
+- Watch out: docs only on this lane
+- For the user: nothing new yet; the open points of the 07:30 entry stand
+
 ## 2026-12-16 07:30 · handoff: #20 merged, #21 checked and merged from 07:51 on · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
