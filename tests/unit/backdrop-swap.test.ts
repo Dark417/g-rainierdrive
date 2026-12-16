@@ -264,6 +264,32 @@ describe('backdrop and real terrain', () => {
     expect(climb({ x: 21_300, y: 1300, z: -18_400 })).toEqual(STRAIGHT);
   });
 
+  it('beside a terrain tile, but inside its bounding box, the silhouette stays (review PR15 round 4 finding 3)', async () => {
+    const [tx, ty] = [178, 358], mid = tileToLatLon(tx + 1, ty + 0.5, 10), edge = enu.toLocal(mid);
+    const dem = async (z: number, x: number, y: number) => (z === 10 && x === tx && y === ty ? { w: 2, h: 2, heights: new Float32Array(4).fill(500) } : null);
+    const { group } = await buildFarMountains(enu, [mid.lat, mid.lon - 0.1, mid.lat, mid.lon - 0.1], [0, 0, 0, 0], dem, async () => null, 10, () => 0);
+    expect(group.children).toHaveLength(1);
+    const eye = { x: edge.x - 20_000, z: edge.z };
+    /** Whether a short ridge, `east` m east of the middle of the tile's east edge, is drawn. */
+    const drawn = (east: number): boolean => {
+      const at = (dz: number): number[] => { // as ridge points seen from the eye
+        const p = enu.toLatLon({ x: eye.x, y: 0, z: eye.z }), q = enu.toLatLon({ x: edge.x + east, y: 0, z: edge.z + dz });
+        const dx = (q.lon - p.lon) * Math.cos(((p.lat + q.lat) / 2) / DEG), dy = q.lat - p.lat;
+        return [Math.round(((Math.atan2(dx, dy) * DEG + 360) % 360) * 100), Math.round((Math.hypot(dx, dy) * (Math.PI / 180) * 6_371_000) / 100), 3000];
+      };
+      const p = enu.toLatLon({ x: eye.x, y: 0, z: eye.z });
+      const layer = createBackdropLayer({ meta: {} as BackdropJson['meta'], regions: { seattle: { lat: p.lat, lon: p.lon, bands: [[...at(-50), ...at(50), 27000, 1000, 0]] } } }, enu);
+      layer.setTerrain(group.children);
+      layer.update(eye);
+      const g = (layer.group.children[0] as Mesh).geometry, P = g.getAttribute('position').array, I = [...g.getIndex()!.array];
+      return I.some((_, t) => t % 6 === 0 && [I[t], I[t + 2]].every((v) => Math.hypot(P[v * 3] - edge.x - east, P[v * 3 + 2] - edge.z) < 200));
+    };
+    expect(drawn(-1000)).toBe(false);
+    const b = (group.children[0] as Mesh).geometry.boundingBox!;
+    expect(b.max.x - edge.x).toBeGreaterThan(400); // the box reaches that far past the edge's middle
+    expect(drawn(300)).toBe(true);
+  });
+
   it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
     for (const r of BACKDROP_REGIONS) {
       const c = enu.toLocal(r);

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:59 · Fix #15: the silhouette is cut by the tiles' real outline (PR #15 round 4 finding 3, P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress. Steps: ✅ both findings of PR #17 · ✅ PR #15 round 4 finding 3 · ⬜ finding 4 (test of the 30 km switch) · ⬜ full check, label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, backdrop unit tests 20/20, browser tests of the backdrop 2/2 green
+- Review: needs-fixes, both findings of PR #17 fixed
+- Next: PR #15 round 4 finding 4, then the full check
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
 ## 2026-12-15 18:58 · Fix #17: joins follow the camera (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

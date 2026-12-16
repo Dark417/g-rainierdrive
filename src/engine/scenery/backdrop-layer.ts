@@ -22,6 +22,23 @@ export const backdropDrop = (d: number): number => Math.max(0, curvatureDrop(d) 
 /** Snow: up to `most` of this colour from 2,000 to 3,000 m above the sea, by the height of the pixel (a curtain has no vertices there). */
 const SNOW = { color: new Color().setRGB(0.8, 0.86, 0.93, SRGBColorSpace), from: 2000, full: 3000, most: 0.7 };
 
+/** A tile's corners in plan, x and z: north-west, north-east, south-east, south-west. Its edges are not parallel to the axes. */
+type Quad = readonly number[];
+const NO_TILE: Quad = [0, 0, 0, 1, 1, 1, 1, 0]; // the wrong way round: nothing lies in it
+function cornersOf(P: ArrayLike<number>): Quad {
+  const best = [-Infinity, -Infinity, -Infinity, -Infinity], out: number[] = new Array(8).fill(0);
+  for (let v = 0; v < P.length; v += 3) {
+    const x = P[v], z = P[v + 2];
+    [-x - z, x - z, x + z, z - x].forEach((far, c) => { if (far > best[c]) { best[c] = far; out[c * 2] = x; out[c * 2 + 1] = z; } });
+  }
+  return out;
+}
+/** The same test as in the shader below. */
+const inQuad = (q: Quad, x: number, z: number): boolean => [0, 2, 4, 6].every((a) => {
+  const b = (a + 2) % 8;
+  return (q[b] - q[a]) * (z - q[a + 1]) - (q[b + 1] - q[a + 1]) * (x - q[a]) >= 0;
+});
+
 interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
 const gapTo = (b: Box, x: number, z: number): number => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
 
@@ -39,18 +56,23 @@ export function createBackdropLayer(data: BackdropJson, enu: TileProjector): Bac
   const group = new Group();
   // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
   // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
-  // `boxes` = minX, minZ, maxX, maxZ of the tiles that reach into the circle; the rest are empty.
-  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, boxes: Array.from({ length: MAX_TILES }, () => new Vector4(1, 1, 0, 0)) };
+  // `quads` = the corners of the tiles that reach into the circle, two vectors a tile; the rest are empty.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, quads: Array.from({ length: MAX_TILES * 2 }, () => new Vector4()) };
+  const setQuad = (n: number, q: Quad): void => { clip.quads[n * 2].fromArray(q as number[]); clip.quads[n * 2 + 1].fromArray(q as number[], 4); };
   const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
   mat.onBeforeCompile = (s) => {
     s.uniforms.clipEye = { value: clip.eye };
-    s.uniforms.clipBoxes = { value: clip.boxes };
+    s.uniforms.clipQuads = { value: clip.quads };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipBoxes[${MAX_TILES}];`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 2}];
+bool leftOf(vec2 a, vec2 b) { vec2 e = b - a, p = vPlan - a; return e.x * p.y - e.y * p.x < 0.0; }`)
       .replace('void main() {', `void main() {
 if (distance(vPlan, clipEye) < ${clip.radius}.0) {
-  for (int i = 0; i < ${MAX_TILES}; i++) if (all(greaterThanEqual(vPlan, clipBoxes[i].xy)) && all(lessThanEqual(vPlan, clipBoxes[i].zw))) discard;
+  for (int i = 0; i < ${MAX_TILES * 2}; i += 2) {
+    vec4 n = clipQuads[i], s = clipQuads[i + 1]; // north-west and north-east, south-east and south-west
+    if (!leftOf(n.xy, n.zw) && !leftOf(n.zw, s.xy) && !leftOf(s.xy, s.zw) && !leftOf(s.zw, n.xy)) discard;
+  }
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
@@ -59,7 +81,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   mesh.frustumCulled = false; // it goes all the way round
   mesh.userData = { daylight: 'sky', clearOnly: true };
   group.add(mesh);
-  let tiles: { obj: Object3D; box: Box }[] = [];
+  let tiles: { obj: Object3D; box: Box; quad: Quad }[] = [];
   let region = '';
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
   let steps: Uint32Array = new Uint32Array(0); // the same segments with jumps in distance not joined
@@ -107,18 +129,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         g.computeBoundingBox();
         clipTerrain((obj as Mesh).material as Material);
         const b = g.boundingBox!;
-        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z } };
+        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }, quad: cornersOf(g.getAttribute('position').array) };
       });
       at = null;
     },
     update(cam) {
       clip.eye.set(cam.x, cam.z);
       let used = 0;
-      for (const { obj, box } of tiles) {
+      for (const { obj, box, quad } of tiles) {
         obj.visible = gapTo(box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
-        if (obj.visible && used < MAX_TILES) clip.boxes[used++].set(box.minX, box.minZ, box.maxX, box.maxZ);
+        if (obj.visible && used < MAX_TILES) setQuad(used++, quad);
       }
-      for (; used < MAX_TILES; used++) clip.boxes[used].set(1, 1, 0, 0);
+      for (; used < MAX_TILES; used++) setQuad(used, NO_TILE);
       const look = !at || Math.hypot(cam.x - at.x, cam.z - at.z) >= MOVE_M;
       if (look) {
         at = { x: cam.x, z: cam.z };
@@ -164,7 +186,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         const da = dist(a), db = dist(b);
         if (passes(a, b) < BARE_M) continue;
         // wholly clipped (both ends in one tile) until the next look: not worth drawing
-        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
+        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => inQuad(t.quad, P[v * 3], P[v * 3 + 2])))) continue;
         for (let m = 0; m < 6; m++) keep.push(from[k + m]);
       }
       mesh.geometry.setIndex(keep);
