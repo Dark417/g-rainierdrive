@@ -1,6 +1,6 @@
 # P13 Plan (proposal)
 
-> **Waits for the user**: cards S1 to S7 in section 7. Written 2026-12-16 by a cloud run. Planning only: no code and no tasks until the cards are answered.
+> **Waits for the user**: cards S1 to S8 in section 7. Written 2026-12-16 by a cloud run. Planning only: no code and no tasks until the cards are answered.
 >
 > Street detail: the steps S2 and S3 of the [Detail Plan](Detail%20Plan.md), which the user approved as a phase on 2026-12-15 (inbox 17:15). This page cuts them into features with checks, from the code and the road data as they are today.
 
@@ -134,6 +134,7 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 
 | Order | Feature | Where | Needs | Guess |
 |---|---|---|---|---|
+| 0 | Faster start (card S8 = A) | cloud | nothing | 1 session |
 | 1 | F1 Paint | cloud | nothing | 1 session |
 | 2 | F2 Trees and furniture | cloud | F1 (both change `city-scene.ts`) | 1 to 2 |
 | 3 | F3 Parked cars | cloud | F1 | 2 |
@@ -151,6 +152,7 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 | Paint flickers, because it lies just above the road | 🟡 | Lift it as today's edge lines (5 cm); check a picture at 5, 50 and 200 m |
 | Parked cars make streets tight, less fun to drive fast | 🟡 | Only streets of 14 m or more; one number sets how many |
 | Parked cars change the locked drives | 🔴 | F3's check: these tests stay as they are and green, or F3 is not done |
+| The start in the city is at its limit: the test allows 10 s, the cloud needs 8 to 12 s | 🔴 | Card S8; F1 to F3 would each add a little |
 | Trees hide signs | 🟡 | No tree within 15 m in front of a sign |
 
 ## 7. Decision Cards
@@ -164,6 +166,14 @@ Every feature is one lane and one pull request. Limits until the PC has measured
 | S5 | Roof and wall data from OSM | A: rules only, no new data. B: the PC fetches the buildings again with `roof:shape`, `building:material` and `building:colour` (the cache format gets 3 optional fields). | **A** first; B when the PC is on anyway for the road data |
 | S6 | Does rule "people cross at crosswalks" belong here? Today nobody crosses a street | A: no, people stay on their sidewalk. B: yes, NPC cars then stop for them (about 2 sessions, changes the traffic). | **A** |
 | S7 | Off-road areas (P10-F1-T2) wait for a data file only the PC can make. Start without it? | A: yes, build and test it on 3 hand-drawn areas; the task stays open until it passes with the real file. B: no, wait. | **A**: it is the first link of a chain of 4 tasks |
+| S8 | The city's start: the 10 s test is red on a slow cloud machine (10.8 s, 2026-12-16) | A: road squares of 1 km instead of 2 km (changes Design Doc section 11, P6). B: leave it; the cloud runs the test again when it is just over. C: allow 12 s. | **A**, before F1 (about 1 session) |
+
+More on S8:
+
+- Measured 2026-12-16 in headless Chromium on a cloud machine, 6 warm starts each, taken in turn: 2 km squares 10.3 to 11.0 s (median 10.7), 1 km squares 7.0 to 8.5 s (median 7.8). So about 2.9 s less.
+- Why: the square under the Space Needle also holds all of Downtown. Building it takes 4.4 s in Node, and it must be ready before the first frame.
+- It is not a recent loss: the five last merges start equally fast (medians 9.1 to 10.3 s, each with a spread of 2 to 4 s).
+- What A must solve: plain ground in the country is laid per square, so it would end nearer to some roads; the far terrain is pressed down under at most 49 squares, and 81 would be loaded.
 
 ## 8. Phase Exit
 
