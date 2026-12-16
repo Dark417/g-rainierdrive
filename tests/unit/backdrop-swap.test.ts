@@ -252,6 +252,18 @@ describe('backdrop and real terrain', () => {
     expect(jump()({ x: 21_300, y: 0, z: -18_400 })).not.toEqual(STRAIGHT);
   });
 
+  it('whether a ridge is joined depends on where the camera is, not on the way there (review PR17 finding 2)', () => {
+    const there = jump()({ x: 4600, z: -40_000 });
+    expect(there).not.toEqual(STRAIGHT);
+    const drive = jump();
+    expect(drive({ x: 5000, z: -40_000 })).toEqual(STRAIGHT);
+    expect(drive({ x: 4600, z: -40_000 })).toEqual(there); // 400 m on: less than the 500 m of the other looks
+    expect(drive({ x: 5000, z: -40_000 })).toEqual(STRAIGHT);
+    const climb = jump(); // the same place, only higher
+    climb({ x: 21_300, y: 0, z: -18_400 });
+    expect(climb({ x: 21_300, y: 1300, z: -18_400 })).toEqual(STRAIGHT);
+  });
+
   it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
     for (const r of BACKDROP_REGIONS) {
       const c = enu.toLocal(r);
