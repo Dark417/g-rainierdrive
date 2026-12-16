@@ -6,7 +6,7 @@ import type { BufferGeometry, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
-import { buildTileGeometry } from '../../src/engine/scenery/open-data';
+import { buildTileGeometry, selectRemovableTiles, siteCovered } from '../../src/engine/scenery/open-data';
 import { latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
 import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
 import { makeRoadHeightQuery } from '../../src/games/rainier-drive/city-scene';
@@ -46,6 +46,25 @@ describe('terrain box at Rainier', () => {
     expect(whole.site).toBe(0);
     expect(split.site).toBeGreaterThan(1000);
     expect(split.main + split.site).toBe(whole.main);
+  });
+
+  it('the coarse terrain stays hidden through a LOD change, and comes back after the camera has left', () => {
+    const active = new Set<string>();
+    expect(siteCovered(false, ['12/656/1449'], active)).toBe(false); // still loading: the coarse terrain shows
+    active.add('12/656/1449');
+    let on = siteCovered(false, ['12/656/1449'], active);
+    expect(on).toBe(true);
+    // the car comes nearer: four finer tiles are wanted, none or some are built, the old one still covers them
+    const finer = ['13/1312/2898', '13/1313/2898', '13/1312/2899', '13/1313/2899'];
+    for (const built of [0, 1, 2, 3]) {
+      if (built) active.add(finer[built - 1]);
+      expect(selectRemovableTiles(active, new Set(finer))).toEqual([]);
+      on = siteCovered(on, finer, active);
+      expect(on, `${built} of 4 built`).toBe(true);
+    }
+    on = siteCovered(on, [], active);
+    expect(on).toBe(false);
+    expect(siteCovered(on, finer, new Set())).toBe(false);
   });
 
   it('the terrain tiles near the car stay under the road from Ashford to Paradise, on a slope of 60 % too', () => {

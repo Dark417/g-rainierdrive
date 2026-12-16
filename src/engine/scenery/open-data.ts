@@ -212,6 +212,15 @@ export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: 
   return out;
 }
 
+/**
+ * Whether a site's own terrain covers its box, so that the coarse terrain there stays hidden. It does from the moment
+ * every tile it wants is built, and keeps doing so through later LOD changes: the old tiles stay until their
+ * replacements are built (`selectRemovableTiles`). It starts again when the camera has left the site (no tiles wanted).
+ */
+export function siteCovered(before: boolean, wanted: readonly string[], active: { has(key: string): boolean }): boolean {
+  return wanted.length > 0 && (before || wanted.every((t) => active.has(t)));
+}
+
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
 export function buildTileGeometry(
   id: TileId,
@@ -383,6 +392,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let missing = new Set<string>();
   let sites: (TerrainSite & { bounds: TileBoundsLocal })[] = [];
   const siteTiles: string[][] = []; // per site: the tiles it wants now; empty while the camera is far away
+  const covered: boolean[] = []; // per site: its own tiles cover the box
   let fineBoxes: GeoBbox[] = opts.fineZones ? [...opts.fineZones] : [];
   let maxTerrainZoom = MAX_TERRAIN_ZOOM;
   let maxImageryZoom = 16;
@@ -739,8 +749,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       }
     }
     // the coarse terrain of a site goes when its own tiles are built, and comes back when the camera leaves
-    const drawn = siteTiles.map((own) => own.length > 0 && own.every((t) => activeTiles.has(t)));
-    if (sites.length) farGroup.traverse((m) => { if (m.userData.site !== undefined) m.visible = !drawn[m.userData.site as number]; });
+    siteTiles.forEach((own, k) => { covered[k] = siteCovered(covered[k] ?? false, own, activeTiles); });
+    if (sites.length) farGroup.traverse((m) => { if (m.userData.site !== undefined) m.visible = !covered[m.userData.site as number]; });
     updateBuildings(cameraPos);
   };
 
