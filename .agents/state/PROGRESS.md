@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 23:57 · start: full checks of #16, #18, #19, in that order · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
+- Status: in progress: ⬜ full check of #16 (claude/p10-f9-map at dc59da4) · ⬜ merge #16 by the 60-minute rule · ⬜ #18: main in, full check, label · ⬜ #19: full check, P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: nothing yet in this run
+- Review: #16 needs-review since 2026-12-15 18:56, no PC answer; #18 and #19 drafts
+- Next: full check of #16
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; this run works on all three lanes
+- For the user: none
+
 ## 2026-12-15 23:08 · lane #19 (P11): #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
