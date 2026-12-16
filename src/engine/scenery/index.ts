@@ -45,6 +45,10 @@ export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, P
 export { createSignLayer } from './signs';
 export type { SignLayerHandle, SignSpec } from './signs';
 export { createLampFinder, createStreetLampLayer } from './street-lamps';
+export { createBarrierFinder, createBarrierLayer } from './guard-rails';
+export type { BarrierFinder, BarrierKind, BarrierLayer, BarrierPiece, BarrierRule } from './guard-rails';
+export { MAX_TREES, createTreeFinder, createTreeLayer } from './trees';
+export type { Tree, TreeFinder, TreeKind, TreeLayer, TreePlaceOptions } from './trees';
 export type { LampFinder, StreetLamp, StreetLampLayer } from './street-lamps';
 export {
   PRELOAD_LOOKAHEAD_S,

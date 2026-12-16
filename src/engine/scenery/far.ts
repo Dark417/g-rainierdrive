@@ -12,6 +12,7 @@ import {
   PlaneGeometry,
   SphereGeometry,
   Texture,
+  Vector4,
 } from 'three';
 import type { LatLon } from '../geo';
 import type { Vec3 } from '../sim';
@@ -158,6 +159,29 @@ export function createWaterPlane(): Mesh {
   return mesh;
 }
 
+/** At most this many squares of the far terrain can be pressed down (the 7 x 7 road chunks that may be loaded at once). */
+export const MAX_CUTS = 49;
+/** The coarse points in such a square and one grid step round it sink this far (m): its errors beside mountain roads reach 100 m. */
+const SINK_M = 150;
+const SINK_RIM_M = 620;
+/** Squares (minX, minZ, maxX, maxZ) where the game draws its own plain ground; unused ones are empty. */
+export const createCuts = (): Vector4[] => Array.from({ length: MAX_CUTS }, () => new Vector4(1, 1, 0, 0));
+
+/** Presses the terrain down under the squares in `cuts`, where the coarse points would stand above the road. Not cut out: one would look under its rim, at the sea. */
+function sinkUnderGround(mat: MeshLambertMaterial, cuts: Vector4[]): void {
+  const own = mat.onBeforeCompile;
+  mat.onBeforeCompile = (s, r) => {
+    own.call(mat, s, r);
+    s.uniforms.cuts = { value: cuts };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 cuts[${MAX_CUTS}];`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+for (int i = 0; i < ${MAX_CUTS}; i++) {
+  if (cuts[i].x > cuts[i].z) break;
+  if (all(greaterThanEqual(position.xz, cuts[i].xy - ${SINK_RIM_M}.0)) && all(lessThanEqual(position.xz, cuts[i].zw + ${SINK_RIM_M}.0))) { transformed.y -= ${SINK_M}.0; break; }
+}`);
+  };
+}
+
 /** Clear weather: no fog (it would hide the mountains); rain and fog (`overcast` = 1): the fog of everything else. */
 function fogWhenOvercast(mat: MeshLambertMaterial, overcast: { value: number }): void {
   mat.onBeforeCompile = (s) => {
@@ -174,6 +198,8 @@ const FAR_VERTS = FAR_SEG + 1;
  * Builds the coarse far-mountain terrain group from z10 cached DEM & imagery tiles over `farBbox`.
  * With `roadDistance`, the curvature drop fades out near roads so the terrain matches the road height datum.
  * The mountains take fog only while `overcast` is 1 (rain and fog).
+ * Triangles wholly inside one of `sites` go to a child mesh of their tile (`userData.site` = its index), hidden while that
+ * site's own terrain is drawn: 600 m apart, these points miss the real ground by 100 m and more there.
  * Vertices inside `nearBbox` are recessed by 40 m so high-res near tiles sit cleanly on top.
  */
 export async function buildFarMountains(
@@ -185,6 +211,8 @@ export async function buildFarMountains(
   farZoom = 10,
   roadDistance?: (x: number, z: number) => number,
   overcast: { value: number } = { value: 0 },
+  sites: readonly GeoBbox[] = [],
+  cuts?: Vector4[],
 ): Promise<{ group: Group; dispose(): void }> {
   const group = new Group();
   const disposables: { dispose(): void }[] = [];
@@ -253,26 +281,40 @@ export async function buildFarMountains(
         if (maxElev <= 1) return;
 
         const indices: number[] = [];
+        const ofSite: number[][] = [];
         for (let r = 0; r < FAR_SEG; r++) {
           for (let c = 0; c < FAR_SEG; c++) {
             const a = r * FAR_VERTS + c, b = a + 1, d = a + FAR_VERTS, e = d + 1;
-            indices.push(a, d, b, b, d, e);
+            const nwc = tileToLatLon(tx + c / FAR_SEG, ty + r / FAR_SEG, farZoom), sec = tileToLatLon(tx + (c + 1) / FAR_SEG, ty + (r + 1) / FAR_SEG, farZoom);
+            const k = sites.findIndex((s) => sec.lat >= s[0] && nwc.lat <= s[2] && nwc.lon >= s[1] && sec.lon <= s[3]);
+            (k < 0 ? indices : (ofSite[k] ??= [])).push(a, d, b, b, d, e);
           }
         }
         const geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(positions, 3));
         geo.setAttribute('uv', new BufferAttribute(uvs, 2));
         geo.setAttribute('color', new BufferAttribute(colors, 3));
-        geo.setIndex(indices);
-        geo.computeVertexNormals();
+        geo.setIndex([...indices, ...ofSite.flat()]);
+        geo.computeVertexNormals(); // from all triangles: no seam in the light round a site
         const mat = new MeshLambertMaterial({
           vertexColors: true,
           map: tex ?? null,
         });
         fogWhenOvercast(mat, overcast);
+        if (cuts) sinkUnderGround(mat, cuts);
+        geo.setIndex(indices);
         const mesh = new Mesh(geo, mat);
         group.add(mesh);
         disposables.push(geo, mat);
+        ofSite.forEach((list, site) => {
+          const g = new BufferGeometry();
+          for (const name of ['position', 'normal', 'uv', 'color']) g.setAttribute(name, geo.getAttribute(name));
+          g.setIndex(list);
+          const child = new Mesh(g, mat);
+          child.userData.site = site;
+          mesh.add(child);
+          disposables.push(g);
+        });
       })());
     }
   }

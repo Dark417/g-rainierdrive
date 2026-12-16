@@ -82,14 +82,14 @@ export interface Crossing { upper: number; uk: number; us: number; lower: number
 
 /** Plan crossings of edges on different layers that share no node. Indices are positions in `edges`. */
 export function findCrossings(edges: ProfileEdge[]): Crossing[] {
-  const cells = new Map<string, number[]>();
+  const cells = new Map<number, number[]>();
   edges.forEach((e, ei) => {
     for (let k = 1; k < e.points.length; k++) {
       const a = e.points[k - 1];
       const b = e.points[k];
       for (let i = Math.floor(Math.min(a.x, b.x) / CROSS_CELL); i <= Math.floor(Math.max(a.x, b.x) / CROSS_CELL); i++) {
         for (let j = Math.floor(Math.min(a.z, b.z) / CROSS_CELL); j <= Math.floor(Math.max(a.z, b.z) / CROSS_CELL); j++) {
-          const key = `${i},${j}`;
+          const key = (i + 50_000) * 100_000 + (j + 50_000);
           const c = cells.get(key);
           if (c) c.push(ei, k - 1); else cells.set(key, [ei, k - 1]);
         }
@@ -266,13 +266,18 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
   // a tent that fades at 6% (amounts, not absolute heights, so a lift does not ride down a steep street); then a
   // raise-only 12% limiter after the lifts and a lower-only one after the sinks put every segment back <= 12%
   // without undoing either. Requests only grow, from the same base, round by round until no crossing is short.
-  const adj: number[][] = Array.from({ length: V }, () => []);
-  edges.forEach((_, i) => {
-    const v = vids[i];
+  // Neighbours of vertex v: `next` and `dist` from first[v] to first[v + 1] (flat arrays: they are swept several times, 60,000 vertices each).
+  const first = new Int32Array(V + 1);
+  for (const v of vids) for (let k = 1; k < v.length; k++) { first[v[k - 1] + 1]++; first[v[k] + 1]++; }
+  for (let v = 0; v < V; v++) first[v + 1] += first[v];
+  const next = new Int32Array(first[V]), dist = new Float64Array(first[V]), fill = first.slice();
+  vids.forEach((v, i) => {
     for (let k = 1; k < v.length; k++) {
       const len = along[i][k] - along[i][k - 1];
-      adj[v[k - 1]].push(v[k], len);
-      adj[v[k]].push(v[k - 1], len);
+      let o = fill[v[k - 1]]++;
+      next[o] = v[k]; dist[o] = len;
+      o = fill[v[k]]++;
+      next[o] = v[k - 1]; dist[o] = len;
     }
   });
   /** Smallest profile >= `vals` with grade <= g on every segment: out_i = max_j(vals_j - g * dist_ij). */
@@ -281,18 +286,16 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
     const heap = new MinHeap();
     // only vertices that raise a neighbour start the search: any other one is dominated through that neighbour
     for (let v = 0; v < V; v++) {
-      const l = adj[v];
-      for (let j = 0; j < l.length; j += 2) {
-        if (out[v] - g * l[j + 1] > out[l[j]]) { heap.push(-out[v], v); break; }
+      for (let j = first[v]; j < first[v + 1]; j++) {
+        if (out[v] - g * dist[j] > out[next[j]]) { heap.push(-out[v], v); break; }
       }
     }
     while (heap.size) {
       const [neg, v] = heap.pop();
       if (-neg < out[v]) continue;
-      const l = adj[v];
-      for (let j = 0; j < l.length; j += 2) {
-        const nv = -neg - g * l[j + 1];
-        if (nv > out[l[j]]) { out[l[j]] = nv; heap.push(-nv, l[j]); }
+      for (let j = first[v]; j < first[v + 1]; j++) {
+        const n = next[j], nv = -neg - g * dist[j];
+        if (nv > out[n]) { out[n] = nv; heap.push(-nv, n); }
       }
     }
     return out;

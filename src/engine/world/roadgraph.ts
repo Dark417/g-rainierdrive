@@ -12,6 +12,8 @@ export interface LoopRoadsJson {
   ways: {
     id: number; name: string; ref: string; highway: string;
     lanes: number | null; oneway: boolean; bridge: boolean; tunnel: boolean; covered: boolean; layer?: number;
+    /** Carriageway width, m, and shoulders, when OSM has them (P10-F10-T1; absent in data made before it). */
+    width?: number; shoulder?: 'both' | 'left' | 'right' | 'no';
     nodes: number[];
   }[];
 }
@@ -24,6 +26,8 @@ export interface RoadEdge {
   lanes: number; oneway: boolean; width: number;
   bridge: boolean; tunnel: boolean; covered: boolean;
   layer: number;
+  /** Where OSM says there is a shoulder, seen in the direction of `points`; absent = not mapped. */
+  shoulder?: 'both' | 'left' | 'right' | 'no';
 }
 
 export interface RoadGraph {
@@ -46,6 +50,12 @@ const LANE_WIDTH = 3.5;
 /** A 1-lane road gets its lane plus shoulders: at 3.5 m an angled car wedged in link roads (playtest P1 F1). */
 const ONE_LANE_WIDTH = 5.5;
 const CELL = 200;
+
+/** A mapped width counts only when it fits the lanes: 2.7 to 5.5 m each (a single lane up to 8 m); anything else is a typo or another unit. */
+function roadWidth(lanes: number, mapped: number | undefined): number {
+  if (mapped !== undefined && mapped >= lanes * 2.7 && mapped <= Math.max(8, lanes * 5.5)) return Math.max(ONE_LANE_WIDTH, mapped);
+  return lanes === 1 ? ONE_LANE_WIDTH : lanes * LANE_WIDTH;
+}
 
 function defaultLanes(highway: string, oneway: boolean): number {
   if (highway.endsWith('_link')) return 1;
@@ -313,8 +323,9 @@ export function buildRoadGraph(
       edges.push({
         id: edges.length, from, to, points, length,
         name: w.name, ref: w.ref, highway: w.highway,
-        lanes, oneway: w.oneway, width: lanes === 1 ? ONE_LANE_WIDTH : lanes * LANE_WIDTH,
+        lanes, oneway: w.oneway, width: roadWidth(lanes, w.width),
         bridge: w.bridge, tunnel: w.tunnel, covered: w.covered, layer: w.layer ?? 0,
+        ...(w.shoulder && { shoulder: w.shoulder }),
       });
       spans.push({ w, start, end: i });
       start = i;

@@ -145,13 +145,15 @@ export function createEnvironment(opts: { time: TimeMode; weather: Weather }, no
     if (time.kind === 'game') return seattleInstant(started, 720) + (now() - started) * 60;
     return now();
   };
+  /** Seattle's clock; a game day has its own, which no daylight-saving change moves. */
+  const shown = (): number => (time.kind === 'game' ? (720 * 60_000 + (now() - started) * 60) % DAY_MS : wallClock(instant()));
   const sun = (): { elevation: number; azimuth: number } => (time.kind === 'noon' ? NOON_SUN : sunAt(instant()));
   return {
     look: () => lookFor(sun(), weather),
     info() {
       const s = sun();
       return {
-        time: new Date(wallClock(instant())).toISOString().slice(11, 16),
+        time: new Date(shown()).toISOString().slice(11, 16),
         weather,
         sunElevation: s.elevation,
         lamps: lookFor(s, weather).lamps,

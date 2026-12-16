@@ -250,7 +250,10 @@ async function main(): Promise<void> {
   const manifest = {
     fetchedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
     origin: cfg.origin,
-    areas: { near: cfg.near, far: cfg.far, fine: cfg.fine },
+    areas: {
+      near: cfg.near, far: cfg.far, fine: cfg.fine,
+      sites: Object.values(cfg.sites ?? {}).map((s) => ({ box: s.box, terrainZoom: Math.max(...s.terrain), imageryZoom: Math.max(...s.imagery) })),
+    },
     terrain: { zooms: [...cfg.terrain.far, ...cfg.terrain.near], count: plan.terrain.length - terrainRes.missing.length, bytes: terrainRes.bytes },
     imagery: { zooms: [...cfg.imagery.far, ...cfg.imagery.near, ...cfg.imagery.fine], count: plan.imagery.length - imageryRes.missing.length, bytes: imageryRes.bytes },
     buildings: { cells: buildingFiles.length, count: totalBuildings, bytes: buildingBytes, files: buildingFiles },
