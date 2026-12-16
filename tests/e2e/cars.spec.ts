@@ -76,3 +76,28 @@ test('city scene: T lists the statewide teleports and Portland moves the car the
   expect(s.inConstraint).toBe(true);
   expect(Math.hypot(s.pose.position.x, s.pose.position.z)).toBeGreaterThan(200_000);
 });
+
+// Review PR #18, findings 4 and 6: the motorcycle picked with the mouse, and the menu after a replay with another vehicle.
+test('C menu: a click on the motorcycle rides it; after a replay with a car the menu shows and keeps that car', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?scene=physics&tiles=off');
+  await page.waitForFunction(() => window.__rd?.scene() === 'physics', undefined, { timeout: 60_000 });
+  const lean = () => page.evaluate(() => 'lean' in window.__rd.state()); // only the motorcycle's physics has one
+  expect(await lean()).toBe(false);
+  await page.keyboard.press('KeyC');
+  await page.locator('#car-menu [data-car-id]', { hasText: 'motorcycle' }).click();
+  expect(await page.evaluate(() => window.__rd.vehicle().body)).toBe('motorcycle');
+  expect(await lean()).toBe(true);
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => {
+    window.__rd.pause();
+    const none = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+    window.__rd.replay({ seed: 0, scene: 'physics', spawn: window.__rd.state().pose, inputs: [none], vehicle: { id: 'tesla-model-y', body: 'suv', visualSize: [1.92, 1.62, 4.75], color: 0xffffff } });
+  });
+  expect(await page.evaluate(() => window.__rd.vehicle())).toMatchObject({ id: 'tesla-model-y', body: 'suv', color: '#ffffff' });
+  await page.keyboard.press('KeyC');
+  await page.locator('#car-menu [data-car-color]').last().click();
+  expect(await page.evaluate(() => window.__rd.vehicle().id)).toBe('tesla-model-y');
+  expect(await lean()).toBe(false);
+});

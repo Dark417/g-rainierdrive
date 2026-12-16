@@ -86,6 +86,13 @@ export function createCarMenu(opts: {
   root.appendChild(drive);
   document.body.appendChild(root);
 
+  /** The scene says what is driven: a replay (F9) may have put the player in another vehicle. */
+  const readScene = (): void => {
+    const now = scene.vehicleAppearance?.();
+    if (!now || !findCar(now.id)) return;
+    carId = now.id;
+    if (now.color !== hexToColorInt(color)) color = `#${now.color.toString(16).padStart(6, '0')}`;
+  };
   const apply = (): void => {
     const car = findCar(carId)!;
     scene.setVehicleAppearance?.({ id: car.id, body: car.body as 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle', visualSize: car.visualSize, color: hexToColorInt(color) });
@@ -107,6 +114,7 @@ export function createCarMenu(opts: {
       b.style.cssText = `width:30px;height:30px;border-radius:50%;border:1px solid #fff8;cursor:pointer;background:${hex}`;
       mark(b, hex.toLowerCase() === color.toLowerCase());
       b.addEventListener('click', () => {
+        readScene();
         color = hex;
         apply();
         refresh();
@@ -158,12 +166,17 @@ export function createCarMenu(opts: {
   apply();
 
   const selection = (): CarSelection => {
+    readScene();
     const c = findCar(carId)!;
     return { id: c.id, brand: c.brand, model: c.model, body: c.body, color };
   };
 
   return {
     setVisible(open) {
+      if (open) {
+        readScene();
+        refresh();
+      }
       root.hidden = !open;
     },
     selection,
