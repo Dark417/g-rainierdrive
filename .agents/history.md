@@ -23,6 +23,11 @@
 - Done: P11 on foot is playable: the person in the city, E in and out, keys and camera on foot, F9 replay, start on foot, menus and teleports on foot, bot walk-to-car (P11-F2-T1 to P11-F3-T2 done, P11-F4-T1 mostly). In the same run PR #17 merged and PR #16 checked (claude/p10-f9-map).
 - Decisions: see `docs/decisions.md` 2026-12-15 (3 agent rows).
 - Next: load time of PR #16, merge it; main into claude/p10-f11-motorcycle (#18) and its full check; then this lane, its full check and the P11 evaluation.
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p10-f11-motorcycle
+- Done: full check of the motorcycles with PR #16 in; PR #18 is out of draft and `needs-review`.
+- Decisions: none.
+- Next: review or merge of PR #18, then PR #19 gets `main` as its base.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p10-f9-map, claude/p11-f1-on-foot
 - Done: PR #17 merged on green without a second review (review-pending). Main into this lane, full check again. The run's feature work (P11 on foot) is on claude/p11-f1-on-foot.
 - Decisions: none here. PR #16 not merged: two load-time tests are red on this cloud machine, on main as well, and they are not on the user's list of PC-only tests.

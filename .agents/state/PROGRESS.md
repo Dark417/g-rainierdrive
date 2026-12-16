@@ -108,6 +108,14 @@
 - Verified: this commit · typecheck only
 - Review: n.a. yet
 - Next: 05:55 run: full check of #18, label it needs-review; then full check of #19 and the P11 evaluation (self-check)
+## 2026-12-16 01:33 · P10-F11 (#18) done and checked, needs review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: done: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ main with PR #16 in (changes no file here) · ✅ full check
+- Branch: claude/p10-f11-motorcycle · PR: #18 needs-review · Base: main@a1507db
+- Verified: 04f310e, same files as this commit apart from this entry · typecheck; unit 509/509; acceptance P0 to P9 headless 88/88 (P2 drive ran alone: its worker was killed for memory beside another run); browser e2e 65/66, browser acceptance 21/23; red: only the three PC-only tests
+- Review: needs-review since 2026-12-16 01:33 (Plano time)
+- Next: PC review; without one by 02:33 a cloud run merges #18 on green, labels it review-pending, changes the base of #19 to main
 - Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
 - Watch out: one heavy test at a time in the cloud
 - For the user: none
@@ -142,6 +150,18 @@
 - Verified: this commit · typecheck; nothing else yet
 - Review: n.a. yet
 - Next: full check here after #16 and #18 are checked, then the P11 evaluation (self-check)
+## 2026-12-16 00:10 · lane #18 is for the 05:55 run: full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: 05:55 run: full check here, then label needs-review. The 04:55 run finishes and merges #16 (b879b18) and does not touch this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
 ## 2026-12-16 00:10 · lane #18: newest #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
