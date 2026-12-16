@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 14:00 · Status: in progress review fixes of PRs #16 to #22 · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first.
+- Status: in progress. Steps: [ ] #19 (1 P1, 6 P2) [ ] #18 (3 P2) [ ] #20 (5 P2) [ ] #16 (5 P2) [ ] #21 (3 P2) [ ] #17 (2 P2) [ ] #22 (plan text) [ ] P3 findings [ ] full check
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: nothing yet on this lane
+- Review: #16 to #22 reviewed (findings open in `reports/review/`)
+- Next: the first finding that is still `open` in `reports/review/Codex Review PR19 2026-12-16.md`, then the order of the inbox entry 2026-12-16 13:10
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
 ## 2026-12-16 10:10 · handoff: nothing approved to start, PR #22 checked for the merge · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: no approved task can start; bring the P13 proposal (docs only) to `main` by the review rule.
