@@ -8,7 +8,7 @@ import { HERO_VIA, LOOP_VIA, OLYMPIC_VIA, TELEPORTS, buildLoopRoute, buildPointR
 
 export { carPhysics, motorcyclePhysics } from './car-physics';
 export { CAR_CATALOG, DEFAULT_CAR_ID, MOTORCYCLES, PLAYER_VEHICLES, TRAFFIC_MODELS, findCar, hexToColorInt, resolveCarSelection } from './cars';
-export { chaseCameraConfig, footCameraConfig } from './camera';
+export { chaseCameraConfig, flightCameraConfig, footCameraConfig } from './camera';
 export { ARENA_HALF, SPAWN_POSE, TEST_WALLS } from './physics-scene';
 export { FINE_ZONES, LOOP_VIA, OLYMPIC_VIA, ORIGIN, TELEPORTS, buildLoopRoute, buildPointRoute, cityWorld, createCityWorld, createRoadWorld, roadWorld } from './roads';
 export type { RoadWorld, TeleportId } from './roads';
@@ -41,6 +41,8 @@ export { FERRY_ROUTES, findFerry, nearbyFerry, takeFerry } from './ferries';
 export type { FerryRoute } from './ferries';
 export { PLACES, searchPlaces } from './places';
 export type { PlaceEntry } from './places';
+export { LAUNCHES } from './launches';
+export type { LaunchPlace } from './launches';
 export { RESET_KEY } from './bindings';
 export { sound } from './sound';
 export { createEnvironment, lookFor, parseTime, parseWeather, seattleInstant, sunAt } from './environment';

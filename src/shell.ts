@@ -14,8 +14,10 @@ export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
   /** The camera while the player is on foot (P11); default: the same. */
   footCameraConfig?: ChaseCameraConfig;
-  /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
-  createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
+  /** The camera in the air (P12); default: the same. */
+  flightCameraConfig?: ChaseCameraConfig;
+  /** Speed (m/s), road name, optional time scale (4x fast-forward) and the flight (P12), once per rendered frame. */
+  createHud(): { update(speed: number, roadName?: string, timeScale?: number, flight?: { height: number; climb: number } | null): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
   resetKey: string;
   /** Optional time of day and weather from the `?time=` and `?weather=` values (null = not given). */
@@ -235,7 +237,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
     const onFoot = scene.active.kind === 'character';
-    view.useCamera((onFoot ? extras.footCameraConfig : null) ?? extras.cameraConfig);
+    const inAir = scene.active.kind === 'paraglider';
+    view.useCamera((onFoot ? extras.footCameraConfig : inAir ? extras.flightCameraConfig : null) ?? extras.cameraConfig);
     view.follow(s, dt, onFoot ? scene.car?.state().pose : undefined);
     const eye = view.cameraPos();
     scene.scenery.update(preloadFocus(eye, s.heading, s.speed), eye);
@@ -256,10 +259,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       streetLights = look.streetLights;
     }
     view.render();
-    hud.update(s.speed, scene.roadName?.(), currentTimeScale());
+    hud.update(s.speed, scene.roadName?.(), currentTimeScale(), scene.flight?.());
     map?.update(s);
     ui?.update?.(s);
-    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene), engine: !onFoot });
+    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene), engine: !onFoot && !inAir });
   };
 
   const snd = extras.sound;

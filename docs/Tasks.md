@@ -1464,3 +1464,73 @@
 - **目标**：试玩和阶段评审。
 - **验收**：bot `walk-to-car` 0 违反；试玩报告里有两张新截图；`npm run verify:phase` 绿；评审由 PC 上另一家模型做。
 - **检查命令**：`npm run playtest`
+
+## 15. P12 滑翔伞
+
+> 2026-12-16 拆，依据已批准的 `docs/proposals/P12 Plan.md`（G1、G3、G4、G6 = A，G2 = B，G5 = F3 手感好就 A）。lane `claude/p12-f2-wing`，叠在 `claude/p11-f1-on-foot` 上。Rainier 的真实地形（F1 的大部分）已经由 P10-F10-T4 做完。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P12-F1-T1 | Mount Si 和 Tiger Mountain 的真实地形：景色缓存多一个范围 | — | Sonnet | P12-F1 |
+| P12-F2-T1 | 伞：恒定下沉、转弯、迎风坡的上升气流，"在地面以上"的约束，会找上升气流的 bot | — | Opus | P12-F2 |
+| P12-F3-T1 | 起飞点、`E` 起飞、飞行镜头、落地后人和车回到最近的路、HUD 显示高度和升降 | P12-F2-T1 | Opus | P12-F3 |
+| P12-F3-T2 | 浏览器里飞：菜单、提示、帮助、按键、4x 时间、F9 回放一次飞行 | P12-F3-T1 | Sonnet | P12-F3 |
+| P12-F4-T1 | 从上面看的森林：1.5 km 内按种子生成，林线以下，离路 6 m 以上，最多 20,000 棵 | P12-F3-T1 | Opus | P12-F4 |
+| P12-F4-T2 | 按高度的雾；离地 300 m 以上关掉车流、行人和路牌 | P12-F3-T1 | Sonnet | P12-F4 |
+| P12-F4-T3 | 从高处看的地平线：3,000 m 上看，山脊剪影像台阶和方块 | P12-F4-T2 | Opus | P12-F4 |
+| P12-F5-T1 | 翼装（G5；等你飞过一次再定）：同一个东西换参数，在起飞点上方 1,000 m 开始 | P12-F3-T2 | Sonnet | P12-F5 |
+| P12-F6-T1 | 试玩：空中的 bot、5 张截图、文档、P12 评审 | P12-F4-T3 | Sonnet | P12-F6 |
+
+### P12-F1-T1
+
+- **目标**：`data/scenery-areas.json` 的 `sites` 加一个范围，同时盖住 Mount Si 和 Tiger Mountain（G1 = A）。
+- **验收**：`tests/unit/terrain-boxes.test.ts`：两个起飞点都在范围里，范围不碰 near；离得远时不加载，启动时间不变。下载量先打印出来。
+- **检查命令**：`npx vitest run tests/unit/terrain-boxes.test.ts`
+
+### P12-F2-T1
+
+- **目标**：`src/engine/vehicle/paraglider.ts`（新）、`src/engine/world/above-ground.ts`（新）、testkit 的 `soarBot` 和不变量 `above-ground`。
+- **验收**：`tests/unit/paraglider.test.ts`（新）：从 Camp Muir 沿 150 度直飞，高度和时间与算出来的线差 5% 以内；bot 在山坡的上升气流里飞满 10 分钟，36,000 步 0 违反；同样的输入两次，结果逐位相同。
+- **检查命令**：`npx vitest run tests/unit/paraglider.test.ts`
+
+### P12-F3-T1
+
+- **目标**：`src/games/rainier-drive/launches.ts`（新）；city 场景里 `toLaunch()`、`flight()`、`E` 起飞；落地按 G3 = A。
+- **验收**：`tests/unit/flight-scene.test.ts`（新）：到 Camp Muir、起飞、飞 60 秒、落地、开车离开，0 违反；不知道地形的地方飞行也会结束；`R` 回到起飞点。
+- **检查命令**：`npx vitest run tests/unit/flight-scene.test.ts`
+
+### P12-F3-T2
+
+- **目标**：浏览器里能用键盘完成一次飞行；F9 的录像能重放。
+- **验收**：`tests/e2e/flight.spec.ts`（新）：`T` 菜单选起飞点，出现 "E: fly"，起飞，转弯，`Shift` 4x，HUD 有高度，0 console errors；`tests/unit/replay-flight.test.ts`（新）：飞行中的录像重放到同一个终点，旧录像仍能播放。
+- **检查命令**：`npx playwright test tests/e2e/flight.spec.ts`
+
+### P12-F4-T1
+
+- **目标**：在空中，1.5 km 内的山坡上有树（路边的树是 P10-F10 的）。
+- **验收**：`tests/unit/forest-above.test.ts`（新）：同一个地方每次长同样的树；离路 6 m 内没有；最多 20,000 棵、多 5 个 draw call。
+- **检查命令**：`npx vitest run tests/unit/forest-above.test.ts`
+
+### P12-F4-T2
+
+- **目标**：山谷比山顶更朦胧；高处不算车流、行人和路牌。
+- **验收**：`tests/unit/high-up.test.ts`（新）：离地 300 m 以上三样都关，降下来又回来；地面上的画面不变。
+- **检查命令**：`npx vitest run tests/unit/high-up.test.ts`
+
+### P12-F4-T3
+
+- **目标**：飞行时 30 km 外的山看起来是连续的山脊。
+- **验收**：`tests/e2e/backdrop.spec.ts` 加一条：眼睛在 3,000 m 时，地平线上没有竖直的台阶；地面上的画面不变。从 Camp Muir 截图看一遍。
+- **检查命令**：`npx playwright test tests/e2e/backdrop.spec.ts`
+
+### P12-F5-T1
+
+- **目标**：翼装：45 m/s 向前、18 m/s 下沉，从起飞点上方 1,000 m 开始。
+- **验收**：`tests/unit/wingsuit.test.ts`（新）：从 Camp Muir 上方的飞行时间和 P12 Plan 第 3 节的 2.8 分钟差 10% 以内。
+- **检查命令**：`npx vitest run tests/unit/wingsuit.test.ts`
+
+### P12-F6-T1
+
+- **目标**：试玩和阶段评审。
+- **验收**：空中的 bot 在 city 场景里 10 分钟 0 违反；5 张截图；`npm run verify:phase` 绿；评审由 PC 上另一家模型做。
+- **检查命令**：`npm run playtest`

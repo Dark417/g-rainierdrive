@@ -86,6 +86,17 @@ export const FOOT_HELP: readonly { key: string; action: string }[] = [
   ...CONTROLS_HELP.filter((c) => !['E', 'W / S', 'A / D', 'Space', 'Shift (hold)', 'Left mouse drag', 'R'].includes(c.key)),
 ];
 
+/** The same list at a launch place and in the air (P12). */
+export const FLIGHT_HELP: readonly { key: string; action: string }[] = [
+  { key: 'E', action: 'Take off' },
+  { key: 'A / D', action: 'Turn left / right (a turn costs a little height)' },
+  { key: 'W / S', action: 'Faster, but sinking faster / slower' },
+  { key: 'Shift (hold)', action: '4× time speed' },
+  { key: 'Left mouse drag', action: 'Look around (recentres after 2 s)' },
+  { key: 'R', action: 'Back to the launch place' },
+  ...CONTROLS_HELP.filter((c) => !['E', 'W / S', 'A / D', 'Space', 'Shift (hold)', 'Left mouse drag', 'R'].includes(c.key)),
+];
+
 export interface UiControlsHandle {
   state(): UiSnapshot & { carMenuOpen: boolean };
   vehicle(): CarSelection;
@@ -134,7 +145,7 @@ export function createUiControls(
   /** The keys of what the player controls now. */
   const fillHelp = (): void => void (help.innerHTML =
     `<div style="font:600 15px sans-serif;margin-bottom:8px;color:#80d8ff">Controls (H or Esc to close)</div>` +
-    `<table style="border-collapse:collapse;width:100%">${rows(scene.active === scene.person ? FOOT_HELP : CONTROLS_HELP)}</table>`);
+    `<table style="border-collapse:collapse;width:100%">${rows(scene.flight?.() ? FLIGHT_HELP : scene.active === scene.person ? FOOT_HELP : CONTROLS_HELP)}</table>`);
   fillHelp();
   document.body.appendChild(help);
 
@@ -168,9 +179,15 @@ export function createUiControls(
   };
 
   const teleportMenu = createTeleportMenu({
-    items: [...TELEPORT_MENU_ITEMS, ...STATE_TELEPORT_MENU_ITEMS].filter((it) => sceneHasTeleport(scene, it.id)),
+    items: [
+      ...[...TELEPORT_MENU_ITEMS, ...STATE_TELEPORT_MENU_ITEMS].filter((it) => sceneHasTeleport(scene, it.id)),
+      ...(scene.launches ?? []).map((l) => ({ id: l.id, label: `Fly: ${l.label}`, key: '', subtitle: l.subtitle })),
+    ],
     onSelect(id) {
-      if (teleportToTarget(scene, id, game.teleports)) {
+      if (scene.launches?.some((l) => l.id === id)) {
+        scene.toLaunch!(id);
+        onAfterTeleport();
+      } else if (teleportToTarget(scene, id, game.teleports)) {
         onAfterTeleport();
       }
       ctrl.closePanels();
@@ -267,8 +284,10 @@ export function createUiControls(
     update(state) {
       const refused = performance.now() < refusedUntil;
       const near = !refused && canGetIn(scene);
+      const ready = !refused && scene.flight?.()?.waiting === true;
       if (near) carHint.textContent = 'E: get in';
-      carHint.hidden = !refused && !near;
+      if (ready) carHint.textContent = 'E: fly';
+      carHint.hidden = !refused && !near && !ready;
       if (!scene.toLocal || ++ferryTick % FERRY_HINT_EVERY !== 1) return;
       const f = nearbyFerry(state.pose.position, scene.toLocal);
       if (f === ferryShown) return;

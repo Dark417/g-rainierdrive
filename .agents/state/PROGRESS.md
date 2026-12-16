@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:44 · P12-F3 and P12-F4: launch places, flight, forest, haze · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ P12-F2-T1 · ✅ P12-F3-T1, P12-F3-T2 · ✅ P12-F4-T1, P12-F4-T2 (one commit: they share city-scene.ts) · P12-F1-T1 follows
+- Branch: claude/p12-f2-wing · PR: not open yet, stacked on claude/p11-f1-on-foot (#19) · Base: claude/p11-f1-on-foot
+- Verified: this commit · the tests of P12 and their neighbours: 13 unit files 66/66, flight.spec, menus-on-foot.spec and p3-ui.spec 4/4, typecheck. The full check has not run on this lane
+- Review: n.a. yet
+- Next: commit P12-F1-T1
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; what lies in the air is drawn in world coordinates (`view.attach`), the car in local ones
+- For the user: none
+
 ## 2026-12-16 02:43 · P12-F2-T1 the wing · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.

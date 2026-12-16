@@ -155,14 +155,14 @@ const REBUILD_M = 40; // m the player moves before the set is made again
 
 export interface TreeLayer {
   readonly group: Group;
-  /** Plants the trees around `focus`; does nothing until it has moved REBUILD_M. `force`: the ground under them changed. */
+  /** Plants the trees around `focus`; does nothing until it has moved `moveM`. `force`: the ground under them changed. */
   update(focus: Vec3, force?: boolean): void;
   count(): number;
   dispose(): void;
 }
 
-/** Draws the trees within `radius` m, one draw call per kind. `groundAt` = height of the drawn ground at a trunk. */
-export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => number, radius = 420): TreeLayer {
+/** Draws the trees within `radius` m, one draw call per kind. `groundAt` = height of the drawn ground at a trunk; `moveM` = how far the player moves before they are placed again. */
+export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => number, radius = 420, moveM = REBUILD_M): TreeLayer {
   const group = new Group();
   group.name = 'trees';
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -186,7 +186,7 @@ export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => numbe
     group,
     count: () => drawn,
     update(focus, force = false) {
-      if (!force && last && Math.hypot(focus.x - last.x, focus.z - last.z) < REBUILD_M) return;
+      if (!force && last && Math.hypot(focus.x - last.x, focus.z - last.z) < moveM) return;
       last = { ...focus };
       let trees = finder.near(focus, radius);
       if (trees.length > MAX_TREES) {
