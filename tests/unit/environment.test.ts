@@ -118,6 +118,18 @@ describe('?time= and ?weather=', () => {
     expect(noon.look()).toMatchObject({ ambient: { intensity: 0.7 }, sun: { intensity: 1.2 }, overcast: null });
   });
 
+  it('a game day has 24 hours also on the days the clocks change, and noon stays at noon (review PR15 round 4 finding 5)', () => {
+    for (const day of ['2026-03-07T20:00:00Z', '2026-10-31T19:00:00Z']) { // 12:00 in Seattle, the day before
+      let t = at(day);
+      const env = createEnvironment({ time: { kind: 'game' }, weather: 'clear' }, () => t);
+      const noon = env.info().sunElevation, shown: string[] = [];
+      for (let m = 0; m <= 48; m++, t += 60_000) if (m % 24 === 0 || (m >= 13 && m <= 16)) shown.push(env.info().time);
+      expect(shown, day).toEqual(['12:00', '01:00', '02:00', '03:00', '04:00', '12:00', '12:00']);
+      t = at(day) + 24 * 60_000;
+      expect(Math.abs(env.info().sunElevation - noon), day).toBeLessThan(1);
+    }
+  });
+
   it('only the page reads the environment: no scene, car or physics file can depend on the weather', () => {
     const readers: string[] = [];
     const walk = (dir: string): void => {

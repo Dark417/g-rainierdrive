@@ -54,6 +54,8 @@ export interface RoadChunkManagerOptions {
   immediateM?: number;
   /** `update` calls between two deferred loads (default 1). */
   deferEvery?: number;
+  /** `update` calls before the first of those is counted (default 0): the steps a scene takes before its first frame. */
+  deferFrom?: number;
 }
 
 export interface RoadChunkManager {
@@ -249,7 +251,7 @@ export function createRoadChunkManager(
   const loaded = new Map<string, LoadedChunk>();
   /** Chunks of the load window still to load, nearest first. */
   let pending: [number, number][] = [];
-  let calls = 0;
+  let calls = -(opts.deferFrom ?? 0);
   /** Distance from (x, z) to chunk (px, pz)'s square. */
   const gap = (x: number, z: number, px: number, pz: number): number => {
     const S = index.chunkSize;
@@ -296,7 +298,7 @@ export function createRoadChunkManager(
           load(px, pz);
           return false;
         });
-        if (pending.length && ++calls % every === 0) {
+        if (pending.length && ++calls > 0 && calls % every === 0) {
           const [px, pz] = pending.shift()!;
           load(px, pz);
         }

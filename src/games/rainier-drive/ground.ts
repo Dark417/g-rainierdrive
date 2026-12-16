@@ -132,6 +132,16 @@ export function buildChunkGround(
   return { positions: new Float32Array(pos), indices: new Uint32Array(ind) };
 }
 
+/** Height of a built ground (its `positions`, chunk origin included) at `dx`, `dz` m from the chunk's corner; same triangles as drawn. */
+export function groundHeight(positions: Float32Array, size: number, dx: number, dz: number): number {
+  const n = Math.round(size / GROUND_STEP), m = n + 1;
+  const i = Math.min(n - 1, Math.max(0, Math.floor(dx / GROUND_STEP))), j = Math.min(n - 1, Math.max(0, Math.floor(dz / GROUND_STEP)));
+  const u = dx / GROUND_STEP - i, v = dz / GROUND_STEP - j;
+  const h = (a: number, b: number): number => positions[(b * m + a) * 3 + 1];
+  const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1);
+  return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+}
+
 /** Sutherland-Hodgman: the part of a polygon of [x, y, z] points inside lx <= x <= hx, lz <= z <= hz (y interpolated). */
 function clipToBox(poly: number[][], lx: number, hx: number, lz: number, hz: number): number[][] {
   const clip = (pts: number[][], c: 0 | 2, lim: number, keepBelow: boolean): number[][] => {

@@ -1,0 +1,89 @@
+// P10-F10-T2: guard rails and barriers stand beside the road and close no junction; country roads have a level shoulder.
+import { describe, expect, it } from 'vitest';
+import { createEnu } from '../../src/engine/geo';
+import { createBarrierFinder, type BarrierPiece } from '../../src/engine/scenery';
+import { buildCorridor, buildRoadGraph, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
+import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
+import { CURB_M, SIDEWALK, SIDEWALK_M, barrierRule } from '../../src/games/rainier-drive/sidewalk';
+
+const crosses = (p: BarrierPiece, e: RoadEdge): boolean => {
+  const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number): number => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
+  for (let k = 1; k < e.points.length; k++) {
+    const a = e.points[k - 1], b = e.points[k];
+    if (Math.abs((a.y + b.y) / 2 - p.a.y) > 3) continue;
+    if (side(a.x, a.z, b.x, b.z, p.a.x, p.a.z) !== side(a.x, a.z, b.x, b.z, p.b.x, p.b.z)
+      && side(p.a.x, p.a.z, p.b.x, p.b.z, a.x, a.z) !== side(p.a.x, p.a.z, p.b.x, p.b.z, b.x, b.z)) return true;
+  }
+  return false;
+};
+
+describe('guard rails', () => {
+  it('along the hero route: many, none on a road, none across a side road', () => {
+    const { enu, graph, corridor } = cityWorld();
+    const finder = createBarrierFinder(graph, barrierRule, (p) => corridor.onRoad!(p));
+    const pts = game.routes.hero.map((p) => enu.toLocal(p));
+    let on = 0, across = 0, total = 0, mountain = 0, most = 0;
+    for (let i = 0; i < pts.length; i += 40) {
+      const { edge } = graph.nearestEdge(pts[i], { planar: true });
+      const pieces = finder.near({ ...pts[i], y: edge.points[0].y }, 380, 1e9);
+      most = Math.max(most, pieces.length);
+      for (const p of pieces) {
+        total++;
+        if (p.kind === 'steel' && p.a.y > 600) mountain++;
+        const mid = { x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2, z: (p.a.z + p.b.z) / 2 };
+        if ([p.a, p.b, mid].some((q) => corridor.onRoad!(q))) on++;
+        if (graph.edgesNear(mid.x - 5, mid.z - 5, mid.x + 5, mid.z + 5).some((e) => crosses(p, e))) across++;
+        expect(Math.hypot(p.b.x - p.a.x, p.b.z - p.a.z)).toBeLessThan(9);
+      }
+    }
+    console.log(`hero route: ${total} pieces, ${mountain} of them steel above 600 m, at most ${most} around the car`);
+    expect(total).toBeGreaterThan(5000);
+    expect(mountain).toBeGreaterThan(100);
+    expect(on).toBe(0);
+    expect(across).toBe(0);
+    expect(most).toBeLessThan(6000); // the layer draws the nearest 4000
+  }, 180_000);
+
+  it('on a country road only the outside of a bend has a rail', () => {
+    // 200 m north, a right-hand quarter turn of 60 m radius, 200 m east; a degree of latitude = 111,320 m here
+    const line: [number, number][] = [[0, 0], [0, 200]];
+    for (let k = 1; k <= 9; k++) { const a = (k / 9) * (Math.PI / 2); line.push([60 - 60 * Math.cos(a), 200 + 60 * Math.sin(a)]); }
+    line.push([260, 260]);
+    const nodes = Object.fromEntries(line.map(([x, n], i) => [i + 1, [ORIGIN.lat + n / 111_320, ORIGIN.lon + x / (111_320 * Math.cos((ORIGIN.lat * Math.PI) / 180))]]));
+    const way = { id: 1, name: '', ref: '', highway: 'secondary', lanes: 2, oneway: false, bridge: false, tunnel: false, covered: false, nodes: line.map((_, i) => i + 1) };
+    const graph = buildRoadGraph({ meta: { source: '', fetchedAt: '', origin: [0, 0], gridBbox: [0, 0, 0, 0] }, nodes, ways: [way] } as unknown as LoopRoadsJson, createEnu(ORIGIN));
+    const pieces = createBarrierFinder(graph, () => ({ kind: 'steel', offset: 3, bendsOnly: true }), () => false).near({ x: 60, y: 0, z: -200 }, 500, 1e9);
+    expect(pieces.length).toBeGreaterThan(15);
+    for (const p of pieces) {
+      const r = Math.hypot(p.a.x - 60, p.a.z + 200); // from the centre of the turn
+      if (p.a.z < -200 && p.a.x < 60) expect(r).toBeGreaterThan(64); // 60 + 3.5 + 3, less the corners of the line
+      expect(p.a.z).toBeLessThan(-120); // not on the straight from the south
+    }
+  });
+});
+
+describe('shoulder', () => {
+  it('level with the road in the country, a curb in town; the drivable outline is the same', () => {
+    const { enu, graph, corridor } = cityWorld();
+    const beside = (lat: number, lon: number): number[] => {
+      const p = enu.toLocal({ lat, lon });
+      const out: number[] = [];
+      for (const e of graph.edgesNear(p.x - 400, p.z - 400, p.x + 400, p.z + 400)) {
+        if (SIDEWALK.hard!(e) || e.length < 60) continue;
+        const k = Math.max(1, e.points.length >> 1), a = e.points[k - 1], b = e.points[k], L = Math.hypot(b.x - a.x, b.z - a.z);
+        const d = e.width / 2 + SIDEWALK_M / 2, q = { x: (a.x + b.x) / 2 - ((b.z - a.z) / L) * d, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 + ((b.x - a.x) / L) * d };
+        if (corridor.contains(q, 0)) out.push(corridor.curbRise!(q));
+      }
+      return out;
+    };
+    const rural = beside(46.757, -121.96), town = beside(47.6062, -122.334);
+    expect(rural.length).toBeGreaterThan(0);
+    expect(Math.max(...rural)).toBe(0);
+    expect(Math.max(...town)).toBeCloseTo(CURB_M, 3);
+
+    const all = buildCorridor(graph, { spawnY: 0.6, layered: true, softStrip: SIDEWALK });
+    const p = enu.toLocal({ lat: 46.757, lon: -121.96 }), S = corridor.regionSize!;
+    const at = [Math.floor(p.x / S), Math.floor(p.z / S)] as const;
+    expect(corridor.region!(...at)!.walls).toEqual(all.region!(...at)!.walls);
+  }, 120_000);
+});

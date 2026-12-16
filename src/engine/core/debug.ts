@@ -25,6 +25,7 @@ export interface DebugApi {
   input(i: Partial<ControlInput> | null): void;
   /** A name of the scene's `safePoses`, or a lat/lon: the constraint's nearest valid pose (scenes with `toLocal` only). */
   teleport(p: LatLon | string): void;
+  teleport(lat: number, lon: number): void;
   /** Drives a route of the game with the bot from the car's position on it; null or any key press hands control back. */
   autopilot(route: string | null): void;
   setSeed(n: number): void;
@@ -37,7 +38,7 @@ export interface DebugApi {
   report(note?: string): Promise<string>;
   scene(): string;
   /** The minimap widget's state: the big map is open, zoom level of the minimap (0 without a map). */
-  map(): { open: boolean; zoom: number };
+  map(): { open: boolean; zoom: number; view?: { lat: number; lon: number; mPerPx: number } };
   /** Counts of what the scenery is drawing now; `ready` = everything near the car is loaded. */
   sceneryStats(): { ready: boolean; tiles: number; buildings: number; landmarks: number };
   /** Screen position (CSS pixels) of a point given by lat, lon and altitude in metres. */
@@ -183,7 +184,7 @@ export interface DebugDeps {
   /** Draws one frame now, so a screenshot is never of an unrendered canvas. */
   drawFrame?: () => void;
   /** The map widget's state for `map()`; absent = no map. */
-  map?: () => { open: boolean; zoom: number };
+  map?: () => { open: boolean; zoom: number; view?: { lat: number; lon: number; mPerPx: number } };
   /** Keys that do not hand control back from the autopilot (the map keys). They still end the initial hold. */
   passiveKey?: (code: string) => boolean;
   /** Routes `autopilot(name)` may drive, lat/lon (the game's `routes`). */
@@ -256,7 +257,8 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       autopilotOn = false;
       keyboard.setOverride(i === null ? null : { throttle: 0, brake: 0, steer: 0, handbrake: 0, ...i });
     },
-    teleport(p) {
+    teleport(at: LatLon | string | number, lon?: number) {
+      const p = typeof at === 'number' ? { lat: at, lon: lon as number } : at;
       if (typeof p !== 'string') {
         const { constraint, toLocal } = scene;
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');

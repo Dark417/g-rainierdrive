@@ -21,6 +21,8 @@ export interface SoftStrip {
   hard?(e: RoadEdge): boolean;
   /** Height (m) of the strip above the road, a curb the car climbs (P10-F6-T5); 0 when not given. */
   curb?: number;
+  /** Soft edges with that curb; on the others the strip is a shoulder, level with the road (P10-F10-T2). All when not given. */
+  curbed?(e: RoadEdge): boolean;
   /** Fill the gap between the two carriageways of one street, up to MEDIAN_MAX m, so the car can cross it (P10-F6-T3). */
   medians?: boolean;
 }
@@ -104,11 +106,27 @@ export interface SoftEdges {
 }
 
 /**
- * Whether a point lies on a road proper (within half its width of the centre line, at its level), not on a strip. Made
- * per 200 m square when first asked.
+ * The outer corner of a bend at b, which the road's surface fills out to a mitre and not just to a circle: the outward
+ * normals of the two segments and the second one's direction; zeros where the road has no mitre there (`isSharp`).
+ */
+function corner(a: Vec3, b: Vec3, c: Vec3 | undefined, r: number): [number, number, number, number, number, number] {
+  const ux = b.x - a.x, uz = b.z - a.z, l = Math.hypot(ux, uz);
+  const vx = c ? c.x - b.x : 0, vz = c ? c.z - b.z : 0, m = Math.hypot(vx, vz);
+  const turn = ux * vz - uz * vx;
+  if (!c || l === 0 || m === 0 || turn === 0 || isSharp(a, b, c, r)) return [0, 0, 0, 0, 0, 0];
+  const out = Math.sign(turn);
+  return [(out * uz) / l, (-out * ux) / l, (out * vz) / m, (-out * vx) / m, vx, vz];
+}
+/** Distance to a bend's corner for a point (ex, ez) from it, measured square to the nearer road edge; -1 = not outside the bend. `o` = where the corner's six numbers start. */
+const cornerDist = (segs: Float64Array, o: number, ex: number, ez: number): number =>
+  (ex * segs[o + 4] + ez * segs[o + 5] < 0 ? Math.max(ex * segs[o] + ez * segs[o + 1], ex * segs[o + 2] + ez * segs[o + 3]) : -1);
+
+/**
+ * Whether a point lies on a road proper (within its outline, at its level), not on a strip. Made per 200 m square when
+ * first asked.
  */
 export function createOnRoad(graph: RoadGraph): (p: Vec3) => boolean {
-  const CELL = 200, FIELDS = 8;
+  const CELL = 200, FIELDS = 14;
   const cells = new Map<string, Float64Array>();
   return (p) => {
     const ci = Math.floor(p.x / CELL), cj = Math.floor(p.z / CELL), key = `${ci},${cj}`;
@@ -119,18 +137,19 @@ export function createOnRoad(graph: RoadGraph): (p: Vec3) => boolean {
       for (const e of graph.edgesNear(x0 - 20, z0 - 20, x0 + CELL + 20, z0 + CELL + 20)) {
         const r = e.width / 2;
         for (let k = 1; k < e.points.length; k++) {
-          const a = e.points[k - 1], b = e.points[k];
-          if (Math.max(a.x, b.x) + r < x0 || Math.min(a.x, b.x) - r > x0 + CELL || Math.max(a.z, b.z) + r < z0 || Math.min(a.z, b.z) - r > z0 + CELL) continue;
+          const a = e.points[k - 1], b = e.points[k], R = 2 * r; // (a mitre reaches that far)
+          if (Math.max(a.x, b.x) + R < x0 || Math.min(a.x, b.x) - R > x0 + CELL || Math.max(a.z, b.z) + R < z0 || Math.min(a.z, b.z) - R > z0 + CELL) continue;
           const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-          out.push(a.x, a.z, a.y, dx, dz, b.y - a.y, l2 === 0 ? 0 : 1 / l2, r * r);
+          out.push(a.x, a.z, a.y, dx, dz, b.y - a.y, l2 === 0 ? 0 : 1 / l2, r, ...corner(a, b, e.points[k + 1], r));
         }
       }
       cells.set(key, (segs = new Float64Array(out)));
     }
     for (let o = 0; o < segs.length; o += FIELDS) {
       const ex = p.x - segs[o], ez = p.z - segs[o + 1], dx = segs[o + 3], dz = segs[o + 4];
-      const s = Math.max(0, Math.min(1, (ex * dx + ez * dz) * segs[o + 6]));
-      if ((ex - s * dx) ** 2 + (ez - s * dz) ** 2 <= segs[o + 7] && Math.abs(p.y - segs[o + 2] - s * segs[o + 5]) < LEVEL_DY) return true;
+      const t = (ex * dx + ez * dz) * segs[o + 6], s = Math.max(0, Math.min(1, t)), r = segs[o + 7];
+      const tip = t > 1 ? cornerDist(segs, o + 8, ex - dx, ez - dz) : -1;
+      if ((tip >= 0 ? tip <= r : (ex - s * dx) ** 2 + (ez - s * dz) ** 2 <= r * r) && Math.abs(p.y - segs[o + 2] - s * segs[o + 5]) < LEVEL_DY) return true;
     }
     return false;
   };
@@ -153,8 +172,8 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
   const chain = graph.edges.map((_, i) => i);
   const chainOf = (i: number): number => { while (chain[i] !== i) i = chain[i] = chain[chain[i]]; return i; };
   if (opts.curb) for (const l of at.values()) if (l.length === 2) chain[chainOf(l[0])] = chainOf(l[1]);
-  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, hard, has a median
-  const NEAR = 50, FIELDS = 9;
+  // Segments and junction discs per group in 50 m squares, each made when first asked: ax, az, dx, dz, 1 / l2, half width, chain, no curb, has a median, corner at its end (6)
+  const NEAR = 50, FIELDS = 15;
   const squares = new Map<string, Float64Array>();
   const squareAt = (g: number, ci: number, cj: number): Float64Array => {
     const key = `${g},${ci},${cj}`;
@@ -162,20 +181,22 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     if (segs) return segs;
     const out: number[] = [];
     const x0 = ci * NEAR - FLUSH_1, z0 = cj * NEAR - FLUSH_1, x1 = x0 + NEAR + 2 * FLUSH_1, z1 = z0 + NEAR + 2 * FLUSH_1;
-    const add = (ax: number, az: number, dx: number, dz: number, r: number, i: number): void => {
-      if (Math.max(ax, ax + dx) + r < x0 || Math.min(ax, ax + dx) - r > x1 || Math.max(az, az + dz) + r < z0 || Math.min(az, az + dz) - r > z1) return;
+    const add = (ax: number, az: number, dx: number, dz: number, r: number, i: number, tip: number[]): void => {
+      const R = 2 * r; // (a mitre reaches that far)
+      if (Math.max(ax, ax + dx) + R < x0 || Math.min(ax, ax + dx) - R > x1 || Math.max(az, az + dz) + R < z0 || Math.min(az, az + dz) - R > z1) return;
       const l2 = dx * dx + dz * dz;
-      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] ? 1 : 0, across(i).length > 0 ? 1 : 0);
+      out.push(ax, az, dx, dz, l2 === 0 ? 0 : 1 / l2, r, chainOf(i), hard[i] || opts.curbed?.(graph.edges[i]) === false ? 1 : 0, across(i).length > 0 ? 1 : 0, ...tip);
     };
+    const noCorner = [0, 0, 0, 0, 0, 0];
     for (const e of graph.edgesNear(x0 - 20, z0 - 20, x1 + 20, z1 + 20)) {
       if (groupOf[e.id] !== g) continue;
       for (let k = 1; k < e.points.length; k++) {
         const a = e.points[k - 1], b = e.points[k];
-        add(a.x, a.z, b.x - a.x, b.z - a.z, e.width / 2, e.id);
+        add(a.x, a.z, b.x - a.x, b.z - a.z, e.width / 2, e.id, corner(a, b, e.points[k + 1], e.width / 2));
       }
       for (const n of [e.from, e.to]) {
         const r = Math.max(...at.get(n)!.map((i) => graph.edges[i].width / 2));
-        if (r > e.width / 2) { const c = graph.nodes.get(n)!.pos; add(c.x, c.z, 0, 0, r, e.id); }
+        if (r > e.width / 2) { const c = graph.nodes.get(n)!.pos; add(c.x, c.z, 0, 0, r, e.id, noCorner); }
       }
     }
     squares.set(key, (segs = new Float64Array(out)));
@@ -188,8 +209,9 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     let d1 = Infinity, c1 = -1, h1 = 0, d2 = Infinity, m1 = 0, m2 = 0; // nearest road, and the nearest other one
     for (let o = 0; o < segs.length; o += FIELDS) {
       const ex = x - segs[o], ez = z - segs[o + 1], dx = segs[o + 2], dz = segs[o + 3];
-      const t = Math.max(0, Math.min(1, (ex * dx + ez * dz) * segs[o + 4]));
-      const d = Math.sqrt((ex - t * dx) ** 2 + (ez - t * dz) ** 2) - segs[o + 5], c = segs[o + 6];
+      const s = (ex * dx + ez * dz) * segs[o + 4], t = Math.max(0, Math.min(1, s));
+      const tip = s > 1 ? cornerDist(segs, o + 9, ex - dx, ez - dz) : -1;
+      const d = (tip >= 0 ? tip : Math.sqrt((ex - t * dx) ** 2 + (ez - t * dz) ** 2)) - segs[o + 5], c = segs[o + 6];
       if (d < d1) {
         if (c !== c1) { d2 = d1; m2 = m1; }
         d1 = d; c1 = c; h1 = segs[o + 7]; m1 = segs[o + 8];
@@ -444,10 +466,14 @@ export function createSoftEdges(graph: RoadGraph, groupOf: number[], opts: SoftS
     s0: number, s1: number, q0: number, q1: number, out: number[], g: number, foot: (s: number) => [number, number],
   ): void => {
     const at5 = (f: typeof to): [number, number][] => [f(s0, q0), f(s1, q0), f(s1, q1), f(s0, q1), f((s0 + s1) / 2, (q0 + q1) / 2)];
-    const probe = at5(test);
+    const probe = at5(test), [px, pz] = probe[4];
+    let reach = 0; // of the probes from the middle one: a cut further off holds none of them
+    for (const [x, z] of probe) reach = Math.max(reach, Math.hypot(x - px, z - pz));
     let least = Infinity; // the size down to which this cell is split
     for (const list of [b.cuts, b.roads]) {
       for (const c of list) {
+        const t = c.l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - c.ax) * c.dx + (pz - c.az) * c.dz) / c.l2));
+        if ((px - c.ax - t * c.dx) ** 2 + (pz - c.az - t * c.dz) ** 2 > (c.r + reach) ** 2) continue;
         let n = 0;
         for (const [x, z] of probe) if (inCut(c, x, z, 0.1)) n++; // (0.1: the probes lie a little inside the cell)
         if (n === 5) return; // wholly inside one convex cut

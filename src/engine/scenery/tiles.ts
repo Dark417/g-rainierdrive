@@ -71,7 +71,7 @@ export function distToBox(x: number, z: number, b: TileBoundsLocal): number {
   return Math.hypot(dx, dz);
 }
 
-function bboxesOverlap(a: GeoBbox, b: GeoBbox): boolean {
+export function bboxesOverlap(a: GeoBbox, b: GeoBbox): boolean {
   return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 }
 
@@ -84,6 +84,12 @@ const SPLIT_DIST: Record<number, number> = {
   16: 500,
   17: 250,
 };
+
+/** A place away from the main near area that has its own near terrain, down to these zooms (P10-F10-T4). */
+export interface TerrainSite { box: GeoBbox; terrainZoom: number; imageryZoom: number }
+
+/** The site's terrain is drawn while the camera is within this many metres of its box; beyond, the far terrain shows. */
+export const SITE_REACH_M = 32_000;
 
 export interface QuadtreeOptions {
   nearBbox: GeoBbox;

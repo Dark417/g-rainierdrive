@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { roadSideTags } from './lib/road-tags';
 
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const USER_AGENT = 'road-data-fetch/1.0';
@@ -85,7 +86,7 @@ async function main() {
     ways.push({
       id, name: t.name ?? '', ref: t.ref ?? '', highway: t.highway ?? '',
       lanes: Number.isFinite(lanes) ? lanes : null,
-      oneway, bridge, tunnel, covered: t.covered === 'yes', layer, nodes,
+      oneway, bridge, tunnel, covered: t.covered === 'yes', layer, ...roadSideTags(t, t.oneway === '-1'), nodes,
     });
     for (const n of nodes) used.add(n);
   }
