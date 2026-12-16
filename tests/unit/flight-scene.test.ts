@@ -153,6 +153,50 @@ describe('flying in the city scene (P12-F3-T1)', () => {
     go(60, () => ({}), INVARIANTS_P2);
     expect(() => scene.toLaunch!('nowhere')).toThrow(/campMuir/);
   }, 120_000);
+
+  /** Flies on from here: `up` metres over what counts as the ground. */
+  const flyAt = (up: number): void => {
+    const f = scene.flightState!()!, h = scene.flight!()!.height;
+    scene.restoreFlight!({ ...f, waiting: false, wing: { ...f.wing, speed: 10.5, landed: false, position: { ...f.wing.position, y: f.wing.position.y - h + up } } });
+  };
+
+  it('where no land is known a higher floor under the wing is a landing on it, not below it', async () => {
+    await city();
+    scene.toLaunch!('tigerMountain');
+    flyAt(-30); // as when the next square's nearest road lies 30 m higher
+    go(1, () => ({}), [ABOVE_GROUND]);
+    expect(scene.flight!()!.height).toBeGreaterThanOrEqual(0);
+    go(200, () => ({}), [], () => scene.active.kind === 'paraglider');
+    expect(scene.active).toBe(scene.car);
+  }, 120_000);
+
+  it('a landing stays one when the land loads lower a moment later', async () => {
+    let land: number | null = null;
+    await city(() => land);
+    scene.toLaunch!('tigerMountain');
+    flyAt(1);
+    go(5, () => ({}), []);
+    expect(scene.active.kind).toBe('paraglider');
+    land = -500;
+    const steps = go(200, () => ({}), [], () => scene.active.kind === 'paraglider');
+    expect(steps).toBeLessThan(120);
+    expect(scene.active).toBe(scene.car);
+  }, 120_000);
+
+  it('traffic stops at 300 m in the very step the wing passes them, so a replay stops it there too', async () => {
+    let land = 800;
+    await city(() => land);
+    scene.toLaunch!('tigerMountain');
+    flyAt(200);
+    for (let k = 0; k < 4; k++) { // whatever the step counter says
+      go(7, () => ({}), []);
+      land = 100;
+      const before = JSON.stringify(scene.trafficSnapshot!());
+      go(1, () => ({}), []);
+      expect(JSON.stringify(scene.trafficSnapshot!())).toBe(before);
+      land = 800;
+    }
+  }, 120_000);
 });
 
 describe('the HUD and the wing', () => {
