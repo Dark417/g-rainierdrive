@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:10 · lane #18 is for the 05:55 run: full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: 05:55 run: full check here, then label needs-review. The 04:55 run finishes and merges #16 (b879b18) and does not touch this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
 ## 2026-12-16 00:10 · lane #18: newest #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
