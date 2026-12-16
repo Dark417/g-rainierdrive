@@ -9,10 +9,16 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55) · claude/p12-f4-far-shards
+- Done: the dark pieces of terrain seen from the air are gone: the horizon's sheet never covers real terrain, and beside the Rainier box coarse and fine terrain no longer lie through each other. Full check green, PR #21 needs-review, stacked on #20.
+- Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).
+- Next: #20 merges (11:55 UTC run), then #21 gets `main` as its base and merges by the review rule.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 05:55) · claude/p12-f2-wing
 - Done: the P1 load test was red again, so PR #20 was not merged at once. Cause found with a profiler: the road surface of the corridor scene was triangulated as one polygon with 1,205 holes. Now drawn in parts, 1.2 s sooner, same walls and same picture. Full check green.
 - Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).
-- Next: merge of PR #20 by the 60-minute rule, then PR #21; then the PC items and the user's word on flying.
+- PR #20 merged after 61 minutes without a review (review-pending); `main` merged into PR #21, play-test on the merged code PASS.
+- Next: PR #21 by the same rule from 07:51 on; then the PC items and the user's word on flying.
 
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 03:55) · claude/p12-f2-wing
 - Done: finer terrain that loads under the wing no longer ends a flight (Mount Si, Tiger Mountain); found in the pictures from the air. Full check of PR #20 with it. The pictures themselves were made twice, the 02:55 run was still on the lane; its version is the one kept.

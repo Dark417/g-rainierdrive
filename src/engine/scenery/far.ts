@@ -16,7 +16,7 @@ import {
 } from 'three';
 import type { LatLon } from '../geo';
 import type { Vec3 } from '../sim';
-import { latLonToTile, tileToLatLon, type GeoBbox, type TileProjector } from './tiles';
+import { SITE_WHOLE_ZOOM, bboxesOverlap, latLonToTile, tileGeoBbox, tileToLatLon, type GeoBbox, type TileId, type TileProjector } from './tiles';
 
 export const EARTH_RADIUS_M = 6_371_000;
 export const RAINIER_SUMMIT = { lat: 46.8523, lon: -121.7603, alt: 4392 } as const;
@@ -198,8 +198,9 @@ const FAR_VERTS = FAR_SEG + 1;
  * Builds the coarse far-mountain terrain group from z10 cached DEM & imagery tiles over `farBbox`.
  * With `roadDistance`, the curvature drop fades out near roads so the terrain matches the road height datum.
  * The mountains take fog only while `overcast` is 1 (rain and fog).
- * Triangles wholly inside one of `sites` go to a child mesh of their tile (`userData.site` = its index), hidden while that
- * site's own terrain is drawn: 600 m apart, these points miss the real ground by 100 m and more there.
+ * Triangles where one of `sites` has its own terrain go to child meshes of their tile, hidden while that is drawn: 600 m apart,
+ * these points miss the real ground by 100 m and more there. `userData.site` = the site's index; `userData.tile` = the tile
+ * of zoom 11 they lie in, for those beyond the site's box, which are only covered while that tile itself is drawn.
  * Vertices inside `nearBbox` are recessed by 40 m so high-res near tiles sit cleanly on top.
  */
 export async function buildFarMountains(
@@ -281,20 +282,29 @@ export async function buildFarMountains(
         if (maxElev <= 1) return;
 
         const indices: number[] = [];
-        const ofSite: number[][] = [];
+        const ofSite = new Map<string, { site: number; tile?: string; list: number[] }>();
         for (let r = 0; r < FAR_SEG; r++) {
           for (let c = 0; c < FAR_SEG; c++) {
             const a = r * FAR_VERTS + c, b = a + 1, d = a + FAR_VERTS, e = d + 1;
-            const nwc = tileToLatLon(tx + c / FAR_SEG, ty + r / FAR_SEG, farZoom), sec = tileToLatLon(tx + (c + 1) / FAR_SEG, ty + (r + 1) / FAR_SEG, farZoom);
-            const k = sites.findIndex((s) => sec.lat >= s[0] && nwc.lat <= s[2] && nwc.lon >= s[1] && sec.lon <= s[3]);
-            (k < 0 ? indices : (ofSite[k] ??= [])).push(a, d, b, b, d, e);
+            let list = indices;
+            if (sites.length) {
+              const at = (z: number): TileId => ({ z, x: Math.floor((tx + (c + 0.5) / FAR_SEG) * 2 ** (z - farZoom)), y: Math.floor((ty + (r + 0.5) / FAR_SEG) * 2 ** (z - farZoom)) });
+              const coarse = at(11), box = tileGeoBbox(coarse), site = sites.findIndex((s) => bboxesOverlap(box, s));
+              if (site >= 0) {
+                const tile = bboxesOverlap(tileGeoBbox(at(SITE_WHOLE_ZOOM)), sites[site]) ? undefined : `11/${coarse.x}/${coarse.y}`;
+                const key = `${site} ${tile}`;
+                if (!ofSite.has(key)) ofSite.set(key, { site, tile, list: [] });
+                list = ofSite.get(key)!.list;
+              }
+            }
+            list.push(a, d, b, b, d, e);
           }
         }
         const geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(positions, 3));
         geo.setAttribute('uv', new BufferAttribute(uvs, 2));
         geo.setAttribute('color', new BufferAttribute(colors, 3));
-        geo.setIndex([...indices, ...ofSite.flat()]);
+        geo.setIndex([...indices, ...[...ofSite.values()].flatMap((o) => o.list)]);
         geo.computeVertexNormals(); // from all triangles: no seam in the light round a site
         const mat = new MeshLambertMaterial({
           vertexColors: true,
@@ -306,12 +316,12 @@ export async function buildFarMountains(
         const mesh = new Mesh(geo, mat);
         group.add(mesh);
         disposables.push(geo, mat);
-        ofSite.forEach((list, site) => {
+        ofSite.forEach(({ list, site, tile }) => {
           const g = new BufferGeometry();
           for (const name of ['position', 'normal', 'uv', 'color']) g.setAttribute(name, geo.getAttribute(name));
           g.setIndex(list);
           const child = new Mesh(g, mat);
-          child.userData.site = site;
+          child.userData = { site, tile };
           mesh.add(child);
           disposables.push(g);
         });

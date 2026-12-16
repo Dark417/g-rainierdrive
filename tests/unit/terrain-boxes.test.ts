@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
 import { buildTileGeometry, selectRemovableTiles, siteCovered } from '../../src/engine/scenery/open-data';
-import { distToBox, latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
+import { SITE_WHOLE_ZOOM, distToBox, latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
 import { LAUNCHES, ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
 import { makeRoadHeightQuery } from '../../src/games/rainier-drive/city-scene';
 import { planScenery, tilesForBbox, type SceneryAreasConfig } from '../../tools/lib/scenery-plan';
@@ -64,6 +64,35 @@ describe('terrain box at Rainier', () => {
     expect(whole.site).toBe(0);
     expect(split.site).toBeGreaterThan(1000);
     expect(split.main + split.site).toBe(whole.main);
+  });
+
+  it.each([[30_000, 'far off'], [16_000, 'nearer'], [9_000, 'near the edge'], [0, 'at the edge'], [-12_000, 'inside']])('where the site has its own terrain, beside its box too, the coarse terrain is hidden, and nowhere else: %i m west of the box (%s)', async (west) => {
+    const enu = createEnu(ORIGIN), dem = { w: 2, h: 2, heights: new Float32Array([900, 1400, 1200, 1700]) };
+    const { group } = await buildFarMountains(enu, rainier.box, cfg.near, async () => dem, async () => null, 10, () => 0, undefined, [rainier.box]);
+    const edge = enu.toLocal({ lat: (rainier.box[0] + rainier.box[2]) / 2, lon: rainier.box[1] });
+    const own = selectQuadtreeTiles({ x: edge.x - west, z: edge.z }, enu, { nearBbox: rainier.box, detail: 'medium', minZoom: 11, maxZoom: 16, wholeZoom: SITE_WHOLE_ZOOM });
+    const drawn = new Set(own.map((t) => `${t.z}/${t.x}/${t.y}`));
+    const covers = (x: number, z: number): boolean => {
+      const ll = enu.toLatLon({ x, y: 0, z });
+      return [11, 12, 13, 14, 15, 16].some((zoom) => { const t = latLonToTile(ll.lat, ll.lon, zoom); return drawn.has(`${zoom}/${Math.floor(t.x)}/${Math.floor(t.y)}`); });
+    };
+    let both = 0, neither = 0, seen = 0;
+    const check = (m: Mesh, hidden: boolean): void => {
+      const P = m.geometry.getAttribute('position'), I = m.geometry.getIndex()!;
+      for (let k = 0; k < I.count; k += 3) {
+        const at = (get: (i: number) => number): number => (get(I.getX(k)) + get(I.getX(k + 1)) + get(I.getX(k + 2))) / 3;
+        const own = covers(at((i) => P.getX(i)), at((i) => P.getZ(i)));
+        seen++;
+        if (own && !hidden) both++;
+        if (!own && hidden) neither++;
+      }
+    };
+    for (const m of group.children as Mesh[]) {
+      check(m, false);
+      for (const c of m.children as Mesh[]) check(c, c.userData.tile ? drawn.has(c.userData.tile) : true);
+    }
+    expect(seen).toBeGreaterThan(5000);
+    expect({ both, neither }).toEqual({ both: 0, neither: 0 });
   });
 
   it('the coarse terrain stays hidden through a LOD change, and comes back after the camera has left', () => {

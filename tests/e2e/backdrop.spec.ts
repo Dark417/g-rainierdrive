@@ -171,16 +171,36 @@ test('from the air: land without a gap from below the pilot to the horizon, wher
     const ground = column(0);
     layer.fromAbove(true);
     const air = [column(0), column(12_000)];
+    // the same picture without the sheet: every pixel of terrain in it must look the same with the sheet
+    const pixels = (): Uint8Array => {
+      renderer.render(scene, camera);
+      const px = new Uint8Array(4 * H), gl = renderer.getContext();
+      gl.readPixels(32, 0, 1, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    column(0);
+    const both = pixels();
+    layer.group.visible = false;
+    const alone = pixels();
+    layer.group.visible = true;
+    let terrain = 0, covered = 0;
+    for (let k = 0; k < H * 4; k += 4) {
+      if (alone[k] === 255 && alone[k + 1] === 0) continue; // sky
+      terrain++;
+      if ([0, 1, 2].some((c) => alone[k + c] !== both[k + c])) covered++;
+    }
     layer.fromAbove(false);
     const after = column(0);
     renderer.dispose();
-    return { ground, air, after };
+    return { ground, air, terrain, covered, after };
   });
   for (const a of seen.air) {
     expect(a.gaps).toBe(0);
     expect(a.top).toBeGreaterThan(-2); // the true horizon from 3,000 m lies 1.8 degrees down
     expect(a.top).toBeLessThan(-0.5);
   }
+  expect(seen.terrain).toBeGreaterThan(100);
+  expect(seen.covered, 'the sheet must not cover terrain: hilltops were left as dark pieces').toBe(0);
   expect(seen.after).toEqual(seen.ground);
   expect(errors).toEqual([]);
 });

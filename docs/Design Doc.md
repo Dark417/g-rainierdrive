@@ -452,7 +452,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;         
   - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
   - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
   - 远景剪影（`backdrop.ts`，P10-F7）：`data/backdrop.json` 给 9 个区域（中心城市）各三圈山脊（30 到 60、60 到 110、110 到 190 km），`buildBackdropStrip` 把它变成一个竖幕网格，每区域约 2,200 个三角形。山脊点放在真实位置，所以在区域里任何地方看，方位和高度角都对（6 个城市误差 0.2 度内）。场景里由 `backdrop-layer.ts` 画（只画最近的区域，一次 draw call）：离镜头 30 km 外是剪影，30 km 内且有远景地形的地方换成真地形（C14）；没有地形的地方（俄勒冈、东华盛顿）剪影留到 2 km。远景地形瓦片只在 30 km 内显示，不再扣地球曲率；剪影从 30 km 起才扣，所以交接处高度一致。
-  - 飞行时的远景（`high-horizon.ts`，P12-F4-T3）：竖幕是按城里低处的视点算的，从 3,000 m 看会变成台阶。所以每个起飞点另有一张连续的地面网格：`data/high-horizon.json`，5 到 190 km 分 13 圈，每圈 720 个方向，各取看上去最高的点。`Scenery.fromAbove(true)` 时画它、藏起竖幕和平的海面；它从 20 km 处由地形下面升上来，30 km 处接替地形，中间没有缝。
+  - 飞行时的远景（`high-horizon.ts`，P12-F4-T3）：竖幕是按城里低处的视点算的，从 3,000 m 看会变成台阶。所以每个起飞点另有一张连续的地面网格：`data/high-horizon.json`，5 到 190 km 分 13 圈，每圈 720 个方向，各取看上去最高的点。`Scenery.fromAbove(true)` 时画它、藏起竖幕和平的海面；它从 20 km 处由地形下面升上来，30 km 处接替地形，中间没有缝。它最先画，画完清掉深度，所以有真实地形的地方总是地形盖住它。
   - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
   - P3 路牌与地标名：`createSignLayer(signs, radius)`（`signs.ts`，2D canvas 生成绿底白字街名牌与高速出口牌，200–250 m 空间索引按需挂载）（头顶地标名已在 P10-F8 去掉）。
 - `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。
@@ -592,7 +592,7 @@ interface RdDebug {
 - **默认**：西雅图真实时间（C4 = B）。`noon` 与 P10 以前的画面逐项相同。
 - **不受光的东西**由 `view.ts` 自己调暗：路边线、天空穹顶、水面（`userData.daylight = 'sky'`）。雨和雾里远山与穹顶不画（`userData.clearOnly`），因为它们不吃雾。标牌不变暗，夜里要能读。
 - **灯**（F3-T2）：玩家车一盏 spot light（`view.ts` 跟车，白天不在场景里）；NPC 车头灯尾灯是不受光的贴片；路灯在 `engine/scenery/street-lamps.ts`，按路网放在城区街道边（每 400 m 方格里街道 ≥ 1000 m 才算城区），地上的光是叠加贴片，不是真灯。`userData.shownWith = 'lamps' | 'streetLights'` 的物体只在灯亮时显示。
-- **近处地形的其它地点**（P10-F10-T4）：`data/scenery-areas.json` 的 `sites`（Rainier，约 36 x 37 km；Mount Si 和 Tiger Mountain，约 36 x 20 km，P12-F1，离它 12 km 内才加载；高程到 z12，影像到 z13），随 `fetch:scenery` 下载，写进 manifest 的 `areas.sites`。
+- **近处地形的其它地点**（P10-F10-T4）：`data/scenery-areas.json` 的 `sites`（Rainier，约 36 x 37 km；Mount Si 和 Tiger Mountain，约 36 x 20 km，P12-F1，离它 12 km 内才加载；高程到 z12，影像到 z13），随 `fetch:scenery` 下载，写进 manifest 的 `areas.sites`。这些地点按整块 z12 瓦片铺（`SITE_WHOLE_ZOOM`），粗地形按同样的边界切开，自己的地形画出来的地方粗地形就隐藏，两层不重叠。
   - 镜头离方框 32 km 内才加载，用和西雅图同一套瓦片；瓦片全部建好后，方框里的粗网格（`far.ts`，单独的子 mesh）隐藏。
   - 没有近处地形的地方画单色地面的路块，粗网格在那里压低 150 m（`setPlainGround`），否则它会盖住路。
 - **路边**（P10-F10）：都只是画面，按路网的规则放，只画玩家附近的，每次移动一段距离重排一次实例。

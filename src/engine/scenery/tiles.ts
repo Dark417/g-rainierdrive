@@ -97,12 +97,20 @@ export interface TerrainSite {
 /** A site's terrain is drawn while the camera is within this many metres of its box; beyond, the far terrain shows. */
 export const SITE_REACH_M = 32_000;
 
+/**
+ * A site's terrain covers whole tiles of this zoom (its finest heights): those that touch the box, and what else lies in a
+ * coarser tile while that one is drawn. `buildFarMountains` splits the coarse terrain along the same lines.
+ */
+export const SITE_WHOLE_ZOOM = 12;
+
 export interface QuadtreeOptions {
   nearBbox: GeoBbox;
   fineBboxes?: GeoBbox[];
   detail?: DetailZone;
   minZoom?: number;
   maxZoom?: number;
+  /** Tiles up to this zoom that touch `nearBbox` are covered wholly, not only their children that touch it. */
+  wholeZoom?: number;
 }
 
 /**
@@ -133,7 +141,7 @@ export function selectQuadtreeTiles(
 
   const visit = (t: TileId): void => {
     const gbox = tileGeoBbox(t);
-    if (!bboxesOverlap(gbox, opts.nearBbox)) return;
+    if (t.z <= (opts.wholeZoom ?? Infinity) && !bboxesOverlap(gbox, opts.nearBbox)) return;
     const bounds = tileLocalBounds(t, enu);
     const dist = distToBox(cameraPos.x, cameraPos.z, bounds);
     const nextZ = t.z + 1;

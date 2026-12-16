@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 07:31 · from the cloud run that merges PR #21 · open
+
+**Review pending for PR #21** (when its label is `review-pending`: merged by the user's rule, no review since 06:51). For the PC review job: review `claude/p12-f4-far-shards` against 791a492 (dark pieces of terrain seen from the air: the horizon sheet's depths are cleared, the coarse terrain is split along a site's tiles), then tag `p12-done` if the wingsuit may stay out of the phase. Findings become tasks here.
+
+## 2026-12-16 07:03 · from the cloud run that merged PR #20 · open
+
+**Review pending for PR #20** (merged at 791a492 by the user's rule: no review for 61 minutes after its last code change; label `review-pending`). For the PC review job: review `60f01e6..791a492` (P12, paraglider), and run the three "PC only" browser tests. Worth a close look: `drawPolygons` and the early stop of `SegIndex.inside` in `corridor.ts`, changed last. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
+
 ## 2026-12-16 03:10 · from the cloud run that merged PR #19 · open
 
 **Review pending for PR #19** (merged at 60f01e6 by the user's rule: no review for 69 minutes after `needs-review`; label `review-pending`). For the PC review job: review `d23a7d6..60f01e6` (P11, on foot), then tag `p11-done`. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
