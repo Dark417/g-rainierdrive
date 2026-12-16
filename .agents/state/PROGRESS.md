@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:57 · Fix #17: review findings of PR #17 (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); the two P2 of the Codex review of PR #17, so that it can merge; then the two findings of PR #15 round 4 in the same file (3 and 4).
+- Status: in progress Fix #17. Steps: ✅ 1 height of the eye · ⬜ 2 joints follow the camera · ⬜ PR #15 round 4 finding 3 (tile outline) and 4 (test of the 30 km switch) · ⬜ full check, label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft, needs-fixes · Base: main@8d6c0a7
+- Verified: the code of this commit · `npx vitest run tests/unit/backdrop-swap.test.ts` green
+- Review: needs-fixes, being fixed
+- Next: finding 2
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
 ## 2026-12-15 18:10 · handoff: far ridges in one piece again (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); a small fix after PR #15: its false-wall fix cut far ridges into loose blocks at Paradise, Tacoma and SeaTac.

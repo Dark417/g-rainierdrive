@@ -29,8 +29,8 @@ export interface BackdropLayer {
   readonly group: Group;
   /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
   setTerrain(tiles: readonly Object3D[]): void;
-  /** Every frame, with where the camera is (not where it is going). */
-  update(cam: { x: number; z: number }): void;
+  /** Every frame, with where the camera is (not where it is going); `y` = its height above the sea, 0 when not given. */
+  update(cam: { x: number; y?: number; z: number }): void;
   region(): string;
   dispose(): void;
 }
@@ -134,7 +134,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       /** Whether the curtain from a to b looks higher somewhere along its length than at its ends. */
       const wall = (a: number, b: number): boolean => {
         const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
-        const h = P[a * 3 + 1], dh = P[b * 3 + 1] - h, A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
+        const h = P[a * 3 + 1] - (cam.y ?? 0), dh = P[b * 3 + 1] - P[a * 3 + 1], A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
         const look = (t: number): number => Math.atan2(h + t * dh, Math.hypot(ax + t * dx, az + t * dz)) * (180 / Math.PI);
         const t = (dh * A - h * B) / (h * C - dh * B); // where height over distance is greatest
         return t > 0 && t < 1 && look(t) > Math.max(look(0), look(1)) + WALL_DEG;

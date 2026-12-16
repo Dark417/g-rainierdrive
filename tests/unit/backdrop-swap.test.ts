@@ -239,6 +239,19 @@ describe('backdrop and real terrain', () => {
     layer.dispose();
   });
 
+  /** One ridge point 20 km off, the next 40 km off, 20 degrees further; and that join's triangles as drawn from an eye. */
+  const jump = () => {
+    const layer = createBackdropLayer({ meta: {} as BackdropJson['meta'], regions: { seattle: { ...CENTRE, bands: [[35000, 200, 3000, 1000, 400, 3000, 18000, 1000, 0]] } } }, enu);
+    return (eye: { x: number; y?: number; z: number }): number[] => { layer.update(eye); return [...(layer.group.children[0] as Mesh).geometry.getIndex()!.array.slice(0, 6)]; };
+  };
+  const STRAIGHT = jump()({ x: 0, z: 0 });
+
+  it('the angle of a join counts from the camera\'s height, not from the sea (review PR17 finding 1)', () => {
+    // seen from 1,300 m the middle of the join is 0.40 degrees above its ends, from the sea 0.70
+    expect(jump()({ x: 21_300, y: 1300, z: -18_400 })).toEqual(STRAIGHT);
+    expect(jump()({ x: 21_300, y: 0, z: -18_400 })).not.toEqual(STRAIGHT);
+  });
+
   it('a step in a curtain leaves the outline from the centre as it was: both ends look as high as their ridge points', () => {
     for (const r of BACKDROP_REGIONS) {
       const c = enu.toLocal(r);
