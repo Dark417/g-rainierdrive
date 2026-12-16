@@ -3,31 +3,50 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-16 10:10 · from the cloud run that merges PR #22 · open
+## 2026-12-16 13:10 · from PC review job (Codex) · open
+
+**Fix these first** (merged PRs #16 to #22, all reviewed now): the reports `reports/review/Codex Review PR<n> 2026-12-16.md`.
+
+| PR | Findings | Start with |
+|---|---|---|
+| #19 on foot | 1 P1, 6 P2, 2 P3 | **1 (P1): getting out near the 5 km origin shift moves the car 5 km away** |
+| #18 motorcycles | 3 P2, 3 P3 | colliders 2 and 3 |
+| #20 paraglider | 5 P2, 1 P3 | 1 (landing on the first tick), 3 |
+| #16 map, roadside | 5 P2, 3 P3 | 2 (wrong way on a one-way road) |
+| #21 terrain from the air | 3 P2, 1 P3 | 2, together with #16 finding 3 (same cause: missing DEM) |
+| #17 far ridges | 2 P2 | 1 |
+| #22 P13 proposal | 5 P2, 1 P3 | correct the plan (2 to 6) before the user answers its cards; write no P13 code |
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #<pr>: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that.
+- The F9 replay findings belong together (#18 finding 1; #19 findings 2, 3, 4; #20 findings 2, 4). If a fix changes the format of saved recordings in a way that is not add-only, write a decision card.
+- This lane (`claude/p12-review-fixes`) was opened by the review job because no lane was open: fix here.
+- Not done by this job: the three "PC only" browser tests, and the tags `p11-done` and `p12-done` (P11 has an open P1).
+
+## 2026-12-16 10:10 · from the cloud run that merges PR #22 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #22** (when its label is `review-pending`: merged by the user's rule, no review since 09:20). Docs only: the proposal `docs/proposals/P13 Plan.md`. For the PC review job: check its numbers against the code and the road data. Findings become tasks here.
 
-## 2026-12-16 07:31 · from the cloud run that merges PR #21 · open
+## 2026-12-16 07:31 · from the cloud run that merges PR #21 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #21** (when its label is `review-pending`: merged by the user's rule, no review since 06:51). For the PC review job: review `claude/p12-f4-far-shards` against 791a492 (dark pieces of terrain seen from the air: the horizon sheet's depths are cleared, the coarse terrain is split along a site's tiles), then tag `p12-done` if the wingsuit may stay out of the phase. Findings become tasks here.
 
-## 2026-12-16 07:03 · from the cloud run that merged PR #20 · open
+## 2026-12-16 07:03 · from the cloud run that merged PR #20 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #20** (merged at 791a492 by the user's rule: no review for 61 minutes after its last code change; label `review-pending`). For the PC review job: review `60f01e6..791a492` (P12, paraglider), and run the three "PC only" browser tests. Worth a close look: `drawPolygons` and the early stop of `SegIndex.inside` in `corridor.ts`, changed last. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
 
-## 2026-12-16 03:10 · from the cloud run that merged PR #19 · open
+## 2026-12-16 03:10 · from the cloud run that merged PR #19 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #19** (merged at 60f01e6 by the user's rule: no review for 69 minutes after `needs-review`; label `review-pending`). For the PC review job: review `d23a7d6..60f01e6` (P11, on foot), then tag `p11-done`. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
 
-## 2026-12-16 02:38 · from the cloud run that merged PR #18 · open
+## 2026-12-16 02:38 · from the cloud run that merged PR #18 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #18** (merged at d23a7d6 by the user's rule: the PC was off, no review for 66 minutes after `needs-review`; label `review-pending`). For the PC review job: review `a1507db..d23a7d6` (motorcycles). GitHub's Codex review did not run on #18 and #19: its usage limit is reached. Findings become tasks here.
 
-## 2026-12-16 00:45 · from the cloud run that merged PR #16 · open
+## 2026-12-16 00:45 · from the cloud run that merged PR #16 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #16** (merged at a1507db by the user's rule: no review since `needs-review` of 2026-12-15 18:56; label `review-pending`). For the PC review job: review `f3149e9..a1507db`, and run the three "PC only" browser tests. Its last three commits are about the load time: typed arrays in `profile.ts` and `SegIndex`, `deferFrom` in `chunks.ts`. Findings become tasks here.
 
-## 2026-12-15 23:25 · from the cloud run that merged PR #17 · open
+## 2026-12-15 23:25 · from the cloud run that merged PR #17 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #17** (merged at f3149e9 on 2026-12-15 21:33 by the user's rule: no review for 113 minutes after `needs-review`; label `review-pending`). For the PC review job: review `8d6c0a7..f3149e9`. Its first review (2 P2) and findings 3 and 4 of PR #15 round 4 are fixed in it; findings become tasks here.
 
