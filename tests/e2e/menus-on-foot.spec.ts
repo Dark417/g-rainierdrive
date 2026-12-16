@@ -69,6 +69,14 @@ test('help, car menu, teleport menu, map search and script teleport on foot', as
   const tacoma = await wasInCar();
   expect(apart(tacoma, pike)).toBeGreaterThan(20_000);
 
+  // a click on the big map (P10-F9-T1), right of the middle: some road east of here
+  await page.keyboard.press('KeyM');
+  const box = (await page.locator('#bigmap canvas').boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.55);
+  await expect(page.locator('#bigmap')).toBeHidden();
+  const clicked = await wasInCar();
+  expect(apart(clicked, tacoma)).toBeGreaterThan(50);
+
   await page.evaluate(() => window.__rd.teleport('spaceNeedle'));
   const needle = await wasInCar();
   expect(apart(needle, { x: 0, z: 0 })).toBeLessThan(400);

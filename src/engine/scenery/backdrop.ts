@@ -55,9 +55,9 @@ const JUMP_M = 3000; // neighbouring ridge points farther apart than this along 
 const FOOT_Y = -3000; // the curtain's lower edge: under the horizon also from a town 1,100 m up
 const NEAR_HILL = [0.42, 0.53, 0.62], FAR_HAZE = [0.61, 0.72, 0.82]; // sRGB, 0..1
 
-/** One region's curtains as one mesh: world positions (heights as seen from the region's centre), each vertex's height above the sea (`alts`), vertex colours (sRGB) and triangles, farthest band first. `eyeAlt` = the height above the sea of the region's centre. */
-export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector, eyeAlt = 0): { positions: Float32Array; colors: Float32Array; indices: Uint32Array; alts: Float32Array } {
-  const alts: number[] = [], pos: number[] = [], col: number[] = [], idx: number[] = [];
+/** One region's curtains as one mesh: world positions (heights as seen from the region's centre), each vertex's height above the sea (`alts`), vertex colours (sRGB) and triangles, farthest band first. `steps` = `indices` with the two ridges of a jump not joined: what to draw of a segment where its join would be a wall. `eyeAlt` = the height above the sea of the region's centre. */
+export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector, eyeAlt = 0): { positions: Float32Array; colors: Float32Array; indices: Uint32Array; steps: Uint32Array; alts: Float32Array } {
+  const alts: number[] = [], pos: number[] = [], col: number[] = [], idx: number[] = [], steps: number[] = [];
   const far = BACKDROP_BANDS_KM[BACKDROP_BANDS_KM.length - 1] * 1000;
   /** A point of a curtain, with its foot; returns its vertex. */
   const add = (az: number, d: number, alt: number): number => {
@@ -81,16 +81,17 @@ export function buildBackdropStrip(region: BackdropRegion, enu: TileProjector, e
     ring.forEach((p, k) => {
       const q = ring[(k + 1) % ring.length];
       let a = p.v, b = q.v;
-      // One ridge ends and another begins far behind it: a curtain straight across would stand along the line of sight, a
-      // wall beside every road there. The nearer ridge goes on at its own distance to the other's bearing instead; from the
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+      // One ridge ends and another begins far behind it: a curtain straight across stands along the line of sight, a wall
+      // beside the roads that pass it. There the nearer ridge goes on at its own distance to the other's bearing instead; from the
       // centre the outline is the same.
       const step = Math.abs(q.d - p.d), width = ((q.az - p.az + 2 * Math.PI) % (2 * Math.PI)) * Math.min(p.d, q.d);
       if (step > JUMP_M && step > width) {
         if (p.d < q.d) b = add(q.az, p.d, sameLook(q, p.d));
         else a = add(p.az, q.d, sameLook(p, q.d));
       }
-      idx.push(a, a + 1, b, b, a + 1, b + 1);
+      steps.push(a, a + 1, b, b, a + 1, b + 1);
     });
   }
-  return { positions: new Float32Array(pos), colors: new Float32Array(col), indices: new Uint32Array(idx), alts: new Float32Array(alts) };
+  return { positions: new Float32Array(pos), colors: new Float32Array(col), indices: new Uint32Array(idx), steps: new Uint32Array(steps), alts: new Float32Array(alts) };
 }

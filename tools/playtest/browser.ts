@@ -48,6 +48,12 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'boeing-field-i5', label: 'I-5 at Boeing Field', target: 'i5' },
   { id: 'seatac', label: 'SeaTac', target: 'seatac', viaMenu: true },
   { id: 'alaskan-way', label: 'Alaskan Way', target: { lat: 47.6032, lon: -122.3376 } },
+  // the hero route (P10-F10-T5), with Space Needle, Boeing Field and Paradise: look at trees, rails, shoulders, ground
+  { id: 'hero-sr167', label: 'Hero route: SR 167 at Kent', target: { lat: 47.33, lon: -122.245 } },
+  { id: 'hero-sr161', label: 'Hero route: SR 161 at Graham', target: { lat: 47.0, lon: -122.294 } },
+  { id: 'hero-eatonville', label: 'Hero route: Eatonville', target: { lat: 46.87, lon: -122.266 } },
+  { id: 'hero-ashford', label: 'Hero route: SR 706 at Ashford', target: { lat: 46.757, lon: -121.96 } },
+  { id: 'hero-longmire', label: 'Hero route: above Longmire', target: { lat: 46.765, lon: -121.79 } },
   { id: 'paradise', label: 'Mt. Rainier Paradise', target: 'paradise' },
   { id: 'spokane', label: 'Spokane', target: 'spokane' },
   { id: 'cannon-beach', label: 'Cannon Beach (US-101)', target: 'cannonBeach' },

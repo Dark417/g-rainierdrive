@@ -70,7 +70,7 @@ export interface Corridor extends WorldConstraint {
 const DEAD_END_TIP_M = 8;
 /** A pose asked for at a dead-end tip is placed this far inside the edge. */
 const DEAD_END_INSET_M = 6;
-const BAND = 20;
+const BAND = 5;
 const MIN_HOLE_AREA = 20;
 const JUNCTION_SIDES = 12;
 const JUNCTION_TURN = 0.1;
@@ -649,7 +649,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     // The same where a road goes on into the next edge: at a node of just two edges (a way cut in two,
     // or a bridge that starts; two groups blend fully on the disc of such a node, so their weights add up). Per segment, the
     // joint at its start and at its end: position, and the mean of the two directions, pointing out of this segment.
-    const nodeJoint: [(number[] | undefined)[], (number[] | undefined)[]] = [[], []];
+    // (made full length: filled here and there from the far end, V8 keeps an array as a slow hash table)
+    const nodeJoint: [(number[] | undefined)[], (number[] | undefined)[]] = [new Array(segGroupArr.length).fill(undefined), new Array(segGroupArr.length).fill(undefined)];
     {
       const at = new Map<number, [number, boolean][]>();
       graph.edges.forEach((e, i) => {
@@ -748,6 +749,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     };
     const present = new Int32Array(groupIds.length);
     const pair = new Float64Array(groupIds.length * groupIds.length);
+    let lastKey = NaN, lastCell: number[] | undefined; // the next point mostly lies in the same cell
     /**
      * H_g(x, z): group g's own blend, plus every other group whose own blend there is within CROSS_DY0 (fading out by
      * CROSS_DY1). The test is symmetric, so two groups within CROSS_DY0 get exactly the same height. NaN where no
@@ -755,10 +757,14 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
      */
     return (g: number, x: number, z: number): number => {
       const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-      const ri = Math.floor(cx / RC), rj = Math.floor(cz / RC);
-      if (!filled.has(cellKey(ri, rj))) fill(ri, rj);
       const ck = cellKey(cx, cz);
-      const cell = grid.get(ck);
+      if (ck !== lastKey) {
+        const ri = Math.floor(cx / RC), rj = Math.floor(cz / RC);
+        if (!filled.has(cellKey(ri, rj))) fill(ri, rj);
+        lastKey = ck;
+        lastCell = grid.get(ck);
+      }
+      const cell = lastCell;
       const me = slot.get(g);
       if (!cell || me === undefined) return NaN;
       let np = 1;

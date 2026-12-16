@@ -6,6 +6,7 @@ import { createEnu } from '../../engine/geo';
 import type { Vec3 } from '../../engine/sim';
 import type { VehicleState } from '../../engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../engine/world';
+import { LABEL_DX, MAP_LANDMARKS, createLandmarkCard, layoutMarkers, markerAt, type MapLandmark, type MapMarker } from './map-landmarks';
 import { searchPlaces, type PlaceEntry } from './places';
 import { ORIGIN } from './roads';
 import { sceneHasTeleport, teleportToTarget } from './teleport-menu';
@@ -95,6 +96,8 @@ const PANEL = 'rgba(11, 15, 21, 0.78)';
 const BORDER = 'rgba(255, 255, 255, 0.38)';
 const LOOP_COLOR = '#2fd3ff';
 const POI_COLOR = '#ff5c7a';
+const LANDMARK_COLOR = '#ffd166';
+const LABEL_FONT = '600 13px system-ui, sans-serif';
 const STYLE: { color: string; width: number }[] = [
   { color: '#ffb02e', width: 4.5 },
   { color: '#d9dde3', width: 3.2 },
@@ -127,7 +130,8 @@ const TELEPORT_NAMES: Record<string, string> = {
 const ZOOM_KEY = 'rd.mapzoom';
 const DEFAULT_ZOOM = 3;
 
-interface Poi { name: string; x: number; z: number }
+/** A teleport destination, or a landmark with a card (P10-F9-T2). */
+interface Poi { name: string; x: number; z: number; landmark?: MapLandmark }
 
 function strokePolyline(ctx: CanvasRenderingContext2D, pts: Vec3[], v: MapView): void {
   ctx.beginPath();
@@ -161,23 +165,27 @@ function drawRoads(ctx: CanvasRenderingContext2D, index: MapIndex, loop: Vec3[],
   }
 }
 
-function drawPoi(ctx: CanvasRenderingContext2D, p: { x: number; y: number }, name: string | null): void {
+/** A round dot for a destination, a diamond for a landmark. */
+function drawPoi(ctx: CanvasRenderingContext2D, p: { x: number; y: number }, name: string | null, landmark: boolean): void {
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = POI_COLOR;
+  if (landmark) {
+    for (const [dx, dy] of [[0, -6.5], [6.5, 0], [0, 6.5], [-6.5, 0]]) ctx.lineTo(p.x + dx, p.y + dy);
+    ctx.closePath();
+  } else ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = landmark ? LANDMARK_COLOR : POI_COLOR;
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = '#fff';
   ctx.stroke();
   if (name) {
-    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.font = LABEL_FONT;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = 'rgba(11, 15, 21, 0.9)';
-    ctx.strokeText(name, p.x + 15, p.y);
+    ctx.strokeText(name, p.x + LABEL_DX, p.y);
     ctx.fillStyle = '#fff';
-    ctx.fillText(name, p.x + 15, p.y);
+    ctx.fillText(name, p.x + LABEL_DX, p.y);
   }
 }
 
@@ -222,12 +230,16 @@ function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRende
 export interface MapWidget {
   /** Once per rendered frame. */
   update(state: VehicleState): void;
-  state(): { open: boolean; zoom: number };
+  /** `view`, only while the big map is open: the place in its middle and metres per px (north up). */
+  state(): { open: boolean; zoom: number; view?: { lat: number; lon: number; mPerPx: number } };
   /** Keys the widget handles; they must not take the autopilot's wheel. */
   ownsKey(code: string): boolean;
   searchPlaces?(query: string): PlaceEntry[];
   teleportToPlace?(query: string): boolean;
 }
+
+/** A press on the big map that moved at most this many px is a click, not a drag. */
+const CLICK_PX = 4;
 
 const KEYS_IN = new Set(['Equal', 'NumpadAdd']);
 const KEYS_OUT = new Set(['Minus', 'NumpadSubtract']);
@@ -243,7 +255,7 @@ export function createMap(
   if (!roads || !toLocal) return null;
   const index = buildMapIndex(roads);
   const loop = (game.routes.loop ?? []).map((p) => toLocal(p));
-  const pois: Poi[] = Object.entries(game.teleports).filter(([k]) => sceneHasTeleport(scene, k)).map(([k, ll]) => {
+  const destinations: Poi[] = Object.entries(game.teleports).filter(([k]) => sceneHasTeleport(scene, k)).map(([k, ll]) => {
     const p = toLocal(ll);
     return { name: TELEPORT_NAMES[k] ?? k, x: p.x, z: p.z };
   });
@@ -293,6 +305,7 @@ export function createMap(
   const setOpen = (on: boolean) => {
     if (on === open) return;
     open = on;
+    card.hide();
     if (on) fitBig();
     bigHost.style.display = on ? 'block' : 'none';
     miniHost.style.display = on ? 'none' : 'block';
@@ -301,13 +314,13 @@ export function createMap(
   const enu = createEnu(ORIGIN);
   // A place is offered only when it lies inside this scene's road network (corridor = Seattle loop only).
   const COVER_MARGIN = 2000;
-  const covered = (place: PlaceEntry): boolean => {
+  const covered = (place: LatLon): boolean => {
     const p = toLocal({ lat: place.lat, lon: place.lon });
     const b = index.bounds;
     return p.x >= b.minX - COVER_MARGIN && p.x <= b.maxX + COVER_MARGIN && p.z >= b.minZ - COVER_MARGIN && p.z <= b.maxZ + COVER_MARGIN;
   };
   const runSearch = (query: string) => searchPlaces(query, roads, enu, 40).filter(covered).slice(0, 10);
-  const jumpToPlace = (place: PlaceEntry): boolean => {
+  const jumpToPlace = (place: LatLon): boolean => {
     if (!scene.constraint || !covered(place)) return false;
     const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }), { planar: true });
     intoCar(scene);
@@ -321,6 +334,29 @@ export function createMap(
     const hits = runSearch(query);
     if (hits.length === 0) return false;
     return jumpToPlace(hits[0]);
+  };
+
+  // Landmarks with a card; a destination at the same place gives way. Order = who stays when the map is crowded.
+  const landmarks: Poi[] = MAP_LANDMARKS.filter(covered).map((l) => {
+    const p = toLocal(l);
+    return { name: l.name, x: p.x, z: p.z, landmark: l };
+  });
+  const alone = destinations.filter((d) => !landmarks.some((l) => Math.hypot(l.x - d.x, l.z - d.z) < 700));
+  const pois: Poi[] = [...landmarks.slice(0, 4), ...alone, ...landmarks.slice(4)];
+  const card = createLandmarkCard((l) => jumpToPlace(l));
+  let markers: MapMarker<Poi>[] = []; // of the map on screen, as last drawn
+  const nameWidths = new Map<string, number>();
+  const drawMarkers = (ctx: CanvasRenderingContext2D, v: MapView, names: boolean) => {
+    const width = (name: string): number => {
+      let w = nameWidths.get(name);
+      if (w === undefined) {
+        ctx.font = LABEL_FONT;
+        nameWidths.set(name, (w = ctx.measureText(name).width));
+      }
+      return w;
+    };
+    markers = layoutMarkers(pois.map((item) => ({ item, ...worldToMap(v, item.x, item.z) })), v, names ? width : null);
+    for (const m of markers) drawPoi(ctx, m, m.label ? m.item.name : null, !!m.item.landmark);
   };
 
   // Top overlay inside #bigmap: place-name search bar (P9-3, F10.7) + quick city buttons (P7-4)
@@ -419,7 +455,7 @@ export function createMap(
     if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.code !== 'Escape') return;
     if (e.ctrlKey || e.altKey || e.metaKey || !OWNED.has(e.code)) return;
     if (e.code === 'KeyM') { if (!e.repeat) setOpen(!open); return; }
-    if (e.code === 'Escape') { setOpen(false); return; }
+    if (e.code === 'Escape') { if (card.open()) card.hide(); else setOpen(false); return; }
     const dir = KEYS_IN.has(e.code) ? 1 : -1;
     if (open) { zoomBig(dir > 0 ? 1.5 : 1 / 1.5); return; }
     const next = Math.min(MAX_ZOOM, Math.max(0, zoom + dir));
@@ -433,20 +469,45 @@ export function createMap(
     zoomBig(Math.exp(-Math.sign(e.deltaY) * 0.2), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
   let panning = false;
+  let dragged = 0; // px moved since the button went down
   big.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     panning = true;
+    dragged = 0;
     bigHost.style.cursor = 'grabbing';
     e.stopPropagation();
   });
   const endPan = () => { panning = false; bigHost.style.cursor = 'grab'; };
+  // Cheat teleport (P10-F9-T1): a click, not a drag, puts the car on the road nearest to that point.
+  big.addEventListener('mouseup', (e) => {
+    if (e.button !== 0 || !panning || dragged > CLICK_PX) return;
+    const r = big.getBoundingClientRect();
+    const hit = markerAt(markers, e.clientX - r.left, e.clientY - r.top);
+    if (hit?.landmark) { card.show(hit.landmark, true); return; }
+    if (card.open()) { card.hide(); return; } // the first click beside an open card only closes it
+    const p = mapToWorld(bigView, e.clientX - r.left, e.clientY - r.top);
+    jumpToPlace(enu.toLatLon({ x: p.x, y: 0, z: p.z }));
+  });
   window.addEventListener('mouseup', endPan);
   window.addEventListener('blur', endPan);
   window.addEventListener('mousemove', (e) => {
     if (!panning) return;
+    dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
     bigView.cx -= e.movementX / bigView.scale;
     bigView.cz -= e.movementY / bigView.scale;
   });
+
+  // The minimap lets the mouse through to the 3D view, so its clicks are read from the window.
+  let miniPress: { x: number; y: number } | null = null;
+  window.addEventListener('mousedown', (e) => { miniPress = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; }, true);
+  window.addEventListener('mouseup', (e) => {
+    const moved = miniPress ? Math.abs(e.clientX - miniPress.x) + Math.abs(e.clientY - miniPress.y) : Infinity;
+    miniPress = null;
+    if (open || moved > CLICK_PX || document.body.classList.contains('ui-hidden')) return;
+    const r = mini.getBoundingClientRect();
+    const hit = markerAt(markers, e.clientX - r.left, e.clientY - r.top);
+    if (hit?.landmark) card.show(hit.landmark, false);
+  }, true);
 
   const drawMini = (s: VehicleState) => {
     const ctx = fitCanvas(mini, MINI_SIZE, MINI_SIZE);
@@ -459,7 +520,7 @@ export function createMap(
     ctx.fill();
     ctx.clip();
     drawRoads(ctx, index, loop, v, width);
-    for (const p of pois) drawPoi(ctx, worldToMap(v, p.x, p.z), null);
+    drawMarkers(ctx, v, false);
     ctx.restore();
     drawArrow(ctx, { x: MINI_SIZE / 2, y: MINI_SIZE / 2 }, 0, 9);
     // North marker on a circle inside the panel, turning with the map.
@@ -499,13 +560,13 @@ export function createMap(
     ctx.fill();
     ctx.clip();
     drawRoads(ctx, index, loop, bigView, w / bigView.scale);
-    for (const p of pois) drawPoi(ctx, worldToMap(bigView, p.x, p.z), p.name);
+    drawMarkers(ctx, bigView, true);
     drawArrow(ctx, worldToMap(bigView, s.pose.position.x, s.pose.position.z), s.heading, 10);
     ctx.font = '600 12px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.fillText('Wheel zoom  ·  drag to pan  ·  M or Esc to close', 18, h - 16);
+    ctx.fillText('Click a diamond for its card, anywhere else to teleport  ·  wheel zoom  ·  drag to pan  ·  M or Esc to close', 18, h - 16);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ff6b6b';
     ctx.fillText('N ↑', w - 18, 28);
@@ -520,7 +581,11 @@ export function createMap(
     update(s) {
       if (open) drawBig(s); else drawMini(s);
     },
-    state: () => ({ open, zoom }),
+    state() {
+      if (!open) return { open, zoom };
+      const { lat, lon } = enu.toLatLon({ x: bigView.cx, y: 0, z: bigView.cz });
+      return { open, zoom, view: { lat, lon, mPerPx: 1 / bigView.scale } };
+    },
     ownsKey: (code) => OWNED.has(code),
     searchPlaces: runSearch,
     teleportToPlace: teleportByQuery,

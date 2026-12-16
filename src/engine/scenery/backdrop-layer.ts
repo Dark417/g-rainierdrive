@@ -7,9 +7,10 @@ import type { TileProjector } from './tiles';
 
 /** Card C14 = A: real terrain replaces the silhouette from this distance (m). */
 export const BACKDROP_SWAP_M = 30_000;
-const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far
+const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far (their joins every frame)
 const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
 const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
+const WALL_DEG = 0.5; // a curtain that looks this much higher along its length than at its ends is a wall, not a ridge
 const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
 
 /**
@@ -21,6 +22,23 @@ export const backdropDrop = (d: number): number => Math.max(0, curvatureDrop(d) 
 /** Snow: up to `most` of this colour from 2,000 to 3,000 m above the sea, by the height of the pixel (a curtain has no vertices there). */
 const SNOW = { color: new Color().setRGB(0.8, 0.86, 0.93, SRGBColorSpace), from: 2000, full: 3000, most: 0.7 };
 
+/** A tile's corners in plan, x and z: north-west, north-east, south-east, south-west. Its edges are not parallel to the axes. */
+type Quad = readonly number[];
+const NO_TILE: Quad = [0, 0, 0, 1, 1, 1, 1, 0]; // the wrong way round: nothing lies in it
+function cornersOf(P: ArrayLike<number>): Quad {
+  const best = [-Infinity, -Infinity, -Infinity, -Infinity], out: number[] = new Array(8).fill(0);
+  for (let v = 0; v < P.length; v += 3) {
+    const x = P[v], z = P[v + 2];
+    [-x - z, x - z, x + z, z - x].forEach((far, c) => { if (far > best[c]) { best[c] = far; out[c * 2] = x; out[c * 2 + 1] = z; } });
+  }
+  return out;
+}
+/** The same test as in the shader below. */
+const inQuad = (q: Quad, x: number, z: number): boolean => [0, 2, 4, 6].every((a) => {
+  const b = (a + 2) % 8;
+  return (q[b] - q[a]) * (z - q[a + 1]) - (q[b + 1] - q[a + 1]) * (x - q[a]) >= 0;
+});
+
 interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
 const gapTo = (b: Box, x: number, z: number): number => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
 
@@ -28,8 +46,8 @@ export interface BackdropLayer {
   readonly group: Group;
   /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
   setTerrain(tiles: readonly Object3D[]): void;
-  /** Every frame, with where the camera is (not where it is going). */
-  update(cam: { x: number; z: number }): void;
+  /** Every frame, with where the camera is (not where it is going); `y` = its height above the sea, 0 when not given. */
+  update(cam: { x: number; y?: number; z: number }): void;
   region(): string;
   dispose(): void;
 }
@@ -38,18 +56,23 @@ export function createBackdropLayer(data: BackdropJson, enu: TileProjector): Bac
   const group = new Group();
   // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
   // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
-  // `boxes` = minX, minZ, maxX, maxZ of the tiles that reach into the circle; the rest are empty.
-  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, boxes: Array.from({ length: MAX_TILES }, () => new Vector4(1, 1, 0, 0)) };
+  // `quads` = the corners of the tiles that reach into the circle, two vectors a tile; the rest are empty.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, quads: Array.from({ length: MAX_TILES * 2 }, () => new Vector4()) };
+  const setQuad = (n: number, q: Quad): void => { clip.quads[n * 2].fromArray(q as number[]); clip.quads[n * 2 + 1].fromArray(q as number[], 4); };
   const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
   mat.onBeforeCompile = (s) => {
     s.uniforms.clipEye = { value: clip.eye };
-    s.uniforms.clipBoxes = { value: clip.boxes };
+    s.uniforms.clipQuads = { value: clip.quads };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipBoxes[${MAX_TILES}];`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 2}];
+bool leftOf(vec2 a, vec2 b) { vec2 e = b - a, p = vPlan - a; return e.x * p.y - e.y * p.x < 0.0; }`)
       .replace('void main() {', `void main() {
 if (distance(vPlan, clipEye) < ${clip.radius}.0) {
-  for (int i = 0; i < ${MAX_TILES}; i++) if (all(greaterThanEqual(vPlan, clipBoxes[i].xy)) && all(lessThanEqual(vPlan, clipBoxes[i].zw))) discard;
+  for (int i = 0; i < ${MAX_TILES * 2}; i += 2) {
+    vec4 n = clipQuads[i], s = clipQuads[i + 1]; // north-west and north-east, south-east and south-west
+    if (!leftOf(n.xy, n.zw) && !leftOf(n.zw, s.xy) && !leftOf(s.xy, s.zw) && !leftOf(s.zw, n.xy)) discard;
+  }
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
@@ -58,9 +81,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   mesh.frustumCulled = false; // it goes all the way round
   mesh.userData = { daylight: 'sky', clearOnly: true };
   group.add(mesh);
-  let tiles: { obj: Object3D; box: Box }[] = [];
+  let tiles: { obj: Object3D; box: Box; quad: Quad }[] = [];
   let region = '';
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
+  let steps: Uint32Array = new Uint32Array(0); // the same segments with jumps in distance not joined
+  let jumps: number[] = []; // where the two differ, and whether each is a wall from here
+  let walls: boolean[] = [];
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
   const clipTerrain = (m: Material): void => {
@@ -88,6 +114,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
     mesh.geometry.dispose();
     mesh.geometry = geo;
     all = s.indices;
+    steps = s.steps;
+    jumps = [];
+    for (let k = 0; k < all.length; k += 6) if (all[k] !== steps[k] || all[k + 2] !== steps[k + 2]) jumps.push(k);
+    walls = jumps.map(() => false);
     alts = s.alts;
   };
 
@@ -99,44 +129,65 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         g.computeBoundingBox();
         clipTerrain((obj as Mesh).material as Material);
         const b = g.boundingBox!;
-        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z } };
+        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }, quad: cornersOf(g.getAttribute('position').array) };
       });
       at = null;
     },
     update(cam) {
       clip.eye.set(cam.x, cam.z);
       let used = 0;
-      for (const { obj, box } of tiles) {
+      for (const { obj, box, quad } of tiles) {
         obj.visible = gapTo(box, cam.x, cam.z) < clip.radius; // (the rest of a tile is clipped)
-        if (obj.visible && used < MAX_TILES) clip.boxes[used++].set(box.minX, box.minZ, box.maxX, box.maxZ);
+        if (obj.visible && used < MAX_TILES) setQuad(used++, quad);
       }
-      for (; used < MAX_TILES; used++) clip.boxes[used].set(1, 1, 0, 0);
-      if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
-      at = { x: cam.x, z: cam.z };
-      const near = backdropRegionAt(data, enu, cam.x, cam.z);
-      if (near !== region) {
-        const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
-        if (!region || dist(near) < dist(region) - KEEP_M) show(near);
+      for (; used < MAX_TILES; used++) setQuad(used, NO_TILE);
+      const look = !at || Math.hypot(cam.x - at.x, cam.z - at.z) >= MOVE_M;
+      if (look) {
+        at = { x: cam.x, z: cam.z };
+        const near = backdropRegionAt(data, enu, cam.x, cam.z);
+        if (near !== region) {
+          const dist = (id: string): number => { const r = data.regions[id], c = enu.toLocal({ lat: r.lat, lon: r.lon }); return Math.hypot(c.x - cam.x, c.z - cam.z); };
+          if (!region || dist(near) < dist(region) - KEEP_M) show(near);
+        }
+        const attr = mesh.geometry.getAttribute('position'), P = attr.array;
+        for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
+        attr.needsUpdate = true;
       }
-      const attr = mesh.geometry.getAttribute('position'), P = attr.array;
-      for (let v = 0; v < alts.length; v++) P[v * 3 + 1] = alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
-      attr.needsUpdate = true;
-      const dist = (v: number): number => Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z);
+      const P = mesh.geometry.getAttribute('position').array, eyeY = cam.y ?? 0;
+      /** Whether the curtain from a to b looks higher somewhere along its length than at its ends. */
+      const wall = (a: number, b: number): boolean => {
+        const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
+        const h = P[a * 3 + 1] - eyeY, dh = P[b * 3 + 1] - P[a * 3 + 1], A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
+        const look = (t: number): number => Math.atan2(h + t * dh, Math.hypot(ax + t * dx, az + t * dz)) * (180 / Math.PI);
+        const t = (dh * A - h * B) / (h * C - dh * B); // where height over distance is greatest
+        return t > 0 && t < 1 && look(t) > Math.max(look(0), look(1)) + WALL_DEG;
+      };
+      // the joins every frame, so that they depend on where the camera is and not on where the last look was
+      let turned = false;
+      jumps.forEach((k, j) => {
+        const w = wall(all[k], all[k + 2]);
+        if (w !== walls[j]) { walls[j] = w; turned = true; }
+      });
+      if (!look && !turned) return;
+      const { x, z } = at!; // what follows holds for 500 m round the last look
+      const dist = (v: number): number => Math.hypot(P[v * 3] - x, P[v * 3 + 2] - z);
       /** How near the curtain between two of its vertices comes to the camera. */
       const passes = (a: number, b: number): number => {
-        const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
+        const ax = P[a * 3] - x, az = P[a * 3 + 2] - z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
         const t = Math.min(1, Math.max(0, -(ax * dx + az * dz) / (dx * dx + dz * dz || 1)));
         return Math.hypot(ax + t * dx, az + t * dz);
       };
       const keep: number[] = [];
+      let j = 0;
       for (let k = 0; k < all.length; k += 6) {
-        const a = all[k], b = all[k + 2];
+        const from = jumps[j] === k && walls[j++] ? steps : all;
+        const a = from[k], b = from[k + 2];
         if (alts[a] <= 0 && alts[b] <= 0) continue; // open sea
         const da = dist(a), db = dist(b);
         if (passes(a, b) < BARE_M) continue;
         // wholly clipped (both ends in one tile) until the next look: not worth drawing
-        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => gapTo(t.box, P[v * 3], P[v * 3 + 2]) === 0))) continue;
-        for (let m = 0; m < 6; m++) keep.push(all[k + m]);
+        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => inQuad(t.quad, P[v * 3], P[v * 3 + 2])))) continue;
+        for (let m = 0; m < 6; m++) keep.push(from[k + m]);
       }
       mesh.geometry.setIndex(keep);
     },

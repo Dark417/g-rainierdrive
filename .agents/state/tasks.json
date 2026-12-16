@@ -1563,7 +1563,7 @@
       "group": "P10-F7",
       "check": "npx vitest run tests/unit/backdrop-swap.test.ts",
       "passes": true,
-      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there. | 2026-12-15 16:55: false walls: curtains step where ridge points jump over 3 km in distance; dropped within 2 km along their whole length. 10,252 road cells: 859 false walls over 3 degrees before, 7 after."
+      "notes": "2026-12-15: from cards C10 to C15 (Jarvis 261215-0816-rd-p10-r2, all A), plan section 3. | 2026-12-15 cloud: done, looked at with real z10 to z14 elevation tiles (no imagery) on I-5, in Tacoma, Portland and Bend. Curtains from 30 km, far terrain only within 30 km; the far terrain carries no curvature drop any more and the curtains only the part beyond 30 km, so both have one height at the swap. Snow is coloured per pixel by height. Where there is no terrain a curtain stays until 2 km. Built in under 0.2 s. Seen on the way, not changed: with a scenery cache there is no ground at all beside roads outside Puget Sound (roads float over the sky dome); without a cache the plain ground is there. | 2026-12-15 18:10 cloud: a curtain steps at a jump in distance only while its straight join looks over 0.5 degrees higher along its length than at its ends. All 4,635 road cells of 1 km: 5 false walls over 3 degrees (at most 5.1, none within 300 m), open horizon 13.1 % (12.5 % before any step), 1.3 ms a look, every 500 m. | 2026-12-15 16:55: false walls: curtains step where ridge points jump over 3 km in distance; dropped within 2 km along their whole length. 10,252 road cells: 859 false walls over 3 degrees before, 7 after."
     },
     {
       "id": "P10-F6-T5",
@@ -1595,27 +1595,27 @@
       "id": "P10-F9-T1",
       "phase": "P10",
       "title": "Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "normal",
       "group": "P10-F9",
       "check": "npx playwright test tests/e2e/map-teleport.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. A click = button up at most 4 px from where it went down. `__rd.teleport(lat, lon)` also takes two numbers; `__rd.map().view` tells where the open map looks. The unit test uses 60 points, not 200: each builds its 2 km square of road, about 0.7 s."
     },
     {
       "id": "P10-F9-T2",
       "phase": "P10",
       "title": "Landmarks on the minimap and the big map; a click shows a short description card",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T1"
       ],
       "tier": "normal",
       "group": "P10-F9",
       "check": "npx playwright test tests/e2e/map-landmarks.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. 28 places, texts written for the game. Crowded maps: the earlier place in the list keeps its icon and name; zooming in shows the rest. The minimap lets the mouse through to the 3D view, so its clicks are read from the window."
     },
     {
       "id": "P10-F9-T3",
@@ -1633,63 +1633,63 @@
       "id": "P10-F10-T1",
       "phase": "P10",
       "title": "Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T1"
       ],
       "tier": "normal",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/hero-route.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. `game.routes.hero` = 168 km: I-5, SR 167, SR 512, SR 161, SR 7, SR 706. Lanes come from OSM on over nine tenths of it; the width is lanes x 3.5 m everywhere, because the data has no `width` yet. The tools now keep `width` and `shoulder` (add-only fields); the data gets them at the next PC run. Guard rails and land use from OSM became P10-F10-T6."
     },
     {
       "id": "P10-F10-T2",
       "phase": "P10",
       "title": "Hero route: shoulders and guard rails drawn along the motorway and the mountain road",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F10-T1"
       ],
       "tier": "hard",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/roadside.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. Country roads: the strip is a level, asphalt-coloured shoulder (no curb); same drivable outline to the bit. Motorways keep their wall at the white line (card C12), so they have a rail or barrier there and no shoulder yet. Rails are pictures; the corridor's wall stops the car. 3 draw calls for all rails, not per chunk."
     },
     {
       "id": "P10-F10-T3",
       "phase": "P10",
       "title": "Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F10-T1"
       ],
       "tier": "hard",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/trees.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. At most about 3,600 trees within 420 m, two draw calls; town or country by rule (metres of road in 400 m, distance to a town centre), because the data has only main streets outside Seattle. Speed on a real GPU not measured."
     },
     {
       "id": "P10-F10-T4",
       "phase": "P10",
       "title": "Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T3"
       ],
       "tier": "hard",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/terrain-boxes.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. One box, 36 x 37 km round Rainier: 65 elevation tiles (about 8 MB) and 209 picture tiles; an existing cache needs `npm run fetch:scenery` once. Looked at with the real elevation tiles at Ashford, Longmire, Paradise and Elbe; the pictures from the air could not be loaded in the cloud (USGS refused). `heightAt` reads the grid that is drawn, so the two differ only inside a cell. Along the road from Ashford to Paradise 1 of 531 points lies under the terrain, by 0.3 m, at the park entrance. Outside the boxes the coarse terrain is pressed down where the plain ground lies: it buried the road at Elbe. No heights in Node yet: that part of P12 F1 comes with flying."
     },
     {
       "id": "P10-F10-T5",
       "phase": "P10",
       "title": "Hero route: scripted drive Space Needle to Paradise, pictures at 8 places",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F10-T2",
         "P10-F10-T3",
@@ -1698,8 +1698,23 @@
       "tier": "normal",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/hero-drive.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. The bot drives all of it with 0 violations of INVARIANTS_P2; the test takes 3.3 minutes alone, so the fast check is that much longer. `playtest:browser` has 5 new checkpoints; with Space Needle, Boeing Field and Paradise that makes 8 on the route."
+    },
+    {
+      "id": "P10-F10-T6",
+      "phase": "P10",
+      "title": "Guard rails and land use along the hero route from OSM instead of rules",
+      "status": "blocked",
+      "depends": [
+        "P10-F10-T2",
+        "P10-F10-T3"
+      ],
+      "tier": "normal",
+      "group": "P10-F10",
+      "check": "npx vitest run tests/unit/roadside-data.test.ts",
       "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "notes": "2026-12-15: split from P10-F10-T1. Needs PC (Geofabrik extracts)."
     },
     {
       "id": "P10-F11-T1",
@@ -1867,6 +1882,6 @@
       "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor)."
     }
   ],
-  "done": 108,
-  "total": 128
+  "done": 120,
+  "total": 129
 }

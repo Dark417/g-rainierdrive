@@ -9,6 +9,8 @@ export interface SceneryAreasConfig {
   near: Bbox;
   far: Bbox;
   fine: Record<string, Bbox>;
+  /** Further places with near terrain, up to the given zooms (P10-F10-T4): about 40 x 40 km each, no buildings. */
+  sites?: Record<string, { box: Bbox; terrain: number[]; imagery: number[] }>;
   terrain: { far: number[]; near: number[] };
   imagery: { far: number[]; near: number[]; fine: number[] };
   buildings: { cellDeg: number; roadRadiusM: number; tallMinM: number };
@@ -87,6 +89,11 @@ export function planScenery(cfg: SceneryAreasConfig): SceneryPlan {
   for (const z of cfg.imagery.near) imagery.push(...tilesForBbox(cfg.near, z));
   for (const z of cfg.imagery.fine) {
     for (const box of Object.values(cfg.fine)) imagery.push(...tilesForBbox(box, z));
+  }
+
+  for (const s of Object.values(cfg.sites ?? {})) {
+    for (const z of s.terrain) terrain.push(...tilesForBbox(s.box, z));
+    for (const z of s.imagery) imagery.push(...tilesForBbox(s.box, z));
   }
 
   return {

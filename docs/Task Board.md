@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 113 / 128**
+**Done 120 / 129**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,7 +104,7 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (17/31)
+- [ ] **P10** (24/32)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
@@ -132,16 +132,17 @@
     - [x] `P10-F7-T2` Backdrop in the city scene: silhouettes beyond 30 km, real terrain within; softer Rainier from the city
   - [x] **P10-F8** (1/1)
     - [x] `P10-F8-T1` No floating names in the 3D view: landmark labels and the arrival banner removed, real road signs stay
-  - [ ] **P10-F9** (1/3)
-    - [ ] `P10-F9-T1` Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it
-    - [ ] `P10-F9-T2` Landmarks on the minimap and the big map; a click shows a short description card
+  - [x] **P10-F9** (3/3)
+    - [x] `P10-F9-T1` Cheat teleport: click any point of the big map; the car jumps to the nearest road there, facing along it
+    - [x] `P10-F9-T2` Landmarks on the minimap and the big map; a click shows a short description card
     - [x] `P10-F9-T3` Plain ground beside roads where no near terrain tiles exist (outside Puget Sound, with the scenery cache)
-  - [ ] **P10-F10** (0/5)
-    - [ ] `P10-F10-T1` Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use
-    - [ ] `P10-F10-T2` Hero route: shoulders and guard rails drawn along the motorway and the mountain road
-    - [ ] `P10-F10-T3` Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced
-    - [ ] `P10-F10-T4` Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function
-    - [ ] `P10-F10-T5` Hero route: scripted drive Space Needle to Paradise, pictures at 8 places
+  - [ ] **P10-F10** (5/6)
+    - [x] `P10-F10-T1` Hero route: measure Space Needle to Paradise in today's data (lanes, width, tags missing) and extend the road tool for shoulders, guard rails, land use
+    - [x] `P10-F10-T2` Hero route: shoulders and guard rails drawn along the motorway and the mountain road
+    - [x] `P10-F10-T3` Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced
+    - [x] `P10-F10-T4` Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function
+    - [x] `P10-F10-T5` Hero route: scripted drive Space Needle to Paradise, pictures at 8 places
+    - [ ] `P10-F10-T6` Guard rails and land use along the hero route from OSM instead of rules · blocked
   - [x] **P10-F11** (2/2)
     - [x] `P10-F11-T1` Motorcycle for the player: own physics feel (lean, lighter), in the car menu
     - [x] `P10-F11-T2` Motorcycles in NPC traffic

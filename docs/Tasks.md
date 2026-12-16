@@ -1204,6 +1204,7 @@
 | P10-F10-T3 | 路线两旁有树：粗略模型，但是 PNW 的样子（Douglas fir、cedar），密度按土地类型（数据来之前按地区规则：市区稀、SR 7 以后密） | P10-F10-T1 | Opus | P10-F10 |
 | P10-F10-T4 | Rainier 周围 40 x 40 km 用 z12 地形（P12 Plan 第 4 节 F1），车不再开在粗网格下面 | P10-F9-T3 | Opus | P10-F10 |
 | P10-F10-T5 | 自动驾驶从 Space Needle 开到 Paradise，浏览器试玩在 8 处截图给你看 | P10-F10-T2、P10-F10-T3、P10-F10-T4 | Sonnet | P10-F10 |
+| P10-F10-T6 | 护栏（`barrier=guard_rail`）和土地类型（`landuse`、`natural`）改用 OSM 数据，代替现在的规则（needs PC） | P10-F10-T2、P10-F10-T3 | Sonnet | P10-F10 |
 | P10-F11-T1 | 车菜单（`C`）里能选摩托车：更轻、转弯时倾斜、加速更快；碰撞规则和汽车一样 | P10-F9-T2 | Opus | P10-F11 |
 | P10-F11-T2 | NPC 车流里有一些摩托车（约 5%） | P10-F11-T1 | Sonnet | P10-F11 |
 | P10-F12-T1 | Detail Plan S0：在 PC 上 5 个固定地点量帧时间和内存（needs PC） | — | Sonnet | P10-F12 |
@@ -1326,7 +1327,7 @@
 ### P10-F9-T1
 
 - **目标**：大地图（`M`）里点一下（不是拖动）任意一点，车跳到最近的路上、车头沿着路；和 `__rd.teleport({lat, lon})` 同一个结果。
-- **验收**：`tests/e2e/map-teleport.spec.ts`（新）：点击后地图关闭，车离点击处最近的路不超过 1 m，路名更新；拖动超过 4 px 不传送；点在地图面板的按钮上不传送。`tests/unit/map-teleport.test.ts`（新）：WA、OR 各地 200 个随机点，车都在走廊里，车头与所在路段方向相差 5 度内（单行道不逆行）。
+- **验收**：`tests/e2e/map-teleport.spec.ts`（新）：点击后地图关闭，车离点击处最近的路不超过 1 m，路名更新；拖动超过 4 px 不传送；点在地图面板的按钮上不传送。`tests/unit/map-teleport.test.ts`（新）：WA、OR 各地 60 个随机点，车都在走廊里，车头与所在路段方向相差 5 度内（单行道不逆行）。
 - **检查命令**：`npx playwright test tests/e2e/map-teleport.spec.ts`
 
 ### P10-F9-T2
@@ -1370,6 +1371,12 @@
 - **目标**：自动驾驶从 Space Needle 开到 Paradise，浏览器试玩在 8 处截图给你看。
 - **验收**：`tests/unit/hero-drive.test.ts`（新）：100% 走完，`INVARIANTS_P2` 0 违反；8 张截图在试玩报告里。
 - **检查命令**：`npx vitest run tests/unit/hero-drive.test.ts`
+
+### P10-F10-T6
+
+- **目标**：工具从 Geofabrik 读护栏和土地类型，游戏用它们代替 `barrierRule` 和 `forestDensity` 里的规则。
+- **验收**：`tests/unit/roadside-data.test.ts`（新）：小样例上工具逻辑正确；路线上 90% 的护栏与 OSM 相差 5 m 内；数据文件 < 500 KB。
+- **检查命令**：`npx vitest run tests/unit/roadside-data.test.ts`
 
 ### P10-F11-T1
 

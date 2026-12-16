@@ -74,6 +74,7 @@ Two steps, then drive.
 | `F` | board a nearby Puget Sound ferry (Seattle ↔ Bainbridge, Edmonds ↔ Kingston) |
 | `=` / `+` and `-` | zoom the minimap (bottom left) in and out; 5 levels, remembered |
 | `M` | open or close the big map (north up); `Esc` also closes it |
+| Click, big map open | jump to the road nearest to that point; a click on a gold diamond shows a card about the place instead (also on the minimap) |
 | Wheel / drag, big map open | zoom / pan the big map (the camera does not move) |
 | `N` | sound off / on (engine, wind, city; it starts quietly with your first key press) |
 | `C` | open the car menu: pick one of 9 cars (Toyota Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Subaru Ascent; Tesla Model Y, Cybertruck) or the motorcycle, change colour, choose a start spot, press Drive |

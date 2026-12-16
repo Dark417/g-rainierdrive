@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 23:08 · lane #19 (P11): #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ✅ P11-F1 to P11-F3 · P11-F4-T1: ✅ bot, pictures, docs · ✅ #16 and #18 in (a click on the big map takes the car along) · ⬜ full check · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: full check here after #16 and #18 are checked, then the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
 ## 2026-12-15 22:49 · handoff: P11 is playable, full check and evaluation left · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
@@ -134,6 +146,16 @@
 - Next: P11-F2-T1, the person in the city scene (`possess()`, the parked car)
 - Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1 needs the PC's GPU and P10-F12-T2 waits for it
 - Watch out: fourth open lane, because #16, #17 and #18 wait for review or checks. Ground under a person must be a trimesh: on a box kilometres wide the controller sinks into it
+## 2026-12-15 23:06 · lane #18: #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: the full check here after #16 is merged; then main and this lane into claude/p11-f1-on-foot (#19), with `intoCar()` in the map click teleport
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
 - For the user: none
 
 ## 2026-12-15 19:30 · P10-F11-T2: motorcycles in NPC traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
@@ -196,6 +218,305 @@
 - Watch out: this lane starts from main without PR #16: its task numbers depend on P10-F9-T2 only for the order; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
 - For the user: none
 
+## 2026-12-15 23:05 · PR #16: the city loads faster than on main, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: ✅ load time fixed · ⬜ full check of this commit · ⬜ merge #16 by the 60-minute rule
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: this commit · typecheck; `city.spec` "loads in under 10 s" 5 of 5 (8.5 to 9.1 s); side by side in the same minutes: main 8.6 to 9.4 s, this lane 8.5 to 8.8 s (before: 9.0 to 9.1 s); the start square's mesh is the same to 0.1 mm (hash). Full check: running
+- Review: needs-review since 2026-12-15 18:56 (PC); its GitHub Codex findings are fixed
+- Next: full check green, then merge #16, label it review-pending; main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the city's load is still 85 to 90 % of its 10 s limit on a cloud machine; a slow machine can go over. The cost sits in the road heights (`makeHeights`), the unions and the streamed squares of the first 120 steps
+- For the user: none
+
+## 2026-12-15 22:43 · PR #16: the city loads about 9 % slower than on main · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off; the tasks of this lane are done; one red check is this lane's own: the load time of the city
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: 9d0573b · typecheck; unit 496/496; acceptance P0 to P9 headless green; browser: red only the three PC-only tests and `city.spec` "loads in under 10 s". P1 corridor load is green again (5 of 5 when the machine was faster)
+- Review: needs-review (PC); its GitHub Codex findings are fixed. PR #17 merged without a second review, label review-pending
+- Next: find the extra load time of this lane (not looked into yet; soft-edges.ts, roadgraph.ts and city-scene.ts changed) and bring `?scene=city&tiles=off` back to main's; repeat `city.spec` 5 times; then merge #16 by the 60-minute rule or after the review, main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: city load, same machine: slow hour 13.7 to 14.4 s on main and 15.2 to 15.6 s here; fast hour 10.1 to 11.0 s here (5 of 5 red), under 10 s once on claude/p11-f1-on-foot, which lacks this lane. So main sits just under the limit and this lane just over it
+- For the user: none now; this replaces the card of the entry below (the load time is work for the agent, not a question)
+
+## 2026-12-15 22:24 · PR #16 checked: waits for a review or the user's card on load times · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off; the tasks of this lane are done, all 5 findings of PR #15 round 4 are fixed; not merged
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: 9d0573b · typecheck; unit 496/496; browser e2e 64/66 (red: `fps.spec`, `city.spec` load under 10 s); browser acceptance 20/23 (red: the two PC-only P2 tests, P1 corridor load under 5 s); acceptance P0 to P9 headless: 83 of 88 before main came in, the other two files (P0 play-test, P2 drive) green after it. `health-check` not run
+- Review: needs-review (PC); its GitHub Codex findings are fixed. PR #17 merged without a second review, label review-pending
+- Next: review pending for PR #17 (PC, inbox 23:25); review or merge of #16; then merge main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: load times on this cloud machine, same hour: city 13.7 to 14.4 s on main, 15.2 to 15.6 s on this lane (about 9 % more; not looked into); corridor 5.2 to 5.7 s on main, 5.1 to 5.5 s here. Earlier runs saw 7.7 to 10.5 s for the city: cloud machines differ a lot. Run the locked acceptance tests alone
+- For the user: card: do the two load-time tests (`city.spec` under 10 s, P1 corridor under 5 s) count as PC only? A: yes, like the other three; the cloud may merge with them red and the PC measures them with the review (recommended: main misses them here too). B: no; PR #16 waits for the PC. C: first make the city load faster (about one session; helps you too), then merge
+
+## 2026-12-15 21:33 · PR #17 merged; main in, full check again · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: full check of this lane with main (PR #17) in it, then label and merge. First: review pending for PR #17
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9
+- Verified: before this merge: typecheck, unit 491/492 (one ran out of its 120 s beside other work), acceptance P0 to P9 headless 83/88 (the play-test and one P2 file were stopped by time and memory). All of it runs again now, alone
+- Review: PR #17 merged at f3149e9 without a PC answer for 113 minutes, label review-pending; PR #16 needs-review since 18:56, its GitHub Codex findings are fixed
+- Next: full check; merge #16 when green and no PC review by then; then main into claude/p10-f11-motorcycle (#18)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19: another session leaves them alone while this entry is under two hours old. Run the locked acceptance tests alone: two other tests beside them ran the container out of memory
+- For the user: none
+
+## 2026-12-15 20:57 · start: full check again (the 01:55 run stopped) · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 1 to 5 in code · ⬜ full check (the long city drives are in it) · ⬜ label needs-review again; then the full check of claude/p10-f11-motorcycle
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@8d6c0a7
+- Verified: 99e4db8 · typecheck and curb unit tests green; full check running now
+- Review: PR #16 needs-review, PR #17 needs-review (19:40), PR #18 draft
+- Next: full check of this lane, then of claude/p10-f11-motorcycle
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19: another session leaves them alone while this entry is under two hours old. Run the locked acceptance tests alone
+- For the user: none
+
+## 2026-12-15 19:58 · start: full check of the PR #15 round 4 fixes · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 1 to 5 in code · ⬜ long city drives · ⬜ full check · ⬜ label needs-review again; then the full check of claude/p10-f11-motorcycle
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@8d6c0a7
+- Verified: 99e4db8 · typecheck and curb unit tests green (session before); full check running now
+- Review: PR #16 needs-review, PR #17 needs-review (19:40), PR #18 draft
+- Next: full check of this lane, then of claude/p10-f11-motorcycle
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: this run works on #16 and #18; another session: leave both alone while this entry is under an hour old. Run the locked acceptance tests alone
+- For the user: none
+
+## 2026-12-15 19:09 · WIP Fix #15: road outline at bends (PR #15 round 4 finding 1) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 2 · ✅ 3 and 4 (on claude/p10-f7-curtain-step, PR #17) · ✅ 5 · ✅ 1 code and its test · ⬜ the long city drives with it · ⬜ full check
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, curb unit tests 6/6 green; the long city tests not run yet with this change
+- Review: PR #16 needs-review; PR #17 full check running
+- Next: the long city tests, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: two cloud sessions: the one that wrote PR #16 still answers review comments on this lane, this one (00:55 run) does the findings of inbox 18:55 here; fetch before each commit. Run the locked acceptance tests alone
+- For the user: none
+
+## 2026-12-15 19:05 · Fix #15: a game day keeps 24 hours when the clocks change (PR #15 round 4 finding 5) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 2 · ✅ 3 and 4 (on claude/p10-f7-curtain-step, PR #17) · ✅ 5 game clock · ⬜ 1 road outline at bends · ⬜ full check
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, environment unit tests green
+- Review: PR #16 needs-review; PR #17 full check running
+- Next: finding 1, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: two cloud sessions: the one that wrote PR #16 still answers review comments on this lane, this one (00:55 run) does the findings of inbox 18:55 here; fetch before each commit. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 19:04 · Fix #15: an NPC makes room across road joints (PR #15 round 4 finding 2) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 2 NPC makes room across joints · ✅ 3 and 4 (on claude/p10-f7-curtain-step, PR #17) · ⬜ 5 game clock · ⬜ 1 road outline at bends · ⬜ full check
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, traffic and replay unit tests 24/24 green
+- Review: PR #16 needs-review (GitHub Codex review: 2 findings, both fixed by the other session); PR #17 full check running
+- Next: finding 5, then finding 1, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: two cloud sessions: the one that wrote PR #16 still answers review comments on this lane, this one (00:55 run) does the findings of inbox 18:55 here; fetch before each commit. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 19:00 · Fix #16: estimated lanes counted per edge · Claude Code (Opus 5.5) on Cloud (PR #16 review)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
+- Status: handed off; both review findings of PR #16 fixed
+- Branch: claude/p10-f9-map · PR: #16, needs-review since 18:58 (Plano time) · Base: main@8d6c0a7
+- Verified: this commit · typecheck green, hero-route, terrain-boxes and scenery-lod-swap 11/11. The full check was green on 7c73949 (unit 487/487, acceptance 88/88, browser 86/89 with only the three "PC only" tests red, health-check 200/200) and did not run again after these fixes
+- Review: GitHub Codex on PR #16: 2 findings (P1), both confirmed and fixed. PR #15 round 4: 5 findings not started (open inbox entry 18:55). PR #17 (another lane, far ridges) is needs-fixes
+- Next: (1) inbox 18:55: findings 1, 2, 4, 5 on this lane, finding 3 after PR #17; (2) the full check, then merge PR #16 by the review rule; (3) P10-F11-T1 motorcycle on a new lane from main after the merge, then P10-F11-T2
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU, F12-T2 waits for it
+- Watch out: nothing was measured on a real GPU: up to about 3,600 trees and 4,000 rail pieces are new. Run the locked acceptance tests alone, with --testTimeout=600000 --maxWorkers=2; anything heavy beside the checks turns them red
+- For the user: (1) after the merge run npm run fetch:scenery once on the PC (about 15 MB more): without it Rainier keeps its rough terrain. (2) Motorway shoulders: today the wall stands at the white line (card C12). A: move it out by a 2.5 m paved shoulder one can drive on (about 1 session); B: leave it. Recommended: A
+
+## 2026-12-15 19:00 · Fix #16: coarse terrain stays hidden through LOD changes · Claude Code (Opus 5.5) on Cloud (PR #16 review)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
+- Status: handed off; the first of two review findings of PR #16 fixed
+- Branch: claude/p10-f9-map · PR: #16, needs-review since 18:58 (Plano time) · Base: main@8d6c0a7
+- Verified: this commit · typecheck green, hero-route, terrain-boxes and scenery-lod-swap 11/11. The full check was green on 7c73949 (unit 487/487, acceptance 88/88, browser 86/89 with only the three "PC only" tests red, health-check 200/200) and did not run again after these fixes
+- Review: GitHub Codex on PR #16: 2 findings (P1), both confirmed and fixed. PR #15 round 4: 5 findings not started (open inbox entry 18:55). PR #17 (another lane, far ridges) is needs-fixes
+- Next: (1) inbox 18:55: findings 1, 2, 4, 5 on this lane, finding 3 after PR #17; (2) the full check, then merge PR #16 by the review rule; (3) P10-F11-T1 motorcycle on a new lane from main after the merge, then P10-F11-T2
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU, F12-T2 waits for it
+- Watch out: nothing was measured on a real GPU: up to about 3,600 trees and 4,000 rail pieces are new. Run the locked acceptance tests alone, with --testTimeout=600000 --maxWorkers=2; anything heavy beside the checks turns them red
+- For the user: (1) after the merge run npm run fetch:scenery once on the PC (about 15 MB more): without it Rainier keeps its rough terrain. (2) Motorway shoulders: today the wall stands at the white line (card C12). A: move it out by a 2.5 m paved shoulder one can drive on (about 1 session); B: leave it. Recommended: A
+
+## 2026-12-15 18:58 · handoff: map and Seattle to Rainier done · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
+- Status: handed off at the 2-hour limit. Done in this run: PR #15 merged, its review arrived after the merge (0 P1, 3 P2, 2 P3, all open); P10-F9-T1 to T3 and P10-F10-T1 to T5 done. Done overall: 111 of 121 tasks
+- Branch: claude/p10-f9-map · PR: #16, needs-review since 18:58 (Plano time) · Base: main@8d6c0a7
+- Verified: 7c73949 · typecheck green, unit 487/487, acceptance headless 88/88, browser 86/89, health-check 200/200. Red: only the three "PC only" tests (AGENTS.md section 9): `fps.spec` and the two P2 tests that need the scenery cache
+- Review: needs-review (PR #16); PR #15 round 4 is in, 5 findings not started (open inbox entry 18:55); PR #17 (another lane, far ridges) is `needs-fixes`
+- Next: (1) inbox 18:55: findings 1, 2, 4, 5 of PR #15 on this lane, finding 3 after PR #17; then the full check again; (2) PR #16: fix findings when the label is `needs-fixes`; merge it when `reviewed`, or when 60 minutes passed without a review (only while the last commit is checked and main has not moved); (3) P10-F11-T1 motorcycle on a new lane `claude/p10-f11-motorcycle` from `main`, not before the merge; then P10-F11-T2
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU, F12-T2 waits for it
+- Watch out: nothing was measured on a real GPU: up to about 3,600 trees and 4,000 rail pieces are new. `hero-drive.test.ts` alone takes 3.3 minutes of the unit tests. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`; anything heavy beside the checks turns them red
+- For the user: (1) run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain. (2) Motorway shoulders. Today the wall stands at the white line (your card C12), so motorways have rails but no shoulder. A: move the wall out by a 2.5 m paved shoulder one can drive on (about 1 session, every drive runs again); B: leave it. Recommended: A, it is what you asked for with "real shoulders"
+
+## 2026-12-15 18:18 · P10-F10-T5: scripted hero drive · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done; every F9 and F10 task that does not need the PC is done; the full check of the lane is running
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, hero-drive 1/1 (168 km, 0 violations); full check running
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: full check, label needs-review; then P10-F11-T1 (motorcycle) on this lane or, after the merge, a new one
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain
+
+## 2026-12-15 18:18 · P10-F10-T4 follow-up: no hole round plain ground · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done: the coarse terrain is pressed down under plain ground instead of cut out
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green; pictures at Eatonville, Graham, Elbe and above Longmire looked at; full check next
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: P10-F10-T5 (written), then the full check
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain
+
+## 2026-12-15 18:08 · P10-F10-T4: real terrain at Rainier · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done; the full check of the whole lane is running
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, terrain-boxes and 7 neighbouring unit files 31/31; pictures with real elevation tiles looked at; full check running
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: full check, label needs-review; then P10-F10-T5 (scripted drive Space Needle to Paradise), P10-F11 (motorcycles)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain
+
+## 2026-12-15 17:53 · P10-F10-T2, T3: shoulders, guard rails, trees · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: both done; the full check of the lane is running
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, roadside, trees, curb, median, soft-edges, sidewalk, teleport unit tests 29/29; pictures of 8 places looked at; full check running
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: full check, then P10-F10-T4 (real terrain at Rainier)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
+## 2026-12-15 17:53 · P10-F10-T1: hero route · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: done: `game.routes.hero` runs 168 km from the Space Needle to Paradise; the road tools keep OSM's width and shoulders
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: typecheck green, hero-route and road-tags 4/4; the full check runs after P10-F10-T3
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: P10-F10-T2, T3 (written, being committed)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
+## 2026-12-15 17:53 · P10-F9-T1, T2: teleport by click, landmarks with a card · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).
+- Status: both done: a click on the big map puts the car on the nearest road; 28 landmarks on both maps, each with a short card
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: this commit's map code · typecheck green, unit tests of both tasks 5/5, e2e map-teleport, map-landmarks, minimap, place-search 7/7; the full check runs after P10-F10
+- Review: n.a. yet; PR #15 was merged without its round 4 (review-pending)
+- Next: P10-F10-T1 to T3 (written, being committed)
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (17 min)
+- For the user: none
+
+## 2026-12-15 19:40 · Fix #17: review findings fixed, full check green (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off, done: both findings of PR #17 and findings 3 and 4 of PR #15 round 4
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck green; unit 470/470 and acceptance P0 to P9 headless all green; browser 84/87, red only the three PC-only ones (`fps.spec`, two P2 tests). Two unit tests and one browser test ran out of time while other tests ran beside them and are green alone. `npm run playtest` and health-check not run (only the far backdrop changed)
+- Review: needs-review since now (PC)
+- Next: review of PR #17 (PC), or merge on green after 60 minutes; then merge main into claude/p10-f9-map and claude/p10-f11-motorcycle
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: three lanes are open: PR #16 (map, Rainier route), #17 (this one), #18 (motorcycles). Nothing heavy beside the checks
+- For the user: none
+
+## 2026-12-15 19:00 · Fix #15: the test of the 30 km switch measures what is drawn (PR #15 round 4 finding 4, P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress. Steps: ✅ both findings of PR #17 · ✅ PR #15 round 4 findings 3 and 4 · ⬜ full check running, then label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, backdrop unit tests 20/20 green; the new test turns red with terrain 150 m too low and with a wrong curvature
+- Review: needs-fixes, both findings of PR #17 fixed
+- Next: full check, label needs-review; then findings 1, 2, 5 of PR #15 round 4 on claude/p10-f9-map
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 18:59 · Fix #15: the silhouette is cut by the tiles' real outline (PR #15 round 4 finding 3, P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress. Steps: ✅ both findings of PR #17 · ✅ PR #15 round 4 finding 3 · ⬜ finding 4 (test of the 30 km switch) · ⬜ full check, label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, backdrop unit tests 20/20, browser tests of the backdrop 2/2 green
+- Review: needs-fixes, both findings of PR #17 fixed
+- Next: PR #15 round 4 finding 4, then the full check
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 18:58 · Fix #17: joins follow the camera (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress Fix #17. Steps: ✅ 1 height of the eye · ✅ 2 joins follow the camera · ⬜ PR #15 round 4 finding 3 (tile outline) and 4 (test of the 30 km switch), same file · ⬜ full check, label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, backdrop unit tests 19/19 green
+- Review: needs-fixes, both findings of PR #17 fixed
+- Next: PR #15 round 4 finding 3
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 18:57 · Fix #17: review findings of PR #17 (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); the two P2 of the Codex review of PR #17, so that it can merge; then the two findings of PR #15 round 4 in the same file (3 and 4).
+- Status: in progress Fix #17. Steps: ✅ 1 height of the eye · ⬜ 2 joints follow the camera · ⬜ PR #15 round 4 finding 3 (tile outline) and 4 (test of the 30 km switch) · ⬜ full check, label needs-review
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft, needs-fixes · Base: main@8d6c0a7
+- Verified: the code of this commit · `npx vitest run tests/unit/backdrop-swap.test.ts` green
+- Review: needs-fixes, being fixed
+- Next: finding 2
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); P10-F12-T1: needs the PC's GPU
+- Watch out: lane `claude/p10-f9-map` (PR #16) is open too, its full check was not reported; run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
+## 2026-12-15 18:10 · handoff: far ridges in one piece again (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); a small fix after PR #15: its false-wall fix cut far ridges into loose blocks at Paradise, Tacoma and SeaTac.
+- Status: handed off, done. A curtain steps only while its straight join would be a wall from where the camera is; elsewhere the ridge is drawn as before
+- Branch: claude/p10-f7-curtain-step · PR: draft, needs-review since 18:10 (Plano time) · Base: main@8d6c0a7 (PR #15 merged)
+- Verified: the code of this commit · typecheck green; unit 467/467; acceptance P0 to P9 headless 88/88; `npm run playtest` PASS; all browser tests 84/87, red only the three that count as PC only (`fps.spec`, two P2 browser tests). `npm run health-check` not run (no road or physics code changed)
+- Review: needs-review (PC). Rule: no review for 60 minutes = merge on green, then `review-pending`
+- Next: merge this PR by the rule. Features go on in the other session's lane: P10-F9-T1 (teleport by click), then P10-F9-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; P10-F12-T1: needs PC (GPU); regenerating road data (inbox 02:54): needs PC
+- Watch out: two scheduled sessions worked on one lane in this hour (both started near 17:00); the second one saw the first only at its first push. Fetch again before each task. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (11 to 17 min)
+- For the user: none
+
+## 2026-12-15 17:37 · WIP Fix #15: a curtain steps only where it would be a wall (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); finish the false-wall fix of the 16:06 entry. Its screenshots show that stepping every jump cuts far ridges into loose blocks (Paradise, Tacoma, SeaTac).
+- Status: in progress Fix #15 (P10-F7-T1/T2). Steps: ✅ red test · ✅ a joined curtain is replaced by its stepped form only while it looks like a wall from the camera · ✅ screenshots old and new at 4 places · ⬜ scan of all roads again · ⬜ full check
+- Branch: claude/p10-f5-cars · PR: #15 draft, needs-review · Base: main@4d9e374
+- Verified: the code of this commit · backdrop unit tests 17/17, typecheck green
+- Review: round 3 fixed, needs round 4 on the PC
+- Next: the scan and the full check
+- Blocked: P10-F1-T1: needs PC (Geofabrik refused from the cloud again); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; road data: needs PC
+- Watch out: run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`. Commit b918684 has one red browser test (`backdrop.spec`), green again with this commit
+- For the user: the five questions of the 15:48 handoff are still open
 ## 2026-12-15 17:20 · P10-F9-T3 and the user's answers (inbox 17:15) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); close this lane: PR #15 merges without P10-F1 and F2, the new features go to new lanes.

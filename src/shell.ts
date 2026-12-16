@@ -35,7 +35,7 @@ export interface ShellExtras {
   /** Optional map widget (it listens for its own keys and mouse); null when the scene has nothing to draw. Updated once per frame. */
   createMap?(scene: Scene, game: GameDefinition, onAfterTeleport?: () => void): {
     update(state: VehicleState): void;
-    state(): { open: boolean; zoom: number };
+    state(): { open: boolean; zoom: number; view?: { lat: number; lon: number; mPerPx: number } };
     ownsKey(code: string): boolean;
     searchPlaces?(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
     teleportToPlace?(query: string): boolean;

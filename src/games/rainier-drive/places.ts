@@ -1,7 +1,7 @@
 // Tasks P9-3: Two-state WA & OR place & street-name directory for search & teleport (F10.7).
 import type { Enu, LatLon } from '../../engine/geo';
 import type { RoadGraph } from '../../engine/world';
-import { TELEPORTS } from './roads';
+import { TELEPORTS } from './teleports';
 
 export interface PlaceEntry {
   id: string;
