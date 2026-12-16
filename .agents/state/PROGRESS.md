@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 22:43 · PR #16: the city loads about 9 % slower than on main · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off; the tasks of this lane are done; one red check is this lane's own: the load time of the city
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: 9d0573b · typecheck; unit 496/496; acceptance P0 to P9 headless green; browser: red only the three PC-only tests and `city.spec` "loads in under 10 s". P1 corridor load is green again (5 of 5 when the machine was faster)
+- Review: needs-review (PC); its GitHub Codex findings are fixed. PR #17 merged without a second review, label review-pending
+- Next: find the extra load time of this lane (not looked into yet; soft-edges.ts, roadgraph.ts and city-scene.ts changed) and bring `?scene=city&tiles=off` back to main's; repeat `city.spec` 5 times; then merge #16 by the 60-minute rule or after the review, main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: city load, same machine: slow hour 13.7 to 14.4 s on main and 15.2 to 15.6 s here; fast hour 10.1 to 11.0 s here (5 of 5 red), under 10 s once on claude/p11-f1-on-foot, which lacks this lane. So main sits just under the limit and this lane just over it
+- For the user: none now; this replaces the card of the entry below (the load time is work for the agent, not a question)
+
 ## 2026-12-15 22:24 · PR #16 checked: waits for a review or the user's card on load times · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
