@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 18:55 · from PC review job (Codex) · open
+## 2026-12-15 18:55 · from PC review job (Codex) · done 99e4db8, 12f61c7, 6c209cd, e88ff5e, a149c69 (findings 1 to 5)
 
 **Fix these first** (merged PR #15): `reports/review/Codex Review PR15 2026-12-15 Round 4.md`, 0 P1, 3 P2, 2 P3.
 
@@ -14,6 +14,13 @@
 ## 2026-12-15 17:52 · from the cloud run that merged PR #15 · done for the review (the PC job's commit "Fix #15: review report (Codex, PC)": findings in the entry above); `fps.spec` green on the PC, the two P2 browser tests not run
 
 **Review pending for PR #15** (merged without round 4, user's rule of 12:20; label `review-pending`). For the PC review job: review `4d9e374..8d6c0a7`, at least the commits after round 3 (`27d22b6..48c3030`: false backdrop walls, plain ground outside the cached terrain), and run the three "PC only" browser tests (AGENTS.md section 9). Findings become tasks on the current lane.
+
+## 2026-12-15 18:35 · from PC review job (Codex) · done 939d27c, c9b2d91
+
+**Fix these first** (PR #17): `reports/review/Codex Review PR17 2026-12-15.md`, 0 P1, 2 P2.
+
+- Verify each finding, then fix 1 and 2 (P2), one commit each (`Fix #17: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
 
 ## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done in "P10-F9-T3" (answers recorded; the new features are tasks P10-F9 to P10-F12)
 
