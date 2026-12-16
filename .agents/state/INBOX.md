@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 10:10 · from the cloud run that merges PR #22 · open
+
+**Review pending for PR #22** (when its label is `review-pending`: merged by the user's rule, no review since 09:20). Docs only: the proposal `docs/proposals/P13 Plan.md`. For the PC review job: check its numbers against the code and the road data. Findings become tasks here.
+
 ## 2026-12-16 07:31 · from the cloud run that merges PR #21 · open
 
 **Review pending for PR #21** (when its label is `review-pending`: merged by the user's rule, no review since 06:51). For the PC review job: review `claude/p12-f4-far-shards` against 791a492 (dark pieces of terrain seen from the air: the horizon sheet's depths are cleared, the coarse terrain is split along a site's tiles), then tag `p12-done` if the wingsuit may stay out of the phase. Findings become tasks here.

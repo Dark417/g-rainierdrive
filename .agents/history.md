@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p13-street-detail-plan
+- Done: no approved task could start; no product code changed. The two load tests that were red are green on this machine (10/10), PR #22 (docs only) merges by the review rule.
+- Decisions: none; cards S1 to S8 and G5 wait for the user.
+- Next: the user's answers, or the PC for the road data, the areas and the frame times.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55) · claude/p13-street-detail-plan
 - Done: no approved task could start. Proposal for the street detail phase (`docs/proposals/P13 Plan.md`) with numbers from the road graph; full check on main. The city's start was over its 10 s limit on this machine: measured against four older merges, no new loss; 1 km road squares tried out (about 2.9 s sooner), not kept, card S8.
 - Decisions: none; cards S1 to S8 wait for the user.

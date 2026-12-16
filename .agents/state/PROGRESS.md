@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 10:10 · handoff: nothing approved to start, PR #22 checked for the merge · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
+
+- Goal: no approved task can start; bring the P13 proposal (docs only) to `main` by the review rule.
+- Status: ✅ the load tests that were red are green today · #22 merges after 10:20 (60 minutes without a review), then gets `review-pending` · no product code changed
+- Branch: claude/p13-street-detail-plan · PR: #22 needs-review (docs only) · Base: main@eda8c27
+- Verified: the code of main@eda8c27 · `npx playwright test tests/e2e/city.spec.ts tests/acceptance/P1 --workers=1`: 10/10 (city load test 10.0 s in total, corridor 6.8 s) · typecheck green · unit tests not finished today: cut off with no result after about 10 minutes; 576/576 in the entry below, same code · rest of the full check not run again (entry below)
+- Review: #16 to #21 merged, review-pending; #22 needs-review
+- Next: 1. #22 still open: merge it, label `review-pending`. 2. An answer to the cards: branch from `origin/main`, write the tasks, start with S8 (if A), then F1 Paint. 3. No answer and no new inbox entry: nothing to start; stop without a commit and without another check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC (Geofabrik and Overpass tried again today from the cloud: refused); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the two load tests have no margin on a slow cloud machine, today's green included. Merging #22 does not approve P13: it is a proposal
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A); "S1 to S8 all A" is enough. S1, S7 and S8 give the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts`, the frame times of P10-F12-T1 and the reviews of #16 to #22. 4. Until one of these happens, the hourly runs can be paused
+
 ## 2026-12-16 09:22 · handoff: P13 proposal written, full check on main run · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
 
 - Goal: no approved task can start, so one full check and one proposal for the next phase (`.agents/rules/session-start.md`, "What to work on" 5).
