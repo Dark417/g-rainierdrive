@@ -86,6 +86,7 @@ const PULL_OVER_M = 60;
 const PASS_CLEAR_M = 2.4;
 const PULL_OVER_RATE = 2.5; // m/s sideways
 const PULL_OVER_EDGE_M = 0.5; // m from the road edge to the centre of a car pulled over as far as it goes
+const MAX_LOOK = 8; // edges after its own at most: short ones at a junction would branch on and on
 const PASSED_M = 6; // m behind the NPC at which the player has passed it
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
@@ -343,16 +344,17 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     return false;
   };
 
+  /** The edges a car can go on to from `from`: all that leave its end, without turning back along it. */
+  const nextEdges = (from: OutLink): OutLink[] => {
+    const { edge } = geoms[from.edgeId];
+    const links = outgoing.get(from.dir === 1 ? edge.to : edge.from) ?? [];
+    return links.filter((l) => !(l.edgeId === from.edgeId && l.dir === -from.dir));
+  };
+
   const pickNextEdge = (from: OutLink): OutLink | null => {
-    const g = geoms[from.edgeId];
-    const arrivalNode = from.dir === 1 ? g.edge.to : g.edge.from;
-    const links = outgoing.get(arrivalNode);
-    if (!links || links.length === 0) return null;
-    const curHeading = endHeading(g, from.dir);
-    // Avoid immediate U-turn back along the exact same edge unless it's the only option
-    const valid = links.filter((l) => !(l.edgeId === from.edgeId && l.dir === -from.dir));
-    const pool = valid.length > 0 ? valid : [];
+    const pool = nextEdges(from);
     if (pool.length === 0) return null;
+    const curHeading = endHeading(geoms[from.edgeId], from.dir);
 
     // Weight by heading alignment so NPCs prefer straight or natural turns over sharp turnarounds
     let totalW = 0;
@@ -415,15 +417,16 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   };
 
   /**
-   * Where the player is on the lane `c` follows (its edge, then its planned ones, up to PULL_OVER_M ahead): metres to
+   * Where the player is on the lane `c` follows (its edge, then every one that goes on from there, up to PULL_OVER_M
+   * ahead; where several do, one on which the player comes towards it counts first): metres to
    * the right of the centre line, and whether it drives the other way there. Null when it is not on that road. Measured
    * along the road, so a bend or a crossing road does not count as the player's line (review PR12 round 6 finding 3).
+   * Not only the edges it has planned: a car about to turn off still meets the player on the edge it is on.
    * Only reads: choosing edges here would use random numbers and so change traffic even when nothing is oncoming.
    */
   const playerOnLane = (c: InternalNpc, p: Vec3, pfx: number, pfz: number): { right: number; oncoming: boolean } | null => {
-    let before = -c.s; // lane distance from the car to the start of the edge at hand
-    let cur: OutLink = c;
-    for (let k = 0; ; k++) {
+    /** `before` = lane distance from the car to the start of `cur`, the k-th edge after its own. */
+    const look = (cur: OutLink, before: number, k: number): { right: number; oncoming: boolean } | null => {
       const g = geoms[cur.edgeId];
       const pts = g.edge.points;
       const len = geomLen(g);
@@ -446,10 +449,16 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         hit = { right: (p.x - a.x) * -uz + (p.z - a.z) * ux, oncoming: ux * pfx + uz * pfz < -0.7 };
       }
       if (hit) return hit;
-      before += len;
-      if (before > PULL_OVER_M || k >= c.plan.length) return null;
-      cur = c.plan[k];
-    }
+      const then = before + len;
+      if (then > PULL_OVER_M || k >= MAX_LOOK) return null;
+      for (const next of nextEdges(cur)) {
+        const on = look(next, then, k + 1);
+        if (on && (on.oncoming || !hit)) hit = on;
+        if (hit?.oncoming) break;
+      }
+      return hit;
+    };
+    return look(c, -c.s, 0);
   };
 
   /** Metres `c` should pull over for the player: 0 when nothing is oncoming in its lane or there is no room to pass. */

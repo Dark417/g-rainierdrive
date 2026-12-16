@@ -114,16 +114,16 @@ describe('traffic review D: sidewalks never enter a freeway ramp', () => {
 });
 
 describe('traffic review C: oncoming NPCs in the player\'s path (review PR12 round 6 finding 3)', () => {
-  /** Drives the player straight along +x at 15 m/s through `graph` from x = 100; the centre gap to each NPC it passes. */
-  const passes = (graph: RoadGraph, playerZ: number): { passed: number[]; vanished: number[] } => {
+  /** Drives the player straight along +x through `graph` from x = 100 to 700; the centre gap to each NPC it passes. */
+  const passes = (graph: RoadGraph, playerZ: number, speed = 15): { passed: number[]; vanished: number[] } => {
     const traffic = createVehicleTraffic(graph, { seed: 21 });
     const passed: number[] = [];
     const vanished: number[] = [];
     for (let run = 0; run < 12; run++) {
       const player = { x: 100, y: 0, z: playerZ };
       let before = new Map<number, { dx: number; dz: number }>();
-      for (let tick = 0; tick < 2400; tick++) {
-        player.x += 15 * SIM_DT;
+      for (let tick = 0; tick * speed * SIM_DT < 600; tick++) {
+        player.x += speed * SIM_DT;
         traffic.step(SIM_DT, player, Math.PI / 2);
         const now = new Map<number, { dx: number; dz: number }>();
         for (const c of traffic.vehicles()) {
@@ -132,7 +132,7 @@ describe('traffic review C: oncoming NPCs in the player\'s path (review PR12 rou
         }
         for (const [id, b] of before) {
           const n = now.get(id);
-          if (!n && Math.abs(b.dx) < 40) vanished.push(b.dx);
+          if (!n && Math.abs(b.dx) < 40 && !traffic.vehicles().some((c) => c.id === id)) vanished.push(b.dx);
           if (n && b.dx > 0 && n.dx <= 0) passed.push(Math.abs(n.dz));
         }
         before = now;
@@ -146,6 +146,16 @@ describe('traffic review C: oncoming NPCs in the player\'s path (review PR12 rou
     // hits head-on), then to vanish with its box at 30 m (F8.5 says a car blocks).
     const graph = graphOf([edge(0, 0, 1, [[0, 0], [800, 0]], { oneway: false, lanes, width })]);
     const { passed, vanished } = passes(graph, 0);
+    expect(passed.length).toBeGreaterThan(5);
+    expect(Math.min(...passed)).toBeGreaterThan(2); // 1.78 m = both half widths
+    expect(vanished).toEqual([]);
+  });
+
+  it.each([['only goes on', false], ['has side streets', true]])('at 28 m/s there is room too where the road %s at a joint every 50 m (review PR15 round 4 finding 2)', (_, forks) => {
+    const road = { oneway: false, lanes: 1, width: 5.5, highway: 'secondary' };
+    const edges = Array.from({ length: 16 }, (_, k) => edge(k, k, k + 1, [[k * 50, 0], [k * 50 + 50, 0]], road));
+    if (forks) for (let k = 1; k < 16; k++) edges.push(edge(edges.length, k, 100 + k, [[k * 50, 0], [k * 50, 120]], road));
+    const { passed, vanished } = passes(graphOf(edges), 0, 28);
     expect(passed.length).toBeGreaterThan(5);
     expect(Math.min(...passed)).toBeGreaterThan(2); // 1.78 m = both half widths
     expect(vanished).toEqual([]);

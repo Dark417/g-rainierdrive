@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:04 · Fix #15: an NPC makes room across road joints (PR #15 round 4 finding 2) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: the 5 findings of PR #15 round 4. Steps: ✅ 2 NPC makes room across joints · ✅ 3 and 4 (on claude/p10-f7-curtain-step, PR #17) · ⬜ 5 game clock · ⬜ 1 road outline at bends · ⬜ full check
+- Branch: claude/p10-f9-map · PR: #16 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck, traffic and replay unit tests 24/24 green
+- Review: PR #16 needs-review (GitHub Codex review: 2 findings, both fixed by the other session); PR #17 full check running
+- Next: finding 5, then finding 1, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: two cloud sessions: the one that wrote PR #16 still answers review comments on this lane, this one (00:55 run) does the findings of inbox 18:55 here; fetch before each commit. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`
+- For the user: none
+
 ## 2026-12-15 19:00 · Fix #16: estimated lanes counted per edge · Claude Code (Opus 5.5) on Cloud (PR #16 review)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
