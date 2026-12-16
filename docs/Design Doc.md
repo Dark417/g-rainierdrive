@@ -49,7 +49,7 @@ docs/                 设计和计划（提交）
 src/
   engine/             可复用的引擎，不含任何游戏规则
   games/rainier-drive/  这个游戏
-data/                 提交进仓库的输入数据：cars.json；loop-roads.json 由 P1-2 生成
+data/                 提交进仓库的输入数据：cars.json、motorcycles.json；loop-roads.json 由 P1-2 生成
 tools/                脚本：拉数据、playtest
 tests/                unit/、e2e/、acceptance/
 scripts/              autorun.ps1

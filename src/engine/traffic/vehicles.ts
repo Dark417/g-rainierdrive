@@ -18,7 +18,7 @@ export interface NpcVehicle {
   color: number;
   /** Catalog model (P5-3); 'generic' when the game gave no models. */
   modelId: string;
-  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
   /** Width, height, length in metres. */
   visualSize: [number, number, number];
   /**
@@ -31,10 +31,12 @@ export interface NpcVehicle {
 
 export interface TrafficModel {
   id: string;
-  body: 'sedan' | 'suv' | 'wagon' | 'pickup';
+  body: 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
   visualSize: [number, number, number];
   /** Paint palette: 0xRRGGBB numbers or '#rrggbb' strings. */
   colors: (number | string)[];
+  /** How often it appears next to the others; 1 when not given. */
+  weight?: number;
 }
 
 export interface VehicleTrafficOptions {
@@ -233,6 +235,14 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   const rng = rngState.next;
   const maxVehicles = opts.maxVehicles ?? 36;
   const models = opts.models && opts.models.length > 0 ? opts.models : null;
+  const weights = models?.map((m) => m.weight ?? 1) ?? [];
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  /** The model at `r` (0..1) when they are laid end to end by weight. */
+  const modelAt = (list: TrafficModel[], r: number): TrafficModel => {
+    let left = r * totalWeight;
+    for (let i = 0; i < list.length; i++) if ((left -= weights[i]) < 0) return list[i];
+    return list[list.length - 1];
+  };
   const spawnRadius = opts.spawnRadiusM ?? 320;
   const minSpawnDist = opts.minSpawnDistM ?? 45;
   const despawnRadius = opts.despawnRadiusM ?? 380;
@@ -312,7 +322,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       let body: NpcVehicle['body'] = 'sedan';
       let visualSize: [number, number, number] = [1.85, 1.45, 4.5];
       if (models) {
-        const m = models[Math.floor(rng() * models.length)];
+        const m = modelAt(models, rng());
         const c = m.colors.length > 0 ? m.colors[Math.floor(rng() * m.colors.length)] : 0xd8dde3;
         color = typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c;
         modelId = m.id;

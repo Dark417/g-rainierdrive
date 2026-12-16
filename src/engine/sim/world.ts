@@ -12,6 +12,8 @@ export interface StaticBox { center: Vec3; halfExtents: Vec3; rotationY?: number
 export interface KinematicBoxHandle {
   /** Sets the kinematic box's next-step target position and heading (radians clockwise from -z). */
   setPose(center: Vec3, heading: number): void;
+  /** Gives the box another size, about its centre. */
+  setHalfExtents(halfExtents: Vec3): void;
   remove(): void;
 }
 
@@ -77,13 +79,16 @@ export async function createPhysicsWorld(): Promise<PhysicsWorld> {
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(c.x, c.y, c.z));
       const desc = RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z);
       if (opts.friction !== undefined) desc.setFriction(opts.friction).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
-      world.createCollider(desc, body);
+      const collider = world.createCollider(desc, body);
       let removed = false;
       return {
         setPose(center, heading) {
           if (removed) return;
           body.setTranslation(center, true);
           body.setRotation({ x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) }, true);
+        },
+        setHalfExtents(half) {
+          if (!removed) collider.setHalfExtents(half);
         },
         remove() {
           if (removed) return;

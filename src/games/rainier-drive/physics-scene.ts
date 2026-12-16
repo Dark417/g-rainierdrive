@@ -2,8 +2,8 @@
 import type { ColliderHandle, Pose, Vec3 } from '../../engine/sim';
 import type { EngineContext, Scene, WorldConstraint } from '../../engine/core';
 import { createFlatScenery } from '../../engine/scenery';
-import { createCar, type Vehicle } from '../../engine/vehicle';
-import { carPhysics } from './car-physics';
+import type { Vehicle } from '../../engine/vehicle';
+import { createPlayerVehicle } from './player-vehicle';
 import { createCarVisual } from './car-visual';
 
 export const ARENA_HALF = 250; // m, the arena is 500 m square
@@ -60,7 +60,7 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
   for (const w of TEST_WALLS) handles.push(physics.addStaticBox(w.center, w.halfExtents, w.rotationY));
   physics.step(); // colliders become visible to the car's wheel rays only after a step
 
-  const car = createCar(physics, carPhysics);
+  const car = createPlayerVehicle(physics);
   car.spawn(SPAWN_POSE);
 
   const carBox = createCarVisual(view);
@@ -72,7 +72,10 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
   }
 
   const scene: Scene = {
-    setVehicleAppearance: (a) => carBox.setAppearance(a),
+    setVehicleAppearance(a) {
+      car.use(a.body);
+      carBox.setAppearance(a);
+    },
     vehicleAppearance: () => carBox.appearance(),
     active: car as Vehicle,
     possess(next) {
@@ -86,7 +89,8 @@ export async function createPhysicsScene(ctx: EngineContext): Promise<Scene> {
       v.applyInput(input);
       physics.step();
       v.postStep();
-      carBox.setPose(v.state().pose);
+      const s = v.state();
+      carBox.setPose(s.pose, s.lean);
     },
     dispose() {
       for (const h of handles) physics.remove(h);

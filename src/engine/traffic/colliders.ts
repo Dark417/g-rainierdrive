@@ -22,6 +22,8 @@ export interface TrafficColliderPool {
 const PARKED: Vec3 = { x: 0, y: -1000, z: 0 };
 // Tall zero-friction box (bottom y-0.5, top y+2.2) matches corridor wall contact behavior so sloped hits never wedge or flip the car.
 const NPC_HALF: Vec3 = { x: 0.88, y: 1.35, z: 2.2 };
+/** A motorcycle's: narrower and shorter, the same height. */
+const BIKE_HALF: Vec3 = { x: 0.4, y: NPC_HALF.y, z: 1.05 };
 const NPC_CENTER_Y_OFFSET = 0.85;
 const ACTIVE_RADIUS_SQ = 90 * 90;
 const DEEP_OVERLAP_SQ = 1.4 * 1.4;
@@ -39,9 +41,11 @@ const GHOST_CLEAR_M = 5;
 export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12): TrafficColliderPool {
   const pool: KinematicBoxHandle[] = [];
   const slotOwner: (number | null)[] = [];
+  const narrow: boolean[] = []; // the slot's box has a motorcycle's size
   for (let i = 0; i < maxColliders; i++) {
     pool.push(physics.addKinematicBox(PARKED, NPC_HALF, { friction: 0 }));
     slotOwner.push(null);
+    narrow.push(false);
   }
   let active = 0;
   let lastRel = new Map<number, { x: number; z: number }>();
@@ -90,6 +94,8 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
         if (u < unassigned.length) {
           const npc = unassigned[u++].v;
           slotOwner[i] = npc.id;
+          const bike = npc.body === 'motorcycle';
+          if (bike !== narrow[i]) pool[i].setHalfExtents((narrow[i] = bike) ? BIKE_HALF : NPC_HALF);
           pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
         } else {
           pool[i].setPose(PARKED, 0);

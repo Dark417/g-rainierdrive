@@ -1,6 +1,6 @@
-// Tasks P5-4: Car & start menu (#car-menu, key C): pick one of the 9 models, paint colour, start spot, then Drive (F1.4, F9.1, F9.2).
+// Tasks P5-4: Car & start menu (#car-menu, key C): pick one of the 9 cars or the motorcycle, paint colour, start spot, then Drive (F1.4, F9.1, F9.2).
 import type { Scene } from '../../engine/core';
-import { CAR_CATALOG, findCar, hexToColorInt, resolveCarSelection } from './cars';
+import { PLAYER_VEHICLES, findCar, hexToColorInt, resolveCarSelection } from './cars';
 import { TELEPORT_MENU_ITEMS, sceneHasTeleport } from './teleport-menu';
 
 export interface CarSelection {
@@ -88,7 +88,7 @@ export function createCarMenu(opts: {
 
   const apply = (): void => {
     const car = findCar(carId)!;
-    scene.setVehicleAppearance?.({ id: car.id, body: car.body as 'sedan' | 'suv' | 'wagon' | 'pickup', visualSize: car.visualSize, color: hexToColorInt(color) });
+    scene.setVehicleAppearance?.({ id: car.id, body: car.body as 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle', visualSize: car.visualSize, color: hexToColorInt(color) });
     writeStore(STORE_ID, car.id);
     writeStore(STORE_COLOR, color);
   };
@@ -121,7 +121,7 @@ export function createCarMenu(opts: {
     renderSwatches();
   };
 
-  for (const c of CAR_CATALOG) {
+  for (const c of PLAYER_VEHICLES) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.carId = c.id;
@@ -169,7 +169,7 @@ export function createCarMenu(opts: {
     selection,
     select(id, hex) {
       const c = findCar(id);
-      if (!c) throw new Error(`__rd.setVehicle: unknown car "${id}"; available: ${CAR_CATALOG.map((x) => x.id).join(', ')}`);
+      if (!c) throw new Error(`__rd.setVehicle: unknown car "${id}"; available: ${PLAYER_VEHICLES.map((x) => x.id).join(', ')}`);
       if (hex !== undefined && !/^#[0-9a-fA-F]{6}$/.test(hex)) throw new Error('__rd.setVehicle: color must be #rrggbb');
       carId = c.id;
       color = hex ?? c.colors[0];

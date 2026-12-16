@@ -23,7 +23,7 @@ import {
   type BackdropJson,
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
-import { createCar, type Vehicle } from '../../engine/vehicle';
+import type { Vehicle } from '../../engine/vehicle';
 import {
   createFloatingOrigin,
   createRoadChunkManager,
@@ -34,9 +34,9 @@ import {
   type RoadEdge,
   type RoadGraph,
 } from '../../engine/world';
-import { carPhysics } from './car-physics';
+import { createPlayerVehicle } from './player-vehicle';
 import { createCarVisual } from './car-visual';
-import { CAR_CATALOG } from './cars';
+import { TRAFFIC_MODELS } from './cars';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
@@ -285,10 +285,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     syncOriginAndChunks(start.position, false);
     physics.step(); // colliders become visible to the car's wheel rays only after a step
 
-    const car = createCar(physics, carPhysics);
+    const car = createPlayerVehicle(physics);
     const worldCar: Vehicle = {
       kind: car.kind,
-      topSpeed: car.topSpeed,
+      get topSpeed() { return car.topSpeed; },
       spawn(worldPose, speed) {
         syncOriginAndChunks(worldPose.position, false);
         car.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
@@ -316,7 +316,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const traffic = hasTraffic ? createTrafficSystem(graph, {
           maxVehicles: 36,
           maxPedestrians: 44,
-          models: CAR_CATALOG.map((c) => ({ id: c.id, body: c.body as 'sedan' | 'suv' | 'wagon' | 'pickup', visualSize: c.visualSize, colors: c.colors })),
+          models: TRAFFIC_MODELS,
         }) : null;
     const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
     let scenery: Scenery = createFlatScenery();
@@ -450,7 +450,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           landmarks: nearbyLandmarkLabels(landmarkLabels, pos),
         };
       },
-      setVehicleAppearance: (a) => carBox.setAppearance(a),
+      setVehicleAppearance(a) {
+        car.use(a.body);
+        carBox.setAppearance(a);
+      },
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
@@ -480,8 +483,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         physics.step();
         v.postStep();
         if (fallen(v.state().pose.position)) scene.reset!();
-        const pose = v.state().pose;
-        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
+        const { pose, lean } = v.state();
+        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation }, lean);
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);

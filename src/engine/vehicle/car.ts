@@ -10,6 +10,8 @@ export interface VehicleState {
   heading: number; // radians, 0 = north (-z), clockwise positive
   onGround: boolean;
   upright: number; // dot(car up, world up), 1 = upright
+  /** Motorcycles only: how far it leans into its turn, radians, positive = to the right. For the picture: the body itself stays upright. */
+  lean?: number;
 }
 
 export interface Vehicle {
@@ -43,6 +45,11 @@ export interface CarPhysicsSpec {
   topSpeed: number; // m/s
   drag: number; // N per (m/s)^2
   rollingResistance: number; // N, opposes rolling when no pedal is pressed
+  /**
+   * A motorcycle (P10-F11): four wheel rays close together in place of the car's, at these distances (m) from its middle,
+   * and a body that is held upright, for nothing else would on so narrow a track. `maxLean` in radians.
+   */
+  bike?: { wheelX: number; wheelZ: number; maxLean: number };
 }
 
 /** Tuned default, the single source for the game's `carPhysics` (P0-5 re-exports it). Values measured in tests/unit/car.test.ts. */
@@ -89,6 +96,12 @@ const TYRE_GRIP = 5;
  */
 const AIR_DAMPING = 3;
 
+/** A motorcycle comes upright at this rate, 1/s, and its lean follows its turn at this one. */
+const BIKE_UPRIGHT = 10;
+const BIKE_LEAN = 6;
+/** Damping of its nose going up and down, 1/s: half as long as a car, it was thrown over backwards by a bump on 5th Avenue at 22 m/s. */
+const BIKE_PITCH = 8;
+
 /** A wheel ray hit on a face whose normal has a smaller world-up part (steeper than 60 degrees) is not ground. */
 const MIN_GROUND_NORMAL_Y = 0.5;
 
@@ -129,8 +142,8 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   const ctrl = raw.createVehicleController(body);
   ctrl.indexUpAxis = 1;
   ctrl.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
-  const wx = h.x - 0.1;
-  const wz = h.z - 0.9;
+  const wx = spec.bike?.wheelX ?? h.x - 0.1;
+  const wz = spec.bike?.wheelZ ?? h.z - 0.9;
   const wy = -h.y + 0.45;
   // Order: front-left, front-right, rear-left, rear-right. Front is -z.
   const wheels: Vec3[] = [
@@ -149,6 +162,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     ctrl.setWheelFrictionSlip(i, TYRE_GRIP);
   }
 
+  let lean = 0;
   let st: VehicleState = read();
   let steerAngle = 0; // current front-wheel angle, radians, Rapier sign (positive = left)
 
@@ -170,7 +184,19 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       heading: Math.atan2(fx, -fz),
       onGround,
       upright: upY,
+      ...(spec.bike ? { lean } : {}),
     };
+  }
+
+  /** Turns a motorcycle's body upright about its own long axis and calms its nose; the heading stays free. */
+  function holdUpright(): void {
+    const q = body.rotation(), w = body.angvel();
+    const bx = 2 * (q.x * q.z + q.w * q.y), by = 2 * (q.y * q.z - q.w * q.x), bz = 1 - 2 * (q.x * q.x + q.y * q.y); // its back (+z)
+    const roll = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)); // positive = on its left side
+    const add = -BIKE_UPRIGHT * roll - (w.x * bx + w.y * by + w.z * bz);
+    const rx = 1 - 2 * (q.y * q.y + q.z * q.z), ry = 2 * (q.x * q.y + q.w * q.z), rz = 2 * (q.x * q.z - q.w * q.y); // its right (+x)
+    const calm = -Math.min(1, BIKE_PITCH * SIM_DT) * (w.x * rx + w.y * ry + w.z * rz);
+    body.setAngvel({ x: w.x + add * bx + calm * rx, y: w.y + add * by + calm * ry, z: w.z + add * bz + calm * rz }, true);
   }
 
   return {
@@ -190,6 +216,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
       }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       steerAngle = 0;
+      lean = 0;
       st = read();
     },
     applyInput(input) {
@@ -252,8 +279,14 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         body.setAngvel(ang, true);
         ctrl.updateVehicle(SIM_DT, undefined, undefined, (c) => !hidden.includes(c.handle));
       }
+      if (spec.bike) holdUpright();
     },
     postStep() {
+      if (spec.bike) {
+        // the lean at which gravity and the turn's side force balance; a turn to the right is negative about +y
+        const { maxLean } = spec.bike, to = st.onGround ? Math.atan((-body.angvel().y * st.speed) / 9.81) : 0;
+        lean += (Math.max(-maxLean, Math.min(maxLean, to)) - lean) * BIKE_LEAN * SIM_DT;
+      }
       st = read();
     },
     state() {

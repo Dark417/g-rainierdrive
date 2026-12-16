@@ -16,6 +16,112 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 01:33 · P10-F11 (#18) done and checked, needs review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: done: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ main with PR #16 in (changes no file here) · ✅ full check
+- Branch: claude/p10-f11-motorcycle · PR: #18 needs-review · Base: main@a1507db
+- Verified: 04f310e, same files as this commit apart from this entry · typecheck; unit 509/509; acceptance P0 to P9 headless 88/88 (P2 drive ran alone: its worker was killed for memory beside another run); browser e2e 65/66, browser acceptance 21/23; red: only the three PC-only tests
+- Review: needs-review since 2026-12-16 01:33 (Plano time)
+- Next: PC review; without one by 02:33 a cloud run merges #18 on green, labels it review-pending, changes the base of #19 to main
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
+## 2026-12-16 00:10 · lane #18 is for the 05:55 run: full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: 05:55 run: full check here, then label needs-review. The 04:55 run finishes and merges #16 (b879b18) and does not touch this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
+## 2026-12-16 00:10 · lane #18: newest #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: the full check here after #16 is merged; then main and this lane into claude/p11-f1-on-foot (#19), with `intoCar()` in the map click teleport
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
+## 2026-12-15 23:06 · lane #18: #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: the full check here after #16 is merged; then main and this lane into claude/p11-f1-on-foot (#19), with `intoCar()` in the map click teleport
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
+## 2026-12-15 19:30 · P10-F11-T2: motorcycles in NPC traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: done P10-F11-T1 and T2; full check of the lane next
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck; traffic-motorcycle.test 4/4, motorcycle.test 8/8; full check not run yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: full check of this lane, label needs-review
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: feel of the motorcycle: pick it with C and say whether it should turn more sharply or go faster than the cars' 30 m/s
+
+## 2026-12-15 19:30 · P10-F11-T1: the motorcycle · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: done P10-F11-T1; P10-F11-T2 next (code in, test green)
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck; motorcycle.test 8/8 with the whole city loop; full check not run yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: tick P10-F11-T2, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: feel of the motorcycle: pick it with C and say whether it should turn more sharply or go faster than the cars' 30 m/s
+
+## 2026-12-15 19:27 · WIP P10-F11-T1, P10-F11-T2: the loop ride, motorcycles in traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress P10-F11-T1 and T2. Steps: ✅ physics, shape, menu, replay · ✅ pictures looked at · ✅ T2: 5 % of the traffic, own shape and collision box, test 4/4 · ⬜ loop ride of the city on it (running) · ⬜ full check
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck green; traffic-motorcycle 4/4; motorcycle 7 of 8, the loop ride is running
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: the loop ride, tick both tasks, full check, label needs-review
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: none
+
+## 2026-12-15 19:13 · WIP P10-F11-T1: motorcycle physics, shape and menu · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress P10-F11-T1. Steps: ✅ test file · ✅ physics (narrow, light, held upright, leans) · ✅ shape and rider · ✅ menu and scenes · ⬜ loop ride of the city, pictures, replay · ⬜ check · then P10-F11-T2 (about 5 % of the NPC traffic)
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck green; motorcycle tests 6 of 7 green, the loop ride not run yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: the loop ride, then pictures in the browser
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: none
+
+## 2026-12-15 19:10 · lane start: P10-F11 motorcycles · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress P10-F11-T1. Steps: ⬜ red test `tests/unit/motorcycle.test.ts` · ⬜ physics (narrow, light, held upright, leans) · ⬜ shape and rider · ⬜ menu and scenes · ⬜ check · then P10-F11-T2 (about 5 % of the NPC traffic)
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · nothing changed yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: P10-F11-T1
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16: its task numbers depend on P10-F9-T2 only for the order; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
 ## 2026-12-16 00:10 · PR #16: the city starts 1.2 s sooner, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
