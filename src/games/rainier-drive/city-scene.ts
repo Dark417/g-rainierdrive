@@ -277,7 +277,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let parked: Pose | null = null;
     const toLocalPose = (p: Pose): Pose => ({ position: fo.toLocal(p.position), rotation: p.rotation });
 
-    const syncOriginAndChunks = (worldPos: Vec3, shiftBodies: boolean): void => {
+    /** True when the origin moved. `shiftBodies` false: the caller puts the car in its place right after. */
+    const syncOriginAndChunks = (worldPos: Vec3, shiftBodies: boolean): boolean => {
       const sh = fo.maybeShift(worldPos);
       if (sh.shifted) {
         if (shiftBodies) physics.shiftOrigin(sh.delta);
@@ -288,6 +289,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       if (sh.shifted && parked) car.hold(toLocalPose(parked));
       // The car casts its wheel rays before the next physics step: the rebuilt road must be visible to them already.
       if (sh.shifted && shiftBodies) physics.refreshQueries();
+      return sh.shifted;
+    };
+    /** Outside a step, for a place that is not the car's: the car goes along with the origin and knows its new coordinates. */
+    const followOrigin = (worldPos: Vec3): void => {
+      if (syncOriginAndChunks(worldPos, true) && !parked) car.postStep();
     };
 
     const onRoad = (p: Vec3): boolean => corridor.onRoad?.(p) ?? corridor.surfaceHeight(p) !== null;
@@ -334,7 +340,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       kind: 'character',
       topSpeed: DEFAULT_CHARACTER.runSpeed,
       spawn(worldPose, speed) {
-        syncOriginAndChunks(worldPose.position, false);
+        followOrigin(worldPose.position);
         body ??= createCharacter(physics);
         body.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
       },
@@ -770,7 +776,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       refresh() {
         const { pose } = scene.active.state();
-        syncOriginAndChunks(pose.position, false);
+        followOrigin(pose.position);
         drawPlayer();
         if (traffic) {
           syncTrafficColliders(pose.position);
