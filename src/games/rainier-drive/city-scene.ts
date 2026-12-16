@@ -37,6 +37,7 @@ import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
+import { canGetIn, exitSpot, GET_OUT_SPEED, PERSON_HEIGHT } from './on-foot';
 import { buildChunkGround } from './ground';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SIDEWALK_M, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
@@ -48,7 +49,7 @@ const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
-const PERSON = { originHeight: DEFAULT_CHARACTER.height / 2 + 0.02, jacket: 0x2f6f9f, trousers: 0x33383f };
+const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
 const GROUND_COLOR = 0x56653f; // plain ground without terrain tiles
 
 /** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
@@ -445,6 +446,22 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
       car: worldCar,
       person,
+      getInOut() {
+        if (parked) {
+          if (!canGetIn(scene)) return 'The car is too far away';
+          scene.possess(worldCar);
+        } else {
+          const s = worldCar.state();
+          if (Math.abs(s.speed) > GET_OUT_SPEED) return 'Stop the car first';
+          if (!s.onGround) return 'Put the car back on its wheels first (R)';
+          const spot = exitSpot(s, corridor, traffic?.vehicles() ?? []);
+          if (!spot) return 'No room to get out here';
+          person.spawn(spot);
+          scene.possess(person);
+        }
+        drawPlayer();
+        return null;
+      },
       constraint: corridor,
       scenery,
       safePoses,

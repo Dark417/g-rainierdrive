@@ -3,6 +3,7 @@ import type { GameDefinition, Scene } from '../../engine/core';
 import type { VehicleState } from '../../engine/vehicle';
 import { STATE_TELEPORT_MENU_ITEMS, TELEPORT_MENU_ITEMS, createTeleportMenu, sceneHasTeleport, teleportToTarget } from './teleport-menu';
 import { createCarMenu, type CarSelection } from './car-menu';
+import { canGetIn, IN_OUT_KEY } from './on-foot';
 import { nearbyFerry, takeFerry, type FerryRoute } from './ferries';
 
 export interface UiSnapshot {
@@ -56,6 +57,7 @@ export function createUiState(): UiStateController {
 }
 
 export const CONTROLS_HELP: readonly { key: string; action: string }[] = [
+  { key: 'E', action: 'Get out of the car / get in (on foot: W A S D walk, Shift runs)' },
   { key: 'W / S', action: 'Go / brake & reverse' },
   { key: 'A / D', action: 'Steer left / right' },
   { key: 'Space', action: 'Handbrake' },
@@ -130,6 +132,13 @@ export function createUiControls(
     'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);padding:7px 14px;background:rgba(0,0,0,0.65);' +
     'color:#fff;font:600 14px sans-serif;border-radius:6px;z-index:6;pointer-events:none';
   document.body.appendChild(ferryHint);
+  const carHint = document.createElement('div');
+  carHint.id = 'car-hint';
+  carHint.hidden = true;
+  carHint.style.cssText = ferryHint.style.cssText.replace('bottom: 72px', 'bottom: 28px');
+  document.body.appendChild(carHint);
+  /** Why E did nothing; shown until this time (ms). */
+  let refusedUntil = 0;
   let ferryTick = 0;
   let ferryShown: FerryRoute | null = null;
 
@@ -184,6 +193,12 @@ export function createUiControls(
       syncDom();
       return;
     }
+    if (e.code === IN_OUT_KEY && scene.getInOut) {
+      const why = scene.getInOut();
+      carHint.textContent = why ?? '';
+      refusedUntil = why ? performance.now() + 2500 : 0;
+      return;
+    }
     if (e.code === 'KeyF' && scene.toLocal) {
       const f = nearbyFerry(scene.active.state().pose.position, scene.toLocal);
       if (f) {
@@ -235,6 +250,10 @@ export function createUiControls(
       return s.helpOpen || s.teleportOpen || carOpen;
     },
     update(state) {
+      const refused = performance.now() < refusedUntil;
+      const near = !refused && canGetIn(scene);
+      if (near) carHint.textContent = 'E: get in';
+      carHint.hidden = !refused && !near;
       if (!scene.toLocal || ++ferryTick % FERRY_HINT_EVERY !== 1) return;
       const f = nearbyFerry(state.pose.position, scene.toLocal);
       if (f === ferryShown) return;
@@ -248,6 +267,7 @@ export function createUiControls(
       document.body.classList.remove('ui-hidden');
       hint.remove();
       ferryHint.remove();
+      carHint.remove();
       help.remove();
       teleportMenu.dispose();
       carMenu.dispose();

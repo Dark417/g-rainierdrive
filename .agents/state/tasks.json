@@ -1799,15 +1799,15 @@
       "id": "P11-F2-T2",
       "phase": "P11",
       "title": "E gets in and out: distance and speed rules, a free spot beside the car, hint on screen; W A S D follow the camera, Shift runs; closer camera on foot",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F2-T1"
       ],
       "tier": "hard",
       "group": "P11-F2",
       "check": "npx playwright test tests/e2e/on-foot.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: on-foot.spec green; unit on-foot-exit.test: 399 of 400 random car places (a quarter on bridges, a third 1 m from the road edge) have a spot: left 361, right 37, behind 1. Picture looked at: the person, the car and the hint are readable. The parked car's cyan see-through pass shows on its wheels when the camera is this close (it was there before, 12 m away it is not noticed)."
     },
     {
       "id": "P11-F2-T3",

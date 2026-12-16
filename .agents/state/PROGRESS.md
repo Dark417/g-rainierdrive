@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:21 · P11-F2-T2: E gets in and out · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F2-T2: E key, hint, W A S D to where the camera looks, Shift runs, closer camera, engine off
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; on-foot.spec (browser) and on-foot-exit.test green; camera, audio, ui-controls, boundaries green; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T3, F9 replay on foot (written, next commit)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Beside a running acceptance test one browser test was enough to run the container out of memory
+- For the user: none
+
 ## 2026-12-15 21:10 · start P11-F2-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

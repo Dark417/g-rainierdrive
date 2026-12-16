@@ -45,6 +45,8 @@ export interface Scene {
    * `possess(car)` takes the person out of the world again.
    */
   person?: Vehicle;
+  /** The player gets into the car or out of it. Returns why that is not possible now, or null when it is done. */
+  getInOut?(): string | null;
   constraint: WorldConstraint | null;
   scenery: Scenery;
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */

@@ -110,8 +110,12 @@ export interface ViewEnvironment {
 export interface View extends SceneView {
   /** Sets the light, sky and fog; before the first call the picture is a clear noon. */
   setEnvironment(e: ViewEnvironment): void;
-  /** Advance the chase camera by `dt` seconds toward `target`. */
-  follow(target: VehicleState, dt: number): void;
+  /** Advance the chase camera by `dt` seconds toward `target`. The headlight shines from there, or from `lampsAt` (the car left behind). */
+  follow(target: VehicleState, dt: number, lampsAt?: Pose): void;
+  /** Other camera distances, for another kind of target (P11: a person); the camera glides there. */
+  useCamera(config: ChaseCameraConfig): void;
+  /** The way the camera looks on the map, radians clockwise from north. */
+  lookHeading(): number;
   /** Mouse orbit: rotate the camera around the car by `deltaYaw` radians and raise it by `deltaPitch` radians (0, 0 = held, keeps it from recentring). */
   orbit(deltaYaw: number, deltaPitch?: number): void;
   /** Wheel zoom: positive zooms out toward city overview, negative zooms closer to the car (P3-1). */
@@ -410,13 +414,15 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         },
       };
     },
-    follow(target, dt) {
-      const p = target.pose.position;
-      const pose: Pose = { position: { x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z }, rotation: target.pose.rotation };
+    follow(target, dt, lampsAt) {
+      const local = ({ position: p, rotation }: Pose): Pose => ({ position: { x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z }, rotation });
+      const pose = local(target.pose);
       chase.update({ ...target, pose }, dt);
-      aimHeadlight(pose);
+      aimHeadlight(lampsAt ? local(lampsAt) : pose);
       rain.update(dt, camera.position);
     },
+    useCamera: (config) => chase.use(config),
+    lookHeading: () => chase.heading(),
     orbit(deltaYaw, deltaPitch = 0) {
       chase.orbit(deltaYaw, deltaPitch);
     },

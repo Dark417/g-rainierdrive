@@ -14,6 +14,15 @@ export interface ChaseCameraConfig {
   minPitch?: number;
   /** Highest camera elevation above the ground plane, radians. Default 80 degrees. */
   maxPitch?: number;
+  /** Where it looks: this far (m) past the target, default 18, and this far above its middle, default 2.5. */
+  lookAhead?: number;
+  lookUp?: number;
+  /**
+   * For a person (P11): the mouse turns the view itself and nothing recentres. The view turns after the target only while
+   * that moves, at most this fast (radians per second, when the target goes sideways), and not at all when it comes
+   * towards the camera.
+   */
+  followTurn?: number;
 }
 
 export const DEFAULT_MIN_PITCH = (5 * Math.PI) / 180;
@@ -62,6 +71,8 @@ export interface ChaseTarget {
   y: number;
   z: number;
   heading: number;
+  /** m/s; only `followTurn` reads it. */
+  speed?: number;
 }
 
 export function createChaseState(): ChaseState {
@@ -85,7 +96,8 @@ export function wrapAngle(a: number): number {
 
 /** `deltaPitch` > 0 raises the camera. Pass `cfg` to clamp the elevation to its limits. */
 export function applyOrbit(s: ChaseState, deltaYaw: number, deltaPitch = 0, cfg?: ChaseCameraConfig): void {
-  s.yaw += deltaYaw;
+  if (cfg?.followTurn !== undefined) s.heading = wrapAngle(s.heading + deltaYaw);
+  else s.yaw += deltaYaw;
   s.pitch += deltaPitch;
   if (cfg) {
     const [lo, hi] = pitchRange(cfg);
@@ -115,6 +127,12 @@ export function stepChase(s: ChaseState, cfg: ChaseCameraConfig, t: ChaseTarget,
   s.x += (t.x - s.x) * k;
   s.y += (t.y - s.y) * k;
   s.z += (t.z - s.z) * k;
+  if (cfg.followTurn !== undefined) {
+    s.heading = wrapAngle(s.heading + s.yaw + Math.sin(t.heading - s.heading - s.yaw) * cfg.followTurn * Math.min(1, Math.abs(t.speed ?? 0)) * dt);
+    s.yaw = 0;
+    s.idle = 0;
+    return;
+  }
   s.heading = wrapAngle(s.heading + wrapAngle(t.heading - s.heading) * k);
 
   s.idle += dt;

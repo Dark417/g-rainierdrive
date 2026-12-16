@@ -12,6 +12,8 @@ import { followRoute } from './engine/testkit';
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
+  /** The camera while the player is on foot (P11); default: the same. */
+  footCameraConfig?: ChaseCameraConfig;
   /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
   createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
@@ -220,12 +222,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.delete(e.code);
   });
   window.addEventListener('blur', () => { shiftsHeld.clear(); });
-  const currentTimeScale = (): number => (shiftsHeld.size > 0 && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
+  const currentTimeScale = (): number => (shiftsHeld.size > 0 && scene.active.kind !== 'character' && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
 
   drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
-    view.follow(s, dt);
+    const onFoot = scene.active.kind === 'character';
+    view.useCamera((onFoot ? extras.footCameraConfig : null) ?? extras.cameraConfig);
+    view.follow(s, dt, onFoot ? scene.car?.state().pose : undefined);
     const eye = view.cameraPos();
     scene.scenery.update(preloadFocus(eye, s.heading, s.speed), eye);
     if (!initialLoaded) {
@@ -248,7 +252,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     hud.update(s.speed, scene.roadName?.(), currentTimeScale());
     map?.update(s);
     ui?.update?.(s);
-    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene) });
+    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene), engine: !onFoot });
   };
 
   const snd = extras.sound;
@@ -269,7 +273,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const recorder = createStepRecorder(scene);
   const loop = createLoop({
     stepper: recorder,
-    readInput: () => (lastInput = input.read()),
+    readInput: () => {
+      lastInput = input.read();
+      if (scene.active.kind === 'character') lastInput = { look: view.lookHeading(), ...lastInput }; // W walks to where the camera looks
+      return lastInput;
+    },
     fpsCap: () => fpsCap,
     timeScale: currentTimeScale,
     render: () => {
