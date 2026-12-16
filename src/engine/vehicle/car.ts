@@ -10,7 +10,7 @@ export interface VehicleState {
   heading: number; // radians, 0 = north (-z), clockwise positive
   onGround: boolean;
   upright: number; // dot(car up, world up), 1 = upright
-  /** Motorcycles only: how far it leans into its turn, radians, positive = to the right. For the picture: the body itself stays upright. */
+  /** Motorcycles and the paraglider: how far it leans into its turn, radians, positive = to the right. For the picture: the body itself stays upright. */
   lean?: number;
 }
 
