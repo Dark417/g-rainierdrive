@@ -51,7 +51,7 @@ import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpo
 import { LAUNCHES, type LaunchPlace } from './launches';
 import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
-import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, motorwayShoulders, onSidewalk } from './sidewalk';
+import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCurbed, motorwayShoulders, onSidewalk, splitStrip } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
 import highHorizon from '../../../data/high-horizon.json';
 
@@ -181,7 +181,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let groundOn = !!tilesOff;
     let tileCovered: ((x: number, z: number) => boolean) | undefined;
     const grounds = new Map<string, { build(): void; remove(): void; at(x: number, z: number): number | null; built(): boolean }>();
-    const country = createCountry(graph, enu);
+    const curbed = createCurbed(graph, enu);
     const shoulders = new Map<RoadChunkData, ReturnType<typeof motorwayShoulders>>(); // made once per chunk
     /** Set with terrain tiles: tells the scenery where plain ground lies. */
     let onGrounds: ((boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[]) => void) | null = null;
@@ -207,14 +207,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
               if (cut < chunk.indices.length) {
                 const low = shiftedPos.slice(); // a little lower than the road: where both lie over a junction the road shows
                 for (let k = 1; k < low.length; k += 3) low[k] -= SIDEWALK_DROP;
-                // sidewalk in towns, shoulder in the country, by the middle of each triangle
-                const town: number[] = [], rural: number[] = [];
-                for (let k = cut; k < chunk.indices.length; k += 3) {
-                  const [a, b, c] = chunk.indices.subarray(k, k + 3), P = chunk.positions;
-                  (country((P[a * 3] + P[b * 3] + P[c * 3]) / 3, (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3) ? rural : town).push(a, b, c);
-                }
-                for (const [part, color] of [[town, SIDEWALK_COLOR], [rural, SHOULDER_COLOR]] as const) {
-                  if (part.length > 0) walks.push(view.addRemovableMesh!(low, new Uint32Array(part), { color }));
+                const { town, country } = splitStrip(graph, curbed, (p) => corridor.curbRise?.(p) ?? 0, chunk.positions, chunk.indices.subarray(cut));
+                for (const [part, color] of [[town, SIDEWALK_COLOR], [country, SHOULDER_COLOR]] as const) {
+                  if (part.length > 0) walks.push(view.addRemovableMesh!(low, part.slice(), { color }));
                 }
               }
               const planted: { remove(): void }[] = [];

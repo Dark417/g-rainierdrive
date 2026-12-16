@@ -4,7 +4,7 @@ import { createEnu } from '../../src/engine/geo';
 import { createBarrierFinder, type BarrierPiece } from '../../src/engine/scenery';
 import { buildCorridor, buildRoadGraph, partitionCorridorChunks, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
 import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
-import { CURB_M, MOTORWAY_SHOULDER_M, SIDEWALK, SIDEWALK_M, barrierRule, motorwayShoulders } from '../../src/games/rainier-drive/sidewalk';
+import { CURB_M, MOTORWAY_SHOULDER_M, SIDEWALK, SIDEWALK_M, barrierRule, createCurbed, motorwayShoulders, splitStrip } from '../../src/games/rainier-drive/sidewalk';
 
 const crosses = (p: BarrierPiece, e: RoadEdge): boolean => {
   const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number): number => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
@@ -113,5 +113,31 @@ describe('shoulder', () => {
     expect(mouths / long).toBeLessThan(0.03);
     const streets = [[0, 0], [-1, 0], [0, 1], [-1, -1], [0, -1], [-1, 1], [1, -2], [2, 3]].map((k) => k.join()).filter((k) => chunks.chunks.has(k)).map((k) => k.split(',').map(Number)).find(([x, z]) => Math.hypot(x, z) < 6 && !graph.edgesNear(x * S, z * S, (x + 1) * S, (z + 1) * S).some((e) => /^motorway|trunk_link/.test(e.highway)))!;
     expect(motorwayShoulders(graph, chunks.chunks.get(streets.join())!.lines)).toBeNull();
+  }, 120_000);
+
+  // Review PR #16 finding 7: South 188th Street and International Boulevard leave the city with a curb that looked like a shoulder.
+  it('a strip with a curb looks like a sidewalk all along a road that crosses the city limit, and a level one like a shoulder', () => {
+    const { enu, graph, corridor } = cityWorld(), chunks = partitionCorridorChunks(corridor), S = chunks.chunkSize, curbed = createCurbed(graph, enu);
+    const p = enu.toLocal({ lat: 47.4365, lon: -122.296 }); // South 188th Street at International Boulevard
+    let curb = 0, level = 0, wrong = 0, slow = 0;
+    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const c = chunks.chunks.get(`${Math.floor(p.x / S) + dx},${Math.floor(p.z / S) + dz}`);
+      if (!c || c.roadIndices === undefined) continue;
+      const t0 = performance.now(), { town, country } = splitStrip(graph, curbed, (q) => corridor.curbRise!(q), c.positions, c.indices.subarray(c.roadIndices));
+      slow = Math.max(slow, performance.now() - t0);
+      expect(town.length + country.length).toBe(c.indices.length - c.roadIndices);
+      for (const [part, isTown] of [[town, true], [country, false]] as const) {
+        for (let k = 0; k < part.length; k += 3) {
+          const at = (m: number): number => (c.positions[part[k] * 3 + m] + c.positions[part[k + 1] * 3 + m] + c.positions[part[k + 2] * 3 + m]) / 3;
+          const rise = corridor.curbRise!({ x: at(0), y: at(1), z: at(2) });
+          if (rise > CURB_M * 0.9) { curb++; if (!isTown) wrong++; }
+          if (!isTown) level++;
+        }
+      }
+    }
+    console.log(`${curb} triangles with a curb, ${level} shoulders, ${wrong} wrong; at most ${slow.toFixed(0)} ms per chunk`);
+    expect(curb).toBeGreaterThan(100);
+    expect(level).toBeGreaterThan(20);
+    expect(wrong).toBe(0);
   }, 120_000);
 });
