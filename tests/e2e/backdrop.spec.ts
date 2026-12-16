@@ -9,6 +9,8 @@ interface Shot {
   /** The terrain tiles: minX, minZ, maxX, maxZ; they lie far below the horizon, so only the ridge is in the picture. */
   tiles: [number, number, number, number][];
   bearings: number[];
+  /** Turns the tiles clockwise round the origin (degrees): in the map projection a tile's edges are not parallel to the axes. */
+  turn?: number;
 }
 
 /** Whether the silhouette is drawn at each bearing, a little above the horizon. */
@@ -26,7 +28,7 @@ const silhouetteAt = (page: Page, shot: Shot): Promise<boolean[]> =>
     scene.background = new THREE.Color(1, 0, 1);
     scene.add(layer.group);
     const tiles = s.tiles.map(([x0, z0, x1, z1]) => {
-      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -3000, (z0 + z1) / 2);
+      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -3000, (z0 + z1) / 2).rotateY((-(s.turn ?? 0) * Math.PI) / 180);
       return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
     });
     scene.add(...tiles);
@@ -62,6 +64,8 @@ test('a ridge from 27 to 35 km is cut at 30 km where terrain lies, and whole whe
   expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, 5_000, 30_000, 50_000]] })).toEqual([true, true, true, true]);
   // a tile under the near end only (it ends at x = -2.5 km): the rest of the near part has no terrain and stays
   expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, -50_000, -2_500, -5_000]] })).toEqual([false, true, true, true]);
+  // that tile turned by 3 degrees: its edge passes 1.1 degrees west of north there, its bounding box reaches to north
+  expect(await silhouetteAt(page, { ...shot, tiles: [[-30_000, -50_000, -2_500, -5_000]], turn: 3, bearings: [-8, -4, -1, 6] })).toEqual([false, false, true, true]);
   expect(errors).toEqual([]);
 });
 

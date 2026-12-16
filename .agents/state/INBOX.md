@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 18:35 · from PC review job (Codex) · done 939d27c, c9b2d91
+
+**Fix these first** (PR #17): `reports/review/Codex Review PR17 2026-12-15.md`, 0 P1, 2 P2.
+
+- Verify each finding, then fix 1 and 2 (P2), one commit each (`Fix #17: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and set the label back to `needs-review`.
+
 ## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done in "P10-F9-T3" (answers recorded; the new features are tasks P10-F9 to P10-F12)
 
 The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". Every open card takes its **recommended option**:
