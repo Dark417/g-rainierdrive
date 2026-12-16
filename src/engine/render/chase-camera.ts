@@ -28,6 +28,7 @@ export function createChaseCamera(first: ChaseCameraConfig): {
   const state = createChaseState();
   let want = first;
   let cfg = first;
+  let seen: number | null = null; // the way the picture looks on the map, while a person is followed
   return {
     update(target, dt) {
       const p = target.pose.position;
@@ -48,7 +49,13 @@ export function createChaseCamera(first: ChaseCameraConfig): {
       const dz = p.z - c.z;
       const h = Math.hypot(dx, dz);
       const lookAhead = (cfg.lookAhead ?? LOOK_AHEAD) * Math.max(0, Math.cos(state.pitch));
-      if (h > 1e-3 && lookAhead > 0.1) {
+      seen = null;
+      if (cfg.followTurn !== undefined) {
+        // Along the orbit, not through the person: somebody who runs towards a near, high camera gets past it.
+        const a = state.heading + state.yaw, tx = dx + Math.sin(a) * lookAhead, tz = dz - Math.cos(a) * lookAhead;
+        seen = Math.atan2(tx, -tz);
+        camera.lookAt(c.x + tx, p.y + (cfg.lookUp ?? LOOK_UP), c.z + tz);
+      } else if (h > 1e-3 && lookAhead > 0.1) {
         camera.lookAt(p.x + (dx / h) * lookAhead, p.y + (cfg.lookUp ?? LOOK_UP), p.z + (dz / h) * lookAhead);
       } else {
         camera.lookAt(p.x, p.y + 1, p.z);
@@ -73,7 +80,7 @@ export function createChaseCamera(first: ChaseCameraConfig): {
     use(next) {
       want = next;
     },
-    heading: () => state.heading + state.yaw,
+    heading: () => seen ?? state.heading + state.yaw,
     camera,
   };
 }
