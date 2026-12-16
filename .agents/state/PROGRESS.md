@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 07:30 · handoff: #20 merged, #21 checked and merged from 07:51 on · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: handed off at the 2-hour limit. ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check) · ✅ #20 merged · #21: this run merges it at 07:51 if no review came; its label on GitHub says whether that happened (`review-pending` = merged)
+- Branch: claude/p12-f4-far-shards · PR: #21 needs-review, base main · Base: main@791a492
+- Verified: 3fa64f9, same code as this commit · typecheck; unit 576/576; acceptance P0 to P9 headless 88/88; browser 93/95, red: `fps.spec` and "Downtown has its buildings" (both PC-only); `playtest` PASS with the code of #20 and #21 together
+- Review: #21 needs-review since 06:51; #16 to #20 merged, review-pending
+- Next: 1. #21 still open: merge it on green, label it review-pending. 2. #21 merged: every approved task is done or blocked and P12 is the last phase of the roadmap, so there is nothing to start until the PC job's findings or the user's answers are here
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: frame time in the air is measured on no real GPU yet
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. The merged pull requests #16 to #20, and #21, have no review yet. 4. Until then the hourly cloud runs have nothing to do: pause them if you like
+
 ## 2026-12-16 07:03 · PR #20 merged (review pending); #21 is based on main · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
