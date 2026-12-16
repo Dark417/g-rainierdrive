@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (follow-up of the 23:55 run, 02:37) · claude/p12-f2-wing
+- Done: PR #18 merged (PC off, 66 minutes without a review; review-pending). P12 paraglider committed: wing and lift, three launch places, flight in the city scene, F9 replay, forest and haze from the air, terrain box for Mount Si and Tiger Mountain.
+- Decisions: see `docs/decisions.md` 2026-12-16 (5 agent rows).
+- Next: PR #19 by the same rule, the full check of this lane, then P12-F4-T3.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p10-f11-motorcycle, claude/p11-f1-on-foot
 - Done: full checks of PR #18 (motorcycles) and PR #19 (on foot), both `needs-review`; P11 evaluation as a self-check. A wrong click point in `menus-on-foot.spec` fixed. P12 F1 to F4 (paraglider) written, not committed yet (phase gate).
 - Decisions: none on this lane. The 04:55 run and this one shared the lanes; that run merged PR #16.

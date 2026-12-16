@@ -711,7 +711,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     });
     for (const [k, s] of sites.entries()) {
       siteTiles[k] = [];
-      if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > SITE_REACH_M) continue;
+      if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > (s.reachM ?? SITE_REACH_M)) continue;
       const own = selectQuadtreeTiles(cameraPos, enu, { nearBbox: s.box, detail: detail === 'fine' ? 'medium' : detail, minZoom: 11, maxZoom: 16 });
       leaves.push(...own);
       siteTiles[k] = own.map((t) => `${t.z}/${t.x}/${t.y}`);

@@ -1880,8 +1880,130 @@
       "check": "npm run playtest",
       "passes": true,
       "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor). | 2026-12-16 cloud: full check of the lane: unit 531/531, acceptance P0 to P9 headless 88/88 (with the play-test, walk-to-car in it), browser 90/93 (red: the three PC-only tests; menus-on-foot.spec ran alone after its fix). P11 evaluation READY (self-check): F11.1 start-on-foot.spec; F11.2 character.test, on-foot.spec; F11.3 on-foot-scene.test, on-foot-exit.test, on-foot.spec; exit = bot walk-to-car, 0 violations; no acceptance test changed, none skipped. Review by another vendor on the PC is open."
+    },
+    {
+      "id": "P12-F1-T1",
+      "phase": "P12",
+      "title": "Real terrain at Mount Si and Tiger Mountain: one more box in the scenery cache (Rainier is P10-F10-T4)",
+      "status": "done",
+      "depends": [],
+      "tier": "normal",
+      "group": "P12-F1",
+      "check": "npx vitest run tests/unit/terrain-boxes.test.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: check 6/6: 36 terrain and 120 picture tiles more (about 7 MB); I-90 and North Bend Way stay clear of the terrain."
+    },
+    {
+      "id": "P12-F2-T1",
+      "phase": "P12",
+      "title": "The wing: paraglider with slope lift, above-ground constraint, a soaring bot that stays up 10 minutes from Camp Muir",
+      "status": "done",
+      "depends": [],
+      "tier": "hard",
+      "group": "P12-F2",
+      "check": "npx vitest run tests/unit/paraglider.test.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: check 9/9. Soaring bot: 7 m/s from 225 degrees, ends 880 m above its start after 36,000 steps. Fixture: three z12 tiles, 412 KB."
+    },
+    {
+      "id": "P12-F3-T1",
+      "phase": "P12",
+      "title": "Launch places, take-off with E, flight camera, landing back to the car on the nearest road, height and climb in the HUD",
+      "status": "done",
+      "depends": [
+        "P12-F2-T1"
+      ],
+      "tier": "hard",
+      "group": "P12-F3",
+      "check": "npx vitest run tests/unit/flight-scene.test.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: check 6/6. 60 s from Camp Muir with the real heights, landing uphill, drive away from the road at Paradise. The road lookup in the air is in plan: in space it took 18 ms from 3,000 m up (found with the bot)."
+    },
+    {
+      "id": "P12-F3-T2",
+      "phase": "P12",
+      "title": "Flying in the browser: menu, hints, help, keys, 4x time, F9 replay of a flight",
+      "status": "done",
+      "depends": [
+        "P12-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P12-F3",
+      "check": "npx playwright test tests/e2e/flight.spec.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: flight.spec 1/1, replay-flight.test 3/3 (the wing to the bit, the car within 5 cm). Seen with real terrain in the browser."
+    },
+    {
+      "id": "P12-F4-T1",
+      "phase": "P12",
+      "title": "Forests seen from above: seeded trees within 1.5 km, below the tree line, none within 6 m of a road, at most 20,000",
+      "status": "done",
+      "depends": [
+        "P12-F3-T1"
+      ],
+      "tier": "hard",
+      "group": "P12-F4",
+      "check": "npx vitest run tests/unit/forest-above.test.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: check 4/4; placing up to 20,000 trees after 120 m of flight takes under 100 ms in Node."
+    },
+    {
+      "id": "P12-F4-T2",
+      "phase": "P12",
+      "title": "Haze by height; traffic, pedestrians and street signs off above 300 m over the ground",
+      "status": "done",
+      "depends": [
+        "P12-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P12-F4",
+      "check": "npx vitest run tests/unit/high-up.test.ts",
+      "passes": true,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: check 3/3. Pictures from Camp Muir and Tiger Mountain looked at."
+    },
+    {
+      "id": "P12-F4-T3",
+      "phase": "P12",
+      "title": "The horizon from high up: the ridge silhouettes look like steps and boxes from 3,000 m",
+      "status": "todo",
+      "depends": [
+        "P12-F4-T2"
+      ],
+      "tier": "hard",
+      "group": "P12-F4",
+      "check": "npx playwright test tests/e2e/backdrop.spec.ts",
+      "passes": false,
+      "notes": "2026-12-16 cloud: found in the pictures from Camp Muir with real terrain (the risk named in the P12 plan, section 6). Ideas: the far terrain to a larger distance than 30 km while flying (the swap radius is a constant in two shaders), or ridge lines computed for a higher eye (tools/fetch-backdrop.ts)."
+    },
+    {
+      "id": "P12-F5-T1",
+      "phase": "P12",
+      "title": "Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5)",
+      "status": "blocked",
+      "depends": [
+        "P12-F3-T2"
+      ],
+      "tier": "normal",
+      "group": "P12-F5",
+      "check": "npx vitest run tests/unit/wingsuit.test.ts",
+      "passes": false,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: waits for the user: card G5 is A only if flying feels good."
+    },
+    {
+      "id": "P12-F6-T1",
+      "phase": "P12",
+      "title": "Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation",
+      "status": "todo",
+      "depends": [
+        "P12-F4-T3"
+      ],
+      "tier": "normal",
+      "group": "P12-F6",
+      "check": "npm run playtest",
+      "passes": false,
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: no longer waits for the wingsuit (blocked on the user). | 2026-12-16 cloud: the bot is written (scenario soar-camp-muir in npm run playtest: 36,000 ticks, 0 violations, 17 s). Left: pictures, P12 evaluation."
     }
   ],
-  "done": 121,
-  "total": 129
+  "done": 127,
+  "total": 138
 }
