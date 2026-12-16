@@ -173,7 +173,7 @@ More on S8:
 - Measured 2026-12-16 in headless Chromium on a cloud machine, 6 warm starts each, taken in turn: 2 km squares 10.3 to 11.0 s (median 10.7), 1 km squares 7.0 to 8.5 s (median 7.8). So about 2.9 s less.
 - Why: the square under the Space Needle also holds all of Downtown. Building it takes 4.4 s in Node, and it must be ready before the first frame.
 - It is not a recent loss: the five last merges start equally fast (medians 9.1 to 10.3 s, each with a spread of 2 to 4 s).
-- What A must solve: plain ground in the country is laid per square, so it would end nearer to some roads; the far terrain is pressed down under at most 49 squares, and 81 would be loaded.
+- What A must solve: plain ground in the country is laid per square, so it would end nearer to some roads; the far terrain is pressed down under at most 49 squares, and 81 or more would be loaded.
 
 ## 8. Phase Exit
 

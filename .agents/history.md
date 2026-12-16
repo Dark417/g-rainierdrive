@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55) · claude/p13-street-detail-plan
+- Done: no approved task could start. Proposal for the street detail phase (`docs/proposals/P13 Plan.md`) with numbers from the road graph; full check on main. The city's start was over its 10 s limit on this machine: measured against four older merges, no new loss; 1 km road squares tried out (about 2.9 s sooner), not kept, card S8.
+- Decisions: none; cards S1 to S8 wait for the user.
+- Next: the user's answers; PR #22 (docs only) merges by the review rule.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55) · claude/p12-f4-far-shards
 - Done: the dark pieces of terrain seen from the air are gone: the horizon's sheet never covers real terrain, and beside the Rainier box coarse and fine terrain no longer lie through each other. Full check green, PR #21 needs-review, stacked on #20.
 - Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).

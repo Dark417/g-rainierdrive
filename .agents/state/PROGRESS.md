@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 09:22 · handoff: P13 proposal written, full check on main run · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
+
+- Goal: no approved task can start, so one full check and one proposal for the next phase (`.agents/rules/session-start.md`, "What to work on" 5).
+- Status: ✅ #21 merged at eda8c27 (review-pending) · ✅ `docs/proposals/P13 Plan.md`: street detail (Detail Plan S2, S3) as features F1 to F5, cards S1 to S8 · ✅ full check run; it is not green, see Verified
+- Branch: claude/p13-street-detail-plan · PR: #22 needs-review (docs only) · Base: main@eda8c27
+- Verified: the code of main@eda8c27 · typecheck; unit 576/576; e2e 70/72, red: `fps.spec` (PC-only) and `city.spec` "loads in under 10 s" (10.8 s; alone afterwards 2 of 3 green, 8.6 to 11.6 s for the test) · acceptance headless 87/88: `npm run playtest` hit that test's 540 s limit beside a second worker; run alone it is PASS in 453 s · acceptance in the browser 20/23, red: the two PC-only P2 tests (no scenery cache here) and the P1 load test (5.26 s, limit 5 s; alone afterwards 3 of 3 green)
+- Review: #16 to #21 merged, review-pending; #22 needs-review
+- Next: 1. #22 is docs only: merge it by the review rule (AGENTS.md section 9). 2. An answer to the cards: write the tasks and start with S8 (if A), then F1 Paint. 3. No answer: nothing to start, do not repeat this check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the two load tests (city 10 s, corridor 5 s) have no margin on a slow cloud machine. Not a new loss: the last five merges measured in turn have medians of 9.1 to 10.3 s. Run the acceptance tests with one worker on such a machine, or the play-test times out
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). S1 (start without the PC), S7 (off-road areas with hand-drawn test areas) and S8 (road squares of 1 km, city starts about 2.9 s sooner) give the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts`, the frame times of P10-F12-T1 and the reviews of #16 to #21. 4. Until one of these happens, the hourly runs can be paused
+
 ## 2026-12-16 08:05 · in progress: full check on main, proposal for the street detail phase · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
 
 - Goal: no approved task can start (each is done or blocked), so `.agents/rules/session-start.md` "What to work on" (5): one full check, one proposal for the next phase, hand off.
