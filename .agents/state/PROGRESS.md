@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:10 · lane #18: newest #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
+- Status: in progress: ✅ P10-F11-T1 · ✅ P10-F11-T2 · ✅ claude/p10-f9-map (#16) in · ⬜ full check · ⬜ label needs-review
+- Branch: claude/p10-f11-motorcycle · PR: #18 draft · Base: claude/p10-f9-map (#16, about to merge into main)
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: the full check here after #16 is merged; then main and this lane into claude/p11-f1-on-foot (#19), with `intoCar()` in the map click teleport
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
 ## 2026-12-15 23:06 · lane #18: #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
@@ -86,6 +98,28 @@
 - Next: P10-F11-T1
 - Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
 - Watch out: this lane starts from main without PR #16: its task numbers depend on P10-F9-T2 only for the order; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+## 2026-12-16 00:10 · PR #16: the city starts 1.2 s sooner, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: ✅ load time fixed, with room · ⬜ full check of this commit (unit, acceptance, browser) · ⬜ merge #16 by the 60-minute rule
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: this commit · typecheck; chunks.test; load of the city side by side 8.0 to 8.6 s (without `deferFrom` 9.3 to 9.8 s). Commit before: unit 496/496, acceptance P0 headless 33/33, browser 85/89 (red: the three PC-only tests; `city.spec` load 10.1 s once, which this commit fixes)
+- Review: needs-review since 2026-12-15 18:56 (PC); its GitHub Codex findings are fixed
+- Next: full check green, then merge #16, label it review-pending; main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `npm run playtest` peaks at 1.6 GB of live heap and Node's limit is 2.2 GB here: it ran out once on the commit before (wall index as a Map of lists, 5 m bands); flat arrays fixed that. Road squares beyond 50 m now come after the first frame: a test that looks at far roads must step first
+- For the user: none
+
+## 2026-12-15 23:56 · PR #16: wall index in flat arrays, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: ✅ load time fixed · ✅ unit · ✅ acceptance P0 headless with its play-test · ⬜ acceptance P1 to P9 of this commit (green on the commit before) · ⬜ browser tests · ⬜ merge #16 by the 60-minute rule
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: this commit · typecheck; `city.spec` "loads in under 10 s" 5 of 5 (8.5 to 9.1 s); side by side in the same minutes: main 8.6 to 9.4 s, this lane 8.5 to 8.8 s (before: 9.0 to 9.1 s); the start square's mesh is the same to 0.1 mm (hash). Full check: running
+- Review: needs-review since 2026-12-15 18:56 (PC); its GitHub Codex findings are fixed
+- Next: full check green, then merge #16, label it review-pending; main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `npm run playtest` peaks at 1.6 GB of live heap and Node's limit is 2.2 GB here: it ran out once on the commit before (wall index as a Map of lists, 5 m bands); flat arrays fixed that. The city's load is still 85 to 90 % of its 10 s limit on a cloud machine
 - For the user: none
 
 ## 2026-12-15 23:05 · PR #16: the city loads faster than on main, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)

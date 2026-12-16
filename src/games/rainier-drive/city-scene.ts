@@ -180,6 +180,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       immediateM: 50,
       deferEvery: 60,
+      deferFrom: 120, // the steps in which the shell lets the car settle: two squares built there held up the first frame by a second
       render: view?.addRemovableMesh && view?.addRemovableLines3d
         ? {
             onLoad(chunk, shiftedPos, shiftedLines) {
