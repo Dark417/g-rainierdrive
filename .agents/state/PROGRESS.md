@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 05:58 · start mark: the P1 load test red again, the corridor scene starts too slowly (Fix #20) · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress Fix #20. ✅ P0 and P1 browser tests run once as planned: 11/12, red: "the corridor scene loads in under 5 s" (5,110 ms), so #20 is not merged · ✅ profile: about 0.7 s of 4.4 s goes to triangulating one road polygon with 1,205 holes, 0.35 s to the inside test of the walls · ⬜ road surface drawn in 2 km parts · ⬜ inside test stops early · ⬜ same walls, same colliders, same picture · ⬜ full check
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: 114a83e · P0 and P1 browser acceptance 11/12; the rest as in the 05:46 entry
+- Review: #20 needs-review; #16, #17, #18, #19 merged, review-pending
+- Next: the two steps above in `src/engine/world/corridor.ts` and `src/games/rainier-drive/corridor-scene.ts`, then the full check. Other runs: please do not merge #20 before the next entry of this run; claude/p12-f4-far-shards (#21) belongs to the 10:55 run
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: the locked test is not touched and not run again until it happens to be green; frame time in the air is measured on no real GPU yet
+- For the user: see the 05:46 entry (fly once, PC for the two fetch tools and frame times, four merged pull requests without a review). Its card 4 (P1 load test) gets option B for now: the start is made faster; A stays open
+
 ## 2026-12-16 05:46 · handoff: #20 checked with the new fix; one timing test unsteady · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
