@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 03:55) · claude/p12-f2-wing
+- Done: finer terrain that loads under the wing no longer ends a flight (Mount Si, Tiger Mountain); found in the pictures from the air. Full check of PR #20 with it. The pictures themselves were made twice, the 02:55 run was still on the lane; its version is the one kept.
+- Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).
+- Next: merge of PR #20 after a steady P1 load test or the user's card; then the PC items and the user's word on flying.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55) · claude/p12-f2-wing
 - Done: PR #19 (on foot) merged after 69 minutes without a review (review-pending). From the air the horizon is one sheet of land without steps; broken pixels of the elevation source filtered, also on the horizon seen from the roads. Five flight pictures in the browser play-test. P12 evaluated as a self-check, its findings fixed. Full check green, PR #20 needs-review.
 - Decisions: see `docs/decisions.md` 2026-12-16 (4 agent rows).
