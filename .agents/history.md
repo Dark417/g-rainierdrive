@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55) · claude/p10-f7-curtain-step
+- Done: P10-F7: far ridges stay in one piece; a curtain steps only where its join would be a wall. Found by comparing pictures of the old and the new code. Another scheduled session finished and merged PR #15 at the same time, so this fix is its own small pull request.
+- Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row).
+- Next: review or merge of this pull request; P10-F9-T1 in the other session's lane.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p10-f5-cars
 - Done: health-check and browser play-test on the lane; false backdrop walls beside roads fixed (found in the Tacoma screenshot), with two new unit tests and a scan of all roads.
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, curtain steps). Not merged: open tasks, checks that need the PC.

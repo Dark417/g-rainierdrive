@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:10 · handoff: far ridges in one piece again (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish); a small fix after PR #15: its false-wall fix cut far ridges into loose blocks at Paradise, Tacoma and SeaTac.
+- Status: handed off, done. A curtain steps only while its straight join would be a wall from where the camera is; elsewhere the ridge is drawn as before
+- Branch: claude/p10-f7-curtain-step · PR: draft, needs-review since 18:10 (Plano time) · Base: main@8d6c0a7 (PR #15 merged)
+- Verified: the code of this commit · typecheck green; unit 467/467; acceptance P0 to P9 headless 88/88; `npm run playtest` PASS; all browser tests 84/87, red only the three that count as PC only (`fps.spec`, two P2 browser tests). `npm run health-check` not run (no road or physics code changed)
+- Review: needs-review (PC). Rule: no review for 60 minutes = merge on green, then `review-pending`
+- Next: merge this PR by the rule. Features go on in the other session's lane: P10-F9-T1 (teleport by click), then P10-F9-T2
+- Blocked: P10-F1-T1: needs PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for it; P10-F12-T1: needs PC (GPU); regenerating road data (inbox 02:54): needs PC
+- Watch out: two scheduled sessions worked on one lane in this hour (both started near 17:00); the second one saw the first only at its first push. Fetch again before each task. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2` (11 to 17 min)
+- For the user: none
+
 ## 2026-12-15 17:37 · WIP Fix #15: a curtain steps only where it would be a wall (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); finish the false-wall fix of the 16:06 entry. Its screenshots show that stepping every jump cuts far ridges into loose blocks (Paradise, Tacoma, SeaTac).
