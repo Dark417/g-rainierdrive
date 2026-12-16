@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:11 · two runs at once: 04:55 finishes #16, 05:55 takes #18 and #19 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress, shared. The 04:55 run keeps #16: its full check runs on b879b18 (newer than dc59da4: earlier start of the city) and it merges #16. The 05:55 run: please leave #16, take #18 at 82dc199 (that #16 is in), then #19 at this commit (both are in, conflicts solved, typecheck green)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this commit · typecheck only
+- Review: n.a. yet
+- Next: 05:55 run: full check of #18, label it needs-review; then full check of #19 and the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: none
+
 ## 2026-12-16 00:10 · lane #19 (P11): newest #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
@@ -26,6 +38,16 @@
 - Next: full check here after #16 and #18 are checked, then the P11 evaluation (self-check)
 - Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
 - Watch out: one heavy test at a time in the cloud
+## 2026-12-15 23:57 · start: full checks of #16, #18, #19, in that order · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
+- Status: in progress: ⬜ full check of #16 (claude/p10-f9-map at dc59da4) · ⬜ merge #16 by the 60-minute rule · ⬜ #18: main in, full check, label · ⬜ #19: full check, P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: nothing yet in this run
+- Review: #16 needs-review since 2026-12-15 18:56, no PC answer; #18 and #19 drafts
+- Next: full check of #16
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; this run works on all three lanes
 - For the user: none
 
 ## 2026-12-15 23:08 · lane #19 (P11): #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
