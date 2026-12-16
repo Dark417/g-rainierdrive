@@ -47,7 +47,7 @@ import { SPAWN_POSE } from './physics-scene';
 import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
-import { canGetIn, exitSpot, GET_OUT_SPEED, PERSON_HEIGHT, startSpot } from './on-foot';
+import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpot } from './on-foot';
 import { LAUNCHES, type LaunchPlace } from './launches';
 import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
@@ -63,6 +63,7 @@ const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
+const PAST_CAR_M = 4; // m along the road from a car's middle to a free place for a person
 const TAKE_OFF_M = 10; // m the wing lifts the pilot at take-off: on a gentle slope it would touch down again at once
 const SWAP_CLEAR_M = 30; // m over the land the wing keeps when finer terrain arrives under it
 const AFTER_LANDING = 90; // steps on the ground before the player is back in the car
@@ -565,17 +566,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return p.y < h - FALL_RESET;
     };
 
-    /** A place for a person on the sidewalk beside `road` (a pose on a centre line); without one, on the road itself. */
-    const besideRoad = (road: Pose): Pose => {
+    /** A place for a person on the sidewalk beside `road` (a pose on a centre line); without one, on the road itself. Never in the parked car; null when there is no other place. */
+    const besideRoad = (road: Pose): Pose | null => {
       const { edge } = graph.nearestEdge(road.position);
       const q = road.rotation, ahead = { x: -2 * q.w * q.y, z: 2 * q.y * q.y - 1 };
-      const stand = (right: number): Pose | null => {
-        const p = { x: road.position.x - ahead.z * right, y: road.position.y, z: road.position.z + ahead.x * right };
+      const stand = (right: number, on = 0): Pose | null => {
+        const p = { x: road.position.x - ahead.z * right + ahead.x * on, y: road.position.y, z: road.position.z + ahead.x * right + ahead.z * on };
+        if (parked && inParkedCar(p, parked)) return null;
         const h = corridor.contains(p, DEFAULT_CHARACTER.radius + 0.2) ? corridor.surfaceHeight(p) : null;
         return h === null ? null : { position: { ...p, y: h + PERSON.originHeight }, rotation: q };
       };
       const side = edge.width / 2 + SIDEWALK_M / 2;
-      return (SIDEWALK.hard!(edge) ? null : stand(side) ?? stand(-side)) ?? stand(0) ?? road;
+      return (SIDEWALK.hard!(edge) ? null : stand(side) ?? stand(-side)) ?? stand(0) ?? stand(0, -PAST_CAR_M) ?? stand(0, PAST_CAR_M) ?? (parked && inParkedCar(road.position, parked) ? null : road);
     };
 
     /** Whether the wing is high up, from its place alone: a replay then has traffic in the same steps. */
@@ -674,7 +676,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           scene.possess(worldCar);
         } else {
           const s = worldCar.state();
-          if (Math.abs(s.speed) > GET_OUT_SPEED) return 'Stop the car first';
+          if (Math.hypot(s.velocity.x, s.velocity.z) > GET_OUT_SPEED) return 'Stop the car first';
           if (!s.onGround) return 'Put the car back on its wheels first (R)';
           const spot = exitSpot(s, corridor, traffic?.vehicles() ?? []);
           if (!spot) return 'No room to get out here';
@@ -789,7 +791,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (flying()) return scene.toLaunch!(launch!.id);
         const v = scene.active;
         const pose = corridor.nearestValidPose(v.state().pose.position);
-        v.spawn(parked ? besideRoad(pose) : pose, 0);
+        const to = parked ? besideRoad(pose) : pose;
+        if (!to) return; // no free place: the person stays
+        v.spawn(to, 0);
         scene.refresh!();
       },
       dispose() {
