@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:10 · PR #16: the city starts 1.2 s sooner, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress: ✅ load time fixed, with room · ⬜ full check of this commit (unit, acceptance, browser) · ⬜ merge #16 by the 60-minute rule
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: this commit · typecheck; chunks.test; load of the city side by side 8.0 to 8.6 s (without `deferFrom` 9.3 to 9.8 s). Commit before: unit 496/496, acceptance P0 headless 33/33, browser 85/89 (red: the three PC-only tests; `city.spec` load 10.1 s once, which this commit fixes)
+- Review: needs-review since 2026-12-15 18:56 (PC); its GitHub Codex findings are fixed
+- Next: full check green, then merge #16, label it review-pending; main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `npm run playtest` peaks at 1.6 GB of live heap and Node's limit is 2.2 GB here: it ran out once on the commit before (wall index as a Map of lists, 5 m bands); flat arrays fixed that. Road squares beyond 50 m now come after the first frame: a test that looks at far roads must step first
+- For the user: none
+
 ## 2026-12-15 23:56 · PR #16: wall index in flat arrays, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

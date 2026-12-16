@@ -83,6 +83,22 @@ describe('engine/world/chunks (P6-2)', () => {
     mgr.dispose();
   }, 120_000);
 
+  it('deferFrom: the first updates load only what is near, then the window streams in as before', async () => {
+    const square = (cx: number) => ({ key: `${cx},0`, cx, cz: 0, positions: new Float32Array(), indices: new Uint32Array(), boxes: [], lines: new Float32Array() });
+    const index = { chunkSize: 100, chunks: new Map([0, 1, 2].map((cx) => [`${cx},0`, square(cx)])), total: 3 };
+    world = await createPhysicsWorld();
+    const mgr = createRoadChunkManager(index, world, { immediateM: 10, deferEvery: 3, deferFrom: 6 });
+    const loaded = Array.from({ length: 13 }, () => { mgr.update({ x: 50, y: 0, z: 50 }); return mgr.stats().loaded; });
+    // call 1 loads the car's square; the 6 calls after it are the settling; the 3rd and 6th after those load one each
+    expect(loaded).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3]);
+    mgr.dispose();
+    const near = createRoadChunkManager(index, world, { immediateM: 10, deferEvery: 3, deferFrom: 6 });
+    near.update({ x: 50, y: 0, z: 50 });
+    near.update({ x: 95, y: 0, z: 50 }); // within 10 m of the next square while still settling: it loads at once
+    expect(near.stats().loaded).toBe(2);
+    near.dispose();
+  });
+
   it('a lazily built chunk index keeps ReadonlyMap behaviour: has, size and iteration agree (review PR12 round 2)', () => {
     let builds = 0;
     const fake = {
