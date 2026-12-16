@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:10 · lane start: P10-F11 motorcycles · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: in progress P10-F11-T1. Steps: ⬜ red test `tests/unit/motorcycle.test.ts` · ⬜ physics (narrow, light, held upright, leans) · ⬜ shape and rider · ⬜ menu and scenes · ⬜ check · then P10-F11-T2 (about 5 % of the NPC traffic)
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · nothing changed yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: P10-F11-T1
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16: its task numbers depend on P10-F9-T2 only for the order; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: none
+
 ## 2026-12-15 17:20 · P10-F9-T3 and the user's answers (inbox 17:15) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish); close this lane: PR #15 merges without P10-F1 and F2, the new features go to new lanes.
