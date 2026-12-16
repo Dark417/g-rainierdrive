@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:44 · checks of #16: its play-test ran out of memory, cause found · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
+- Status: in progress: #16 (claude/p10-f9-map): ✅ typecheck, unit, e2e (only `fps.spec` red) · ✅ acceptance P0 to P9 headless 87 of 88 · ⬜ the play-test needs over 2 GB of heap there: the 5 m bands of the load-time fix cost 270 MB; flat arrays instead, being measured · ⬜ browser acceptance · ⬜ merge · ⬜ #18 · ⬜ #19, P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: dc59da4 (#16) as above; nothing on this lane in this run
+- Review: #16 needs-review since 2026-12-15 18:56, no PC answer; #18 and #19 drafts
+- Next: commit the memory fix on #16, its browser acceptance, merge; then #18, then this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; this run works on all three lanes. P12 (approved) is being written in a local folder and is committed when #16 and #18 are in main (phase gate)
+- For the user: none
+
 ## 2026-12-15 23:57 · start: full checks of #16, #18, #19, in that order · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
