@@ -292,6 +292,7 @@ export interface Vehicle {
   postStep(): void;                        // world.step() 之后，更新内部状态
   state(): VehicleState;
   dispose(): void;
+  hold?(pose: Pose | null): void;          // 车：固定在 pose（停着的车，P11）；null = 放开
 }
 
 /** 所有车共用的一份物理参数（见第 6 节）。 */
@@ -309,6 +310,7 @@ export interface CarPhysicsSpec {
 }
 
 export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
+export function createCharacter(world: PhysicsWorld, spec?: CharacterSpec): Vehicle;   // 步行的人（P11），Rapier 的 character controller
 ```
 
 - **实现要点**（Rapier 的 raycast vehicle controller）
@@ -461,6 +463,8 @@ export interface ChaseCameraConfig {
   positionLag: number;                    // 秒
   recenterDelay: number; recenterTime: number;
   minPitch?: number; maxPitch?: number;   // 镜头仰角范围，默认 5° 和 80°
+  lookAhead?: number; lookUp?: number;    // 看向目标前方和上方多少米，默认 18 和 2.5
+  followTurn?: number;                    // 步行镜头（P11）：鼠标直接转视角，不回正；人横着走时视角最多每秒转这么多弧度
 }
 export function createChaseCamera(cfg: ChaseCameraConfig): {
   update(target: VehicleState, dt: number): void;
@@ -488,12 +492,14 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh; // P5-2：车身+车�
 export function createTrafficMesh(maxVehicles?: number, maxPedestrians?: number): TrafficMeshHandle; // P4-4：5 个 InstancedMesh 批量绘制 NPC 车与行人（P10-F5：皮卡多一个货斗）；P5-3 按每辆车的 visualSize/body 缩放
 ```
 
+- 人和车之间换镜头（P11）：`View.useCamera(config)`，距离在约 0.25 秒内平滑过渡；`View.lookHeading()` 是 `W` 走的方向。
 - 镜头是纯数学，可以把计算部分抽成不依赖 three 的函数来测：松手 `recenterDelay` 秒后，偏航角在 `recenterTime` 内回到 0。
 
 ### 4.8 `engine/traffic`（P4）
 
 - **职责**：NPC 车和行人。只沿道路图移动，不走物理引擎。
 - **规则**：在玩家 320 m 环上生成、380 m 外删除；按车道偏移、路口加权转弯、同车道跟车减速（硬间隔 5.4 m）与 1.8 s 迎面死锁疏散；行人仅生成在非高速城区道路人行道（排除 `motorway`/`trunk`/桥/隧道）；总数有上限（默认 36 车 / 44 行人）。
+- **步行时**（P11）：`step(..., { parked, onFoot })`：NPC 在停着的车后面停下；对步行的人只在离自己路线 1.75 m 内时刹车；停住 8 秒后消失（开车时 1.5 秒）。
 - **碰撞**（D7）：离玩家最近的 12 辆车共享 `createTrafficColliders(physics, 12)` 运动学碰撞盒池（槽位按 NPC `id` 稳定绑定，高盒零摩擦且用 `setTranslation`/`setRotation` 避免槽位切换产生速度脉冲）。
 - **接口**
 
@@ -615,8 +621,11 @@ export interface GameDefinition {
   teleports: Record<string, LatLon>;
 }
 export interface Scene {
-  active: Vehicle;                          // 玩家当前控制的东西：现在永远是车
-  possess(next: Vehicle): void;             // 换控制对象（以后：下车、上车、起飞）
+  active: Vehicle;                          // 玩家当前控制的东西：车，或步行的人（P11）
+  possess(next: Vehicle): void;             // 换控制对象：下车（车固定在原地）、上车（人离开物理世界）；以后还有起飞
+  car?: Vehicle; person?: Vehicle;          // 能下车的场景才有（P11）
+  getInOut?(): string | null;               // `E`：上车或下车；不行时返回原因
+  startOnFoot?(): void;                     // 开局：人站在离车几步远的地方
   constraint: WorldConstraint | null; scenery: Scenery;
   safePoses?: Record<string, Pose>;         // `__rd.teleport(name)` 能用的名字，每个都要能安全落车
   toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用

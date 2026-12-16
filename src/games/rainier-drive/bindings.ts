@@ -10,5 +10,6 @@ export function bindings(keys: ReadonlySet<string>): ControlInput {
     brake: keys.has('KeyS') ? 1 : 0,
     steer: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
     handbrake: keys.has('Space') ? 1 : 0,
+    ...(keys.has('ShiftLeft') || keys.has('ShiftRight') ? { run: 1 } : {}), // on foot; a car ignores it
   };
 }

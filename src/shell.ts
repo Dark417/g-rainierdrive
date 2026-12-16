@@ -12,6 +12,8 @@ import { followRoute } from './engine/testkit';
 /** What the shell needs from the game module besides its GameDefinition. */
 export interface ShellExtras {
   cameraConfig: ChaseCameraConfig;
+  /** The camera while the player is on foot (P11); default: the same. */
+  footCameraConfig?: ChaseCameraConfig;
   /** Speed (m/s), road name, and optional time scale (4x fast-forward), once per rendered frame. */
   createHud(): { update(speed: number, roadName?: string, timeScale?: number): void };
   /** `KeyboardEvent.code` that calls `scene.reset()`. */
@@ -59,6 +61,8 @@ const options = {
   // a test server sets VITE_RD_TIME=noon, so pictures do not depend on when the tests run
   time: params.get('time') ?? (import.meta.env.VITE_RD_TIME as string | undefined) ?? null,
   weather: params.get('weather'),
+  // the game starts on foot; a test server sets VITE_RD_START=car, so tests start where they always did
+  start: params.get('start') ?? (import.meta.env.VITE_RD_START as string | undefined) ?? null,
 };
 
 const DETAIL_ZONES = new Set<DetailZone>(['fine', 'medium', 'coarse']);
@@ -67,6 +71,7 @@ const DEFAULT_FPS = 30;
 /** Pixels per line for a wheel that reports lines (WheelEvent.deltaMode 1): 3 lines = one 100 px notch. */
 const WHEEL_LINE_PX = 100 / 3;
 const SETTLE_STEPS = 120;
+const FOOT_SETTLE_STEPS = 10; // the person comes to stand on the ground
 /** The sun moves a quarter of a degree per second at most (a game day in 24 minutes). */
 const ENVIRONMENT_EVERY_MS = 250;
 
@@ -180,6 +185,10 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   // Let the car settle onto its suspension (it comes to an exact rest by ~90 steps) so every load, and any
   // real-time frames that run before a script calls pause(), start from the same bit-identical rest state.
   for (let i = 0; i < SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+  if (options.start !== 'car' && scene.startOnFoot) {
+    scene.startOnFoot();
+    for (let i = 0; i < FOOT_SETTLE_STEPS; i++) scene.step({ throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+  }
   const input = createKeyboardInput(window, game.bindings);
   const fpsCap = resolveFpsCap();
   const frameStats = createFrameStats();
@@ -220,12 +229,14 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftsHeld.delete(e.code);
   });
   window.addEventListener('blur', () => { shiftsHeld.clear(); });
-  const currentTimeScale = (): number => (shiftsHeld.size > 0 && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
+  const currentTimeScale = (): number => (shiftsHeld.size > 0 && scene.active.kind !== 'character' && !ui?.modalOpen() && !map?.state().open ? 4 : 1);
 
   drawFrame = (dt: number) => {
     if (dragging) view.orbit(0); // holding still keeps the camera where it is
     const s = scene.active.state();
-    view.follow(s, dt);
+    const onFoot = scene.active.kind === 'character';
+    view.useCamera((onFoot ? extras.footCameraConfig : null) ?? extras.cameraConfig);
+    view.follow(s, dt, onFoot ? scene.car?.state().pose : undefined);
     const eye = view.cameraPos();
     scene.scenery.update(preloadFocus(eye, s.heading, s.speed), eye);
     if (!initialLoaded) {
@@ -248,7 +259,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
     hud.update(s.speed, scene.roadName?.(), currentTimeScale());
     map?.update(s);
     ui?.update?.(s);
-    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene) });
+    if (snd) audio?.update({ speed: s.speed, topSpeed: snd.topSpeed, throttle: snd.load(lastInput, s.speed), city: snd.city(scene), engine: !onFoot });
   };
 
   const snd = extras.sound;
@@ -269,7 +280,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   const recorder = createStepRecorder(scene);
   const loop = createLoop({
     stepper: recorder,
-    readInput: () => (lastInput = input.read()),
+    readInput: () => {
+      lastInput = input.read();
+      if (scene.active.kind === 'character') lastInput = { look: view.lookHeading(), ...lastInput }; // W walks to where the camera looks
+      return lastInput;
+    },
     fpsCap: () => fpsCap,
     timeScale: currentTimeScale,
     render: () => {

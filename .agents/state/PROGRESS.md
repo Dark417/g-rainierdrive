@@ -16,6 +16,110 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:38 · #18 merged, main in; #19 waits for a review · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: every P11 task is done, READY (self-check). ✅ #18 merged at d23a7d6 · ✅ main merged in here (changes only Progress and history) · the next lane is claude/p12-f2-wing, stacked on this one
+- Branch: claude/p11-f1-on-foot · PR: #19 needs-review · Base: main@d23a7d6
+- Verified: 9152948, same code as this commit · typecheck; unit 531/531; acceptance P0 to P9 headless 88/88; browser 90/93, red: only the three PC-only tests
+- Review: #19 needs-review since 02:00; #16, #17 and #18 merged, review-pending
+- Next: without a PC review by 03:00 merge #19 on green, label it review-pending; then P12 on claude/p12-f2-wing
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+- For the user: the Codex usage limit is reached on GitHub; the PC's reviews use Codex too, so they may fail until it resets
+
+## 2026-12-16 02:00 · P11 done (READY, self-check); #18 and #19 need review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: handed off at the 2-hour limit; every P11 task is done. READY (self-check): the review by another vendor on the PC is open
+- Branch: claude/p11-f1-on-foot · PR: #19 needs-review, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: 9152948 · typecheck; unit 531/531; acceptance P0 to P9 headless 88/88 (with the play-test: walk-to-car 0 violations); browser 90/93, red: only the three PC-only tests (`menus-on-foot.spec` after its fix ran alone)
+- Review: #18 needs-review since 01:33, #19 since 02:00; #16 and #17 merged, review-pending
+- Next: 1. without a PC review by 02:33 merge #18 on green, label it review-pending, merge origin/main in here, set the base of #19 to main; 2. the same for #19 after 03:00; 3. P12
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (paraglider: wing, launch places, forest, haze, replay) are written and their own tests are green in the folder of the 05:55 session, not in git: the phase gate allows P12 on this branch only when #18 is in main. That session comes back by itself at 02:36 to commit them as claude/p12-f2-wing: nobody else starts P12 before 03:30
+- For the user: none needed now. After P12 is in: fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good; the wingsuit (card G5) waits for that
+
+## 2026-12-16 01:44 · #18 needs review; #19 browser checks green, acceptance running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ✅ #18 checked and needs-review · #19: ✅ unit 531/531 · ✅ browser e2e and acceptance (red: only the three PC-only tests) · ⬜ acceptance P0 to P9 headless, running · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this lane as listed above; `menus-on-foot.spec` was red: its new map click landed beyond the road network (a wrong point in the test, never run before); fixed and green alone
+- Review: #18 needs-review since 01:33; #16 and #17 merged, review-pending
+- Next: acceptance result, P11 evaluation, then #19 waits for #18
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written in this run's folder and are committed when #18 is in main (phase gate): nobody else starts P12
+- For the user: none
+
+## 2026-12-16 01:08 · #18 almost checked, unit tests of #19 running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: #18 at 04f310e: ✅ typecheck, unit 509/509, browser e2e and acceptance (red: only the three PC-only tests) · ⬜ acceptance headless, running · ⬜ label needs-review · #19: ⬜ unit, running · ⬜ browser · ⬜ acceptance · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: nothing on this lane yet in this run
+- Review: #16 and #17 merged, review-pending; #18 and #19 drafts
+- Next: label #18 needs-review when its acceptance is green; then the rest of #19
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written in this run's folder and are committed when #18 is in main (phase gate): nobody else starts P12
+- For the user: none
+
+## 2026-12-16 00:45 · #16 merged, the 04:55 run is finished; P12 belongs to the 05:55 run · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress by the 05:55 run (#18, #19). ✅ #16 merged into main at a1507db, review-pending · ✅ #16 and #18 are in this lane · ⬜ full check of #18 · ⬜ full check of #19 · ⬜ P11 evaluation. The 04:55 run is finished and touches nothing more
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: b879b18 (#16): unit 497/497, acceptance P0 to P9 headless 88/88, browser 86/89 (red: the three PC-only tests). This lane: typecheck only; the new map click in menus-on-foot.spec was not run
+- Review: n.a. yet
+- Next: origin/main into claude/p10-f11-motorcycle (brings only the merge commit), full check, label #18 needs-review; then full check of #19 and the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written and tested in the 05:55 run's folder and are committed when #16 and #18 are in main (phase gate): nobody else starts P12. two hourly runs overlap when one needs its full 2 hours: look at all three lanes' top entries before starting. One heavy test at a time in the cloud; the play-test peaks at 1.6 GB of live heap (limit 2.2)
+- For the user: none
+
+## 2026-12-16 00:45 · #16 merged; the 04:55 run hands off · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress by the 05:55 run (#18, #19). ✅ #16 merged into main at a1507db, review-pending · ✅ #16 and #18 are in this lane · ⬜ full check of #18 · ⬜ full check of #19 · ⬜ P11 evaluation. The 04:55 run is finished and touches nothing more
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: b879b18 (#16): unit 497/497, acceptance P0 to P9 headless 88/88, browser 86/89 (red: the three PC-only tests). This lane: typecheck only; the new map click in menus-on-foot.spec was not run
+- Review: n.a. yet
+- Next: origin/main into claude/p10-f11-motorcycle (brings only the merge commit), full check, label #18 needs-review; then full check of #19 and the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: two hourly runs overlap when one needs its full 2 hours: look at all three lanes' top entries before starting. One heavy test at a time in the cloud; the play-test peaks at 1.6 GB of live heap (limit 2.2)
+- For the user: none
+
+## 2026-12-16 00:46 · agreed: the 05:55 run has #18 and #19, the 04:55 run has #16 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ⬜ full check of #18 at its newest commit (running) · ⬜ label it needs-review · ⬜ full check of #19 · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: for #16 at dc59da4 (before the two newest fixes): typecheck, unit, `city.spec` 5/5 (first test 10.3 s in the log, its limit counts less), e2e 65/66 (`fps.spec`), acceptance P0 to P9 headless 87/88 (the play-test's heap, which fc62c8f fixes)
+- Review: #16 needs-review since 2026-12-15 18:56; #18 and #19 drafts
+- Next: full check of #18
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written and tested in the 05:55 run's folder; they are committed when #16 and #18 are in main (phase gate): nobody else should start P12
+- For the user: none
+
+## 2026-12-16 00:44 · checks of #16: its play-test ran out of memory, cause found · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
+- Status: in progress: #16 (claude/p10-f9-map): ✅ typecheck, unit, e2e (only `fps.spec` red) · ✅ acceptance P0 to P9 headless 87 of 88 · ⬜ the play-test needs over 2 GB of heap there: the 5 m bands of the load-time fix cost 270 MB; flat arrays instead, being measured · ⬜ browser acceptance · ⬜ merge · ⬜ #18 · ⬜ #19, P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: dc59da4 (#16) as above; nothing on this lane in this run
+- Review: #16 needs-review since 2026-12-15 18:56, no PC answer; #18 and #19 drafts
+- Next: commit the memory fix on #16, its browser acceptance, merge; then #18, then this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; this run works on all three lanes. P12 (approved) is being written in a local folder and is committed when #16 and #18 are in main (phase gate)
+- For the user: none
+
+## 2026-12-16 00:11 · two runs at once: 04:55 finishes #16, 05:55 takes #18 and #19 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress, shared. The 04:55 run keeps #16: its full check runs on b879b18 (newer than dc59da4: earlier start of the city) and it merges #16. The 05:55 run: please leave #16, take #18 at 82dc199 (that #16 is in), then #19 at this commit (both are in, conflicts solved, typecheck green)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this commit · typecheck only
+- Review: n.a. yet
+- Next: 05:55 run: full check of #18, label it needs-review; then full check of #19 and the P11 evaluation (self-check)
 ## 2026-12-16 01:33 · P10-F11 (#18) done and checked, needs review · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
@@ -28,6 +132,36 @@
 - Watch out: one heavy test at a time in the cloud
 - For the user: none
 
+## 2026-12-16 00:10 · lane #19 (P11): newest #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ✅ P11-F1 to P11-F3 · P11-F4-T1: ✅ bot, pictures, docs · ✅ #16 and #18 in (a click on the big map takes the car along) · ⬜ full check · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: full check here after #16 and #18 are checked, then the P11 evaluation (self-check)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud
+## 2026-12-15 23:57 · start: full checks of #16, #18, #19, in that order · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. First the two P10 lanes below it have to merge.
+- Status: in progress: ⬜ full check of #16 (claude/p10-f9-map at dc59da4) · ⬜ merge #16 by the 60-minute rule · ⬜ #18: main in, full check, label · ⬜ #19: full check, P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: nothing yet in this run
+- Review: #16 needs-review since 2026-12-15 18:56, no PC answer; #18 and #19 drafts
+- Next: full check of #16
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; this run works on all three lanes
+- For the user: none
+
+## 2026-12-15 23:08 · lane #19 (P11): #16 and #18 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ✅ P11-F1 to P11-F3 · P11-F4-T1: ✅ bot, pictures, docs · ✅ #16 and #18 in (a click on the big map takes the car along) · ⬜ full check · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this commit · typecheck; nothing else yet
+- Review: n.a. yet
+- Next: full check here after #16 and #18 are checked, then the P11 evaluation (self-check)
 ## 2026-12-16 00:10 · lane #18 is for the 05:55 run: full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).
@@ -52,6 +186,124 @@
 - Watch out: one heavy test at a time in the cloud
 - For the user: none
 
+## 2026-12-15 22:49 · handoff: P11 is playable, full check and evaluation left · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: handed off. Done: P11-F1 to P11-F3. P11-F4-T1: ✅ bot walk-to-car · ✅ two pictures, looked at · ✅ docs · ⬜ full check with #16 and #18 in · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; on-foot-scene, car-mesh, road-surface, physics-scene, boundaries 25/25; on-foot.spec and cars.spec 6/6. At 69d1a15: all browser e2e 67/68 (red: `fps.spec`, PC only), `npm run playtest` PASS, `playtest:browser` PASS (5 s drives). Not run on this lane: the whole unit suite, acceptance P0 to P9 except through the play-test, health-check
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review, red on its own load time; #18 waits for its full check
+- Next: on claude/p10-f9-map: bring the city's load time back to main's (top entry there), merge #16; main into claude/p10-f11-motorcycle, full check, label #18; then main and #18 into this lane, `intoCar()` in the new map click teleport of #16, full check, evaluation
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: conflicts to expect with #16: traffic/vehicles.ts, city-scene.ts, ui-controls.ts, minimap.ts, debug.ts, playtest/browser.ts. One heavy test at a time in the cloud: two killed each other for memory. Your own server on 5173 needs VITE_RD_START=car before tests use it
+- For the user: try it: the game starts on foot, `E` gets in and out, `Shift` runs. Say whether the walking camera (4.5 m behind) and the turning speed feel right
+
+## 2026-12-15 22:32 · WIP P11-F4-T1: play-test on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress P11-F4-T1. Steps: ✅ bot `walk-to-car`, `npm run playtest` PASS · ✅ docs · ⬜ the two pictures of `playtest:browser` looked at · ⬜ full check · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; `npm run playtest` PASS (31 runs, 0 violations, walk-to-car 1,082 m); browser e2e running
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review; #18 waits for its full check
+- Next: pictures, then the full check
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works here until 04:55 UTC. PR #16 brings a click teleport on the big map: it needs intoCar() too
+- For the user: none
+
+## 2026-12-15 21:46 · P11-F3-T2: menus and teleports on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F3-T2: help shows the keys of now; car menu on foot; every teleport takes the car along and puts the person in it
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; menus-on-foot.spec 1/1; on-foot, replay, ui-controls, teleport, ferries unit tests 28/28; the full check has not run on this lane
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review, its full check is running (unit 496/496); #18 waits for its full check
+- Next: P11-F4-T1, play-test on foot (scenario and two pictures written, not run)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. PR #16 brings a click teleport on the big map: it needs intoCar() too. Nothing heavy beside a running acceptance test
+- For the user: none
+
+## 2026-12-15 21:24 · P11-F3-T1: the game starts on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F3-T1: start on foot at the Space Needle, the car 14 m away; `?start=car` and the tests' server start in the car
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; start-on-foot.spec 2/2, on-foot-exit.test 6/6; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F3-T2, help, car menu, teleport and big map on foot
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Your own server on 5173 needs VITE_RD_START=car before tests use it. Nothing heavy beside a running acceptance test: it was killed twice for memory
+- For the user: none
+
+## 2026-12-15 21:21 · P11-F2-T3: F9 replay on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F2-T3: a recording says who is active and where the car stands; older ones load as before
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; replay-on-foot.test 3/3; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F3-T1, the start on foot (written, its browser test is missing)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Nothing heavy beside a running acceptance test (memory)
+- For the user: none
+
+## 2026-12-15 21:21 · P11-F2-T2: E gets in and out · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F2-T2: E key, hint, W A S D to where the camera looks, Shift runs, closer camera, engine off
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; on-foot.spec (browser) and on-foot-exit.test green; camera, audio, ui-controls, boundaries green; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T3, F9 replay on foot (written, next commit)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Beside a running acceptance test one browser test was enough to run the container out of memory
+- For the user: none
+
+## 2026-12-15 21:10 · start P11-F2-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress P11-F2-T2. Steps: ⬜ exit spot and rules (unit test: 50 exits) · ⬜ E key, hint, keys on foot, Shift runs · ⬜ closer camera · ⬜ tests/e2e/on-foot.spec.ts green
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: dd938fa · typecheck; on-foot-scene.test 7/7; related unit tests 69/69; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T2
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19
+- For the user: none
+
+## 2026-12-15 21:08 · P11-F2-T1: the person in the city scene · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: done P11-F2-T1 (headless: possess() swaps person and car, the parked car is fixed, solid, drawn); no key for it yet
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; on-foot-scene.test 7/7; traffic, city-scene, car, motorcycle, character, replay, boundaries 69/69; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T2, the E key, the keys on foot, the closer camera
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. `src/engine/traffic/vehicles.ts` is also changed on #16: keep both sides when main comes in
+- For the user: none
+
+## 2026-12-15 20:57 · start P11-F2-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress P11-F2-T1. Steps: ⬜ on-foot-scene.test red · ⬜ the person in the city scene, possess() swaps · ⬜ parked car frozen, drawn, solid · ⬜ check green
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: a5c6c9c · typecheck, character tests, boundaries; the full check has not run on this lane
+- Review: n.a. yet; PR #16 and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T1, the person in the city scene
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19. Ground under a person must be a trimesh: on a box kilometres wide the controller sinks into it
+- For the user: none
+
+## 2026-12-15 20:08 · P11-F1-T1, P11-F1-T2: a person who walks · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. P10's open tasks all wait for the PC.
+- Status: done P11-F1-T1 (walking body) and P11-F1-T2 (drawn person); neither is in a scene yet
+- Branch: claude/p11-f1-on-foot · PR: draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; character.test 4/4, character-mesh.test 2/2, boundaries 3/3; the full check has not run on this lane
+- Review: n.a. yet; PR #16 and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T1, the person in the city scene (`possess()`, the parked car)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1 needs the PC's GPU and P10-F12-T2 waits for it
+- Watch out: fourth open lane, because #16, #17 and #18 wait for review or checks. Ground under a person must be a trimesh: on a box kilometres wide the controller sinks into it
 ## 2026-12-15 23:06 · lane #18: #16 merged in, full check next · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P10-F11 (motorcycles, the user's order of inbox 2026-12-15 17:15).

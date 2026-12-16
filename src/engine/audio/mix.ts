@@ -9,6 +9,8 @@ export interface AudioInput {
   throttle: number;
   /** 0..1: how busy the surroundings are. */
   city: number;
+  /** false = nobody drives: no engine and no wind (P11). Default true. */
+  engine?: boolean;
 }
 
 /** Gains are 0..1 before the master volume; frequencies in Hz. */
@@ -28,11 +30,12 @@ const clamp01 = (v: number): number => (v > 0 ? Math.min(1, v) : 0); // NaN -> 0
 export function mixFor(i: AudioInput): AudioMix {
   const v = clamp01(Math.abs(i.speed) / i.topSpeed);
   const t = clamp01(i.throttle);
+  const on = i.engine === false ? 0 : 1;
   return {
     engineHz: 48 + 112 * v + 14 * t,
-    engineGain: 0.28 + 0.22 * v + 0.3 * t,
+    engineGain: on * (0.28 + 0.22 * v + 0.3 * t),
     engineCutoffHz: 260 + 500 * v + 640 * t,
-    windGain: 0.75 * v * v,
+    windGain: on * 0.75 * v * v,
     windHz: 350 + 850 * v,
     cityGain: 0.3 * clamp01(i.city),
   };

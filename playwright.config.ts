@@ -14,7 +14,8 @@ export default defineConfig({
     command: `npm run dev -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
-    env: { VITE_RD_TIME: 'noon' }, // the game's default is the real time in Seattle; tests that read pixels need one light
+    // the game's defaults are the real time in Seattle and a start on foot; tests that read pixels need one light, and tests drive
+    env: { VITE_RD_TIME: 'noon', VITE_RD_START: 'car' },
   },
   use: {
     baseURL: `http://localhost:${PORT}`,

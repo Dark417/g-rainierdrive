@@ -1769,8 +1769,119 @@
       "check": "npx playwright test tests/e2e/light.spec.ts",
       "passes": false,
       "notes": "2026-12-15: from the user (inbox 17:15)."
+    },
+    {
+      "id": "P11-F1-T1",
+      "phase": "P11",
+      "title": "A person who walks: capsule on Rapier's character controller, walk and run, curbs, walls",
+      "status": "done",
+      "depends": [],
+      "tier": "hard",
+      "group": "P11-F1",
+      "check": "npx vitest run tests/unit/character.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | Done 2026-12-15: 4 tests. Rapier's controller skipped one step in five when pushed down on flat ground; without the push and with a nudge of 1e-3 it is 2 in 19,200 on a trimesh. On a box 4 km wide it sinks 15 cm (float precision): use trimesh ground."
+    },
+    {
+      "id": "P11-F1-T2",
+      "phase": "P11",
+      "title": "The drawn person: low-poly figure, limbs swing with the way walked",
+      "status": "done",
+      "depends": [
+        "P11-F1-T1"
+      ],
+      "tier": "normal",
+      "group": "P11-F1",
+      "check": "npx vitest run tests/unit/character-mesh.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | Done 2026-12-15: 2 tests. Not in a scene yet (P11-F2-T1)."
+    },
+    {
+      "id": "P11-F2-T1",
+      "phase": "P11",
+      "title": "The person in the city scene: possess() swaps person and car; the parked car is frozen, drawn and solid, also after its chunks unloaded",
+      "status": "done",
+      "depends": [
+        "P11-F1-T2"
+      ],
+      "tier": "hard",
+      "group": "P11-F2",
+      "check": "npx vitest run tests/unit/on-foot-scene.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 7/7. Scene.person and Scene.car (both optional); Vehicle.hold(pose) makes the car a fixed body. The parked place is kept in world coordinates and set again at every origin shift: without it the car was 5.5 km off after a 7 km trip (test red without that line). Traffic: step(..., { parked, onFoot }); on foot an NPC brakes only within 1.75 m of its line and waits 8 s before it dissolves (1.5 s before a car)."
+    },
+    {
+      "id": "P11-F2-T2",
+      "phase": "P11",
+      "title": "E gets in and out: distance and speed rules, a free spot beside the car, hint on screen; W A S D follow the camera, Shift runs; closer camera on foot",
+      "status": "done",
+      "depends": [
+        "P11-F2-T1"
+      ],
+      "tier": "hard",
+      "group": "P11-F2",
+      "check": "npx playwright test tests/e2e/on-foot.spec.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: on-foot.spec green; unit on-foot-exit.test: 399 of 400 random car places (a quarter on bridges, a third 1 m from the road edge) have a spot: left 361, right 37, behind 1. Picture looked at: the person, the car and the hint are readable. The parked car's cyan see-through pass shows on its wheels when the camera is this close (it was there before, 12 m away it is not noticed)."
+    },
+    {
+      "id": "P11-F2-T3",
+      "phase": "P11",
+      "title": "F9 replay on foot: the recording says who is active and where the car stands; older recordings still load",
+      "status": "done",
+      "depends": [
+        "P11-F2-T2"
+      ],
+      "tier": "normal",
+      "group": "P11-F2",
+      "check": "npx vitest run tests/unit/replay-on-foot.test.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 3/3. DebugRecording.onFoot = { car?, changes: [{ tick, pose }] }, optional; walk, get in, drive, get out, walk replays with 0.0000 m off for person and car. Recordings without it put the player back into the car first."
+    },
+    {
+      "id": "P11-F3-T1",
+      "phase": "P11",
+      "title": "The new start: on foot at the Space Needle, the car 10 to 30 m away; ?start=car and the tests' server start in the car (W1 = A)",
+      "status": "done",
+      "depends": [
+        "P11-F2-T2"
+      ],
+      "tier": "normal",
+      "group": "P11-F3",
+      "check": "npx playwright test tests/e2e/start-on-foot.spec.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 2/2; unit test in on-foot-exit.test. The person starts 14.0 m from the car at (52.7, 75.9), looking at it, so W alone walks there. Picture looked at."
+    },
+    {
+      "id": "P11-F3-T2",
+      "phase": "P11",
+      "title": "Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it",
+      "status": "done",
+      "depends": [
+        "P11-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P11-F3",
+      "check": "npx playwright test tests/e2e/menus-on-foot.spec.ts",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 1/1. intoCar(scene) runs before every teleport: menu, car menu's start spot, map search, ferry, __rd.teleport, autopilot. PR #16 adds a click teleport on the big map: call intoCar there when main comes in."
+    },
+    {
+      "id": "P11-F4-T1",
+      "phase": "P11",
+      "title": "Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation",
+      "status": "done",
+      "depends": [
+        "P11-F2-T3",
+        "P11-F3-T2"
+      ],
+      "tier": "normal",
+      "group": "P11-F4",
+      "check": "npm run playtest",
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor). | 2026-12-16 cloud: full check of the lane: unit 531/531, acceptance P0 to P9 headless 88/88 (with the play-test, walk-to-car in it), browser 90/93 (red: the three PC-only tests; menus-on-foot.spec ran alone after its fix). P11 evaluation READY (self-check): F11.1 start-on-foot.spec; F11.2 character.test, on-foot.spec; F11.3 on-foot-scene.test, on-foot-exit.test, on-foot.spec; exit = bot walk-to-car, 0 violations; no acceptance test changed, none skipped. Review by another vendor on the PC is open."
     }
   ],
-  "done": 111,
-  "total": 121
+  "done": 121,
+  "total": 129
 }

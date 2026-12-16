@@ -3,7 +3,7 @@ import type { Pose, Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
 import type { KeyboardInput } from './input';
 import type { ControlInput, Stepper } from './loop';
-import type { LatLon, Scene, VehicleAppearance } from './game';
+import { intoCar, type LatLon, type Scene, type VehicleAppearance } from './game';
 
 const BODIES = new Set<string>(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle'] satisfies VehicleAppearance['body'][]);
 
@@ -19,6 +19,13 @@ export interface DebugRecording {
   traffic?: unknown;
   /** What was driven: a motorcycle does not go where a car goes. Absent in older recordings, which play with the vehicle at hand. */
   vehicle?: VehicleAppearance;
+  /** Only when the player was on foot at some time (P11); absent = in the car all the time, as in every older recording. */
+  onFoot?: {
+    /** The player walked at `spawn`, which is then the person's pose, and the car stood here. */
+    car?: Pose;
+    /** Before input `tick` the player got out and stood at `pose`, or got into the car (`pose` null). */
+    changes: { tick: number; pose: Pose | null }[];
+  };
 }
 
 export type DebugState = VehicleState & { roadName: string; inConstraint: boolean; fps: number; frameMsP95: number };
@@ -124,6 +131,7 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
   const inputs: ControlInput[] = [];
   const poses: Pose[] = [];
   const speeds: number[] = [];
+  const cars: (Pose | null)[] = []; // where the car stood before each step; null = the player was in it
   const traffic: unknown[] = []; // the scene's traffic snapshot before each recorded step (scenes with traffic only)
   return {
     step(input) {
@@ -131,12 +139,14 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
       inputs.push({ ...input });
       poses.push({ position: { ...pose.position }, rotation: { ...pose.rotation } });
       speeds.push(speed);
+      cars.push(scene.car && scene.active === scene.person ? scene.car.state().pose : null);
       const snap = scene.trafficSnapshot?.() ?? null;
       if (snap !== null) traffic.push(snap);
       if (inputs.length > capacity) {
         inputs.shift();
         poses.shift();
         speeds.shift();
+        cars.shift();
       }
       if (traffic.length > inputs.length) traffic.shift();
       scene.step(input);
@@ -149,6 +159,10 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
       if (traffic.length > 0 && traffic.length === inputs.length) rec.traffic = structuredClone(traffic[0]);
       const vehicle = scene.vehicleAppearance?.();
       if (vehicle) rec.vehicle = structuredClone(vehicle);
+      if (cars.some((c) => c !== null)) {
+        const changes = cars.flatMap((c, tick) => (tick > 0 && (c === null) !== (cars[tick - 1] === null) ? [{ tick, pose: c && poses[tick] }] : []));
+        rec.onFoot = structuredClone({ ...(cars[0] ? { car: cars[0] } : {}), changes });
+      }
       return rec;
     },
   };
@@ -269,12 +283,14 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const { constraint, toLocal } = scene;
         if (!constraint || !toLocal) throw new Error('__rd.teleport(lat/lon) needs a scene on the map (P1 corridor); pass a scene pose name');
         if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) throw new Error('__rd.teleport: lat and lon must be finite numbers');
+        intoCar(scene);
         scene.active.spawn(constraint.nearestValidPose(toLocal(p), { planar: true }));
         return jumped();
       }
       const poses = scene.safePoses ?? {};
       const pose = Object.prototype.hasOwnProperty.call(poses, p) ? poses[p] : undefined;
       if (!pose) throw new Error(`__rd.teleport: unknown pose "${p}"; available: ${Object.keys(poses).join(', ') || '(none)'}`);
+      intoCar(scene);
       scene.active.spawn(pose);
       jumped();
     },
@@ -285,6 +301,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       if (!route) throw new Error(`__rd.autopilot: unknown route "${name}"; available: ${Object.keys(routes).join(', ') || '(none)'}`);
       const { toLocal } = scene;
       if (!toLocal || !deps.followRoute) throw new Error('__rd.autopilot needs a scene on the map (P1 corridor)');
+      intoCar(scene);
       const local = route.map((p) => toLocal(p));
       const car = scene.active.state();
       const { constraint } = scene;
@@ -378,10 +395,30 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         const err = scene.checkTraffic?.(rec.traffic);
         if (err) throw new Error(`__rd.replay: ${err}`);
       }
+      const walk = rec.onFoot, { car, person } = scene;
+      if (walk !== undefined) {
+        const okPose = (q: Pose | null | undefined) => !!q?.position && !!q.rotation && finite(q.position.x, q.position.y, q.position.z, q.rotation.x, q.rotation.y, q.rotation.z, q.rotation.w);
+        const okChanges = Array.isArray(walk?.changes) && walk.changes.every((c) => !!c && Number.isInteger(c.tick) && c.tick >= 0 && (c.pose === null || okPose(c.pose)));
+        if (!okChanges || (walk.car !== undefined && !okPose(walk.car))) throw new Error('__rd.replay: onFoot must have changes [{tick, pose}] and, when it starts on foot, the place of the car');
+        if (!car || !person) throw new Error('__rd.replay: the player cannot get out of the car in this scene');
+      }
       if (look) scene.setVehicleAppearance?.(look);
-      scene.active.spawn(rec.spawn, rec.speed ?? 0);
+      intoCar(scene);
+      if (walk?.car) {
+        car!.spawn(walk.car);
+        person!.spawn(rec.spawn, rec.speed ?? 0);
+        scene.possess(person!);
+      } else scene.active.spawn(rec.spawn, rec.speed ?? 0);
       if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
-      for (const input of rec.inputs) scene.step(input);
+      const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
+      rec.inputs.forEach((input, tick) => {
+        const to = changes.get(tick);
+        if (to) {
+          person!.spawn(to);
+          scene.possess(person!);
+        } else if (to === null) scene.possess(car!);
+        scene.step(input);
+      });
     },
     async report(note = '') {
       const api = this as unknown as DebugApi;

@@ -38,6 +38,17 @@ export interface VehicleAppearance {
 export interface Scene {
   active: Vehicle;
   possess(next: Vehicle): void;
+  /** The player's car, also while the player is out of it. Present where the player can get out (P11), like `person`. */
+  car?: Vehicle;
+  /**
+   * The player on foot. Give it a place with `spawn()`, then `possess()` it: the car stays where it is, fixed and solid.
+   * `possess(car)` takes the person out of the world again.
+   */
+  person?: Vehicle;
+  /** The player gets into the car or out of it. Returns why that is not possible now, or null when it is done. */
+  getInOut?(): string | null;
+  /** The start of the game on foot (P11): the player stands a few steps from the parked car. */
+  startOnFoot?(): void;
   constraint: WorldConstraint | null;
   scenery: Scenery;
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */
@@ -72,6 +83,11 @@ export interface Scene {
   /** Puts the active vehicle back at `constraint.nearestValidPose`, upright and at rest. */
   reset?(): void;
   dispose(): void;
+}
+
+/** Before a teleport: a player on foot gets into the car first, so that the car comes along (P11). */
+export function intoCar(scene: Scene): void {
+  if (scene.car && scene.active === scene.person) scene.possess(scene.car);
 }
 
 export interface GameDefinition {
