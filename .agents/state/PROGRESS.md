@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 04:20 · P12-F6-T1: play-tests pass, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1: ✅ five pictures from the air looked at · ✅ `playtest` and `playtest:browser` PASS · ✅ evaluation (self-check), findings fixed · ⬜ full check on d100b37, running until about 10:55 UTC · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d100b37 · both play-tests PASS; full check running (docs only after that commit)
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: the 08:55 run labels #20 `needs-review` when the check is green
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: no code changes on this lane while the check runs
+- For the user: none
+
 ## 2026-12-16 04:13 · two runs on this lane: who does what · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.

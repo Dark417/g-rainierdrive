@@ -2001,7 +2001,7 @@
       "group": "P12-F6",
       "check": "npm run playtest",
       "passes": false,
-      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: no longer waits for the wingsuit (blocked on the user). | 2026-12-16 cloud: the bot is written (scenario soar-camp-muir in npm run playtest: 36,000 ticks, 0 violations, 17 s). Left: pictures, P12 evaluation."
+      "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: no longer waits for the wingsuit (blocked on the user). | 2026-12-16 cloud: the bot is written (scenario soar-camp-muir in npm run playtest: 36,000 ticks, 0 violations, 17 s). Left: pictures, P12 evaluation. | 2026-12-16 cloud: npm run playtest PASS (soar-camp-muir 36,000 ticks, 0 violations); playtest:browser PASS, 25 pictures, five of them in the air, looked at: towns are pale patches in the aerial picture, ridges clear, forest near. Left to see: dark shards of terrain 25 to 30 km off where the sheet comes up through it. Evaluation as a self-check: no P1; 3 P2 and 5 P3. Fixed: the play-test's HUD rule in the air, landing under the floor, hanging in the air, traffic of a replay at 300 m, missing decision rows. Not confirmed: the hitch; measured in the cloud the forest is placed again in 20 to 28 ms every 120 m, under one frame of 33 ms, once 40 to 78 ms at the take-off. Open for the PC: frame time in the air."
     }
   ],
   "done": 127,
