@@ -1705,15 +1705,15 @@
       "id": "P10-F11-T1",
       "phase": "P10",
       "title": "Motorcycle for the player: own physics feel (lean, lighter), in the car menu",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F9-T2"
       ],
       "tier": "hard",
       "group": "P10-F11",
       "check": "npx vitest run tests/unit/motorcycle.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15: check 8/8 (whole city loop on it in 2 min of test time). 280 kg, 1,900 N; 0 to 100 km/h under 70 % of a car's time; lean to 43 degrees. Found on the way: thrown over backwards by a bump on 5th Avenue at 22 m/s (damped), and with a sharper steering than the cars' the autopilot cut corners onto the sidewalk and stuck at a wall: its steering now turns as tightly as a car's."
     },
     {
       "id": "P10-F11-T2",

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:30 · P10-F11-T1: the motorcycle · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: done P10-F11-T1; P10-F11-T2 next (code in, test green)
+- Branch: claude/p10-f11-motorcycle · PR: draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck; motorcycle.test 8/8 with the whole city loop; full check not run yet
+- Review: n.a. yet; PR #16 needs-review, PR #17 being checked
+- Next: tick P10-F11-T2, then the full check of this lane
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: this lane starts from main without PR #16; files in common with PR #16: city-scene.ts, docs. Merge main in when #16 is merged
+- For the user: feel of the motorcycle: pick it with C and say whether it should turn more sharply or go faster than the cars' 30 m/s
+
 ## 2026-12-15 19:27 · WIP P10-F11-T1, P10-F11-T2: the loop ride, motorcycles in traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

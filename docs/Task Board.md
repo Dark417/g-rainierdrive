@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 104 / 120**
+**Done 105 / 120**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -104,7 +104,7 @@
   - [x] `P9-3` Two-state place & street search + teleport in #bigmap and __rd API
   - [x] `P9-4` Full-map 200-segment random road health-check tool & 1-hour endurance acceptance
   - [x] `P9-5` P9 browser playtest (Portland/Tacoma shots), docs sync, P3-P9 regression & eval (READY: P9)
-- [ ] **P10** (15/31)
+- [ ] **P10** (16/31)
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` Catalog = the user's final 9 (Model Y, Cybertruck; Camry, RAV4, 4Runner, Highlander, Tacoma, Tundra; Ascent): 6 new procedural models (pickup body for Cybertruck, Tacoma, Tundra), drop Model 3, Outback, Forester (saved rd.car falls back); car menu lists 9
     - [x] `P10-F5-T2` NPC traffic uses every catalog model; all 9 models appear in a 200-car sample
@@ -142,8 +142,8 @@
     - [ ] `P10-F10-T3` Hero route: Pacific Northwest trees (Douglas fir, cedar) along the road, seeded, instanced
     - [ ] `P10-F10-T4` Real terrain at Rainier (P12 plan F1, card G2 = B): flying boxes in the scenery cache, one height function
     - [ ] `P10-F10-T5` Hero route: scripted drive Space Needle to Paradise, pictures at 8 places
-  - [ ] **P10-F11** (0/2)
-    - [ ] `P10-F11-T1` Motorcycle for the player: own physics feel (lean, lighter), in the car menu
+  - [ ] **P10-F11** (1/2)
+    - [x] `P10-F11-T1` Motorcycle for the player: own physics feel (lean, lighter), in the car menu
     - [ ] `P10-F11-T2` Motorcycles in NPC traffic
   - [ ] **P10-F12** (0/2)
     - [ ] `P10-F12-T1` Light step S0 of the Detail Plan: frame time and memory at 5 fixed spots on the PC · blocked
