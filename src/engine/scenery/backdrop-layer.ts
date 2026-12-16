@@ -1,6 +1,6 @@
 // P10-F7-T2: the far backdrop in the scene: ridges from BACKDROP_SWAP_M on are curtains (`backdrop.ts`), nearer ones the far
 // terrain mesh, where there is one (card C14).
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D, type WebGLProgramParametersWithUniforms } from 'three';
 import { BACKDROP_REGIONS, backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
 import { curvatureDrop } from './far';
 import { buildHighHorizon, highPlaceAt, type HighHorizonJson } from './high-horizon';
@@ -52,6 +52,8 @@ export interface BackdropLayer {
   readonly group: Group;
   /** The far terrain's tiles; the layer draws what of them lies within BACKDROP_SWAP_M, to the metre and not tile by tile. */
   setTerrain(tiles: readonly Object3D[]): void;
+  /** Near terrain of the same place: from above it turns pale with distance like the far terrain, or the line between the two shows. */
+  tint(m: Material): void;
   /** Every frame, with where the camera is (not where it is going); `y` = its height above the sea, 0 when not given. */
   update(cam: { x: number; y?: number; z: number }): void;
   region(): string;
@@ -101,6 +103,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   sheet.frustumCulled = false;
   sheet.userData = { daylight: 'sky', clearOnly: true };
   sheet.layers.disableAll();
+  // The sheet is drawn before everything but the sky, and its depths are forgotten: it only fills in where no terrain is. With
+  // its depths kept it covered the valleys of the terrain from 20 to 30 km and left the hilltops as dark pieces.
+  sheet.renderOrder = -1;
+  sheet.onAfterRender = (renderer) => renderer.clearDepth();
   group.add(sheet);
   let above = false;
   let place = ''; // whose sheet it is
@@ -136,19 +142,22 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
   const pale = { value: 0 }; // 1 = seen from above
+  const paleWithDistance = (s: WebGLProgramParametersWithUniforms): void => {
+    s.uniforms.clipEye = { value: clip.eye };
+    s.uniforms.pale = pale;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform float pale;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => v.toFixed(4)).join(', ')}), pale * ${PALE.most} * smoothstep(${PALE.from}.0, ${clip.radius}.0, distance(vPlan, clipEye)));`);
+  };
   const clipTerrain = (m: Material): void => {
     m.userData.clip = clip;
     const own = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
       own.call(m, s, r);
-      s.uniforms.clipEye = { value: clip.eye };
-      s.uniforms.pale = pale;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform float pale;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => v.toFixed(4)).join(', ')}), pale * ${PALE.most} * smoothstep(${PALE.from}.0, ${clip.radius}.0, distance(vPlan, clipEye)));`)
-        .replace('void main() {', `void main() {\nif (distance(vPlan, clipEye) >= ${clip.radius}.0) discard;`);
+      paleWithDistance(s);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `void main() {\nif (distance(vPlan, clipEye) >= ${clip.radius}.0) discard;`);
     };
     m.needsUpdate = true;
   };
@@ -183,6 +192,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
       });
       at = null;
     },
+    tint(m) { m.onBeforeCompile = paleWithDistance; },
     update(cam) {
       clip.eye.set(cam.x, cam.z);
       let used = 0;

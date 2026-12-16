@@ -19,6 +19,7 @@ import { buildFarMountains, createCuts, createSkyDome, createWaterPlane } from '
 import type { Scenery, SceneryStats } from './index';
 import {
   SITE_REACH_M,
+  SITE_WHOLE_ZOOM,
   bboxesOverlap,
   distToBox,
   hasFineImagery,
@@ -546,8 +547,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   };
 
   const siteOf = (id: TileId): TerrainSite | undefined => {
-    const box = tileGeoBbox(id);
-    return bboxesOverlap(box, manifest!.areas!.near) ? undefined : sites.find((s) => bboxesOverlap(box, s.box));
+    // a tile beside the box belongs to the site when the tile of SITE_WHOLE_ZOOM it lies in does
+    const dz = Math.max(0, id.z - SITE_WHOLE_ZOOM);
+    const box = tileGeoBbox({ z: id.z - dz, x: id.x >> dz, y: id.y >> dz });
+    return bboxesOverlap(tileGeoBbox(id), manifest!.areas!.near) ? undefined : sites.find((s) => bboxesOverlap(box, s.box));
   };
 
   const requestTile = (id: TileId, bounds: TileBoundsLocal): void => {
@@ -609,6 +612,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       const mat = item.tex
         ? new MeshLambertMaterial({ map: item.tex, color: 0xffffff })
         : new MeshLambertMaterial({ color: 0x6f8465 });
+      backdrop?.tint(mat);
       const mesh = new Mesh(geo, mat);
       terrainGroup.add(mesh);
       activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
@@ -716,7 +720,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     for (const [k, s] of sites.entries()) {
       siteTiles[k] = [];
       if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > (s.reachM ?? SITE_REACH_M)) continue;
-      const own = selectQuadtreeTiles(cameraPos, enu, { nearBbox: s.box, detail: detail === 'fine' ? 'medium' : detail, minZoom: 11, maxZoom: 16 });
+      const own = selectQuadtreeTiles(cameraPos, enu, { nearBbox: s.box, detail: detail === 'fine' ? 'medium' : detail, minZoom: 11, maxZoom: 16, wholeZoom: SITE_WHOLE_ZOOM });
       leaves.push(...own);
       siteTiles[k] = own.map((t) => `${t.z}/${t.x}/${t.y}`);
     }
@@ -754,7 +758,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     }
     // the coarse terrain of a site goes when its own tiles are built, and comes back when the camera leaves
     siteTiles.forEach((own, k) => { covered[k] = siteCovered(covered[k] ?? false, own, activeTiles); });
-    if (sites.length) farGroup.traverse((m) => { if (m.userData.site !== undefined) m.visible = !covered[m.userData.site as number]; });
+    if (sites.length) {
+      farGroup.traverse((m) => {
+        const { site, tile } = m.userData as { site?: number; tile?: string };
+        if (site !== undefined) m.visible = !(tile ? activeTiles.has(tile) : covered[site]);
+      });
+    }
     updateBuildings(cameraPos);
   };
 

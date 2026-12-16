@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 05:20 · P12-F4-T3: no dark pieces of terrain from the air · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F4-T3 (left over from the pictures of P12-F6-T1): ✅ two causes found, each with a test that failed first · ✅ fixed · ✅ pictures with real terrain from all three launch places looked at · ⬜ full check of this commit
+- Branch: claude/p12-f4-far-shards (stacked on claude/p12-f2-wing) · PR: its own draft, base claude/p12-f2-wing · Base: main@60f01e6
+- Verified: this commit · typecheck, `terrain-boxes` and `backdrop-swap` 22/22, `backdrop.spec` 3/3; full check running
+- Review: #16, #17, #18, #19 merged, review-pending; #20 needs-review, checked by the 09:55 run, which also merges it
+- Next: full check here; after #20 is merged: `origin/main` in, base of this pull request to `main`, label `needs-review`
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: this fix is not in #20; frame time in the air is measured on no real GPU yet
+- For the user: see the 04:53 entry (fly once, PC for the two fetch tools and frame times, merged pull requests without a review)
+
 ## 2026-12-16 05:02 · start mark: dark terrain pieces 25 to 30 km off (P12-F4-T3, left over) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
