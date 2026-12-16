@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 06:02 · Fix #20: the corridor scene loads 1.2 s sooner; full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress, full check of this commit. ✅ every P12 task except P12-F5-T1 · ✅ the cause of the red P1 load test: the road surface was triangulated as one polygon with 1,205 holes; now in parts · ✅ walls and colliders the same (hash), pictures at four places the same pixel by pixel · ⬜ typecheck, unit, e2e · ⬜ acceptance headless, then browser · ⬜ `playtest`
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: this commit · P0 and P1 browser acceptance 12/12; loading the corridor scene 4.4 to 5.7 s before, 2.9 to 3.4 s now (warm server, same machine)
+- Review: #20 needs-review, new code in this commit; #16, #17, #18, #19 merged, review-pending
+- Next: this run writes the result of the check here and then follows the review and merge rule. Other runs: please do not merge #20 before that entry; claude/p12-f4-far-shards (#21) belongs to the 10:55 run
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: frame time in the air is measured on no real GPU yet
+- For the user: see the 05:46 entry (fly once, PC for the two fetch tools and frame times, four merged pull requests without a review). Its card 4 (P1 load test) is settled by this fix if the full check agrees
+
 ## 2026-12-16 05:58 · start mark: the P1 load test red again, the corridor scene starts too slowly (Fix #20) · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.

@@ -22,6 +22,11 @@ export interface Corridor extends WorldConstraint {
   readonly polygons: Vec3[][][];
   /** Layer of each polygon (all 0 when not layered); polygons are ordered by layer. */
   readonly polygonLayer: number[];
+  /**
+   * Flat corridor only: the area of `polygons` cut for drawing, as polygons of at most about 2 km that overlap where they
+   * meet. One polygon over a whole city has more than a thousand holes, and triangulating it walks its outline per hole.
+   */
+  drawPolygons?(): Vec3[][][];
   /** Wall segments `x1, z1, x2, z2`, one per edge of every ring (outer and holes); layered: minus the layer-change openings. */
   readonly walls: Float32Array;
   /** Road surface height at both ends of each wall segment: `y1, y2`. */
@@ -167,6 +172,8 @@ class SegIndex {
   private low = 0;
   private start = new Int32Array(1);
   private list = new Int32Array(0);
+  /** The same bands, each from its easternmost segment to the west: `inside` stops at the first one west of its point. Made on first use. */
+  private eastFirst: Int32Array | null = null;
   constructor(readonly segs: Float32Array) {
     const n = segs.length / 4;
     if (n === 0) return;
@@ -190,15 +197,24 @@ class SegIndex {
     return [at(b0), at(b1 + 1)];
   }
 
+  private sortEastFirst(): Int32Array {
+    const w = this.segs, out = this.list.slice();
+    const maxX = (k: number): number => Math.max(w[k * 4], w[k * 4 + 2]);
+    for (let i = 0; i < this.start.length - 1; i++) out.subarray(this.start[i], this.start[i + 1]).sort((a, b) => maxX(b) - maxX(a));
+    return out;
+  }
+
   /** Even-odd ray cast towards +x over the segments of p's band. */
   inside(px: number, pz: number): boolean {
     const w = this.segs;
     let odd = false;
     const i = Math.floor(pz / BAND) - this.low;
     if (!(i >= 0 && i < this.start.length - 1)) return false;
+    const list = (this.eastFirst ??= this.sortEastFirst());
     for (let j = this.start[i]; j < this.start[i + 1]; j++) {
-      const k = this.list[j];
+      const k = list[j];
       const x1 = w[k * 4], z1 = w[k * 4 + 1], x2 = w[k * 4 + 2], z2 = w[k * 4 + 3];
+      if (x1 < px - 1 && x2 < px - 1) break; // 1 m: more than the rounding of the crossing below
       if ((z1 > pz) !== (z2 > pz) && px < x1 + ((pz - z1) / (z2 - z1)) * (x2 - x1)) odd = !odd;
     }
     return odd;
@@ -326,8 +342,11 @@ function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
   return cur[0] ?? [];
 }
 
-/** Union of pieces: quantized to 1 mm, merged spatially (100 m -> 2 km -> global), simplified rings, small holes dropped. */
-function unionRings(pieces: Polygon[]): Pair[][][] {
+/**
+ * Union of pieces: quantized to 1 mm, merged spatially (100 m -> 2 km -> global), simplified rings, small holes dropped.
+ * `parts` receives the same area as overlapping polygons of at most about 2 km each (see `Corridor.drawPolygons`).
+ */
+function unionRings(pieces: Polygon[], parts?: Pair[][][]): Pair[][][] {
   // Quantize to 1 mm so nearly-coincident vertices never trigger polygon-clipping sweep-line loops.
   const q = (v: number): number => Math.round(v * 1000) / 1000;
   const tiles = new Map<string, Polygon[]>();
@@ -348,14 +367,23 @@ function unionRings(pieces: Polygon[]): Pair[][][] {
     if (arr) arr.push(part); else macro.set(mk, [part]);
   }
   const macroParts = [...macro.values()].map((arr) => safeUnion(arr));
+  const bigHole = (h: Pair[]): boolean => h.length >= 3 && Math.abs(signedArea(h)) >= MIN_HOLE_AREA;
+  for (const part of parts ? macroParts : []) {
+    for (const poly of part) {
+      const outer = simplify(poly[0]);
+      if (outer.length >= 3) parts!.push([outer, ...poly.slice(1).map(simplify).filter(bigHole)]);
+    }
+  }
   const merged: MultiPolygon = safeUnion(macroParts);
   // simplify rings, drop holes under 20 m^2 (R5).
   const rings2d: Pair[][][] = [];
   for (const poly of merged) {
     const outer = simplify(poly[0]);
     if (outer.length < 3) continue;
-    const holes = poly.slice(1).map(simplify).filter((h) => h.length >= 3 && Math.abs(signedArea(h)) >= MIN_HOLE_AREA);
-    rings2d.push([outer, ...holes]);
+    const holes = poly.slice(1).map(simplify);
+    rings2d.push([outer, ...holes.filter(bigHole)]);
+    // a small hole between two parts is in neither of them: it is filled on its own
+    for (const h of parts ? holes : []) if (h.length >= 3 && !bigHole(h)) parts!.push([h]);
   }
   return rings2d;
 }
@@ -604,9 +632,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   const rings2d: Pair[][][] = [];
   const polygonLayer: number[] = [];
   const polygonGroup: number[] = [];
+  const drawParts: Pair[][][] = [];
   const ringIndex = new Map<number, SegIndex>();
   for (const l of layered ? [] : layers) {
-    const r = unionRings(pieces.get(l)!);
+    const r = unionRings(pieces.get(l)!, drawParts);
     for (const poly of r) { rings2d.push(poly); polygonLayer.push(layerOfGroup(l)); polygonGroup.push(l); }
     ringIndex.set(l, new SegIndex(new Float32Array(ringSegments(r))));
   }
@@ -1791,6 +1820,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   return {
     get polygons() { return layered ? allPolygons().polygons : polygons; },
+    drawPolygons: layered ? undefined : () => drawParts.map((poly) => poly.map((r) => r.map(([x, z]): Vec3 => ({ x, y: 0, z })))),
     get polygonLayer() { return layered ? allPolygons().polygonLayer : polygonLayer; },
     get polygonGroup() { return layered ? allPolygons().polygonGroup : polygonGroup; },
     edgeGroup: groupOf,
