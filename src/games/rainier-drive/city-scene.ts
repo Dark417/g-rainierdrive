@@ -51,7 +51,7 @@ import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpo
 import { LAUNCHES, type LaunchPlace } from './launches';
 import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
-import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, onSidewalk } from './sidewalk';
+import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, motorwayShoulders, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
 import highHorizon from '../../../data/high-horizon.json';
 
@@ -182,6 +182,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let tileCovered: ((x: number, z: number) => boolean) | undefined;
     const grounds = new Map<string, { build(): void; remove(): void; at(x: number, z: number): number | null; built(): boolean }>();
     const country = createCountry(graph, enu);
+    const shoulders = new Map<RoadChunkData, ReturnType<typeof motorwayShoulders>>(); // made once per chunk
     /** Set with terrain tiles: tells the scenery where plain ground lies. */
     let onGrounds: ((boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[]) => void) | null = null;
     const groundsChanged = (): void => {
@@ -224,6 +225,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
                 for (const [part, color] of [[indices.subarray(0, grassIndices), GRASS_COLOR], [indices.subarray(grassIndices), BRICK_COLOR]] as const) {
                   if (part.length > 0) planted.push(view.addRemovableMesh!(high, part, { color }));
                 }
+              }
+              let shoulder = shoulders.get(chunk);
+              if (shoulder === undefined) shoulders.set(chunk, (shoulder = motorwayShoulders(graph, chunk.lines)));
+              if (shoulder) {
+                const o = [0, 1, 2].map((m) => chunk.positions[m] - shiftedPos[m]), local = (a: Float32Array): Float32Array => a.map((v, k) => v - o[k % 3]);
+                planted.push(view.addRemovableMesh!(local(shoulder.positions), shoulder.indices, { color: SHOULDER_COLOR }));
+                shiftedLines = local(shoulder.lines);
               }
               const lines = shiftedLines.length > 0 ? view.addRemovableLines3d!(shiftedLines, { color: 0xffffff }) : null;
               let groundMesh: { remove(): void } | null = null;

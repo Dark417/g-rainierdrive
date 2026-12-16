@@ -54,6 +54,58 @@ export function sidewalkOf(graph: RoadGraph, enu: Enu): SoftStrip {
   };
 }
 
+/** Motorways and ramps have their shoulder inside the wall, which stays where it is: so much (m) of the drawn road, outside the white line. */
+export const MOTORWAY_SHOULDER_M = 0.8;
+/** It is drawn this far (m) under the white line, which lies 4 cm over the road. */
+const UNDER_LINE = 0.02;
+const hasShoulder = (e: RoadEdge): boolean => /^motorway/.test(e.highway) || e.highway === 'trunk_link';
+
+/**
+ * The shoulders of the motorways and ramps along `lines` (white lines at the road's edge, x1, y1, z1, x2, y2, z2): a strip
+ * of asphalt between each line and where it belongs, MOTORWAY_SHOULDER_M further in, and all lines with those moved there.
+ * Null when there is none. A strip lies only where the road has an edge, so none crosses the mouth of a ramp.
+ */
+export function motorwayShoulders(graph: RoadGraph, lines: Float32Array): { positions: Float32Array; indices: Uint32Array; lines: Float32Array } | null {
+  const own: number[] = [], inward = new Map<string, { x: number; z: number }>();
+  const key = (k: number): string => `${Math.round(lines[k] * 20)},${Math.round(lines[k + 1] * 5)},${Math.round(lines[k + 2] * 20)}`;
+  for (let k = 0; k < lines.length; k += 6) {
+    const x = (lines[k] + lines[k + 3]) / 2, y = (lines[k + 1] + lines[k + 4]) / 2, z = (lines[k + 2] + lines[k + 5]) / 2;
+    for (const e of graph.edgesNear(x - 1, z - 1, x + 1, z + 1)) {
+      if (!hasShoulder(e)) continue;
+      let best = Infinity, dx = 0, dz = 0;
+      for (let i = 1; i < e.points.length; i++) {
+        const a = e.points[i - 1], b = e.points[i], ux = b.x - a.x, uz = b.z - a.z, l2 = ux * ux + uz * uz;
+        const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * ux + (z - a.z) * uz) / l2));
+        const qx = a.x + t * ux - x, qz = a.z + t * uz - z, d = Math.hypot(qx, qz);
+        if (d < best && Math.abs(a.y + t * (b.y - a.y) - y) < 2) { best = d; dx = qx / d; dz = qz / d; }
+      }
+      // the line along this road's own edge, not the end wall of a side road
+      const L = Math.hypot(lines[k + 3] - lines[k], lines[k + 5] - lines[k + 2]);
+      if (Math.abs(best - e.width / 2) > 0.3 || L === 0 || Math.abs((lines[k + 3] - lines[k]) * dx + (lines[k + 5] - lines[k + 2]) * dz) > 0.5 * L) continue;
+      own.push(k);
+      for (const v of [k, k + 3]) {
+        const n = inward.get(key(v));
+        if (n) { n.x += dx; n.z += dz; } else inward.set(key(v), { x: dx, z: dz });
+      }
+      break;
+    }
+  }
+  if (own.length === 0) return null;
+  const out = lines.slice(), positions: number[] = [], indices: number[] = [];
+  for (const k of own) {
+    const base = positions.length / 3;
+    for (const v of [k, k + 3]) {
+      const n = inward.get(key(v))!, l = Math.hypot(n.x, n.z) || 1;
+      out[v] = lines[v] + (n.x / l) * MOTORWAY_SHOULDER_M;
+      out[v + 2] = lines[v + 2] + (n.z / l) * MOTORWAY_SHOULDER_M;
+      const y = lines[v + 1] - UNDER_LINE;
+      positions.push(lines[v], y, lines[v + 2], out[v], y, out[v + 2]);
+    }
+    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+  }
+  return { positions: new Float32Array(positions), indices: new Uint32Array(indices), lines: out };
+}
+
 /** Roads this high (m) have guard rails on the outside of their bends: below it the land beside them is mostly flat. */
 const HILLS_Y = 150;
 

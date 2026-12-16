@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { createBarrierFinder, type BarrierPiece } from '../../src/engine/scenery';
-import { buildCorridor, buildRoadGraph, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
+import { buildCorridor, buildRoadGraph, partitionCorridorChunks, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
 import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
-import { CURB_M, SIDEWALK, SIDEWALK_M, barrierRule } from '../../src/games/rainier-drive/sidewalk';
+import { CURB_M, MOTORWAY_SHOULDER_M, SIDEWALK, SIDEWALK_M, barrierRule, motorwayShoulders } from '../../src/games/rainier-drive/sidewalk';
 
 const crosses = (p: BarrierPiece, e: RoadEdge): boolean => {
   const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number): number => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
@@ -85,5 +85,33 @@ describe('shoulder', () => {
     const p = enu.toLocal({ lat: 46.757, lon: -121.96 }), S = corridor.regionSize!;
     const at = [Math.floor(p.x / S), Math.floor(p.z / S)] as const;
     expect(corridor.region!(...at)!.walls).toEqual(all.region!(...at)!.walls);
+  }, 120_000);
+
+  // Review PR #16 finding 4: I-5 had no visible shoulder.
+  it('I-5 has a strip of asphalt between the white line and the wall; a city street has none, and the walls stay', () => {
+    const { enu, graph, corridor } = cityWorld(), chunks = partitionCorridorChunks(corridor), S = chunks.chunkSize;
+    const chunkAt = (lat: number, lon: number) => { const p = enu.toLocal({ lat, lon }); return chunks.chunks.get(`${Math.floor(p.x / S)},${Math.floor(p.z / S)}`)!; };
+    const i5 = chunkAt(47.53, -122.2705), before = i5.lines.slice(), t0 = performance.now();
+    const s = motorwayShoulders(graph, i5.lines)!;
+    const ms = performance.now() - t0;
+    expect(i5.lines).toEqual(before);
+    expect(s.lines.length).toBe(before.length);
+    let long = 0, area = 0, mouths = 0;
+    const P = s.positions;
+    for (let t = 0; t < P.length; t += 12) { // outer, inner, outer, inner
+      const len = Math.hypot(P[t + 6] - P[t], P[t + 8] - P[t + 2]);
+      long += len;
+      expect(Math.hypot(P[t + 3] - P[t], P[t + 5] - P[t + 2])).toBeCloseTo(MOTORWAY_SHOULDER_M, 1);
+      const mid = { x: (P[t + 3] + P[t + 9]) / 2, y: P[t + 4], z: (P[t + 5] + P[t + 11]) / 2 }; // under the white line: on the road
+      if (corridor.onRoad!(mid)) area += len;
+      const out = { x: P[t] + (P[t] - P[t + 3]) * 0.6, y: P[t + 1], z: P[t + 2] + (P[t + 2] - P[t + 5]) * 0.6 };
+      if (corridor.onRoad!(out)) mouths += len;
+    }
+    console.log(`I-5 chunk: ${(long / 1000).toFixed(1)} km of shoulder in ${ms.toFixed(0)} ms`);
+    expect(long).toBeGreaterThan(3000);
+    expect(area / long).toBeGreaterThan(0.98);
+    expect(mouths / long).toBeLessThan(0.03);
+    const streets = [[0, 0], [-1, 0], [0, 1], [-1, -1], [0, -1], [-1, 1], [1, -2], [2, 3]].map((k) => k.join()).filter((k) => chunks.chunks.has(k)).map((k) => k.split(',').map(Number)).find(([x, z]) => Math.hypot(x, z) < 6 && !graph.edgesNear(x * S, z * S, (x + 1) * S, (z + 1) * S).some((e) => /^motorway|trunk_link/.test(e.highway)))!;
+    expect(motorwayShoulders(graph, chunks.chunks.get(streets.join())!.lines)).toBeNull();
   }, 120_000);
 });
