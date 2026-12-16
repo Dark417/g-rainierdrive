@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 16:02 · Fix #23 (findings 1 to 3) · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23. Steps: ⬜ finding 1 (height of the coarse terrain while the fine one loads) · ⬜ findings 2 and 3 (half the road's width in the query, one commit) · ⬜ full check · ⬜ label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: 36ee206 full check green (except PC-only); the new commits not run yet
+- Review: #23 reviewed on aabe806: 0 P1, 2 P2, 1 P3
+- Next: finding 1, a test that is red first
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine: run it in the background
+- For the user: nothing new
+
 ## 2026-12-16 15:13 · handoff: all findings of PRs #16 to #22 handled, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
 
 - Goal: fix the findings of the PC review (Codex) of PRs #16 to #22 before anything new starts.
