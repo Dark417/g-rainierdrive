@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 05:02 · start mark: dark terrain pieces 25 to 30 km off (P12-F4-T3, left over) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F4-T3 (left over from the P12-F6-T1 pictures): ⬜ pictures with real terrain from the three launch places, all round · ⬜ a test that fails · ⬜ fix in `backdrop-layer.ts` · ⬜ pictures again · ⬜ full check
+- Branch: claude/p12-f4-far-shards (on top of claude/p12-f6-land-swap; no pull request of its own) · PR: #20 needs-review (claude/p12-f2-wing) · Base: main@60f01e6
+- Verified: nothing new yet
+- Review: #16, #17, #18, #19 merged, review-pending; #20 needs-review since 04:53
+- Next: the pictures; #20 may be merged from 05:53 on, but not without the fix of claude/p12-f6-land-swap (the 09:55 run brings it in)
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: three scheduled runs on one phase: `git fetch` before every commit
+- For the user: none
+
 ## 2026-12-16 04:50 · P12-F6-T1: one more bug, on a side branch · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
