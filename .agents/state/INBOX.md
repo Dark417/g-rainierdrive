@@ -3,6 +3,18 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 15:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16.md`, 0 P1, 2 P2, 1 P3.
+
+1. P2: `coarseHeightAt()` drops the height of the visible coarse terrain while the fine tile is still loading (`open-data.ts:828-831`).
+2. P2: a motorway shoulder is missing on one side when the centre line lies near a 200 m grid border (`sidewalk.ts:120`).
+3. P3: the fast path of `splitStrip()` has the same cause, half the road's width is not in the query (`sidewalk.ts:73-74`).
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that; 2 and 3 may share a commit.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 13:10 · from PC review job (Codex) · done 36ee206
 
 **Fix these first** (merged PRs #16 to #22, all reviewed now): the reports `reports/review/Codex Review PR<n> 2026-12-16.md`.
