@@ -827,7 +827,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     const ll = opts.toLatLon({ x, y: 0, z }), top = latLonToTile(ll.lat, ll.lon, TOP_ZOOM);
     for (let zoom = TOP_ZOOM; zoom >= 11; zoom--) {
       const k = 2 ** (TOP_ZOOM - zoom), key = `${zoom}/${Math.floor(top.x / k)}/${Math.floor(top.y / k)}`;
-      if (activeTiles.has(key) || (desiredKeys.has(key) && !noLand.has(key))) return null; // finer land is there or on its way
+      if (activeTiles.has(key)) return null; // finer land is drawn; while it is only on its way one still sees the coarse one
     }
     return farHeight(ll.lat, ll.lon);
   };

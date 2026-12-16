@@ -53,6 +53,19 @@ it('a wing lands on the coarse terrain one sees, not in it', async () => {
   expect(scene.active.state().onGround).toBe(true);
 }, 60_000);
 
+// Review PR #23 finding 1: the coarse terrain counts as land while the fine one loads, and it can lie over the launch place.
+it('a take-off before the fine terrain is there starts on the coarse terrain one sees, not under it', async () => {
+  await city();
+  scene.toLaunch!('tigerMountain');
+  scene.step(NONE);
+  land.coarse = scene.active.state().pose.position.y + 40;
+  scene.step(NONE);
+  expect(scene.active.state().pose.position.y).toBeGreaterThan(land.coarse);
+  expect(scene.getInOut!()).toBeNull();
+  for (let i = 0; i < 60; i++) scene.step(NONE);
+  expect(scene.active.state().onGround).toBe(false);
+}, 60_000);
+
 it('the forest at a launch place grows when the terrain there arrives, and the trees beside a road stand on new terrain, both while paused', async () => {
   const drawn = await city();
   scene.active.spawn(scene.safePoses!.paradise, 0);

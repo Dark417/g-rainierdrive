@@ -404,10 +404,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       const least = now + Math.min(g.position.y - under.y, SWAP_CLEAR_M);
       if (now > under.y && g.position.y < least) wing.setGlideState({ ...g, position: { ...g.position, y: least } });
     };
-    /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded. */
+    /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded; until then not under the coarse one that is drawn. */
     const standAtLaunch = (): void => {
       const { at, height, heading } = launch!, p = enu.toLocal(at);
-      const y = (landAt(p.x, p.z) ?? height) + PERSON.originHeight;
+      const y = (landAt(p.x, p.z) ?? Math.max(height, scenery.coarseHeightAt?.(p.x, p.z) ?? height)) + PERSON.originHeight;
       wing.spawn({ position: { x: p.x, y, z: p.z }, rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) } }, 0);
     };
     const flying = (): boolean => scene.active === wing;

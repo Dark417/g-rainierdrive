@@ -13,16 +13,20 @@ const W = 65;
 const land = (x: number, z: number): number => 1500 + 0.6 * (500 * Math.asin(Math.sin(x / 500)) + 300 * Math.asin(Math.sin(z / 300)));
 
 let gone: (key: string) => boolean;
+/** The elevation tiles that `slow` names arrive when this is done. */
+let slow: { is: (key: string) => boolean; until: Promise<void> } | null;
 let zooms: number[];
 let scenery: OpenDataScenery;
 beforeEach(() => {
   gone = () => false;
+  slow = null;
   zooms = [8, 9, 10, 11, 12, 13, 14];
   vi.stubGlobal('fetch', async (url: string) => {
     if (url.endsWith('manifest.json')) {
       return { ok: true, status: 200, json: async () => ({ available: true, areas: { near: [47.4076, -122.3875, 47.653, -122.2384], far: [46.5, -122.3, 47.2, -121.4], sites: [{ box: RAINIER, terrainZoom: 12, imageryZoom: 13 }] }, terrain: { zooms }, imagery: { zooms: [11, 12, 13, 14, 15, 16] } }) };
     }
     const m = /terrain\/(.*)\.png$/.exec(url);
+    if (m && slow?.is(m[1])) await slow.until;
     return m && !gone(m[1]) ? { ok: true, status: 200, blob: async () => m[1] } : { ok: false, status: 404 };
   });
   vi.stubGlobal('createImageBitmap', async (key: string) => ({ width: W, height: W, key, close() {} }));
@@ -134,6 +138,23 @@ describe('terrain of the open data (reviews of P10 and P12)', () => {
     expect(scenery.coarseHeightAt!(c.x, c.z)).toBeNull();
     const far = enu.toLocal({ lat: 44, lon: -120 });
     expect(scenery.coarseHeightAt!(far.x, far.z)).toBeNull();
+  }, 60_000);
+
+  // Review PR #23 finding 1.
+  it('coarseHeightAt: the coarse terrain counts for as long as one sees it, also while the fine tiles are on their way', async () => {
+    let arrive!: () => void;
+    slow = { is: (key) => Number(key.split('/')[0]) > 10, until: new Promise((r) => { arrive = r; }) };
+    await open();
+    await look(PARADISE, 40);
+    const c = enu.toLocal(PARADISE);
+    expect(near().length).toBe(0);
+    const seen = drawn(terrain(), c.x, c.z)!;
+    expect(seen).toBeGreaterThan(900);
+    expect(scenery.coarseHeightAt!(c.x, c.z)).toBeCloseTo(seen, 1);
+    arrive();
+    await look(PARADISE);
+    expect(scenery.heightAt(c.x, c.z)).not.toBeNull();
+    expect(scenery.coarseHeightAt!(c.x, c.z)).toBeNull();
   }, 60_000);
 
   it('the coarse terrain splits along the tiles of zoom 12, made from zoom 8 too', async () => {
