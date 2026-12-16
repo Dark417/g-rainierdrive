@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TELEPORTS, cityWorld, game } from '../../src/games/rainier-drive';
 import local from '../../data/local-roads.json';
 import loop from '../../data/loop-roads.json';
+import or from '../../data/or-roads.json';
 import rainier from '../../data/rainier-roads.json';
 import wa from '../../data/wa-roads.json';
 
@@ -17,11 +18,22 @@ describe('hero route (P10-F10-T1)', () => {
     expect(near(pts[0], 'spaceNeedle')).toBeLessThan(500);
     expect(near(pts[pts.length - 1], 'paradise')).toBeLessThan(500);
 
-    // ways whose lane count is an estimate, by the node pairs they join
+    // edges whose lane count is an estimate, by the nodes they join: ways are split where another way shares a node, as in buildRoadGraph
+    const ways = [loop, rainier, wa, or, local].flatMap((d) => d.ways);
+    const uses = new Map<number, number>();
+    for (const w of ways) for (const n of w.nodes) uses.set(n, (uses.get(n) ?? 0) + 1);
     const guessed = new Set<string>();
-    for (const w of [loop, rainier, wa, local].flatMap((d) => d.ways)) {
-      if (w.lanes === null) for (let i = 1; i < w.nodes.length; i++) guessed.add(`${w.nodes[0]},${w.nodes[w.nodes.length - 1]}`);
+    let pieces = 0;
+    for (const w of ways) {
+      if (w.lanes !== null) continue;
+      for (let i = 1, start = 0; i < w.nodes.length; i++) {
+        if (i < w.nodes.length - 1 && uses.get(w.nodes[i])! < 2) continue;
+        guessed.add(`${w.nodes[start]},${w.nodes[i]}`);
+        start = i;
+        pieces++;
+      }
     }
+    expect(graph.edges.filter((e) => guessed.has(`${e.from},${e.to}`)).length).toBeGreaterThanOrEqual(pieces); // every one is found again
     let total = 0, guess = 0, i5 = 0;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];

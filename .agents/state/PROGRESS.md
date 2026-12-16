@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:00 · Fix #16: estimated lanes counted per edge · Claude Code (Opus 5.5) on Cloud (PR #16 review)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
+- Status: handed off; both review findings of PR #16 fixed
+- Branch: claude/p10-f9-map · PR: #16, needs-review since 18:58 (Plano time) · Base: main@8d6c0a7
+- Verified: this commit · typecheck green, hero-route, terrain-boxes and scenery-lod-swap 11/11. The full check was green on 7c73949 (unit 487/487, acceptance 88/88, browser 86/89 with only the three "PC only" tests red, health-check 200/200) and did not run again after these fixes
+- Review: GitHub Codex on PR #16: 2 findings (P1), both confirmed and fixed. PR #15 round 4: 5 findings not started (open inbox entry 18:55). PR #17 (another lane, far ridges) is needs-fixes
+- Next: (1) inbox 18:55: findings 1, 2, 4, 5 on this lane, finding 3 after PR #17; (2) the full check, then merge PR #16 by the review rule; (3) P10-F11-T1 motorcycle on a new lane from main after the merge, then P10-F11-T2
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU, F12-T2 waits for it
+- Watch out: nothing was measured on a real GPU: up to about 3,600 trees and 4,000 rail pieces are new. Run the locked acceptance tests alone, with --testTimeout=600000 --maxWorkers=2; anything heavy beside the checks turns them red
+- For the user: (1) after the merge run npm run fetch:scenery once on the PC (about 15 MB more): without it Rainier keeps its rough terrain. (2) Motorway shoulders: today the wall stands at the white line (card C12). A: move it out by a 2.5 m paved shoulder one can drive on (about 1 session); B: leave it. Recommended: A
+
 ## 2026-12-15 19:00 · Fix #16: coarse terrain stays hidden through LOD changes · Claude Code (Opus 5.5) on Cloud (PR #16 review)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
