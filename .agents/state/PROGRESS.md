@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 01:44 · #18 needs review; #19 browser checks green, acceptance running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress: ✅ #18 checked and needs-review · #19: ✅ unit 531/531 · ✅ browser e2e and acceptance (red: only the three PC-only tests) · ⬜ acceptance P0 to P9 headless, running · ⬜ P11 evaluation (self-check)
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle
+- Verified: this lane as listed above; `menus-on-foot.spec` was red: its new map click landed beyond the road network (a wrong point in the test, never run before); fixed and green alone
+- Review: #18 needs-review since 01:33; #16 and #17 merged, review-pending
+- Next: acceptance result, P11 evaluation, then #19 waits for #18
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: P12 F1 to F4 (approved) are written in this run's folder and are committed when #18 is in main (phase gate): nobody else starts P12
+- For the user: none
+
 ## 2026-12-16 01:08 · #18 almost checked, unit tests of #19 running · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
