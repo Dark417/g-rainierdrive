@@ -40,4 +40,38 @@ describe('teleport to any point (P10-F9-T1)', () => {
     }
     expect(inner).toBeGreaterThan(15);
   }, 240_000);
+
+  // Review PR #16 finding 2.
+  it('at the end of a one-way road the car still looks the way one drives there, with road ahead of it', () => {
+    const { enu, graph, corridor } = cityWorld();
+    /** How far the car looks along the direction of the road it stands on, -1..1. */
+    const along = (p: { x: number; y: number; z: number }) => {
+      const pose = corridor.nearestValidPose(p, { planar: true }), { edge } = graph.nearestEdge(pose.position, { planar: true });
+      let best = Infinity, dir = 0;
+      const h = -2 * Math.atan2(pose.rotation.y, pose.rotation.w);
+      for (let i = 1; i < edge.points.length; i++) {
+        const a = edge.points[i - 1], b = edge.points[i], L2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2;
+        if (L2 === 0) continue;
+        const t = Math.max(0, Math.min(1, ((pose.position.x - a.x) * (b.x - a.x) + (pose.position.z - a.z) * (b.z - a.z)) / L2));
+        const d = Math.hypot(pose.position.x - a.x - t * (b.x - a.x), pose.position.z - a.z - t * (b.z - a.z));
+        if (d < best) { best = d; dir = (Math.sin(h) * (b.x - a.x) - Math.cos(h) * (b.z - a.z)) / Math.sqrt(L2); }
+      }
+      return { dir, oneway: edge.oneway, pose };
+    };
+    const ramp = along(enu.toLocal({ lat: 47.571687, lon: -122.324765 })); // an I-5 ramp
+    expect(ramp.oneway).toBe(true);
+    expect(ramp.dir).toBeGreaterThan(0.9);
+    const degree = new Map<number, number>();
+    for (const e of graph.edges) for (const n of [e.from, e.to]) degree.set(n, (degree.get(n) ?? 0) + 1);
+    let n = 0;
+    for (const e of graph.edges) {
+      if (!e.oneway || degree.get(e.to) !== 1 || Math.hypot(e.points[0].x, e.points[0].z) > 8000 || n >= 40) continue;
+      const end = e.points[e.points.length - 1], a = along(end);
+      if (!a.oneway) continue;
+      n++;
+      expect(a.dir, `${e.name || e.highway} at ${end.x.toFixed(0)}, ${end.z.toFixed(0)}`).toBeGreaterThan(0.9);
+      if (e.length > 30) expect(Math.hypot(a.pose.position.x - end.x, a.pose.position.z - end.z)).toBeGreaterThan(15);
+    }
+    expect(n).toBeGreaterThan(3);
+  }, 120_000);
 });

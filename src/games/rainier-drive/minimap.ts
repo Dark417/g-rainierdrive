@@ -320,8 +320,9 @@ export function createMap(
     return p.x >= b.minX - COVER_MARGIN && p.x <= b.maxX + COVER_MARGIN && p.z >= b.minZ - COVER_MARGIN && p.z <= b.maxZ + COVER_MARGIN;
   };
   const runSearch = (query: string) => searchPlaces(query, roads, enu, 40).filter(covered).slice(0, 10);
+  /** To the road nearest to `place`, however far that is, as `__rd.teleport(lat, lon)`. */
   const jumpToPlace = (place: LatLon): boolean => {
-    if (!scene.constraint || !covered(place)) return false;
+    if (!scene.constraint) return false;
     const pose = scene.constraint.nearestValidPose(toLocal({ lat: place.lat, lon: place.lon }), { planar: true });
     intoCar(scene);
     scene.active.spawn(pose);
