@@ -67,6 +67,8 @@ export interface OpenDataSceneryOptions {
   fineZones?: GeoBbox[];
   /** Radius (m) around focus point that must be loaded for `ready()` to return true; default 1500. */
   readyRadiusM?: number;
+  /** Near terrain came or went and nothing more is on its way: what stands on it is placed again, also while the game is paused. */
+  onLandChanged?: () => void;
 }
 
 interface Manifest {
@@ -432,6 +434,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let desiredKeys = new Set<string>();
   let readyKeys = new Set<string>();
   let hasUpdated = false;
+  let landChanged = false;
   let lastFocus: Vec3 = { x: 0, y: 0, z: 0 };
   let lastEye: Vec3 = lastFocus;
   let disposed = false;
@@ -641,6 +644,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       terrainGroup.add(mesh);
       activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
       built++;
+      landChanged = true;
     }
   };
 
@@ -774,6 +778,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (removable.has(k)) {
         disposeTile(tile);
         activeTiles.delete(k);
+        landChanged = true;
       } else {
         // overlaps its replacement for a few frames: let the new tile win the depth test
         tile.mat.polygonOffset = true;
@@ -790,6 +795,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       });
     }
     updateBuildings(cameraPos);
+    if (landChanged && pendingBuild.size === 0 && inFlight.size === 0) {
+      landChanged = false;
+      opts.onLandChanged?.();
+    }
   };
 
   /** The height of the drawn triangles: a tile is a tilted, slightly bent square on the map, so the point is looked up in tile coordinates. */

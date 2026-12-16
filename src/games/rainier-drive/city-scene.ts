@@ -369,9 +369,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return grounds.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.at(x, z) ?? null;
     };
     const roadHeights = new Map<string, number>();
-    /** Where no land is known (no scenery cache, or beyond its boxes) the nearest road says how low one may fly. */
+    /** Beyond the near terrain the coarse one that is drawn says how low one may fly, and without any the nearest road. */
     const floorAt = (x: number, z: number): number => {
-      const known = landAt(x, z);
+      const known = landAt(x, z) ?? scenery.coarseHeightAt?.(x, z) ?? null;
       if (known !== null) return known;
       const key = `${Math.floor(x / ROAD_CELL)},${Math.floor(z / ROAD_CELL)}`;
       let y = roadHeights.get(key);
@@ -455,10 +455,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let railLayer: BarrierLayer | null = null;
     let treeGround = '';
     /** Trees around the car; placed again at once when the ground under them was built or got finer. */
-    const updateTrees = (p: Vec3): void => {
+    const updateTrees = (p: Vec3, changed = false): void => {
       if (!treeLayer) return;
       const now = `${groundsBuilt},${scenery.stats?.().tiles ?? 0}`;
-      treeLayer.update(p, now !== treeGround);
+      treeLayer.update(p, changed || now !== treeGround);
       treeGround = now;
     };
     let canopy: ParagliderMesh | null = null;
@@ -505,6 +505,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           backdrop: backdrop as unknown as BackdropJson,
           highHorizon: highHorizon as unknown as HighHorizonJson,
           detail: 'fine',
+          onLandChanged: () => {
+            const p = scene.active.state().pose.position;
+            if (flying()) airTrees?.update(p, true);
+            else updateTrees(p, true);
+          },
         });
         const lm = buildLandmarksGroup(landmarks);
         open.addLayer(lm.group, { landmarks: landmarks.length });
@@ -677,6 +682,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           const { pose } = wing.state();
           waiting = false;
           wing.spawn({ position: { ...pose.position, y: pose.position.y - PERSON.originHeight + TAKE_OFF_M }, rotation: pose.rotation });
+          under = { ...pose.position, y: floorAt(pose.position.x, pose.position.z) }; // finer land may come before the first step
           drawPlayer();
           return null;
         }

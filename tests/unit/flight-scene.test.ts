@@ -98,6 +98,19 @@ describe('flying in the city scene (P12-F3-T1)', () => {
     expect(y - groundAt(x, z)!).toBeGreaterThan(5);
   }, 120_000);
 
+  // Review PR #20 finding 1: the tile came after E, before the first step in the air.
+  it('finer land that arrives between E and the first step does not end the flight', async () => {
+    let fine = false;
+    await city((x, z) => { const h = groundAt(x, z); return h === null ? null : fine ? h : h - 45; });
+    scene.toLaunch!('campMuir');
+    go(10, () => ({}), AIR);
+    expect(scene.getInOut!()).toBeNull();
+    fine = true;
+    go(600, () => ({}), AIR.filter((i) => i.id !== 'no-tunnel'));
+    expect(scene.flight!()).not.toBeNull();
+    expect(scene.active.state().onGround).toBe(false);
+  }, 120_000);
+
   // ... and land that rises far below does not move the wing.
   it('finer land far below changes nothing', async () => {
     let more = 0;
