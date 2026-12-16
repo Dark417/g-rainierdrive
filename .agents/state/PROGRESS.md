@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 20:08 · P11-F1-T1, P11-F1-T2: a person who walks · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive. P10's open tasks all wait for the PC.
+- Status: done P11-F1-T1 (walking body) and P11-F1-T2 (drawn person); neither is in a scene yet
+- Branch: claude/p11-f1-on-foot · PR: draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; character.test 4/4, character-mesh.test 2/2, boundaries 3/3; the full check has not run on this lane
+- Review: n.a. yet; PR #16 and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T1, the person in the city scene (`possess()`, the parked car)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1 needs the PC's GPU and P10-F12-T2 waits for it
+- Watch out: fourth open lane, because #16, #17 and #18 wait for review or checks. Ground under a person must be a trimesh: on a box kilometres wide the controller sinks into it
+- For the user: none
+
 ## 2026-12-15 19:30 · P10-F11-T2: motorcycles in NPC traffic · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

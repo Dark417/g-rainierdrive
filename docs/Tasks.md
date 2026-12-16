@@ -1394,3 +1394,66 @@
 - **目标**：Detail Plan S1：车附近 150 m 的阴影、环境光遮蔽（先用 three.js 自带的 GTAO，D6）、色调映射、抗锯齿。
 - **验收**：正午、黄昏、夜晚前后对比图；帧时间在 D5 预算内（每帧最多 25 ms，在 PC 上量）。
 - **检查命令**：`npx playwright test tests/e2e/light.spec.ts`
+
+## 14. P11 步行和上车
+
+> 2026-12-15 拆，依据已批准的 `docs/proposals/P11 Plan.md`（W1 到 W6 全 A）。lane `claude/p11-f1-on-foot`，叠在 `claude/p10-f11-motorcycle` 上（P10 剩下的任务要等 PC）。Detail Plan 的 S2、S3 仍排在 P11 前面，但它们依赖 P10-F12（needs PC），所以先做这里不依赖它们的部分。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P11-F1-T1 | 会走路的人：胶囊 + Rapier 自带的 character controller，走 1.5 m/s、跑 5 m/s，能上路缘，被墙挡住 | — | Opus | P11-F1 |
+| P11-F1-T2 | 画出来的小人：低多边形，手脚随走过的路程摆动，没有动画文件 | P11-F1-T1 | Sonnet | P11-F1 |
+| P11-F2-T1 | 人进入 city 场景：`possess()` 在人和车之间切换；停着的车不动、画着、是实心的，走远再回来也还在原地 | P11-F1-T2 | Opus | P11-F2 |
+| P11-F2-T2 | `E` 上下车：距离和速度的规则、车旁的空位、屏幕提示；`W A S D` 按镜头方向走，`Shift` 跑；步行时镜头更近 | P11-F2-T1 | Opus | P11-F2 |
+| P11-F2-T3 | F9 回放也能步行：录像里写明谁在动、车停在哪；旧录像仍能播放 | P11-F2-T2 | Sonnet | P11-F2 |
+| P11-F3-T1 | 新的开始：人站在 Space Needle 下，车在 10 到 30 m 外；`?start=car` 和测试用的 server 从车里开始（W1 = A） | P11-F2-T2 | Sonnet | P11-F3 |
+| P11-F3-T2 | 步行时的帮助、车菜单、传送和大地图：传送时车一起走，人坐在车里 | P11-F3-T1 | Sonnet | P11-F3 |
+| P11-F4-T1 | 试玩：bot `walk-to-car`（走到车旁、上车、开 1 km、停车、下车），两张截图，文档，P11 评审 | P11-F2-T3、P11-F3-T2 | Sonnet | P11-F4 |
+
+### P11-F1-T1
+
+- **目标**：`src/engine/vehicle/character.ts`（新）：`createCharacter()`，一个 `kind: 'character'` 的 `Vehicle`；`ControlInput` 加可选的 `look`（镜头方向）和 `run`。
+- **验收**：`tests/unit/character.test.ts`（新）：走和跑的速度误差 10% 内；真实的街上沿人行道走 200 m，过街再回来，两边的路缘都上得去，`INVARIANTS_P2` 0 违反；跑着撞墙 100 次不出走廊；同样的输入两次，结果逐位相同。
+- **检查命令**：`npx vitest run tests/unit/character.test.ts`
+
+### P11-F1-T2
+
+- **目标**：`src/engine/render/character-mesh.ts`（新）：约 1.75 m 的小人，手脚的摆动由走过的米数和速度算出。
+- **验收**：`tests/unit/character-mesh.test.ts`（新）：脚在地上，身高和碰撞体一致；左右腿相反、沿朝向摆动，跑时更大，站着不动时垂下。
+- **检查命令**：`npx vitest run tests/unit/character-mesh.test.ts`
+
+### P11-F2-T1
+
+- **目标**：city 场景里有人和车；`possess()` 切换；停着的车成为固定的物体。
+- **验收**：`tests/unit/on-foot-scene.test.ts`（新）：下车、走 20 m、走回来、上车、开 500 m，0 违反；走到 6 km 外（车所在的 chunk 已卸载）再回来，车还在原地，误差 1 cm；人撞到车会停；人行道上的 70% 限速不作用于人；NPC 车在停着的车后面停下。
+- **检查命令**：`npx vitest run tests/unit/on-foot-scene.test.ts`
+
+### P11-F2-T2
+
+- **目标**：`E` 上车（3 m 内）和下车（低于 2 m/s）；驾驶座一侧没有空位就换另一侧，再不行就车后，都没有就不动并说明原因；`R` 在步行时把人放回人行道。
+- **验收**：真实街道上 50 次随机下车（也在桥上、墙边）：人总在走廊里、不在车里；`tests/e2e/on-foot.spec.ts`（新）：按键走路、上车、下车，提示出现，0 console errors。
+- **检查命令**：`npx playwright test tests/e2e/on-foot.spec.ts`
+
+### P11-F2-T3
+
+- **目标**：录像加可选字段：谁在动、车停在哪。
+- **验收**：`tests/unit/replay-on-foot.test.ts`（新）：步行时的 F9 录像重放到同一个终点；P11 以前的录像仍能播放。
+- **检查命令**：`npx vitest run tests/unit/replay-on-foot.test.ts`
+
+### P11-F3-T1
+
+- **目标**：游戏从步行开始；测试从车里开始。
+- **验收**：`tests/e2e/start-on-foot.spec.ts`（新）：起点在走廊里，车在 10 到 30 m 外、能开走；P0 到 P10 的锁定测试不改、保持绿；AGENTS.md 第 4 节写明新参数。
+- **检查命令**：`npx playwright test tests/e2e/start-on-foot.spec.ts`
+
+### P11-F3-T2
+
+- **目标**：`H`、`C`、`T`、`M` 在步行时也能用。
+- **验收**：`tests/e2e/menus-on-foot.spec.ts`（新）：帮助显示当前的按键；传送后人在车里、车在目的地。
+- **检查命令**：`npx playwright test tests/e2e/menus-on-foot.spec.ts`
+
+### P11-F4-T1
+
+- **目标**：试玩和阶段评审。
+- **验收**：bot `walk-to-car` 0 违反；试玩报告里有两张新截图；`npm run verify:phase` 绿；评审由 PC 上另一家模型做。
+- **检查命令**：`npm run playtest`

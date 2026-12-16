@@ -10,6 +10,9 @@ export interface ControlInput {
   pitch?: number; // -1..1
   roll?: number; // -1..1
   yaw?: number; // -1..1
+  /** On foot (P11): the direction `throttle` walks to, radians clockwise from north (where the camera looks). Absent = straight ahead. */
+  look?: number;
+  run?: number; // on foot: 0 or 1
 }
 
 /** Advances the simulation by one SIM_DT. */
