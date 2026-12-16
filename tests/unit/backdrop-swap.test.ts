@@ -46,25 +46,31 @@ async function terrain(): Promise<Object3D[]> {
   return group.children;
 }
 
-/** The highest angle (degrees) of what is drawn at a bearing from `eye`. */
-function outline(objs: Object3D[], eye: { x: number; y: number; z: number }): (bearing: number) => number {
-  const tris: number[][] = [];
+/** The highest angle (degrees) of what is drawn at a bearing from `eye`: each object only between its two distances (m), as the shaders clip it. */
+function outline(objs: Object3D[], eye: { x: number; y: number; z: number }, within: (o: Object3D) => [number, number] = () => [0, Infinity]): (bearing: number) => number {
+  const tris: { T: number[]; from: number; to: number }[] = [];
   for (const o of objs) {
     if (!o.visible) continue;
-    const g = (o as Mesh).geometry as BufferGeometry, P = g.getAttribute('position').array, I = g.getIndex()!.array;
-    for (let t = 0; t < I.length; t += 3) tris.push([0, 1, 2].flatMap((m) => [P[I[t + m] * 3] - eye.x, P[I[t + m] * 3 + 1] - eye.y, P[I[t + m] * 3 + 2] - eye.z]));
+    const [from, to] = within(o), g = (o as Mesh).geometry as BufferGeometry, P = g.getAttribute('position').array, I = g.getIndex()!.array;
+    for (let t = 0; t < I.length; t += 3) tris.push({ from, to, T: [0, 1, 2].flatMap((m) => [P[I[t + m] * 3] - eye.x, P[I[t + m] * 3 + 1] - eye.y, P[I[t + m] * 3 + 2] - eye.z]) });
   }
   return (bearing) => {
     const ux = Math.sin(bearing / DEG), uz = -Math.cos(bearing / DEG);
     let best = -90;
-    for (const T of tris) {
+    for (const { T, from, to } of tris) {
+      const cut: [number, number][] = []; // distance and height where the bearing enters and leaves the triangle
       for (let m = 0; m < 3; m++) {
         const a = m * 3, b = ((m + 1) % 3) * 3;
         const ca = ux * T[a + 2] - uz * T[a], cb = ux * T[b + 2] - uz * T[b];
         if (ca * cb > 0 || ca === cb) continue;
         const t = ca / (ca - cb), d = (T[a] + t * (T[b] - T[a])) * ux + (T[a + 2] + t * (T[b + 2] - T[a + 2])) * uz;
-        if (d > 0) best = Math.max(best, Math.atan2(T[a + 1] + t * (T[b + 1] - T[a + 1]), d) * DEG);
+        cut.push([d, T[a + 1] + t * (T[b + 1] - T[a + 1])]);
       }
+      if (cut.length < 2) continue;
+      const [p, q] = cut.sort((m, n) => m[0] - n[0]).filter((_, k, all) => k === 0 || k === all.length - 1);
+      const near = Math.max(p[0], from, 1), far = Math.min(q[0], to);
+      if (near > far) continue;
+      for (const d of [near, far]) best = Math.max(best, Math.atan2(q[0] - p[0] < 1e-6 ? Math.max(p[1], q[1]) : p[1] + ((q[1] - p[1]) * (d - p[0])) / (q[0] - p[0]), d) * DEG);
     }
     return best;
   };
@@ -78,36 +84,40 @@ describe('backdrop and real terrain', () => {
     const u = { x: -top.x / Math.hypot(top.x, top.z), z: -top.z / Math.hypot(top.x, top.z) };
     const from = (d: number) => ({ x: top.x + u.x * d, y: 400, z: top.z + u.z * d });
     const bearing = Math.atan2(-u.x, u.z) * DEG;
-    const seen = (d: number): { terrain: boolean; summit: boolean; angle(b: number): number } => {
+    const bearings = Array.from({ length: 21 }, (_, k) => bearing - 10 + k);
+    /** As drawn: the terrain within the switch, the silhouette outside it (terrain lies all round here). */
+    const clipped = (o: Object3D): [number, number] => {
+      const clip = ((o as Mesh).material as Material).userData.clip as { radius: number } | undefined;
+      return clip ? [0, clip.radius] : [BACKDROP_SWAP_M, Infinity];
+    };
+    const seen = (d: number) => {
       layer.update(from(d));
       const I = [...curtain.geometry.getIndex()!.array], P = curtain.geometry.getAttribute('position').array;
       return {
         terrain: tiles.some((t) => t.visible),
         summit: I.some((v) => Math.hypot(P[v * 3] - top.x, P[v * 3 + 2] - top.z) < 500),
-        angle: outline([curtain, ...tiles], from(d)),
+        angle: outline([curtain, ...tiles], from(d), clipped),
       };
     };
     const town = seen(90_000);
     expect(town).toMatchObject({ terrain: false, summit: true });
     expect(town.angle(bearing)).toBeCloseTo(Math.atan2(TOP - 400 - 90_000 ** 2 / 2 / 6_371_000, 90_000) * DEG, 0);
-    const far = seen(BACKDROP_SWAP_M + 1000);
-    expect(far.summit).toBe(true);
-    const a = [-8, -4, -2, 0, 2, 4, 8].map((o) => far.angle(bearing + o));
-    const near = seen(BACKDROP_SWAP_M - 1000);
-    expect(near).toMatchObject({ terrain: true, summit: false });
-    // the same place, drawn by the other one: compare at equal distance, so move the far view's angle to the near distance
-    const b = [-8, -4, -2, 0, 2, 4, 8].map((o) => near.angle(bearing + o));
-    a.forEach((v, k) => {
-      const scaled = Math.atan(Math.tan(v / DEG) * ((BACKDROP_SWAP_M + 1000) / (BACKDROP_SWAP_M - 1000))) * DEG;
-      if (k === 3) expect(Math.abs(scaled - b[k]), `summit ${v.toFixed(2)} -> ${b[k].toFixed(2)}`).toBeLessThan(0.2);
-    });
-    // flanks: the same eye, only the swap moved, by asking the two parts by themselves at 30 km
-    const eye = from(BACKDROP_SWAP_M + 600);
-    layer.update(eye);
-    const asCurtain = outline([curtain], eye);
-    for (const t of tiles) t.visible = true;
-    const asTerrain = outline(tiles, eye);
-    for (let o = -10; o <= 10; o += 1) expect(Math.abs(asCurtain(bearing + o) - asTerrain(bearing + o)), `${o} degrees beside the summit`).toBeLessThan(0.2);
+    expect(seen(BACKDROP_SWAP_M + 1000).summit).toBe(true);
+    expect(seen(BACKDROP_SWAP_M - 1000)).toMatchObject({ terrain: true, summit: false });
+    // on the way there the mountain always looks as high as it is, whichever of the two draws it ...
+    for (let d = 36_000; d >= 24_000; d -= 1500) {
+      const drawn = seen(d).angle;
+      const shown = tiles.map((t) => t.visible);
+      for (const t of tiles) t.visible = true;
+      const whole = outline(tiles, from(d));
+      for (const b of bearings) expect(Math.abs(drawn(b) - whole(b)), `${d} m, ${(b - bearing).toFixed(0)} degrees beside the summit`).toBeLessThan(0.2);
+      tiles.forEach((t, k) => { t.visible = shown[k]; });
+    }
+    // ... and 100 m further on it has not jumped
+    for (let d = 34_000; d > 26_000; d -= 1000) {
+      const before = seen(d + 50).angle, after = seen(d - 50).angle;
+      for (const b of bearings) expect(Math.abs(before(b) - after(b)), `at ${d} m, ${(b - bearing).toFixed(0)} degrees beside the summit`).toBeLessThan(0.2);
+    }
   }, 60_000);
 
   it('the summit 40 km away stays a silhouette alone, also when its terrain tile reaches within 30 km (review PR15 round 2 finding 3)', async () => {
