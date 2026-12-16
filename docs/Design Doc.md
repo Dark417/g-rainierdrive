@@ -436,7 +436,8 @@ export interface SceneryStats {
 export interface Scenery {
   readonly object3d: unknown;                    // three.Object3D
   update(focus: Vec3, eye?: Vec3): void;
-  heightAt(x: number, z: number): number | null; // 瓦片没加载好时返回 null
+  heightAt(x: number, z: number): number | null; // 画出来的三角形的高度；瓦片没加载好时返回 null
+  coarseHeightAt?(x: number, z: number): number | null; // 近处瓦片范围外、看得见的粗地形的高度（P12，PR #20 评审）
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
   progress?(): number;                           // P2-13：0..1，周围景色的加载进度
@@ -532,7 +533,7 @@ export function wallHugger(side: 'left' | 'right'): Bot;             // 一直�
 export function stopAndGo(seed: number): Bot;                        // 未实现，没排进任务
 export function replayBot(rec: Recording): Bot;
 
-export interface Recording { seed: number; scene: string; spawn: Pose; speed?: number; inputs: ControlInput[] }   // speed = 起始的沿车头速度（m/s）
+export interface Recording { seed: number; scene: string; spawn: Pose; speed?: number; inputs: ControlInput[]; flight?: … }   // speed = 起始的沿车头速度（m/s）；F9 的 DebugRecording 另有可选字段 traffic、vehicle、jumps、onFoot、flight（`debug.ts`）
 
 export interface Invariant { id: string; check(ctx: RunContext): string | null }   // 返回违规说明
 export const INVARIANTS: Invariant[];      // P0/P1 不变量，见 9.3
