@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:40 · Fix #17: review findings fixed, full check green (P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off, done: both findings of PR #17 and findings 3 and 4 of PR #15 round 4
+- Branch: claude/p10-f7-curtain-step · PR: #17 draft · Base: main@8d6c0a7
+- Verified: the code of this commit · typecheck green; unit 470/470 and acceptance P0 to P9 headless all green; browser 84/87, red only the three PC-only ones (`fps.spec`, two P2 tests). Two unit tests and one browser test ran out of time while other tests ran beside them and are green alone. `npm run playtest` and health-check not run (only the far backdrop changed)
+- Review: needs-review since now (PC)
+- Next: review of PR #17 (PC), or merge on green after 60 minutes; then merge main into claude/p10-f9-map and claude/p10-f11-motorcycle
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU
+- Watch out: three lanes are open: PR #16 (map, Rainier route), #17 (this one), #18 (motorcycles). Nothing heavy beside the checks
+- For the user: none
+
 ## 2026-12-15 19:00 · Fix #15: the test of the 30 km switch measures what is drawn (PR #15 round 4 finding 4, P10-F7) · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).

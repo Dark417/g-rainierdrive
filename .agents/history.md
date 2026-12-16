@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 18:55) · claude/p10-f7-curtain-step
+- Done: review of PR #17 (2 findings) and findings 3 and 4 of PR #15 round 4: the ridges' joins follow the camera and its height, the silhouette is cut by the tiles' real outline, the 30 km test measures what is drawn.
+- Decisions: none new.
+- Next: review or merge of PR #17; the rest of this run is on claude/p10-f9-map and claude/p10-f11-motorcycle.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55) · claude/p10-f7-curtain-step
 - Done: P10-F7: far ridges stay in one piece; a curtain steps only where its join would be a wall. Found by comparing pictures of the old and the new code. Another scheduled session finished and merged PR #15 at the same time, so this fix is its own small pull request.
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row).
