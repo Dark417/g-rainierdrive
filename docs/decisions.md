@@ -5,6 +5,8 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-16 | While the player flies, the horizon is a sheet of land made for the launch place (`data/high-horizon.json`, new file, 180 KB; `Scenery.fromAbove`, optional, add-only) instead of the curtains; near its end the terrain takes the sheet's pale colour. On the ground nothing changes. | Curtains hide what is behind them only for an eye near the ground. A wider circle of real terrain would need more tiles to download, which is the user's to decide. | agent |
+| 2026-12-16 | The tools that read z9 elevation tiles replace a pixel more than 400 m off the median of the 5 x 5 round it; `data/backdrop.json` is made again with it. | The source has broken pixels: 6,020 m beside the Columbia, 8,420 m south of Medford. They stood as needles on the horizon, from the roads too. | agent |
 | 2026-12-16 | Wingsuit (card G5 = "A if F3 feels good"): P12-F5-T1 waits until the user has flown once. | Whether it feels good is the user's to say. | agent |
 | 2026-12-16 | From the air the forest is a layer of its own: one place in 400 m², 1.5 km around, 2 draw calls; the rows beside the roads are hidden meanwhile. Haze is ten faint flat sheets at fixed heights, seen from above only. Above 300 m no traffic, pedestrians or street signs are simulated or drawn. | 20,000 trees is the plan's ceiling, and 1.5 km at the roadside density would be ten times that. Sheets need no change to any material, so the picture on the ground stays as it was. | agent |
 | 2026-12-16 | `data/scenery-areas.json` sites (and the manifest) have an optional `reachM`; the new box for Mount Si and Tiger Mountain loads from 12 km, Rainier keeps 32 km. | Add-only. With 32 km the box would load at the start in Seattle. | agent |

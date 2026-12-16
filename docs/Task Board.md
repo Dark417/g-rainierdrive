@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 127 / 138**
+**Done 128 / 138**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -162,7 +162,7 @@
     - [x] `P11-F3-T2` Help, car menu, teleport and big map on foot: a teleport takes the car along and puts the person in it
   - [x] **P11-F4** (1/1)
     - [x] `P11-F4-T1` Play-test on foot: bot walk-to-car (walk, get in, 1 km, stop, get out), two pictures, docs, P11 evaluation
-- [ ] **P12** (6/9)
+- [ ] **P12** (7/9)
   - [x] **P12-F1** (1/1)
     - [x] `P12-F1-T1` Real terrain at Mount Si and Tiger Mountain: one more box in the scenery cache (Rainier is P10-F10-T4)
   - [x] **P12-F2** (1/1)
@@ -170,10 +170,10 @@
   - [x] **P12-F3** (2/2)
     - [x] `P12-F3-T1` Launch places, take-off with E, flight camera, landing back to the car on the nearest road, height and climb in the HUD
     - [x] `P12-F3-T2` Flying in the browser: menu, hints, help, keys, 4x time, F9 replay of a flight
-  - [ ] **P12-F4** (2/3)
+  - [x] **P12-F4** (3/3)
     - [x] `P12-F4-T1` Forests seen from above: seeded trees within 1.5 km, below the tree line, none within 6 m of a road, at most 20,000
     - [x] `P12-F4-T2` Haze by height; traffic, pedestrians and street signs off above 300 m over the ground
-    - [ ] `P12-F4-T3` The horizon from high up: the ridge silhouettes look like steps and boxes from 3,000 m
+    - [x] `P12-F4-T3` The horizon from high up: the ridge silhouettes look like steps and boxes from 3,000 m
   - [ ] **P12-F5** (0/1)
     - [ ] `P12-F5-T1` Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5) · blocked
   - [ ] **P12-F6** (0/1)

@@ -3,6 +3,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector4, type Material, type Object3D } from 'three';
 import { BACKDROP_REGIONS, backdropRegionAt, buildBackdropStrip, type BackdropJson } from './backdrop';
 import { curvatureDrop } from './far';
+import { buildHighHorizon, highPlaceAt, type HighHorizonJson } from './high-horizon';
 import type { TileProjector } from './tiles';
 
 /** Card C14 = A: real terrain replaces the silhouette from this distance (m). */
@@ -10,6 +11,11 @@ export const BACKDROP_SWAP_M = 30_000;
 const MOVE_M = 500; // the silhouettes' heights and region are looked at again after the camera moved this far (their joins every frame)
 const KEEP_M = 5_000; // another region must be nearer by this much before it takes over
 const MAX_TILES = 16; // a circle of 60 km meets at most 4 x 4 tiles of 26.5 km
+// The sheet of land for the air is coarser than the terrain: it comes up from under it before the terrain ends, so that one does not look between the two.
+const SHEET_FROM_M = 20_000;
+const SHEET_SINK_M = 1500;
+/** From above the terrain takes the sheet's colour towards its end, or the line between the two shows: from here (m), up to this share. */
+const PALE = { color: new Color().setRGB(0.4, 0.49, 0.52, SRGBColorSpace), from: 10_000, most: 0.85 };
 const WALL_DEG = 0.5; // a curtain that looks this much higher along its length than at its ends is a wall, not a ridge
 const BARE_M = 2_000; // without terrain a ridge stays a curtain until this close: the car must not drive through one
 
@@ -49,38 +55,78 @@ export interface BackdropLayer {
   /** Every frame, with where the camera is (not where it is going); `y` = its height above the sea, 0 when not given. */
   update(cam: { x: number; y?: number; z: number }): void;
   region(): string;
+  /** On while the player flies: one sheet of land (`high-horizon.ts`) instead of the curtains, which look like boxes from above. */
+  fromAbove(on: boolean): void;
+  /** The sheet is drawn and the far terrain is there: the two show the sea as well, so the flat water plane is not needed. */
+  coversSea(): boolean;
   dispose(): void;
 }
 
-export function createBackdropLayer(data: BackdropJson, enu: TileProjector): BackdropLayer {
+export function createBackdropLayer(data: BackdropJson, enu: TileProjector, high?: HighHorizonJson): BackdropLayer {
   const group = new Group();
   // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
   // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
   // `quads` = the corners of the tiles that reach into the circle, two vectors a tile; the rest are empty.
   const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, quads: Array.from({ length: MAX_TILES * 2 }, () => new Vector4()) };
   const setQuad = (n: number, q: Quad): void => { clip.quads[n * 2].fromArray(q as number[]); clip.quads[n * 2 + 1].fromArray(q as number[], 4); };
-  const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.clipEye = { value: clip.eye };
-    s.uniforms.clipQuads = { value: clip.quads };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 2}];
+  const ridgeMaterial = (radius: number): MeshBasicMaterial => {
+    const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
+    mat.customProgramCacheKey = () => `ridges from ${radius}`; // the radius is written into the shader
+    mat.onBeforeCompile = (s) => {
+      s.uniforms.clipEye = { value: clip.eye };
+      s.uniforms.clipQuads = { value: clip.quads };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 2}];
 bool leftOf(vec2 a, vec2 b) { vec2 e = b - a, p = vPlan - a; return e.x * p.y - e.y * p.x < 0.0; }`)
-      .replace('void main() {', `void main() {
-if (distance(vPlan, clipEye) < ${clip.radius}.0) {
+        .replace('void main() {', `void main() {
+if (distance(vPlan, clipEye) < ${radius}.0) {
   for (int i = 0; i < ${MAX_TILES * 2}; i += 2) {
     vec4 n = clipQuads[i], s = clipQuads[i + 1]; // north-west and north-east, south-east and south-west
     if (!leftOf(n.xy, n.zw) && !leftOf(n.zw, s.xy) && !leftOf(s.xy, s.zw) && !leftOf(s.zw, n.xy)) discard;
   }
 }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+        .replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().map((v) => v.toFixed(4)).join(', ')}), ${SNOW.most} * smoothstep(${SNOW.from}.0, ${SNOW.full}.0, vAlt));`);
+    };
+    return mat;
   };
+  const mat = ridgeMaterial(clip.radius), sheetMat = ridgeMaterial(SHEET_FROM_M);
   const mesh = new Mesh(new BufferGeometry(), mat);
   mesh.frustumCulled = false; // it goes all the way round
   mesh.userData = { daylight: 'sky', clearOnly: true };
   group.add(mesh);
+  // Both are in the scene from the start, so that the light and the weather find them; `layers` says which one is drawn.
+  const sheet = new Mesh(new BufferGeometry(), sheetMat);
+  sheet.frustumCulled = false;
+  sheet.userData = { daylight: 'sky', clearOnly: true };
+  sheet.layers.disableAll();
+  group.add(sheet);
+  let above = false;
+  let place = ''; // whose sheet it is
+  /** The sheet round the launch place nearest to the camera, at its heights as seen from there. */
+  const updateSheet = (cam: { x: number; z: number }): void => {
+    if (at && Math.hypot(cam.x - at.x, cam.z - at.z) < MOVE_M) return;
+    at = { x: cam.x, z: cam.z };
+    const near = highPlaceAt(high!, enu, cam.x, cam.z);
+    if (near !== place) {
+      place = near;
+      const s = buildHighHorizon(high!.places[near], enu), c = new Color(), geo = new BufferGeometry();
+      for (let k = 0; k < s.colors.length; k += 3) c.setRGB(s.colors[k], s.colors[k + 1], s.colors[k + 2], SRGBColorSpace).toArray(s.colors, k);
+      geo.setAttribute('position', new BufferAttribute(s.positions, 3));
+      geo.setAttribute('color', new BufferAttribute(s.colors, 3));
+      geo.setAttribute('alt', new BufferAttribute(s.alts, 1));
+      geo.setIndex(new BufferAttribute(s.indices, 1));
+      sheet.geometry.dispose();
+      sheet.geometry = geo;
+    }
+    const attr = sheet.geometry.getAttribute('position'), P = attr.array, A = sheet.geometry.getAttribute('alt').array;
+    for (let v = 0; v < A.length; v++) {
+      const d = Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z);
+      P[v * 3 + 1] = A[v] - backdropDrop(d) - SHEET_SINK_M * Math.min(1, Math.max(0, (BACKDROP_SWAP_M - d) / (BACKDROP_SWAP_M - SHEET_FROM_M)));
+    }
+    attr.needsUpdate = true;
+  };
   let tiles: { obj: Object3D; box: Box; quad: Quad }[] = [];
   let region = '';
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
@@ -89,15 +135,19 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   let walls: boolean[] = [];
   let alts: Float32Array = new Float32Array(0); // of each vertex, above the sea
   let at: { x: number; z: number } | null = null;
+  const pale = { value: 0 }; // 1 = seen from above
   const clipTerrain = (m: Material): void => {
     m.userData.clip = clip;
     const own = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
       own.call(m, s, r);
       s.uniforms.clipEye = { value: clip.eye };
+      s.uniforms.pale = pale;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform float pale;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => v.toFixed(4)).join(', ')}), pale * ${PALE.most} * smoothstep(${PALE.from}.0, ${clip.radius}.0, distance(vPlan, clipEye)));`)
         .replace('void main() {', `void main() {\nif (distance(vPlan, clipEye) >= ${clip.radius}.0) discard;`);
     };
     m.needsUpdate = true;
@@ -141,6 +191,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
         if (obj.visible && used < MAX_TILES) setQuad(used++, quad);
       }
       for (; used < MAX_TILES; used++) setQuad(used, NO_TILE);
+      if (above) return updateSheet(cam);
       const look = !at || Math.hypot(cam.x - at.x, cam.z - at.z) >= MOVE_M;
       if (look) {
         at = { x: cam.x, z: cam.z };
@@ -192,9 +243,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       mesh.geometry.setIndex(keep);
     },
     region: () => region,
+    fromAbove(on) {
+      if (!high || on === above) return;
+      above = on;
+      pale.value = on ? 1 : 0;
+      at = null;
+      mesh.layers.disableAll();
+      sheet.layers.disableAll();
+      (on ? sheet : mesh).layers.enable(0);
+    },
+    coversSea: () => above && tiles.length > 0,
     dispose() {
       mesh.geometry.dispose();
+      sheet.geometry.dispose();
       mat.dispose();
+      sheetMat.dispose();
     },
   };
 }

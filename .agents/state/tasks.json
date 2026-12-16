@@ -1965,15 +1965,15 @@
       "id": "P12-F4-T3",
       "phase": "P12",
       "title": "The horizon from high up: the ridge silhouettes look like steps and boxes from 3,000 m",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P12-F4-T2"
       ],
       "tier": "hard",
       "group": "P12-F4",
       "check": "npx playwright test tests/e2e/backdrop.spec.ts",
-      "passes": false,
-      "notes": "2026-12-16 cloud: found in the pictures from Camp Muir with real terrain (the risk named in the P12 plan, section 6). Ideas: the far terrain to a larger distance than 30 km while flying (the swap radius is a constant in two shaders), or ridge lines computed for a higher eye (tools/fetch-backdrop.ts)."
+      "passes": true,
+      "notes": "2026-12-16 cloud: found in the pictures from Camp Muir with real terrain (the risk named in the P12 plan, section 6). Ideas: the far terrain to a larger distance than 30 km while flying (the swap radius is a constant in two shaders), or ridge lines computed for a higher eye (tools/fetch-backdrop.ts). | 2026-12-16 cloud: cause: the ridge points were chosen for an eye in a town near the ground, so from 3,000 m neighbouring points jump between near and far ridges; and the flat water plane stands over the true horizon. Now data/high-horizon.json (179 KB, 3 launch places, 13 rings of 720 directions) drawn as one sheet while flying. Largest step of the skyline: below 0.25 degrees at all three places, before over 0.4 at Camp Muir. Check 3/3; with the overlap removed the new test finds 26 pixels of sky. Broken pixels of the elevation source (6,020 m beside the Columbia) are filtered, also in data/backdrop.json, which had peaks up to 8,420 m."
     },
     {
       "id": "P12-F5-T1",

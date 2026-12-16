@@ -23,7 +23,7 @@ import {
   type RoadHeightSample,
   type Scenery,
   type SignLayerHandle,
-  type BackdropJson,
+  type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
@@ -53,6 +53,7 @@ import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
+import highHorizon from '../../../data/high-horizon.json';
 
 const FOG_NEAR_OFF = 300;
 const FOG_FAR_OFF = 1500;
@@ -403,6 +404,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         view.attach(airTrees.group);
         view.attach(haze.mesh);
       }
+      scenery.fromAbove?.(up);
       if (airTrees) airTrees.group.visible = up;
       if (haze) haze.mesh.visible = up;
       if (treeLayer) treeLayer.group.visible = !up;
@@ -483,6 +485,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
           backdrop: backdrop as unknown as BackdropJson,
+          highHorizon: highHorizon as unknown as HighHorizonJson,
           detail: 'fine',
         });
         const lm = buildLandmarksGroup(landmarks);
