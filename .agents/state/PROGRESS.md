@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 04:53 · P12 done but for the wingsuit (READY, self-check); #20 needs review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: handed off at the 2-hour limit. ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check): the review by another vendor on the PC is open
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: d100b37, same code as this commit · typecheck; unit 566/566; acceptance P0 to P9 headless 88/88; browser 92/95, red: only the three PC-only tests; `playtest` and `playtest:browser` PASS
+- Review: #20 needs-review since 04:53; #16, #17, #18, #19 merged, review-pending
+- Next: 1. without a PC review by 05:53 merge #20 on green, label it review-pending, inbox entry for the PC job; 2. after that every approved task is done or blocked: nothing to start until the PC or the user has answered
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: from Camp Muir dark shards of terrain show 25 to 30 km off; frame time in the air is measured on no real GPU yet
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. Four merged pull requests (#16 to #19) have no review yet; the Codex limit on GitHub was reached
+
 ## 2026-12-16 04:20 · P12-F6-T1: play-tests pass, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
