@@ -20,7 +20,7 @@ let physics: PhysicsWorld | null = null;
 let scene: Scene;
 afterEach(() => { if (physics) { scene.dispose(); physics.dispose(); } physics = null; vi.unstubAllGlobals(); });
 
-interface Drawn { car: Pose | null; origin: Vec3; person: { visible: boolean; position: Vec3 } | null }
+interface Drawn { seeThrough?: boolean; car: Pose | null; origin: Vec3; person: { visible: boolean; position: Vec3 } | null }
 
 async function city(drawn?: Drawn): Promise<{ car: Vehicle; person: Vehicle; go(ticks: number, input?: Partial<ControlInput>, each?: () => void): void; out(right?: number, back?: number): void }> {
   physics = await createPhysicsWorld();
@@ -29,7 +29,7 @@ async function city(drawn?: Drawn): Promise<{ car: Vehicle; person: Vehicle; go(
   const pen = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true });
   if (drawn) vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
   const view = drawn && {
-    addCar: () => ({ ...nothing, setPose: (p: Pose) => { drawn.car = p; } }),
+    addCar: () => ({ ...nothing, setPose: (p: Pose) => { drawn.car = p; }, setSilhouette: (on: boolean) => { drawn.seeThrough = on; } }),
     addRemovableMesh: () => nothing, addRemovableLines3d: () => nothing,
     addBox: () => nothing, addMesh() {}, addPolygons() {}, addLines() {}, addLines3d() {}, setFog() {},
     setOrigin: (o: Vec3) => { drawn.origin = o; },
@@ -120,6 +120,7 @@ describe('the person in the city scene (P11-F2-T1)', () => {
     out();
     go(10);
     expect(drawn.person!.visible).toBe(true);
+    expect(drawn.seeThrough, 'the car does not shine through the person').toBe(false);
     expect(dist(drawn.person!.position, person.state().pose.position)).toBeLessThan(0.02);
     const near = { ...person.state().pose };
     // in hops of 600 m over the map; the last kilometre of each way on foot would take 11 minutes
@@ -143,6 +144,7 @@ describe('the person in the city scene (P11-F2-T1)', () => {
     go(60);
     scene.possess(car);
     expect(drawn.person!.visible).toBe(false);
+    expect(drawn.seeThrough).toBe(true);
     expect(dist(car.state().pose.position, stood.position)).toBeLessThan(0.01);
     go(120);
     expect(dist(car.state().pose.position, stood.position), 'it stands on its road again').toBeLessThan(0.1);

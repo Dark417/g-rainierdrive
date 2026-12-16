@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p11-f1-on-foot
+- Done: P11 on foot is playable: the person in the city, E in and out, keys and camera on foot, F9 replay, start on foot, menus and teleports on foot, bot walk-to-car (P11-F2-T1 to P11-F3-T2 done, P11-F4-T1 mostly). In the same run PR #17 merged and PR #16 checked (claude/p10-f9-map).
+- Decisions: see `docs/decisions.md` 2026-12-15 (3 agent rows).
+- Next: load time of PR #16, merge it; main into claude/p10-f11-motorcycle (#18) and its full check; then this lane, its full check and the P11 evaluation.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p10-f5-cars
 - Done: health-check and browser play-test on the lane; false backdrop walls beside roads fixed (found in the Tacoma screenshot), with two new unit tests and a scan of all roads.
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, curtain steps). Not merged: open tasks, checks that need the PC.

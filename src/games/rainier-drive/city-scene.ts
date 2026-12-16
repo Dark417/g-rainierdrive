@@ -443,6 +443,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         }
         scene.active = next;
         if (figure) figure.root.visible = parked !== null;
+        carBox.setSilhouette(!parked); // it would paint the person who stands in front of the car
       },
       car: worldCar,
       person,

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 22:49 · handoff: P11 is playable, full check and evaluation left · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: handed off. Done: P11-F1 to P11-F3. P11-F4-T1: ✅ bot walk-to-car · ✅ two pictures, looked at · ✅ docs · ⬜ full check with #16 and #18 in · ⬜ P11 evaluation
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: the code of this commit · typecheck; on-foot-scene, car-mesh, road-surface, physics-scene, boundaries 25/25; on-foot.spec and cars.spec 6/6. At 69d1a15: all browser e2e 67/68 (red: `fps.spec`, PC only), `npm run playtest` PASS, `playtest:browser` PASS (5 s drives). Not run on this lane: the whole unit suite, acceptance P0 to P9 except through the play-test, health-check
+- Review: n.a. yet; PR #17 merged (review-pending); PR #16 needs-review, red on its own load time; #18 waits for its full check
+- Next: on claude/p10-f9-map: bring the city's load time back to main's (top entry there), merge #16; main into claude/p10-f11-motorcycle, full check, label #18; then main and #18 into this lane, `intoCar()` in the new map click teleport of #16, full check, evaluation
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: conflicts to expect with #16: traffic/vehicles.ts, city-scene.ts, ui-controls.ts, minimap.ts, debug.ts, playtest/browser.ts. One heavy test at a time in the cloud: two killed each other for memory. Your own server on 5173 needs VITE_RD_START=car before tests use it
+- For the user: try it: the game starts on foot, `E` gets in and out, `Shift` runs. Say whether the walking camera (4.5 m behind) and the turning speed feel right
+
 ## 2026-12-15 22:32 · WIP P11-F4-T1: play-test on foot · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

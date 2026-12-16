@@ -1864,7 +1864,7 @@
       "group": "P11-F4",
       "check": "npm run playtest",
       "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: bot walk-to-car in CITY_SCENARIOS; npm run playtest PASS (31 runs, 0 violations, 8 min in the cloud; the locked P0 test stops it at 9 min). playtest:browser PASS with two new pictures (on-foot-start, on-foot-car). Looking at them found two defects, both fixed: the car's see-through pass painted its own wheels and the person in front of it cyan (now off while parked). Left: verify:phase on this lane after #16 and #18 are in, then the P11 evaluation (PC, another vendor)."
     }
   ],
   "done": 108,

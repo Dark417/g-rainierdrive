@@ -39,6 +39,8 @@ export interface CarMesh {
   root: Object3D;
   setAppearance(a: CarAppearance): void;
   setPose(pose: Pose): void;
+  /** The see-through pass on or off: it paints whatever stands in front of the car, also a person. */
+  setSilhouette(on: boolean): void;
   /** Head and tail lamps glow (night, rain, fog). */
   setLamps(on: boolean): void;
   dispose(): void;
@@ -211,6 +213,9 @@ export function createCarMesh(spec: CarMeshSpec): CarMesh {
     setPose(pose) {
       root.position.set(pose.position.x, pose.position.y, pose.position.z);
       root.quaternion.set(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
+    },
+    setSilhouette(on) {
+      if (silMat) silMat.visible = on;
     },
     setLamps(on) {
       tailMat.emissive.setHex(on ? TAIL_GLOW.on : TAIL_GLOW.off);

@@ -51,6 +51,8 @@ export interface BoxSpec {
 
 export interface CarHandle {
   setPose(pose: Pose): void;
+  /** The see-through pass on (default) or off. */
+  setSilhouette?(on: boolean): void;
   setAppearance(a: CarAppearance): void;
   remove(): void;
 }
@@ -306,6 +308,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       return {
         setPose: car.setPose,
         setAppearance: car.setAppearance,
+        setSilhouette: car.setSilhouette,
         remove() {
           scene.remove(car.root);
           cars.delete(car);

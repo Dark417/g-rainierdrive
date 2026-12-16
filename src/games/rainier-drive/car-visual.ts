@@ -10,6 +10,8 @@ export interface CarVisual {
   setPose(pose: Pose, lean?: number): void;
   setAppearance(a: VehicleAppearance): void;
   appearance(): VehicleAppearance;
+  /** Shown through what hides it: on while it is driven, off while it is parked. */
+  setSilhouette(on: boolean): void;
   remove(): void;
 }
 
@@ -44,6 +46,7 @@ export function createCarVisual(view: SceneView | null, silhouette?: { color: nu
       handle?.setAppearance(a);
     },
     appearance: () => current,
+    setSilhouette: (on) => handle?.setSilhouette?.(on),
     remove: () => handle?.remove(),
   };
 }
