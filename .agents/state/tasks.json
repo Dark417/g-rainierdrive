@@ -1719,15 +1719,15 @@
       "id": "P10-F11-T2",
       "phase": "P10",
       "title": "Motorcycles in NPC traffic",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F11-T1"
       ],
       "tier": "normal",
       "group": "P10-F11",
       "check": "npx vitest run tests/unit/traffic-motorcycle.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15: check 4/4. Models have an optional weight; which model is picked changes nothing in how the traffic moves. The box of a collider slot changes its size with what it holds."
     },
     {
       "id": "P10-F12-T1",
