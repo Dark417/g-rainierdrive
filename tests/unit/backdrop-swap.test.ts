@@ -281,7 +281,7 @@ describe('backdrop and real terrain', () => {
     };
     let both = 0;
     const seen = new Set<string>();
-    for (let x = -26_000; x <= -24_500; x += 50) {
+    for (let x = -25_300; x <= -25_190; x += 2) {
       const straight = high()({ x, z: -43_800 }), drive = high();
       drive({ x: x + 400, z: -43_800 });
       expect(drive({ x, z: -43_800 }), `at ${x}`).toBe(straight);

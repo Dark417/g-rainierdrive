@@ -158,6 +158,31 @@ describe('motorcycle (P10-F11-T1)', () => {
     a.dispose();
   });
 
+  // Review PR #18 finding 5: the test above compares two cars of the same code. These places (x, y, z, rotation, once a second)
+  // were recorded with the code of a1507db, before there were motorcycles.
+  const BEFORE = [
+    [0.03865,0.87643,-0.73591,0.00218,-0.01157,0.00049,0.99993],
+    [0.30057,0.87642,-3.22093,0.00227,-0.05118,0.00078,0.99869],
+    [0.64923,0.87642,-7.50867,0.00148,-0.05273,0.00078,0.99861],
+    [1.55401,0.87642,-13.28874,0.00145,-0.06425,-0.00103,0.99793],
+    [1.98534,0.87642,-20.56803,0.00191,-0.02747,0.00051,0.99962],
+    [2.99494,0.87642,-29.18521,0.00134,-0.08129,0.00134,0.99669],
+    [5.7243,0.87641,-38.71714,0.00181,-0.12374,-0.00083,0.99231],
+    [8.09443,0.87641,-49.7286,0.00177,-0.09322,-0.00154,0.99564],
+    [12.56586,0.8764,-61.34002,0.00067,-0.27408,0.00397,0.9617],
+    [20.45608,0.87641,-72.80132,0.0007,-0.3435,0.00315,0.93915],
+  ];
+  it('a car still drives as it did before there were motorcycles', async () => {
+    world = await createPhysicsWorld();
+    const scene = await game.scenes.physics({ physics: world, view: null }), rng = createRng(4);
+    for (let i = 1; i <= 600; i++) {
+      scene.step({ throttle: rng(), brake: 0, steer: rng() * 2 - 1, handbrake: 0 });
+      if (i % 60 !== 0) continue;
+      const { position: p, rotation: q } = scene.active.state().pose;
+      [p.x, p.y, p.z, q.x, q.y, q.z, q.w].forEach((v, k) => expect(Math.abs(v - BEFORE[i / 60 - 1][k]), `second ${i / 60}, value ${k}`).toBeLessThan(1e-4));
+    }
+  });
+
   it('a recorded ride (F9) is played on the motorcycle again, also where a car was picked', async () => {
     const scene = await sceneWith('corridor', BIKE);
     scene.active.spawn(scene.safePoses!.spaceNeedle, 0);

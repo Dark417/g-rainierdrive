@@ -5,7 +5,7 @@ import { createRng, SIM_DT, type ControlInput, type Scene } from '../../src/engi
 import type { CharacterMesh, SceneView } from '../../src/engine/render';
 import { createPhysicsWorld, type PhysicsWorld, type Pose, type Vec3 } from '../../src/engine/sim';
 import { INVARIANTS_P2 } from '../../src/engine/testkit';
-import { createTrafficSystem, createVehicleTraffic } from '../../src/engine/traffic';
+import { createTrafficSystem, createVehicleTraffic, type NpcVehicle, type TrafficSnapshot } from '../../src/engine/traffic';
 import { DEFAULT_CAR_PHYSICS, DEFAULT_CHARACTER, type Vehicle } from '../../src/engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
 import { cityWorld, game } from '../../src/games/rainier-drive';
@@ -175,7 +175,23 @@ describe('the person in the city scene (P11-F2-T1)', () => {
     go(120);
     const stood = car.state().pose.position;
     out();
-    const check = watcher(), rng = createRng(11);
+    // the parked car's box and the boxes of the NPCs near it, every tick (review PR19 finding 9)
+    const h = car.state().heading, half = DEFAULT_CAR_PHYSICS.halfExtents;
+    let near = 0;
+    const apart = (v: NpcVehicle): boolean => {
+      const boxes = [{ x: stood.x, z: stood.z, h, w: half.x, l: half.z }, { x: v.position.x, z: v.position.z, h: v.heading, w: v.visualSize[0] / 2, l: v.visualSize[2] / 2 }];
+      const reach = (b: (typeof boxes)[0], ax: number, az: number) => Math.abs(ax * Math.cos(b.h) + az * Math.sin(b.h)) * b.w + Math.abs(ax * Math.sin(b.h) - az * Math.cos(b.h)) * b.l;
+      return boxes.some((b) => [[Math.cos(b.h), Math.sin(b.h)], [Math.sin(b.h), -Math.cos(b.h)]].some(([ax, az]) => Math.abs((boxes[1].x - boxes[0].x) * ax + (boxes[1].z - boxes[0].z) * az) > reach(boxes[0], ax, az) + reach(boxes[1], ax, az)));
+    };
+    const invariants = watcher(), rng = createRng(11);
+    const check = (): void => {
+      invariants();
+      for (const v of (scene.trafficSnapshot!() as TrafficSnapshot).vehicles.cars as unknown as NpcVehicle[]) {
+        if (Math.hypot(v.position.x - stood.x, v.position.z - stood.z) > 8 || Math.abs(v.position.y - stood.y) > 3) continue;
+        near++;
+        if (!apart(v)) expect.fail(`NPC ${v.id} is in the parked car`);
+      }
+    };
     let look = 0, gone = 0;
     for (let s = 0; s < 600; s++) {
       if (s % 4 === 0) look = gone > 120 ? to(person.state().pose.position, stood) : rng() * Math.PI * 2;
@@ -183,6 +199,7 @@ describe('the person in the city scene (P11-F2-T1)', () => {
       gone = dist(person.state().pose.position, stood);
     }
     expect(dist(car.state().pose.position, stood)).toBeLessThan(0.01);
+    expect(near, 'NPCs did come by').toBeGreaterThan(100);
   }, 300_000);
 });
 
