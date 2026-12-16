@@ -38,6 +38,12 @@ describe('selectRemovableTiles', () => {
     expect(selectRemovableTiles(['13/1/1', '13/2/2'], new Set(['13/10/20']))).toEqual(['13/1/1', '13/2/2']);
   });
 
+  it('removes a parent when the only children that are wanted are built (review PR21 finding 1)', () => {
+    const c = kids(13, 10, 20);
+    expect(selectRemovableTiles(['13/10/20', c[1]], new Set([c[1], c[3]]))).toEqual([]);
+    expect(selectRemovableTiles(['13/10/20', c[1], c[3]], new Set([c[1], c[3]]))).toEqual(['13/10/20']);
+  });
+
   it('never removes desired tiles', () => {
     expect(selectRemovableTiles(['13/10/20'], new Set(['13/10/20']))).toEqual([]);
   });

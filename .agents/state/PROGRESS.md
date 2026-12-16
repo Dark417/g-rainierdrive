@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 14:12 · Fix #16, #21: missing elevation is filled from a coarser tile, heights follow the drawn triangles, a parent tile gives way · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #16 finding 3, 5 · #21 finding 1, 2, 4. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #20: 1 (P2), 3 (P2), 5 (P2) · #16: 1 (P2), 2 (P2), 4 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run open-data-terrain scenery-*` 25/25, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
 ## 2026-12-16 14:10 · Fix #20: a failed flight of the bot is recorded from its take-off on · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
 
 - Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.

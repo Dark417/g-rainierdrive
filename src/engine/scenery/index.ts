@@ -13,6 +13,8 @@ export interface Scenery {
   /** `focus` = the place to load for (ahead of the car); `eye` = where the camera is now, `focus` when not given. */
   update(focus: Vec3, eye?: Vec3): void;
   heightAt(x: number, z: number): number | null; // null while tiles are not loaded
+  /** Height of the coarse terrain one sees where no finer terrain is drawn or on its way; null elsewhere. */
+  coarseHeightAt?(x: number, z: number): number | null;
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
   /** Fraction 0..1 of nearby scenery loaded (P2-13 progress bar). */

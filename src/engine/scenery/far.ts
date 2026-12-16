@@ -16,7 +16,7 @@ import {
 } from 'three';
 import type { LatLon } from '../geo';
 import type { Vec3 } from '../sim';
-import { SITE_WHOLE_ZOOM, bboxesOverlap, latLonToTile, tileGeoBbox, tileToLatLon, type GeoBbox, type TileId, type TileProjector } from './tiles';
+import { SITE_WHOLE_ZOOM, bboxesOverlap, gridHeight, latLonToTile, tileGeoBbox, tileToLatLon, type GeoBbox, type TileId, type TileProjector } from './tiles';
 
 export const EARTH_RADIUS_M = 6_371_000;
 export const RAINIER_SUMMIT = { lat: 46.8523, lon: -121.7603, alt: 4392 } as const;
@@ -191,8 +191,7 @@ function fogWhenOvercast(mat: MeshLambertMaterial, overcast: { value: number }):
   };
 }
 
-const FAR_SEG = 40; // ~600 m spacing across a ~25 km z10 tile
-const FAR_VERTS = FAR_SEG + 1;
+const FAR_CELLS = 40; // ~600 m spacing across a ~25 km z10 tile
 
 /**
  * Builds the coarse far-mountain terrain group from z10 cached DEM & imagery tiles over `farBbox`.
@@ -214,8 +213,11 @@ export async function buildFarMountains(
   overcast: { value: number } = { value: 0 },
   sites: readonly GeoBbox[] = [],
   cuts?: Vector4[],
-): Promise<{ group: Group; dispose(): void }> {
+): Promise<{ group: Group; heightAt(lat: number, lon: number): number | null; dispose(): void }> {
   const group = new Group();
+  // whole cells in every tile of SITE_WHOLE_ZOOM, so that the sites' borders run between cells
+  const whole = 2 ** Math.max(0, SITE_WHOLE_ZOOM - farZoom), FAR_SEG = Math.ceil(FAR_CELLS / whole) * whole, FAR_VERTS = FAR_SEG + 1;
+  const points = new Map<string, Float32Array>(); // the positions of every drawn tile
   const disposables: { dispose(): void }[] = [];
 
   const [south, west, north, east] = farBbox;
@@ -302,6 +304,7 @@ export async function buildFarMountains(
         }
         const geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(positions, 3));
+        points.set(`${tx}/${ty}`, positions);
         geo.setAttribute('uv', new BufferAttribute(uvs, 2));
         geo.setAttribute('color', new BufferAttribute(colors, 3));
         geo.setIndex([...indices, ...[...ofSite.values()].flatMap((o) => o.list)]);
@@ -331,7 +334,12 @@ export async function buildFarMountains(
   await Promise.all(tasks);
   return {
     group,
+    heightAt(lat, lon) {
+      const t = latLonToTile(lat, lon, farZoom), P = points.get(`${Math.floor(t.x)}/${Math.floor(t.y)}`);
+      return P ? gridHeight((i) => P[i * 3 + 1], FAR_SEG, t.x - Math.floor(t.x), t.y - Math.floor(t.y)) : null;
+    },
     dispose() {
+      points.clear();
       for (const d of disposables) d.dispose();
     },
   };

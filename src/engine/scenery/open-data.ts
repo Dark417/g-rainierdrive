@@ -22,6 +22,7 @@ import {
   SITE_WHOLE_ZOOM,
   bboxesOverlap,
   distToBox,
+  gridHeight,
   hasFineImagery,
   latLonToTile,
   selectQuadtreeTiles,
@@ -88,7 +89,7 @@ interface TerrainTileMesh {
   key: string;
   id: TileId;
   bounds: TileBoundsLocal;
-  grid: Float32Array; // (SEG+1)^2 heights for heightAt()
+  grid: Float32Array; // (SEG+1)^2 heights, as drawn, for heightAt()
   mesh: Mesh;
   geo: BufferGeometry;
   mat: MeshLambertMaterial;
@@ -105,6 +106,7 @@ const ROAD_SINK = 0.3; // m terrain pushed below road surface
 const ROAD_BLEND = 40; // m linear embankment outside flat corridor
 const MAX_BUILD_PER_FRAME = 2;
 const MAX_TERRAIN_ZOOM = 14;
+const TOP_ZOOM = 17; // the finest tiles that are drawn
 const MAX_DEM_CACHE = 192; // decoded DEM tiles kept (512 KB-1 MB each)
 const MAX_TEX_CACHE = 96; // imagery textures kept (decoded ImageBitmap + GPU copy)
 const WATER_LEVEL = 0.2;
@@ -190,8 +192,10 @@ export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: 
   }
   const MAX_Z = 20;
   const coveredBelow = (t: TileId): boolean => {
-    if (built.has(`${t.z}/${t.x}/${t.y}`)) return true;
-    if (t.z >= MAX_Z) return false;
+    const k = `${t.z}/${t.x}/${t.y}`;
+    if (built.has(k)) return true;
+    if (!wanted.has(k)) return true; // nothing finer comes here (beside a site's box): what lies below shows again
+    if (desiredKeys.has(k) || t.z >= MAX_Z) return false;
     for (let i = 0; i < 4; i++) {
       if (!coveredBelow({ z: t.z + 1, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) })) return false;
     }
@@ -211,7 +215,7 @@ export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: 
     let hasDesiredAbove = false;
     for (let z = t.z - 1; z >= 0 && !hasDesiredAbove; z--) hasDesiredAbove = desiredKeys.has(`${z}/${t.x >> (t.z - z)}/${t.y >> (t.z - z)}`);
     const replaced = wanted.has(k) || hasDesiredAbove; // a desired tile overlaps this area
-    if (!replaced || coveredAbove(t) || coveredBelow(t)) out.push(k);
+    if (!replaced || coveredAbove(t) || (wanted.has(k) && coveredBelow(t))) out.push(k);
   }
   return out;
 }
@@ -388,6 +392,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   let farReady = false;
   const cuts = createCuts();
   let farDispose: (() => void) | null = null;
+  let farHeight: ((lat: number, lon: number) => number | null) | null = null;
+  /** Tiles of a site with no elevation at any zoom: not drawn, the coarse terrain stays. */
+  const noLand = new Set<string>();
 
   let detail: DetailZone = opts.detail ?? 'medium';
   let manifest: Manifest | null = null;
@@ -470,6 +477,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           farGroup.add(res.group);
           backdrop?.setTerrain(res.group.children);
           farDispose = res.dispose;
+          farHeight = res.heightAt;
           farReady = true;
         }, () => { farReady = true; });
       } else {
@@ -553,16 +561,32 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     return bboxesOverlap(tileGeoBbox(id), manifest!.areas!.near) ? undefined : sites.find((s) => bboxesOverlap(box, s.box));
   };
 
+  /** The elevation tile `id`, or the nearest coarser one that exists. */
+  const findDem = async (id: TileId): Promise<{ dem: DecodedDem | null; demId: TileId }> => {
+    const zooms = manifest?.terrain?.zooms;
+    for (let z = id.z; z >= 8; z--) {
+      if (z < id.z && zooms && !zooms.includes(z)) continue;
+      const demId = { z, x: id.x >> (id.z - z), y: id.y >> (id.z - z) }, dem = await loadDem(demId.z, demId.x, demId.y);
+      if (dem) return { dem, demId };
+    }
+    return { dem: null, demId: id };
+  };
+
   const requestTile = (id: TileId, bounds: TileBoundsLocal): void => {
     const key = `${id.z}/${id.x}/${id.y}`;
-    if (activeTiles.has(key) || pendingBuild.has(key) || inFlight.has(key)) return;
+    if (activeTiles.has(key) || pendingBuild.has(key) || inFlight.has(key) || noLand.has(key)) return;
     inFlight.add(key);
     const dz = Math.max(0, id.z - (siteOf(id)?.terrainZoom ?? maxTerrainZoom));
     const demId: TileId = { z: id.z - dz, x: id.x >> dz, y: id.y >> dz };
-    Promise.all([loadDem(demId.z, demId.x, demId.y), findAvailableImagery(id)]).then(([dem, img]) => {
+    Promise.all([findDem(demId), findAvailableImagery(id)]).then(([{ dem, demId }, img]) => {
       inFlight.delete(key);
       const texKey = img.tex ? `${img.srcId.z}/${img.srcId.x}/${img.srcId.y}` : null;
       if (disposed || !desiredKeys.has(key)) { if (texKey) texCache.release(texKey); return; }
+      if (!dem && siteOf(id)) { // no land here: the coarse terrain is better than sea level
+        noLand.add(key);
+        if (texKey) texCache.release(texKey);
+        return;
+      }
       // Clone UV crop if imagery fell back to a parent tile
       let tex = img.tex;
       const cropped = !!tex && img.srcId.z < id.z;
@@ -733,6 +757,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (leaf.dist <= readyRadius) nextReady.add(k);
     }
     desiredKeys = nextDesired;
+    for (const k of noLand) if (!desiredKeys.has(k)) noLand.delete(k);
     readyKeys = nextReady;
     hasUpdated = true;
 
@@ -767,7 +792,16 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     updateBuildings(cameraPos);
   };
 
+  /** The height of the drawn triangles: a tile is a tilted, slightly bent square on the map, so the point is looked up in tile coordinates. */
   const heightAt = (x: number, z: number): number | null => {
+    if (opts.toLatLon) {
+      const ll = opts.toLatLon({ x, y: 0, z }), top = latLonToTile(ll.lat, ll.lon, TOP_ZOOM);
+      for (let zoom = TOP_ZOOM; zoom >= 11; zoom--) {
+        const k = 2 ** (TOP_ZOOM - zoom), tx = top.x / k, ty = top.y / k, tile = activeTiles.get(`${zoom}/${Math.floor(tx)}/${Math.floor(ty)}`);
+        if (tile) return gridHeight((i) => tile.grid[i], SEG, tx - Math.floor(tx), ty - Math.floor(ty));
+      }
+      return null;
+    }
     let best: TerrainTileMesh | null = null;
     for (const tile of activeTiles.values()) {
       const b = tile.bounds;
@@ -775,17 +809,18 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (!best || tile.id.z > best.id.z) best = tile;
     }
     if (!best) return null;
-    const b = best.bounds;
-    const u = Math.max(0, Math.min(1, (x - b.minX) / Math.max(1e-6, b.maxX - b.minX)));
-    const v = Math.max(0, Math.min(1, (z - b.minZ) / Math.max(1e-6, b.maxZ - b.minZ)));
-    const gx = u * SEG, gz = v * SEG;
-    const x0 = Math.floor(gx), z0 = Math.floor(gz);
-    const x1 = Math.min(SEG, x0 + 1), z1 = Math.min(SEG, z0 + 1);
-    const fx = gx - x0, fz = gz - z0;
-    const g = best.grid;
-    const h00 = g[z0 * VERTS + x0], h10 = g[z0 * VERTS + x1];
-    const h01 = g[z1 * VERTS + x0], h11 = g[z1 * VERTS + x1];
-    return h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz;
+    const { grid, bounds: b } = best;
+    return gridHeight((i) => grid[i], SEG, (x - b.minX) / Math.max(1e-6, b.maxX - b.minX), (z - b.minZ) / Math.max(1e-6, b.maxZ - b.minZ));
+  };
+
+  const coarseHeightAt = (x: number, z: number): number | null => {
+    if (!farHeight || !opts.toLatLon) return null;
+    const ll = opts.toLatLon({ x, y: 0, z }), top = latLonToTile(ll.lat, ll.lon, TOP_ZOOM);
+    for (let zoom = TOP_ZOOM; zoom >= 11; zoom--) {
+      const k = 2 ** (TOP_ZOOM - zoom), key = `${zoom}/${Math.floor(top.x / k)}/${Math.floor(top.y / k)}`;
+      if (activeTiles.has(key) || (desiredKeys.has(key) && !noLand.has(key))) return null; // finer land is there or on its way
+    }
+    return farHeight(ll.lat, ll.lon);
   };
 
   const progress = (): number => {
@@ -795,7 +830,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     const total = readyKeys.size + nearBld.length + 1;
     if (total <= 1) return farReady && hasUpdated ? 1 : 0;
     let loaded = farReady ? 1 : 0;
-    for (const k of readyKeys) if (activeTiles.has(k)) loaded++;
+    for (const k of readyKeys) if (activeTiles.has(k) || noLand.has(k)) loaded++;
     for (const c of nearBld) if (c.loaded) loaded++;
     return loaded / total;
   };
@@ -804,7 +839,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     if (!manifestLoaded) return false;
     if (!cacheAvailable) return true;
     if (!farReady || !hasUpdated) return false;
-    for (const k of readyKeys) if (!activeTiles.has(k)) return false;
+    for (const k of readyKeys) if (!activeTiles.has(k) && !noLand.has(k)) return false;
     for (const c of buildingCells) {
       if (distToBox(lastFocus.x, lastFocus.z, c.bounds) <= readyRadius && !c.loaded) return false;
     }
@@ -826,6 +861,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     manifestPromise,
     update,
     heightAt,
+    coarseHeightAt,
     setDetail(zone) {
       if (detail === zone) return;
       detail = zone;

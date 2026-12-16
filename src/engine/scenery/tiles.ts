@@ -165,6 +165,19 @@ export function selectQuadtreeTiles(
   return leaves;
 }
 
+/**
+ * Height at (u, v) in 0..1 (east, south) of a tile drawn as `seg` x `seg` cells of two triangles each, cut from the
+ * north-east to the south-west corner; `at(i)` = height of point i, row by row.
+ */
+export function gridHeight(at: (i: number) => number, seg: number, u: number, v: number): number {
+  const gx = Math.max(0, Math.min(1, u)) * seg, gz = Math.max(0, Math.min(1, v)) * seg;
+  const c = Math.min(seg - 1, Math.floor(gx)), r = Math.min(seg - 1, Math.floor(gz)), fx = gx - c, fz = gz - r;
+  const i = r * (seg + 1) + c, ne = at(i + 1), sw = at(i + seg + 1);
+  if (fx + fz <= 1) { const nw = at(i); return nw + (ne - nw) * fx + (sw - nw) * fz; }
+  const se = at(i + seg + 2);
+  return se + (sw - se) * (1 - fx) + (ne - se) * (1 - fz);
+}
+
 /** True when a tile's zoom is <= 16 or (for z17) the tile itself overlaps one of `fineBoxes` (FB1 regression fix). */
 export function hasFineImagery(id: TileId, fineBoxes: GeoBbox[]): boolean {
   if (id.z < 17) return true;
