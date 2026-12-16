@@ -1,7 +1,7 @@
 // Tasks P2-4: the `city` scene. The car drives the layered corridor of the city world, on the road surface with heights;
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import { SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
-import { createTrafficMesh, type TrafficMeshHandle } from '../../engine/render';
+import { createCharacterMesh, createTrafficMesh, type CharacterMesh, type TrafficMeshHandle } from '../../engine/render';
 import type { Pose, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
@@ -17,7 +17,7 @@ import {
   type BackdropJson,
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
-import type { Vehicle } from '../../engine/vehicle';
+import { createCharacter, DEFAULT_CHARACTER, type Vehicle } from '../../engine/vehicle';
 import {
   createFloatingOrigin,
   createRoadChunkManager,
@@ -48,6 +48,7 @@ const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
+const PERSON = { originHeight: DEFAULT_CHARACTER.height / 2 + 0.02, jacket: 0x2f6f9f, trousers: 0x33383f };
 const GROUND_COLOR = 0x56653f; // plain ground without terrain tiles
 
 /** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
@@ -220,6 +221,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         : undefined,
     });
 
+    /** Where the car stands while the player is out of it; null while the player drives. */
+    let parked: Pose | null = null;
+    const toLocalPose = (p: Pose): Pose => ({ position: fo.toLocal(p.position), rotation: p.rotation });
+
     const syncOriginAndChunks = (worldPos: Vec3, shiftBodies: boolean): void => {
       const sh = fo.maybeShift(worldPos);
       if (sh.shifted) {
@@ -228,6 +233,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         view?.setOrigin?.(sh.origin);
       }
       chunks.update(worldPos);
+      if (sh.shifted && parked) car.hold(toLocalPose(parked));
       // The car casts its wheel rays before the next physics step: the rebuilt road must be visible to them already.
       if (sh.shifted && shiftBodies) physics.refreshQueries();
     };
@@ -253,6 +259,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       get topSpeed() { return car.topSpeed; },
       spawn(worldPose, speed) {
         syncOriginAndChunks(worldPose.position, false);
+        if (parked) {
+          parked = worldPose;
+          car.hold(toLocalPose(parked));
+          return;
+        }
         car.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
       },
       applyInput: (input) => car.applyInput(input),
@@ -264,6 +275,29 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       dispose: () => car.dispose(),
     };
     worldCar.spawn(start);
+
+    // The person is in the physics world only while the player is on foot.
+    let body: Vehicle | null = null;
+    const person: Vehicle = {
+      kind: 'character',
+      topSpeed: DEFAULT_CHARACTER.runSpeed,
+      spawn(worldPose, speed) {
+        syncOriginAndChunks(worldPose.position, false);
+        body ??= createCharacter(physics);
+        body.spawn({ position: fo.toLocal(worldPose.position), rotation: worldPose.rotation }, speed);
+      },
+      applyInput: (input) => body?.applyInput(input),
+      postStep: () => body?.postStep(),
+      state() {
+        if (!body) throw new Error('the person has no place yet: spawn() it first');
+        const s = body.state();
+        return { ...s, pose: { position: fo.toWorld(s.pose.position), rotation: s.pose.rotation } };
+      },
+      dispose() {
+        body?.dispose();
+        body = null;
+      },
+    };
 
     // each teleport's pose is placed on first use (placing builds the road regions around it)
     const safePoses: Record<string, Pose> = {};
@@ -287,6 +321,17 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let trafficMesh: TrafficMeshHandle | null = null;
     let lampLayer: StreetLampLayer | null = null;
     const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
+    let figure: CharacterMesh | null = null;
+    let walked = 0; // metres, the phase of the limbs
+    /** Draws the car (the one driven, or the one left behind) and the person. */
+    const drawPlayer = (): void => {
+      const { pose, lean } = car.state();
+      carBox.setPose(pose, lean);
+      if (!view || !parked) return;
+      if (!figure) view.attach((figure = createCharacterMesh(PERSON)).root);
+      const s = person.state();
+      figure.setPose(s.pose, walked, s.speed);
+    };
     if (view) {
       if (!tilesOff) {
         const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY)];
@@ -359,6 +404,19 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return p.y < h - FALL_RESET;
     };
 
+    /** A place for a person on the sidewalk beside `road` (a pose on a centre line); without one, on the road itself. */
+    const besideRoad = (road: Pose): Pose => {
+      const { edge } = graph.nearestEdge(road.position);
+      const q = road.rotation, ahead = { x: -2 * q.w * q.y, z: 2 * q.y * q.y - 1 };
+      const stand = (right: number): Pose | null => {
+        const p = { x: road.position.x - ahead.z * right, y: road.position.y, z: road.position.z + ahead.x * right };
+        const h = corridor.contains(p, DEFAULT_CHARACTER.radius + 0.2) ? corridor.surfaceHeight(p) : null;
+        return h === null ? null : { position: { ...p, y: h + PERSON.originHeight }, rotation: q };
+      };
+      const side = edge.width / 2 + SIDEWALK_M / 2;
+      return (SIDEWALK.hard!(edge) ? null : stand(side) ?? stand(-side)) ?? stand(0) ?? road;
+    };
+
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
       if (!traffic || !trafficColliders) return;
       const o = fo.origin();
@@ -373,8 +431,20 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const scene: Scene = {
       active: worldCar,
       possess(next) {
+        if (next === person && !parked) {
+          person.state(); // it must have a place
+          parked = worldCar.state().pose;
+          car.hold(toLocalPose(parked));
+        } else if (next === worldCar && parked) {
+          parked = null;
+          car.hold(null);
+          person.dispose();
+        }
         scene.active = next;
+        if (figure) figure.root.visible = parked !== null;
       },
+      car: worldCar,
+      person,
       constraint: corridor,
       scenery,
       safePoses,
@@ -414,15 +484,17 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const prev = v.state();
         syncOriginAndChunks(prev.pose.position, true);
         if (traffic) {
-          traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
+          if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true });
+          else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
           syncTrafficColliders(prev.pose.position);
         }
-        v.applyInput(onRoad(prev.pose.position) ? input : onSidewalk(input, prev.speed, v.topSpeed));
+        v.applyInput(parked || onRoad(prev.pose.position) ? input : onSidewalk(input, prev.speed, v.topSpeed));
         physics.step();
         v.postStep();
         if (fallen(v.state().pose.position)) scene.reset!();
-        const { pose, lean } = v.state();
-        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation }, lean);
+        const { pose, speed } = v.state();
+        walked += speed * SIM_DT;
+        drawPlayer();
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         if (++steps % ROAD_NAME_EVERY === 0) {
           road = roadLabel(graph.nearestEdge(pose.position).edge);
@@ -433,7 +505,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       refresh() {
         const { pose } = scene.active.state();
         syncOriginAndChunks(pose.position, false);
-        carBox.setPose({ position: fo.toLocal(pose.position), rotation: pose.rotation });
+        drawPlayer();
         if (traffic) {
           syncTrafficColliders(pose.position);
           trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
@@ -445,7 +517,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       streetLightsOn: () => lampLayer?.update(scene.active.state().pose.position),
       reset() {
         const v = scene.active;
-        v.spawn(corridor.nearestValidPose(v.state().pose.position), 0);
+        const pose = corridor.nearestValidPose(v.state().pose.position);
+        v.spawn(parked ? besideRoad(pose) : pose, 0);
         scene.refresh!();
       },
       dispose() {
@@ -456,6 +529,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         lampLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();
+        figure?.dispose();
+        person.dispose();
         car.dispose();
       },
     };

@@ -38,6 +38,13 @@ export interface VehicleAppearance {
 export interface Scene {
   active: Vehicle;
   possess(next: Vehicle): void;
+  /** The player's car, also while the player is out of it. Present where the player can get out (P11), like `person`. */
+  car?: Vehicle;
+  /**
+   * The player on foot. Give it a place with `spawn()`, then `possess()` it: the car stays where it is, fixed and solid.
+   * `possess(car)` takes the person out of the world again.
+   */
+  person?: Vehicle;
   constraint: WorldConstraint | null;
   scenery: Scenery;
   /** Named poses `__rd.teleport` may use; each must be safe to spawn on (spawn() itself accepts bad poses). */

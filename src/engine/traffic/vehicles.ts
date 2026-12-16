@@ -88,6 +88,13 @@ const PULL_OVER_M = 60;
 const PASS_CLEAR_M = 2.4;
 const PULL_OVER_RATE = 2.5; // m/s sideways
 const PULL_OVER_EDGE_M = 0.5; // m from the road edge to the centre of a car pulled over as far as it goes
+/** An NPC stops for the player's car, or a parked one, up to this far (m) beside its own line; for a person less: a sidewalk starts about 1.75 m beside it. */
+const PLAYER_LAT_M = 3.2;
+const WALKER_LAT_M = 1.75;
+const JAM_M = 15;
+const JAM_SEC = 1.5;
+const WALKER_JAM_SEC = 8; // a person needs longer to cross, and sees the car close up
+const PARKED_CLEAR_M = 16; // no NPC appears this near a parked car
 const PASSED_M = 6; // m behind the NPC at which the player has passed it
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
@@ -209,8 +216,16 @@ export interface VehicleTrafficSnapshot {
   cars: (NpcVehicle & { s: number; cruise: number; offset: number; blockedSec: number; aside?: number; plan: { edgeId: number; dir: 1 | -1 }[] })[];
 }
 
+/** What else is in the way of the traffic (P11). */
+export interface TrafficAround {
+  /** Cars that stand still: NPCs stop behind one, and a queue there dissolves as it does behind the player's car. */
+  parked?: readonly Vec3[];
+  /** The player walks: an NPC brakes only for somebody in its own path, not for one on the sidewalk beside it. */
+  onFoot?: boolean;
+}
+
 export interface VehicleTrafficHandle {
-  step(dt: number, playerPos: Vec3, playerHeading: number): void;
+  step(dt: number, playerPos: Vec3, playerHeading: number, around?: TrafficAround): void;
   vehicles(): readonly NpcVehicle[];
   reset(): void;
   /** A deep copy of the current state. */
@@ -281,7 +296,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     return true;
   };
 
-  const trySpawn = (playerPos: Vec3, allowInner: boolean): boolean => {
+  const trySpawn = (playerPos: Vec3, allowInner: boolean, parked: readonly Vec3[]): boolean => {
     const cx = Math.floor(playerPos.x / GRID_CELL);
     const cz = Math.floor(playerPos.z / GRID_CELL);
     const rCells = Math.ceil(spawnRadius / GRID_CELL);
@@ -314,6 +329,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       const sample = sampleEdge(g, dir, s, offset);
       const dist = Math.hypot(sample.position.x - playerPos.x, sample.position.z - playerPos.z);
       if (dist < minD || dist > spawnRadius) continue;
+      if (parked.some((p) => Math.hypot(sample.position.x - p.x, sample.position.z - p.z) < PARKED_CLEAR_M)) continue;
 
       const cruise = baseCruiseSpeed(g.edge.highway) * (0.9 + rng() * 0.2);
       let color: number;
@@ -475,7 +491,8 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   const despawn2 = despawnRadius * despawnRadius;
 
   return {
-    step(dt, playerPos, playerHeading) {
+    step(dt, playerPos, playerHeading, around) {
+      const parked = around?.parked ?? [];
       const pfx = Math.sin(playerHeading), pfz = -Math.cos(playerHeading);
       // 1. Despawn vehicles outside despawnRadius
       for (let i = list.length - 1; i >= 0; i--) {
@@ -490,7 +507,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         const allowInner = list.length < Math.min(12, maxVehicles);
         const batch = list.length < 10 ? 4 : 1;
         for (let k = 0; k < batch && list.length < maxVehicles; k++) {
-          if (!trySpawn(playerPos, allowInner)) break;
+          if (!trySpawn(playerPos, allowInner, parked)) break;
         }
         spawnCooldown = list.length < 10 ? 0.05 : 0.25;
       }
@@ -529,15 +546,23 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
           const pdx = playerPos.x - c.position.x;
           const pdz = playerPos.z - c.position.z;
           const pdy = Math.abs(playerPos.y - c.position.y);
-          if (pdy < 3) {
-            const fx = Math.sin(c.heading), fz = -Math.cos(c.heading);
-            const fwd = pdx * fx + pdz * fz;
-            const lat = Math.abs(pdx * (-fz) + pdz * fx);
-            if (fwd > -1.5 && fwd < 22 && lat < 3.2) {
+          const fx = Math.sin(c.heading), fz = -Math.cos(c.heading);
+          const yieldTo = (dx: number, dz: number, reach: number): void => {
+            const fwd = dx * fx + dz * fz;
+            const lat = Math.abs(dx * (-fz) + dz * fx);
+            if (fwd > -1.5 && fwd < 22 && lat < reach) {
               const frac = Math.max(0, (fwd - 7.5) / 14.5);
               targetSpeed = Math.min(targetSpeed, c.cruise * frac);
               if (fwd < 6.5) c.speed = 0;
             }
+          };
+          if (pdy < 3) yieldTo(pdx, pdz, around?.onFoot ? WALKER_LAT_M : PLAYER_LAT_M);
+          let jam = pdy < 3 && pdx * pdx + pdz * pdz < JAM_M * JAM_M;
+          for (const p of parked) {
+            const dx = p.x - c.position.x, dz = p.z - c.position.z;
+            if (Math.abs(p.y - c.position.y) >= 3) continue;
+            yieldTo(dx, dz, PLAYER_LAT_M);
+            jam ||= dx * dx + dz * dz < JAM_M * JAM_M;
           }
 
           // Pull over for an oncoming player in this car's path: the player on a two-lane road's centre line overlaps
@@ -554,10 +579,10 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
           if (c.speed < targetSpeed) c.speed = Math.min(targetSpeed, c.speed + ACCEL * dt);
           else c.speed = Math.max(targetSpeed, c.speed - BRAKE * dt);
 
-          // Dissolve prolonged deadlock/queue right next to the player (> 1.5 s within 15 m)
-          if (c.speed < 0.8 && pdy < 3 && pdx * pdx + pdz * pdz < 225) {
+          // Dissolve prolonged deadlock/queue right next to the player or a parked car (after JAM_SEC within JAM_M)
+          if (c.speed < 0.8 && jam) {
             c.blockedSec += dt;
-            if (c.blockedSec > 1.5) {
+            if (c.blockedSec > (around?.onFoot ? WALKER_JAM_SEC : JAM_SEC)) {
               toRemove.add(c.id);
               continue;
             }

@@ -26,6 +26,8 @@ export interface Vehicle {
   postStep(): void;
   state(): VehicleState;
   dispose(): void;
+  /** Cars: stands fixed at `pose`, a solid obstacle that nothing moves and that needs no ground under it; null lets it go, at rest (P11). */
+  hold?(pose: Pose | null): void;
 }
 
 /** The one physics spec every car shares (Design Doc 6). Forces in newtons, totals for the whole car. */
@@ -291,6 +293,18 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     },
     state() {
       return st;
+    },
+    hold(pose) {
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      body.setBodyType(pose ? RAPIER.RigidBodyType.Fixed : RAPIER.RigidBodyType.Dynamic, true);
+      if (pose) {
+        body.setTranslation(pose.position, true);
+        body.setRotation(pose.rotation, true);
+      }
+      steerAngle = 0;
+      lean = 0;
+      st = read();
     },
     dispose() {
       raw.removeVehicleController(ctrl);

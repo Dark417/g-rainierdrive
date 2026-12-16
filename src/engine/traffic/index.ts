@@ -4,10 +4,10 @@ import type { RoadGraph } from '../world';
 import type { TrafficColliderSnapshot } from './colliders';
 import { createPedestrianTraffic, type Pedestrian, type PedestrianOptions, type PedestrianTrafficSnapshot } from './pedestrians';
 import { checkColliderSnapshot } from './snapshot-check';
-import { createVehicleTraffic, type NpcVehicle, type VehicleTrafficOptions, type VehicleTrafficSnapshot } from './vehicles';
+import { createVehicleTraffic, type NpcVehicle, type TrafficAround, type VehicleTrafficOptions, type VehicleTrafficSnapshot } from './vehicles';
 
 export { createVehicleTraffic } from './vehicles';
-export type { NpcVehicle, TrafficModel, VehicleTrafficHandle, VehicleTrafficOptions, VehicleTrafficSnapshot } from './vehicles';
+export type { NpcVehicle, TrafficAround, TrafficModel, VehicleTrafficHandle, VehicleTrafficOptions, VehicleTrafficSnapshot } from './vehicles';
 export { createTrafficColliders } from './colliders';
 export type { TrafficColliderPool, TrafficColliderSnapshot } from './colliders';
 export { createPedestrianTraffic } from './pedestrians';
@@ -17,7 +17,7 @@ export interface TrafficOptions extends VehicleTrafficOptions, Pick<PedestrianOp
 
 export interface TrafficSystem {
   /** `playerSpeed` (m/s along the nose): pedestrians step aside for the car when it is given. */
-  step(dt: number, playerPos: Vec3, playerHeading: number, playerSpeed?: number): void;
+  step(dt: number, playerPos: Vec3, playerHeading: number, playerSpeed?: number, around?: TrafficAround): void;
   vehicles(): readonly NpcVehicle[];
   pedestrians(): readonly Pedestrian[];
   stats(): { vehicles: number; pedestrians: number };
@@ -78,8 +78,8 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
     return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders);
   };
   return {
-    step(dt, playerPos, playerHeading, playerSpeed) {
-      cars.step(dt, playerPos, playerHeading);
+    step(dt, playerPos, playerHeading, playerSpeed, around) {
+      cars.step(dt, playerPos, playerHeading, around);
       peds.step(dt, playerPos, playerSpeed === undefined ? undefined : { heading: playerHeading, speed: playerSpeed });
     },
     vehicles: () => cars.vehicles(),

@@ -1785,15 +1785,15 @@
       "id": "P11-F2-T1",
       "phase": "P11",
       "title": "The person in the city scene: possess() swaps person and car; the parked car is frozen, drawn and solid, also after its chunks unloaded",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F1-T2"
       ],
       "tier": "hard",
       "group": "P11-F2",
       "check": "npx vitest run tests/unit/on-foot-scene.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 7/7. Scene.person and Scene.car (both optional); Vehicle.hold(pose) makes the car a fixed body. The parked place is kept in world coordinates and set again at every origin shift: without it the car was 5.5 km off after a 7 km trip (test red without that line). Traffic: step(..., { parked, onFoot }); on foot an NPC brakes only within 1.75 m of its line and waits 8 s before it dissolves (1.5 s before a car)."
     },
     {
       "id": "P11-F2-T2",
