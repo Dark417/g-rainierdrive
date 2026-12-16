@@ -1813,15 +1813,15 @@
       "id": "P11-F2-T3",
       "phase": "P11",
       "title": "F9 replay on foot: the recording says who is active and where the car stands; older recordings still load",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P11-F2-T2"
       ],
       "tier": "normal",
       "group": "P11-F2",
       "check": "npx vitest run tests/unit/replay-on-foot.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A)."
+      "passes": true,
+      "notes": "2026-12-15: from the approved P11 plan (W1 to W6 = A). | 2026-12-15 cloud: check 3/3. DebugRecording.onFoot = { car?, changes: [{ tick, pose }] }, optional; walk, get in, drive, get out, walk replays with 0.0000 m off for person and car. Recordings without it put the player back into the car first."
     },
     {
       "id": "P11-F3-T1",
