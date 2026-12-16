@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:10 · start P11-F2-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
+- Status: in progress P11-F2-T2. Steps: ⬜ exit spot and rules (unit test: 50 exits) · ⬜ E key, hint, keys on foot, Shift runs · ⬜ closer camera · ⬜ tests/e2e/on-foot.spec.ts green
+- Branch: claude/p11-f1-on-foot · PR: #19 draft, stacked on claude/p10-f11-motorcycle (#18) · Base: claude/p10-f11-motorcycle@7ab502c
+- Verified: dd938fa · typecheck; on-foot-scene.test 7/7; related unit tests 69/69; the full check has not run on this lane
+- Review: n.a. yet; PR #16 (full check running) and #17 needs-review, #18 waits for its full check
+- Next: P11-F2-T2
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the 02:55 run works on #16, #18 and #19
+- For the user: none
+
 ## 2026-12-15 21:08 · P11-F2-T1: the person in the city scene · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.
