@@ -16,6 +16,42 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 10:10 · handoff: nothing approved to start, PR #22 checked for the merge · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
+
+- Goal: no approved task can start; bring the P13 proposal (docs only) to `main` by the review rule.
+- Status: ✅ the load tests that were red are green today · #22 merges after 10:20 (60 minutes without a review), then gets `review-pending` · no product code changed
+- Branch: claude/p13-street-detail-plan · PR: #22 needs-review (docs only) · Base: main@eda8c27
+- Verified: the code of main@eda8c27 · `npx playwright test tests/e2e/city.spec.ts tests/acceptance/P1 --workers=1`: 10/10 (city load test 10.0 s in total, corridor 6.8 s) · typecheck green · unit tests not finished today: cut off with no result after about 10 minutes; 576/576 in the entry below, same code · rest of the full check not run again (entry below)
+- Review: #16 to #21 merged, review-pending; #22 needs-review
+- Next: 1. #22 still open: merge it, label `review-pending`. 2. An answer to the cards: branch from `origin/main`, write the tasks, start with S8 (if A), then F1 Paint. 3. No answer and no new inbox entry: nothing to start; stop without a commit and without another check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC (Geofabrik and Overpass tried again today from the cloud: refused); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the two load tests have no margin on a slow cloud machine, today's green included. Merging #22 does not approve P13: it is a proposal
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A); "S1 to S8 all A" is enough. S1, S7 and S8 give the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts`, the frame times of P10-F12-T1 and the reviews of #16 to #22. 4. Until one of these happens, the hourly runs can be paused
+
+## 2026-12-16 09:22 · handoff: P13 proposal written, full check on main run · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
+
+- Goal: no approved task can start, so one full check and one proposal for the next phase (`.agents/rules/session-start.md`, "What to work on" 5).
+- Status: ✅ #21 merged at eda8c27 (review-pending) · ✅ `docs/proposals/P13 Plan.md`: street detail (Detail Plan S2, S3) as features F1 to F5, cards S1 to S8 · ✅ full check run; it is not green, see Verified
+- Branch: claude/p13-street-detail-plan · PR: #22 needs-review (docs only) · Base: main@eda8c27
+- Verified: the code of main@eda8c27 · typecheck; unit 576/576; e2e 70/72, red: `fps.spec` (PC-only) and `city.spec` "loads in under 10 s" (10.8 s; alone afterwards 2 of 3 green, 8.6 to 11.6 s for the test) · acceptance headless 87/88: `npm run playtest` hit that test's 540 s limit beside a second worker; run alone it is PASS in 453 s · acceptance in the browser 20/23, red: the two PC-only P2 tests (no scenery cache here) and the P1 load test (5.26 s, limit 5 s; alone afterwards 3 of 3 green)
+- Review: #16 to #21 merged, review-pending; #22 needs-review
+- Next: 1. #22 is docs only: merge it by the review rule (AGENTS.md section 9). 2. An answer to the cards: write the tasks and start with S8 (if A), then F1 Paint. 3. No answer: nothing to start, do not repeat this check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the two load tests (city 10 s, corridor 5 s) have no margin on a slow cloud machine. Not a new loss: the last five merges measured in turn have medians of 9.1 to 10.3 s. Run the acceptance tests with one worker on such a machine, or the play-test times out
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). S1 (start without the PC), S7 (off-road areas with hand-drawn test areas) and S8 (road squares of 1 km, city starts about 2.9 s sooner) give the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts`, the frame times of P10-F12-T1 and the reviews of #16 to #21. 4. Until one of these happens, the hourly runs can be paused
+
+## 2026-12-16 08:05 · in progress: full check on main, proposal for the street detail phase · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
+
+- Goal: no approved task can start (each is done or blocked), so `.agents/rules/session-start.md` "What to work on" (5): one full check, one proposal for the next phase, hand off.
+- Status: in progress · ✅ #21 merged at eda8c27 (07:52, review-pending) · ⬜ full check on eda8c27 · ⬜ `docs/proposals/P13 Plan.md`: the Detail Plan's S2 and S3 as a phase (features, acceptance checks, cards; no code)
+- Branch: claude/p13-street-detail-plan · PR: none yet · Base: main@eda8c27
+- Verified: not run yet on this lane; eda8c27 has the same code as 3fa64f9 (unit 576/576, acceptance headless 88/88, browser 93/95)
+- Review: #16 to #21 merged, review-pending
+- Next: write the proposal from the code as it is, then the handoff
+- Blocked: P12-F5-T1 waits for the user (card G5); P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54 need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T2 waits for F12-T1
+- Watch out: docs only on this lane
+- For the user: nothing new yet; the open points of the 07:30 entry stand
+
 ## 2026-12-16 07:30 · handoff: #20 merged, #21 checked and merged from 07:51 on · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
 
 - Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
