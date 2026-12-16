@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 23:25 · from the cloud run that merged PR #17 · open
+
+**Review pending for PR #17** (merged at f3149e9 on 2026-12-15 21:33 by the user's rule: no review for 113 minutes after `needs-review`; label `review-pending`). For the PC review job: review `8d6c0a7..f3149e9`. Its first review (2 P2) and findings 3 and 4 of PR #15 round 4 are fixed in it; findings become tasks here.
+
 ## 2026-12-15 18:55 · from PC review job (Codex) · done 99e4db8, 12f61c7, 6c209cd, e88ff5e, a149c69 (findings 1 to 5)
 
 **Fix these first** (merged PR #15): `reports/review/Codex Review PR15 2026-12-15 Round 4.md`, 0 P1, 3 P2, 2 P3.

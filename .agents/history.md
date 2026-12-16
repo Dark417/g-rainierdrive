@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p10-f9-map, claude/p11-f1-on-foot
+- Done: PR #17 merged on green without a second review (review-pending). Main into this lane, full check again. The run's feature work (P11 on foot) is on claude/p11-f1-on-foot.
+- Decisions: none here. PR #16 not merged: two load-time tests are red on this cloud machine, on main as well, and they are not on the user's list of PC-only tests.
+- Next: the user's card on load times, or the PC's review; then merge #16 and take main into claude/p10-f11-motorcycle.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 17:12) · claude/p10-f5-cars, then claude/p10-f9-map
 - Done: the user's answers recorded, new features written as tasks P10-F9 to F12; PR #15 merged on green without its round 4. On the new lane: teleport by click, landmarks with a card, plain ground outside the cached terrain, hero route Space Needle to Paradise with shoulders, guard rails and trees, real terrain at Rainier, a scripted drive of the whole route.
 - Decisions: see `docs/decisions.md` 2026-12-15 (4 user rows, 10 agent rows).

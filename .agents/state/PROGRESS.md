@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 22:24 · PR #16 checked: waits for a review or the user's card on load times · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
+- Status: handed off; the tasks of this lane are done, all 5 findings of PR #15 round 4 are fixed; not merged
+- Branch: claude/p10-f9-map · PR: #16 · Base: main@f3149e9 (merged in)
+- Verified: 9d0573b · typecheck; unit 496/496; browser e2e 64/66 (red: `fps.spec`, `city.spec` load under 10 s); browser acceptance 20/23 (red: the two PC-only P2 tests, P1 corridor load under 5 s); acceptance P0 to P9 headless: 83 of 88 before main came in, the other two files (P0 play-test, P2 drive) green after it. `health-check` not run
+- Review: needs-review (PC); its GitHub Codex findings are fixed. PR #17 merged without a second review, label review-pending
+- Next: review pending for PR #17 (PC, inbox 23:25); review or merge of #16; then merge main into claude/p10-f11-motorcycle (#18), full check there, then claude/p11-f1-on-foot (#19)
+- Blocked: P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: load times on this cloud machine, same hour: city 13.7 to 14.4 s on main, 15.2 to 15.6 s on this lane (about 9 % more; not looked into); corridor 5.2 to 5.7 s on main, 5.1 to 5.5 s here. Earlier runs saw 7.7 to 10.5 s for the city: cloud machines differ a lot. Run the locked acceptance tests alone
+- For the user: card: do the two load-time tests (`city.spec` under 10 s, P1 corridor under 5 s) count as PC only? A: yes, like the other three; the cloud may merge with them red and the PC measures them with the review (recommended: main misses them here too). B: no; PR #16 waits for the PC. C: first make the city load faster (about one session; helps you too), then merge
+
 ## 2026-12-15 21:33 · PR #17 merged; main in, full check again · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P10 (polish), the user's order of inbox 2026-12-15 17:15: review fixes, map (F9), Seattle to Rainier (F10), motorcycles (F11).
