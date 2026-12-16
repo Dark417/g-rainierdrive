@@ -1,6 +1,6 @@
 // Reviews PR #16 (findings 3, 5), #20 (3) and #21 (1, 2, 4): the terrain that is drawn, with a tile server in memory.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Raycaster, Vector3, type Mesh, type Object3D } from 'three';
+import { Mesh, Raycaster, Vector3, type Material, type Object3D } from 'three';
 import { createEnu } from '../../src/engine/geo';
 import { createOpenDataScenery, type OpenDataScenery } from '../../src/engine/scenery';
 import { buildFarMountains } from '../../src/engine/scenery/far';
@@ -155,6 +155,38 @@ describe('terrain of the open data (reviews of P10 and P12)', () => {
     await look(PARADISE);
     expect(scenery.heightAt(c.x, c.z)).not.toBeNull();
     expect(scenery.coarseHeightAt!(c.x, c.z)).toBeNull();
+  }, 60_000);
+
+  // Review PR #23, round 2: beside the plain ground the shader presses the coarse points down.
+  it('coarseHeightAt: beside plain ground the coarse terrain as the shader sinks it, not as it was made', async () => {
+    await open();
+    await look(PARADISE);
+    const c = enu.toLocal({ lat: 46.6, lon: -121.5 });
+    const box = { minX: c.x - 500, maxX: c.x + 500, minZ: c.z - 500, maxZ: c.z + 500 };
+    const whole = scenery.coarseHeightAt!(c.x, c.z)!;
+    scenery.setPlainGround([box]);
+    // what the shader does to a point, by its own numbers
+    const under = terrain().find((m) => drawn([m], c.x, c.z) !== null)!;
+    const shader = { uniforms: {} as Record<string, { value: { x: number; y: number; z: number; w: number }[] }>, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' };
+    (under.material as Material).onBeforeCompile(shader as never, null as never);
+    const rim = Number(/cuts\[i\]\.xy - ([\d.]+)/.exec(shader.vertexShader)![1]), sink = Number(/transformed\.y -= ([\d.]+)/.exec(shader.vertexShader)![1]);
+    const cut = shader.uniforms.cuts.value[0];
+    expect([cut.x, cut.y, cut.z, cut.w]).toEqual([box.minX, box.minZ, box.maxX, box.maxZ]);
+    const seen = new Mesh(under.geometry.clone()), P = seen.geometry.getAttribute('position');
+    for (let i = 0; i < P.count; i++) {
+      if (P.getX(i) >= cut.x - rim && P.getX(i) <= cut.z + rim && P.getZ(i) >= cut.y - rim && P.getZ(i) <= cut.w + rim) P.setY(i, P.getY(i) - sink);
+    }
+    let part = 0;
+    for (let d = 0; d <= 2400; d += 100) {
+      const y = drawn([seen], c.x - d, c.z), raw = drawn([under], c.x - d, c.z);
+      if (y === null || raw === null) continue;
+      if (raw - y > 1 && raw - y < sink - 1) part++;
+      expect(Math.abs(scenery.coarseHeightAt!(c.x - d, c.z)! - y), `${d} m west`).toBeLessThan(0.1);
+    }
+    expect(part, 'points on the slope between sunk and not').toBeGreaterThan(0);
+    expect(whole - scenery.coarseHeightAt!(c.x, c.z)!).toBeCloseTo(sink, 1);
+    scenery.setPlainGround([]);
+    expect(scenery.coarseHeightAt!(c.x, c.z)).toBeCloseTo(whole, 3);
   }, 60_000);
 
   it('the coarse terrain splits along the tiles of zoom 12, made from zoom 8 too', async () => {

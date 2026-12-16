@@ -182,6 +182,15 @@ for (int i = 0; i < ${MAX_CUTS}; i++) {
   };
 }
 
+/** How far (m) the shader above presses down a coarse point at x, z. */
+function sunkBy(cuts: Vector4[], x: number, z: number): number {
+  for (const c of cuts) {
+    if (c.x > c.z) break;
+    if (x >= c.x - SINK_RIM_M && z >= c.y - SINK_RIM_M && x <= c.z + SINK_RIM_M && z <= c.w + SINK_RIM_M) return SINK_M;
+  }
+  return 0;
+}
+
 /** Clear weather: no fog (it would hide the mountains); rain and fog (`overcast` = 1): the fog of everything else. */
 function fogWhenOvercast(mat: MeshLambertMaterial, overcast: { value: number }): void {
   mat.onBeforeCompile = (s) => {
@@ -336,7 +345,7 @@ export async function buildFarMountains(
     group,
     heightAt(lat, lon) {
       const t = latLonToTile(lat, lon, farZoom), P = points.get(`${Math.floor(t.x)}/${Math.floor(t.y)}`);
-      return P ? gridHeight((i) => P[i * 3 + 1], FAR_SEG, t.x - Math.floor(t.x), t.y - Math.floor(t.y)) : null;
+      return P ? gridHeight((i) => P[i * 3 + 1] - (cuts ? sunkBy(cuts, P[i * 3], P[i * 3 + 2]) : 0), FAR_SEG, t.x - Math.floor(t.x), t.y - Math.floor(t.y)) : null;
     },
     dispose() {
       points.clear();

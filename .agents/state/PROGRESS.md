@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 17:50 · in progress: Fix #23 round 2, the sunk coarse terrain · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
+
+- Goal: fix the one P2 of the second PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress: ✅ confirmed (150.0 m off) and fixed in this commit, test red before; ⬜ full check, ⬜ label `needs-review`, ⬜ handoff
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: this commit · typecheck green, the 4 terrain test files 17/17; the full check is running
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 2.md`, 0 P1, 1 P2
+- Next: the full check (unit, e2e, acceptance P0 to P9), then `needs-review`
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21, #23) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
 ## 2026-12-16 16:41 · handoff: the findings of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
 
 - Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
