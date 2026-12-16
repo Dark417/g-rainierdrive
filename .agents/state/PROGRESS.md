@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:58 · handoff: map and Seattle to Rainier done · Claude Code (Opus 5.5) on Cloud (scheduled run)
+
+- Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), Seattle to Rainier (F10), then motorcycles (F11).
+- Status: handed off at the 2-hour limit. Done in this run: PR #15 merged (review pending); P10-F9-T1 to T3 and P10-F10-T1 to T5 done. Done overall: 111 of 121 tasks
+- Branch: claude/p10-f9-map · PR: #16, needs-review since 18:58 (Plano time) · Base: main@8d6c0a7
+- Verified: 7c73949 · typecheck green, unit 487/487, acceptance headless 88/88, browser 86/89, health-check 200/200. Red: only the three "PC only" tests (AGENTS.md section 9): `fps.spec` and the two P2 tests that need the scenery cache
+- Review: needs-review (PR #16); PR #15 is merged without its round 4 (`review-pending`, open inbox entry 17:52)
+- Next: (1) PR #16: fix findings when the label is `needs-fixes`; merge it when `reviewed`, or when 60 minutes passed without a review (main did not move, the check above counts); (2) P10-F11-T1 motorcycle on a new lane `claude/p10-f11-motorcycle` from `main`, not before the merge; (3) P10-F11-T2
+- Blocked: P10-F1-T1, P10-F10-T6 and the road data of inbox 02:54: need the PC (Geofabrik extracts); F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU, F12-T2 waits for it
+- Watch out: nothing was measured on a real GPU: up to about 3,600 trees and 4,000 rail pieces are new. `hero-drive.test.ts` alone takes 3.3 minutes of the unit tests. Run the locked acceptance tests alone, with `--testTimeout=600000 --maxWorkers=2`; anything heavy beside the checks turns them red
+- For the user: (1) run `npm run fetch:scenery` once on the PC (about 15 MB more): without it Rainier keeps its rough terrain. (2) Motorway shoulders. Today the wall stands at the white line (your card C12), so motorways have rails but no shoulder. A: move the wall out by a 2.5 m paved shoulder one can drive on (about 1 session, every drive runs again); B: leave it. Recommended: A, it is what you asked for with "real shoulders"
+
 ## 2026-12-15 18:18 · P10-F10-T5: scripted hero drive · Claude Code (Opus 5.5) on Cloud (scheduled run)
 
 - Goal: P10 (polish), the user's new features of inbox 17:15: map (F9), then Seattle to Rainier (F10), then motorcycles (F11).

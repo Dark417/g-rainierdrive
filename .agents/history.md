@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 17:12) · claude/p10-f5-cars, then claude/p10-f9-map
+- Done: the user's answers recorded, new features written as tasks P10-F9 to F12; PR #15 merged on green without its round 4. On the new lane: teleport by click, landmarks with a card, plain ground outside the cached terrain, hero route Space Needle to Paradise with shoulders, guard rails and trees, real terrain at Rainier, a scripted drive of the whole route.
+- Decisions: see `docs/decisions.md` 2026-12-15 (4 user rows, 10 agent rows).
+- Next: review or merge PR #16, then motorcycles (P10-F11); PC: scenery download, road and area data, review of PR #15.
+
 ## 2026-12-15 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p10-f5-cars
 - Done: health-check and browser play-test on the lane; false backdrop walls beside roads fixed (found in the Tacoma screenshot), with two new unit tests and a scan of all roads.
 - Decisions: see `docs/decisions.md` 2026-12-15 (1 agent row, curtain steps). Not merged: open tasks, checks that need the PC.
