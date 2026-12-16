@@ -580,7 +580,7 @@ interface RdDebug {
 - **灯**（F3-T2）：玩家车一盏 spot light（`view.ts` 跟车，白天不在场景里）；NPC 车头灯尾灯是不受光的贴片；路灯在 `engine/scenery/street-lamps.ts`，按路网放在城区街道边（每 400 m 方格里街道 ≥ 1000 m 才算城区），地上的光是叠加贴片，不是真灯。`userData.shownWith = 'lamps' | 'streetLights'` 的物体只在灯亮时显示。
 - **近处地形的其它地点**（P10-F10-T4）：`data/scenery-areas.json` 的 `sites`（现在只有 Rainier，约 36 x 37 km，高程到 z12，影像到 z13），随 `fetch:scenery` 下载，写进 manifest 的 `areas.sites`。
   - 镜头离方框 32 km 内才加载，用和西雅图同一套瓦片；瓦片全部建好后，方框里的粗网格（`far.ts`，单独的子 mesh）隐藏。
-  - 没有近处地形的地方画单色地面的路块，粗网格在那里不画（`setPlainGround`），否则它会盖住路。
+  - 没有近处地形的地方画单色地面的路块，粗网格在那里压低 150 m（`setPlainGround`），否则它会盖住路。
 - **路边**（P10-F10）：都只是画面，按路网的规则放，只画玩家附近的，每次移动一段距离重排一次实例。
   - 树 `engine/scenery/trees.ts`：每 100 m 一格，一个种子，同一处永远长同样的树；fir、cedar 各一次 draw call。密度规则在游戏层 `forest.ts`，城乡判断在 `town.ts`。
   - 护栏 `engine/scenery/guard-rails.ts`：规则 `barrierRule` 在 `sidewalk.ts`；站在走廊的墙的位置，挡车的还是墙。

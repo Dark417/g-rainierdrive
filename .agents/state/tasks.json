@@ -1683,7 +1683,7 @@
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/terrain-boxes.test.ts",
       "passes": true,
-      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. One box, 36 x 37 km round Rainier: 65 elevation tiles (about 8 MB) and 209 picture tiles; an existing cache needs `npm run fetch:scenery` once. Looked at with the real elevation tiles at Ashford, Longmire, Paradise and Elbe; the pictures from the air could not be loaded in the cloud (USGS refused). `heightAt` reads the grid that is drawn, so the two differ only inside a cell. Along the road from Ashford to Paradise 1 of 531 points lies under the terrain, by 0.3 m, at the park entrance. Outside the boxes the coarse terrain is cut out where the plain ground lies: it buried the road at Elbe. Left: thin gaps (water colour) can show between plain ground and coarse terrain 2 to 4 km away, seen at Eatonville. No heights in Node yet: that part of P12 F1 comes with flying."
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-15 cloud: done. One box, 36 x 37 km round Rainier: 65 elevation tiles (about 8 MB) and 209 picture tiles; an existing cache needs `npm run fetch:scenery` once. Looked at with the real elevation tiles at Ashford, Longmire, Paradise and Elbe; the pictures from the air could not be loaded in the cloud (USGS refused). `heightAt` reads the grid that is drawn, so the two differ only inside a cell. Along the road from Ashford to Paradise 1 of 531 points lies under the terrain, by 0.3 m, at the park entrance. Outside the boxes the coarse terrain is pressed down where the plain ground lies: it buried the road at Elbe. No heights in Node yet: that part of P12 F1 comes with flying."
     },
     {
       "id": "P10-F10-T5",

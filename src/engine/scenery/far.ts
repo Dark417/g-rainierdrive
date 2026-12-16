@@ -159,24 +159,25 @@ export function createWaterPlane(): Mesh {
   return mesh;
 }
 
-/** At most this many squares can be cut out of the far terrain (the 7 x 7 road chunks that may be loaded at once). */
+/** At most this many squares of the far terrain can be pressed down (the 7 x 7 road chunks that may be loaded at once). */
 export const MAX_CUTS = 49;
+/** The coarse points in such a square and one grid step round it sink this far (m): its errors beside mountain roads reach 100 m. */
+const SINK_M = 150;
+const SINK_RIM_M = 620;
 /** Squares (minX, minZ, maxX, maxZ) where the game draws its own plain ground; unused ones are empty. */
 export const createCuts = (): Vector4[] => Array.from({ length: MAX_CUTS }, () => new Vector4(1, 1, 0, 0));
 
-/** Leaves out what lies in `cuts`: there the coarse points would stand above the road. */
-function cutOutGround(mat: MeshLambertMaterial, cuts: Vector4[]): void {
+/** Presses the terrain down under the squares in `cuts`, where the coarse points would stand above the road. Not cut out: one would look under its rim, at the sea. */
+function sinkUnderGround(mat: MeshLambertMaterial, cuts: Vector4[]): void {
   const own = mat.onBeforeCompile;
   mat.onBeforeCompile = (s, r) => {
     own.call(mat, s, r);
     s.uniforms.cuts = { value: cuts };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCutAt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCutAt = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vCutAt;\nuniform vec4 cuts[${MAX_CUTS}];`)
-      .replace('void main() {', `void main() {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 cuts[${MAX_CUTS}];`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
 for (int i = 0; i < ${MAX_CUTS}; i++) {
   if (cuts[i].x > cuts[i].z) break;
-  if (all(greaterThanEqual(vCutAt, cuts[i].xy)) && all(lessThanEqual(vCutAt, cuts[i].zw))) discard;
+  if (all(greaterThanEqual(position.xz, cuts[i].xy - ${SINK_RIM_M}.0)) && all(lessThanEqual(position.xz, cuts[i].zw + ${SINK_RIM_M}.0))) { transformed.y -= ${SINK_M}.0; break; }
 }`);
   };
 }
@@ -300,7 +301,7 @@ export async function buildFarMountains(
           map: tex ?? null,
         });
         fogWhenOvercast(mat, overcast);
-        if (cuts) cutOutGround(mat, cuts);
+        if (cuts) sinkUnderGround(mat, cuts);
         geo.setIndex(indices);
         const mesh = new Mesh(geo, mat);
         group.add(mesh);

@@ -348,7 +348,7 @@ export interface OpenDataScenery extends Scenery {
   loadDem(z: number, x: number, y: number): Promise<DecodedDem | null>;
   /** Loads an imagery Texture for (z, x, y), or null when unavailable. */
   loadImagery(z: number, x: number, y: number): Promise<Texture | null>;
-  /** Squares where the game draws plain ground of its own: the coarse far terrain is left out there (P10-F10-T4). At most 49. */
+  /** Squares where the game draws plain ground of its own: the coarse far terrain is pressed down there (P10-F10-T4). At most 49. */
   setPlainGround(boxes: readonly TileBoundsLocal[]): void;
   dispose(): void;
 }
