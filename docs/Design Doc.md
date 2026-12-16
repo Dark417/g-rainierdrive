@@ -311,7 +311,13 @@ export interface CarPhysicsSpec {
 
 export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle;
 export function createCharacter(world: PhysicsWorld, spec?: CharacterSpec): Vehicle;   // 步行的人（P11），Rapier 的 character controller
+export function createParaglider(air: Air, spec?: ParagliderSpec): Vehicle;             // 滑翔伞（P12），不进物理世界
 ```
+
+- **滑翔伞**（P12-F2）：不用物理引擎，每步直接算速度和位置（世界坐标，f64）。
+  - 三个点定速度和下沉（m/s）：慢 8 / 1.1，常速 10.5 / 1.17，快 13 / 1.9；转弯最多倾斜 30 度，倾斜时下沉按 `1 / cos^1.5` 变大。
+  - 上升气流 = 风速 x 迎风的坡度（最多等于风速），离地 200 m 处减到 0；背风面没有下沉气流。
+  - 身体中心离地 2 m 以内 = 落地（`onGround`），再 `spawn` 才能飞。地面高度由 `Air.groundAt` 给；约束是 `createAboveGround`（4.5）。
 
 - **实现要点**（Rapier 的 raycast vehicle controller）
   - 四个轮子是四条向下的射线加弹簧。
@@ -387,6 +393,7 @@ export function buildCorridor(graph: RoadGraph, opts?: { spawnY?: number; layere
 
 export interface Corridor extends WorldConstraint {
   readonly polygons: Vec3[][][];     // 每块 = [外环, ...洞]；环是闭合的但不重复首点，y = 0
+  drawPolygons?(): Vec3[][][];      // 仅平面走廊：同一片路面切成约 2 km 的块，相邻块重叠，只用来画
   readonly polygonLayer: number[];   // 每块的层（不分层时全 0），按层排序（P2）
   readonly walls: Float32Array;      // 墙段 x1, z1, x2, z2 连续排列，每个环的每条边一段（分层时去掉换层口）
   readonly wallY: Float32Array;      // 每个墙段两端的路面高度 y1, y2（P2）
@@ -445,6 +452,7 @@ export function createGoogleTilesScenery(apiKey: string, enu): Scenery;         
   - `OpenDataScenery` 扩展 `Scenery`，增加 `addLayer(object3d: unknown, counts?: Partial<Pick<SceneryStats, 'buildings' | 'landmarks'>>)`（P2-11 把地标挂进同一背景组并计入 `stats().landmarks`）。`OpenDataSceneryOptions` 可传入 `fineZones`（z17 精细区）、`roadHeights`（路下地形避让，避免地形穿出路面）、`excludeBuilding`（地标占地内不重复拉 OSM 楼）。
   - 瓦片与预载（`tiles.ts`）：`selectQuadtreeTiles` 按镜头位置和三档 `detail`（`fine`/`medium`/`coarse`）选块；`preloadFocus(cameraPos, heading, speed)` 按当前车速前瞻 `PRELOAD_LOOKAHEAD_S = 4` s。
   - 远景剪影（`backdrop.ts`，P10-F7）：`data/backdrop.json` 给 9 个区域（中心城市）各三圈山脊（30 到 60、60 到 110、110 到 190 km），`buildBackdropStrip` 把它变成一个竖幕网格，每区域约 2,200 个三角形。山脊点放在真实位置，所以在区域里任何地方看，方位和高度角都对（6 个城市误差 0.2 度内）。场景里由 `backdrop-layer.ts` 画（只画最近的区域，一次 draw call）：离镜头 30 km 外是剪影，30 km 内且有远景地形的地方换成真地形（C14）；没有地形的地方（俄勒冈、东华盛顿）剪影留到 2 km。远景地形瓦片只在 30 km 内显示，不再扣地球曲率；剪影从 30 km 起才扣，所以交接处高度一致。
+  - 飞行时的远景（`high-horizon.ts`，P12-F4-T3）：竖幕是按城里低处的视点算的，从 3,000 m 看会变成台阶。所以每个起飞点另有一张连续的地面网格：`data/high-horizon.json`，5 到 190 km 分 13 圈，每圈 720 个方向，各取看上去最高的点。`Scenery.fromAbove(true)` 时画它、藏起竖幕和平的海面；它从 20 km 处由地形下面升上来，30 km 处接替地形，中间没有缝。
   - 楼（`buildings.ts`）：`createBuildingCellChunk` / `buildBuildingChunkData` 按格子加载 OSM 建筑并合批绘制；地标组合几何（`parts.ts`）：`buildCompoundModel`、`buildLandmarksGroup`、`partsBounds`；远山与 Rainier（`far.ts`）：`farPoint`（地球曲率修正）、`RAINIER_SUMMIT`、天空盒与雾。
   - P3 路牌与地标名：`createSignLayer(signs, radius)`（`signs.ts`，2D canvas 生成绿底白字街名牌与高速出口牌，200–250 m 空间索引按需挂载）（头顶地标名已在 P10-F8 去掉）。
 - `createFlatScenery().object3d` 是 `null`（无头路径不能依赖 three），地面由游戏层用 `SceneView.addBox` 画；`heightAt` 恒为 0，`progress()` 恒为 1，`stats()` 为 `{ ready: true, tiles: 0, buildings: 0, landmarks: 0 }`。
@@ -584,7 +592,7 @@ interface RdDebug {
 - **默认**：西雅图真实时间（C4 = B）。`noon` 与 P10 以前的画面逐项相同。
 - **不受光的东西**由 `view.ts` 自己调暗：路边线、天空穹顶、水面（`userData.daylight = 'sky'`）。雨和雾里远山与穹顶不画（`userData.clearOnly`），因为它们不吃雾。标牌不变暗，夜里要能读。
 - **灯**（F3-T2）：玩家车一盏 spot light（`view.ts` 跟车，白天不在场景里）；NPC 车头灯尾灯是不受光的贴片；路灯在 `engine/scenery/street-lamps.ts`，按路网放在城区街道边（每 400 m 方格里街道 ≥ 1000 m 才算城区），地上的光是叠加贴片，不是真灯。`userData.shownWith = 'lamps' | 'streetLights'` 的物体只在灯亮时显示。
-- **近处地形的其它地点**（P10-F10-T4）：`data/scenery-areas.json` 的 `sites`（现在只有 Rainier，约 36 x 37 km，高程到 z12，影像到 z13），随 `fetch:scenery` 下载，写进 manifest 的 `areas.sites`。
+- **近处地形的其它地点**（P10-F10-T4）：`data/scenery-areas.json` 的 `sites`（Rainier，约 36 x 37 km；Mount Si 和 Tiger Mountain，约 36 x 20 km，P12-F1，离它 12 km 内才加载；高程到 z12，影像到 z13），随 `fetch:scenery` 下载，写进 manifest 的 `areas.sites`。
   - 镜头离方框 32 km 内才加载，用和西雅图同一套瓦片；瓦片全部建好后，方框里的粗网格（`far.ts`，单独的子 mesh）隐藏。
   - 没有近处地形的地方画单色地面的路块，粗网格在那里压低 150 m（`setPlainGround`），否则它会盖住路。
 - **路边**（P10-F10）：都只是画面，按路网的规则放，只画玩家附近的，每次移动一段距离重排一次实例。
@@ -626,6 +634,9 @@ export interface Scene {
   car?: Vehicle; person?: Vehicle;          // 能下车的场景才有（P11）
   getInOut?(): string | null;               // `E`：上车或下车；不行时返回原因
   startOnFoot?(): void;                     // 开局：人站在离车几步远的地方
+  launches?; toLaunch?(id: string): void;   // P12：起飞点；站好以后 `getInOut()` 起飞，落地 1.5 秒后人在车里、车在最近的路上
+  flight?(): { waiting: boolean; height: number; climb: number } | null; // P12：离地高度和升降；不在飞 = null
+  flightState?(); restoreFlight?(to);       // P12：F9 录像里的飞行
   constraint: WorldConstraint | null; scenery: Scenery;
   safePoses?: Record<string, Pose>;         // `__rd.teleport(name)` 能用的名字，每个都要能安全落车
   toLocal?(p: LatLon): Vec3;                // 在地图上的场景才有；按经纬度 teleport 要用

@@ -10,3 +10,5 @@ export type { ChunkRenderHooks, RoadChunkData, RoadChunkIndex, RoadChunkManager,
 export { DEFAULT_ORIGIN_THRESHOLD, createFloatingOrigin } from './floating-origin';
 export type { FloatingOrigin, OriginShiftResult } from './floating-origin';
 export { createStreetMetres } from './street-metres';
+export { createAboveGround } from './above-ground';
+export type { AboveGround } from './above-ground';

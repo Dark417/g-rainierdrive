@@ -81,7 +81,7 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
         halfExtents: { x: (maxX - minX) / 2 + GROUND_MARGIN, y: 0.5, z: (maxZ - minZ) / 2 + GROUND_MARGIN },
         color: 0x6b8f5e,
       });
-      view.addPolygons(corridor.polygons, { color: 0x6e6e6e, y: ROAD_Y });
+      view.addPolygons(corridor.drawPolygons?.() ?? corridor.polygons, { color: 0x6e6e6e, y: ROAD_Y });
       view.addLines(corridor.walls, { color: 0xffffff, y: ROAD_Y + 0.03 });
       view.setFog(FOG_NEAR, FOG_FAR);
     }

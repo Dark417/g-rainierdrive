@@ -13,6 +13,7 @@ import {
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
 import type { BackdropJson } from './backdrop';
+import type { HighHorizonJson } from './high-horizon';
 import { createBackdropLayer } from './backdrop-layer';
 import { buildFarMountains, createCuts, createSkyDome, createWaterPlane } from './far';
 import type { Scenery, SceneryStats } from './index';
@@ -52,6 +53,8 @@ export interface OpenDataSceneryOptions {
   excludeBuilding?: (x: number, z: number) => boolean;
   /** Ridges on the horizon (data/backdrop.json), drawn from 30 km on; absent = far terrain at every distance, as before P10-F7. */
   backdrop?: BackdropJson;
+  /** The land round the launch places (data/high-horizon.json), drawn instead of those ridges after `fromAbove(true)`. */
+  highHorizon?: HighHorizonJson;
   /** Converts local metres to WGS84 lat/lon (used to sample DEM elevation for buildings and far terrain). */
   toLatLon?: (p: Vec3) => { lat: number; lon: number };
   /** Approximate distance (m) from a local point to the nearest road; far terrain drops no earth curvature near roads. */
@@ -376,7 +379,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   root.add(skyDome);
   root.add(waterPlane);
   root.add(farGroup);
-  const backdrop = opts.backdrop ? createBackdropLayer(opts.backdrop, enu) : null;
+  const backdrop = opts.backdrop ? createBackdropLayer(opts.backdrop, enu, opts.highHorizon) : null;
   if (backdrop) root.add(backdrop.group);
   root.add(terrainGroup);
   root.add(buildingsGroup);
@@ -701,6 +704,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     lastEye = eye;
     skyDome.position.set(cameraPos.x, 0, cameraPos.z);
     backdrop?.update(eye);
+    waterPlane.visible = !backdrop?.coversSea();
     if (disposed || !manifestLoaded || !cacheAvailable || !manifest?.areas?.near) return;
     const leaves = selectQuadtreeTiles(cameraPos, enu, {
       nearBbox: manifest.areas.near,
@@ -711,7 +715,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     });
     for (const [k, s] of sites.entries()) {
       siteTiles[k] = [];
-      if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > SITE_REACH_M) continue;
+      if (distToBox(cameraPos.x, cameraPos.z, s.bounds) > (s.reachM ?? SITE_REACH_M)) continue;
       const own = selectQuadtreeTiles(cameraPos, enu, { nearBbox: s.box, detail: detail === 'fine' ? 'medium' : detail, minZoom: 11, maxZoom: 16 });
       leaves.push(...own);
       siteTiles[k] = own.map((t) => `${t.z}/${t.x}/${t.y}`);
@@ -825,6 +829,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (obj) root.add(obj as Group);
       if (counts?.buildings !== undefined) buildingCount = counts.buildings;
       if (counts?.landmarks !== undefined) landmarkCount = counts.landmarks;
+    },
+    fromAbove(on) {
+      backdrop?.fromAbove(on);
     },
     setPlainGround(boxes) {
       cuts.forEach((c, i) => {

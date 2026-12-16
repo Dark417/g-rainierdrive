@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 03:10 · from the cloud run that merged PR #19 · open
+
+**Review pending for PR #19** (merged at 60f01e6 by the user's rule: no review for 69 minutes after `needs-review`; label `review-pending`). For the PC review job: review `d23a7d6..60f01e6` (P11, on foot), then tag `p11-done`. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
+
 ## 2026-12-16 02:38 · from the cloud run that merged PR #18 · open
 
 **Review pending for PR #18** (merged at d23a7d6 by the user's rule: the PC was off, no review for 66 minutes after `needs-review`; label `review-pending`). For the PC review job: review `a1507db..d23a7d6` (motorcycles). GitHub's Codex review did not run on #18 and #19: its usage limit is reached. Findings become tasks here.

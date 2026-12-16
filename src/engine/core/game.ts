@@ -2,7 +2,7 @@
 import type { ControlInput } from './loop';
 import type { PhysicsWorld, Pose, Vec3 } from '../sim';
 import type { Scenery } from '../scenery';
-import type { Vehicle } from '../vehicle';
+import type { GlideState, Vehicle } from '../vehicle';
 import type { SceneView } from '../render';
 import type { LatLon } from '../geo';
 import type { RoadGraph, WorldConstraint } from '../world';
@@ -14,6 +14,8 @@ export interface EngineContext {
   physics: PhysicsWorld;
   view: SceneView | null;
   tilesOff?: boolean;
+  /** Height of the land (world metres) where the caller knows it: headless flights (P12). Before the scenery's own height. */
+  landHeight?(x: number, z: number): number | null;
 }
 
 /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */
@@ -25,6 +27,18 @@ export interface VehicleCatalogEntry {
   visualSize: [number, number, number];
   model3d: string | null;
   colors: string[];
+}
+
+/** Everything a replay needs to go on with a flight (P12); JSON-safe. */
+export interface FlightState {
+  launch: string;
+  /** Still at the launch place. */
+  waiting: boolean;
+  /** Steps since the landing; 0 in the air. */
+  landedFor: number;
+  wing: GlideState;
+  /** Where the car waits. */
+  car: Pose;
 }
 
 /** Look of the player's car (P5-2): every car shares one physics; only `motorcycle` has its own (P10-F11). */
@@ -47,6 +61,15 @@ export interface Scene {
   person?: Vehicle;
   /** The player gets into the car or out of it. Returns why that is not possible now, or null when it is done. */
   getInOut?(): string | null;
+  /** Places to take off from (P12); absent where nobody can fly. */
+  launches?: readonly { id: string; label: string; subtitle: string }[];
+  /** Puts the pilot at launch place `id`, ready to go; the car stays where it is until the flight ends. `getInOut()` takes off. */
+  toLaunch?(id: string): void;
+  /** The flight now, or null: `waiting` = still at the launch place; height over the ground in m, climb in m/s. */
+  flight?(): { waiting: boolean; height: number; climb: number } | null;
+  /** The flight for a recording, null when not flying; `restoreFlight` goes on from it (null = ends the flight, into the car). */
+  flightState?(): FlightState | null;
+  restoreFlight?(to: FlightState | null): void;
   /** The start of the game on foot (P11): the player stands a few steps from the parked car. */
   startOnFoot?(): void;
   constraint: WorldConstraint | null;
@@ -85,9 +108,9 @@ export interface Scene {
   dispose(): void;
 }
 
-/** Before a teleport: a player on foot gets into the car first, so that the car comes along (P11). */
+/** Before a teleport: a player on foot or in the air gets into the car first, so that the car comes along (P11, P12). */
 export function intoCar(scene: Scene): void {
-  if (scene.car && scene.active === scene.person) scene.possess(scene.car);
+  if (scene.car && scene.active !== scene.car) scene.possess(scene.car);
 }
 
 export interface GameDefinition {

@@ -2,11 +2,12 @@
 // ignores throttle, brake, steering or handbrake (or a scene without its test wall) fails (P0-14).
 import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
-import { INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
+import { ABOVE_GROUND, INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, soarBot, type Bot, type RunResult, type Violation } from '../../src/engine/testkit';
 import type { Vec3 } from '../../src/engine/sim';
-import type { VehicleState } from '../../src/engine/vehicle';
+import { DEFAULT_PARAGLIDER, type VehicleState } from '../../src/engine/vehicle';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
-import { cityWorld, roadWorld } from '../../src/games/rainier-drive';
+import { LAUNCHES, cityWorld, roadWorld } from '../../src/games/rainier-drive';
+import { muirHeights } from './muir-heights';
 import { TEST_WALLS } from '../../src/games/rainier-drive/physics-scene';
 
 export const SCENE = 'physics';
@@ -175,9 +176,10 @@ async function driven(
   game: GameDefinition,
   body: (scene: Scene, step: (i: ControlInput) => void) => Violation | null,
   sceneName = CORRIDOR,
+  landHeight?: (x: number, z: number) => number | null,
 ): Promise<RunResult> {
   const physics = await createPhysicsWorld();
-  const scene = await game.scenes[sceneName]({ physics, view: null });
+  const scene = await game.scenes[sceneName]({ physics, view: null, landHeight });
   try {
     let spawn = scene.active.state().pose;
     let speed = 0;
@@ -711,12 +713,41 @@ const walkToCar: CorridorScenario = {
   }, CITY),
 };
 
+const SOAR_TICKS = 36_000;
+
+/** P12-F6-T1: take off at Camp Muir over the real land and stay up for 10 minutes in the lift of the slopes, never below the ground. */
+const soarCampMuir: CorridorScenario = {
+  name: 'soar-camp-muir',
+  seed: 0,
+  run: (game, { ticks = SOAR_TICKS } = {}) => {
+    const groundAt = muirHeights(cityWorld().enu), { wind } = LAUNCHES.find((l) => l.id === 'campMuir')!;
+    return driven(game, (scene, step) => {
+      scene.toLaunch!('campMuir');
+      const why = scene.getInOut!();
+      if (why) return violation('soar-camp-muir', 0, `no take-off: ${why}`, scene.active.state());
+      const bot = soarBot({ groundAt, wind }, DEFAULT_PARAGLIDER), run = {};
+      for (let tick = 0; tick < ticks; tick++) {
+        const input = bot(scene.active.state(), tick);
+        step(input);
+        const state = scene.active.state();
+        if (scene.active.kind !== 'paraglider' || state.onGround) return violation('soar-camp-muir', tick, 'landed before the time was over', state);
+        for (const inv of [...INVARIANTS, ABOVE_GROUND]) {
+          const detail = inv.check({ tick, state, constraint: scene.constraint, topSpeed: scene.active.topSpeed, input, run });
+          if (detail) return violation(inv.id, tick, detail, state);
+        }
+      }
+      return null;
+    }, CITY, groundAt);
+  },
+};
+
 export const CITY_SCENARIOS: CorridorScenario[] = [
   ...LOOP_STARTS.map(cityLoopScenario),
   ...CORRIDOR_MONKEY_SEEDS.map(cityMonkeyScenario),
   cityWallHits,
   cityReset,
   walkToCar,
+  soarCampMuir,
   cityUnderpasses,
   cityTraffic5Min,
 ];

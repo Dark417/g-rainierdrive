@@ -133,3 +133,54 @@ test('rain and fog: the ground near the car stays where only coarse terrain lies
   expect(apart(s.near, s.far), `clear: ground beside the car ${s.near}, 3 km off ${s.far}`).toBeLessThan(6);
   expect(errors).toEqual([]);
 });
+
+test('from the air: land without a gap from below the pilot to the horizon, where the terrain ends too; after the flight the curtains are back (P12-F4-T3)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const seen = await page.evaluate(async () => {
+    const load = (url: string): Promise<any> => import(/* @vite-ignore */ url);
+    const src = await (await fetch('/src/engine/scenery/backdrop-layer.ts')).text();
+    const THREE = await load(/from "([^"]*three\.js[^"]*)"/.exec(src)![1]);
+    const [{ createBackdropLayer }, { createEnu }, { HIGH_BINS, HIGH_RINGS_KM }] = await Promise.all(['scenery/backdrop-layer.ts', 'geo/index.ts', 'scenery/high-horizon.ts'].map((m) => load(`/src/engine/${m}`)));
+    const at = { lat: 47.6205, lon: -122.3493 };
+    // ridges 900 m over the terrain's plain in every ring, each at the ring's far side
+    const rings = HIGH_RINGS_KM.slice(1).map((end: number, r: number) => Array.from({ length: 360 * HIGH_BINS }, () => [(end - HIGH_RINGS_KM[r]) * 10 - 1, 130]).flat());
+    const layer = createBackdropLayer({ meta: {}, regions: { here: { ...at, bands: [[0, 400, 3000, 9000, 400, 3000, 18000, 400, 3000, 27000, 400, 3000]] } } }, createEnu(at), { meta: {}, places: { here: { ...at, alt: 3000, rings } } });
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(1, 0, 1);
+    scene.add(layer.group);
+    const tile = new THREE.Mesh(new THREE.PlaneGeometry(90_000, 90_000).rotateX(-Math.PI / 2).translate(0, 400, 0), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+    scene.add(tile);
+    layer.setTerrain([tile]);
+    const canvas = document.createElement('canvas'), H = 600;
+    const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+    renderer.setSize(64, H, false);
+    const camera = new THREE.PerspectiveCamera(40, 64 / H, 10, 300_000);
+    /** From the bottom of the picture (40 degrees down) up: how many pixels are sky up to the last one that is not, and the angle of that one. */
+    const column = (x: number): { gaps: number; top: number } => {
+      camera.position.set(x, 3000, 0);
+      camera.rotation.set((-20 * Math.PI) / 180, 0, 0);
+      layer.update({ x, y: 3000, z: 0 });
+      renderer.render(scene, camera);
+      const px = new Uint8Array(4 * H), gl = renderer.getContext();
+      gl.readPixels(32, 0, 1, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const sky = Array.from({ length: H }, (_, k) => px[k * 4] === 255 && px[k * 4 + 1] === 0 && px[k * 4 + 2] === 255);
+      const last = sky.lastIndexOf(false);
+      return { gaps: sky.slice(0, last).filter(Boolean).length, top: -20 + (Math.atan((((last + 0.5) / H) * 2 - 1) * Math.tan((20 * Math.PI) / 180)) * 180) / Math.PI };
+    };
+    const ground = column(0);
+    layer.fromAbove(true);
+    const air = [column(0), column(12_000)];
+    layer.fromAbove(false);
+    const after = column(0);
+    renderer.dispose();
+    return { ground, air, after };
+  });
+  for (const a of seen.air) {
+    expect(a.gaps).toBe(0);
+    expect(a.top).toBeGreaterThan(-2); // the true horizon from 3,000 m lies 1.8 degrees down
+    expect(a.top).toBeLessThan(-0.5);
+  }
+  expect(seen.after).toEqual(seen.ground);
+  expect(errors).toEqual([]);
+});

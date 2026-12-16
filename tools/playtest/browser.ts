@@ -33,6 +33,8 @@ interface CheckpointDef {
   viaMenu?: boolean;
   /** On foot (P11): where the game starts, then beside the car after walking to it; no teleport, in this order. */
   foot?: 'start' | 'car';
+  /** In the air (P12): this launch place, and how many ticks to fly straight on from there (0 = the pilot waits on the ground). */
+  launch?: { id: string; ticks: number };
 }
 
 /** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
@@ -60,6 +62,12 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'crater-lake', label: 'Crater Lake', target: 'craterLake' },
   { id: 'portland', label: 'Portland downtown (P9 streets)', target: 'portland', expectTraffic: true },
   { id: 'tacoma', label: 'Tacoma downtown (P9 streets)', target: 'tacoma', expectTraffic: true },
+  // the flying places (P12-F6-T1): look at the horizon, the forest, the haze, the pilot's height over the ground
+  { id: 'fly-camp-muir', label: 'Camp Muir, before the take-off (P12)', target: 'campMuir', launch: { id: 'campMuir', ticks: 0 } },
+  { id: 'fly-paradise', label: 'Four minutes from Camp Muir, over Paradise (P12)', target: 'campMuir', launch: { id: 'campMuir', ticks: 14_400 } },
+  { id: 'fly-mount-si', label: 'Mount Si, before the take-off (P12)', target: 'mountSi', launch: { id: 'mountSi', ticks: 0 } },
+  { id: 'fly-snoqualmie', label: 'Four minutes from Mount Si (P12)', target: 'mountSi', launch: { id: 'mountSi', ticks: 14_400 } },
+  { id: 'fly-tiger', label: 'One minute from Tiger Mountain (P12)', target: 'tigerMountain', launch: { id: 'tigerMountain', ticks: 3600 } },
 ];
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
@@ -310,6 +318,29 @@ async function runAutopilotDrive(
   };
 }
 
+/** To a launch place and, with ticks, off it and straight on. Says what went wrong, if anything. */
+async function fly(page: Page, { id, ticks }: { id: string; ticks: number }): Promise<string | undefined> {
+  type Rd = BrowserRd & { launch(id: string): void; flight(): { waiting: boolean; height: number } | null };
+  await page.evaluate((to) => {
+    const rd = (window as unknown as { __rd: Rd }).__rd;
+    rd.resume();
+    rd.launch(to);
+  }, id);
+  await waitSceneryReady(page); // the pilot stands on the real ground as soon as it is loaded
+  if (ticks > 0) {
+    await page.keyboard.press('KeyE');
+    await page.evaluate((n) => {
+      const rd = (window as unknown as { __rd: Rd }).__rd;
+      rd.pause();
+      rd.step(n);
+    }, ticks);
+  }
+  const f = await page.evaluate(() => (window as unknown as { __rd: Rd }).__rd.flight());
+  if (!f) return 'not flying';
+  if (f.waiting !== (ticks === 0)) return f.waiting ? 'did not take off' : 'took off by itself';
+  return f.height < 0 ? `under the ground (${f.height.toFixed(0)} m)` : undefined;
+}
+
 async function main(): Promise<void> {
   const started = new Date();
   const root = resolve(fileURLToPath(import.meta.url), '../../..');
@@ -351,6 +382,9 @@ async function main(): Promise<void> {
       if (cp.foot) {
         const lost = cp.foot === 'car' ? await walkToCar(page) : undefined;
         if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
+      } else if (cp.launch) {
+        const lost = await fly(page, cp.launch);
+        if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
       } else if (!cp.viaMenu || menuError) {
         await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
       }
@@ -361,22 +395,23 @@ async function main(): Promise<void> {
         const rd = (window as unknown as { __rd: BrowserRd }).__rd;
         rd.pause();
         rd.step(n);
-      }, TRAFFIC_WARMUP_TICKS);
+      }, cp.launch ? 1 : TRAFFIC_WARMUP_TICKS);
       await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       const relFile = `shots/${cp.id}.png`;
       const absFile = join(dir, relFile);
       const buf = await page.screenshot({ path: absFile });
-      const info = await page.evaluate(() => {
+      const info = await page.evaluate((air) => {
         const rd = (window as unknown as { __rd: BrowserRd & { trafficStats?: () => { vehicles: number; pedestrians: number } } }).__rd;
         const st = rd.state();
         const sc = rd.sceneryStats();
         const tr = rd.trafficStats?.() ?? { vehicles: 0, pedestrians: 0 };
         const sg = rd.signs?.() ?? { street: [], landmarks: [] };
         const hud = document.getElementById('hud');
+        const inAir = document.getElementById('hud')?.textContent?.includes(' m up') === true; // height and climb stand in place of the road
         const hudShown = !!hud && hud.getClientRects().length > 0 && !!st.roadName // fixed-position: offsetParent is always null
-           && (hud.textContent ?? '').includes(st.roadName);
+           && (air ? inAir : (hud.textContent ?? '').includes(st.roadName));
         return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown };
-      });
+      }, cp.launch !== undefined);
       checkpoints.push({
         id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings,
         landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true,

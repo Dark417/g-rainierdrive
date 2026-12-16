@@ -7,23 +7,41 @@ import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { buildFarMountains } from '../../src/engine/scenery/far';
 import { buildTileGeometry, selectRemovableTiles, siteCovered } from '../../src/engine/scenery/open-data';
-import { latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
-import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
+import { distToBox, latLonToTile, selectQuadtreeTiles, tileLocalBounds, type GeoBbox } from '../../src/engine/scenery/tiles';
+import { LAUNCHES, ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
 import { makeRoadHeightQuery } from '../../src/games/rainier-drive/city-scene';
 import { planScenery, tilesForBbox, type SceneryAreasConfig } from '../../tools/lib/scenery-plan';
 
 const cfg = JSON.parse(readFileSync(resolve(__dirname, '../../data/scenery-areas.json'), 'utf8')) as SceneryAreasConfig;
-const rainier = cfg.sites!.rainier;
+const { rainier, issaquahAlps: alps } = cfg.sites!;
+const ONE = { ...cfg, sites: { rainier } };
 
 describe('terrain box at Rainier', () => {
   it('its tiles are planned, few enough for a small extra download, and hold the road from Ashford to Paradise and the summit', () => {
-    const plan = planScenery(cfg), without = planScenery({ ...cfg, sites: undefined });
+    const plan = planScenery(ONE), without = planScenery({ ...cfg, sites: undefined });
     expect(plan.terrain.length - without.terrain.length).toBeLessThan(80); // about 120 KB each
     expect(plan.imagery.length - without.imagery.length).toBeLessThan(250);
     expect(plan.terrain.filter((t) => t.z === 12).length).toBeGreaterThanOrEqual(tilesForBbox(rainier.box, 12).length);
     for (const [lat, lon] of [[46.757, -121.96], [46.7865, -121.7366], [46.8523, -121.7603]]) {
       expect(lat > rainier.box[0] && lat < rainier.box[2] && lon > rainier.box[1] && lon < rainier.box[3]).toBe(true);
     }
+  });
+
+  it('the box of Mount Si and Tiger Mountain (P12-F1-T1) holds both launch places, is a small download, and is not loaded at the start of the city', () => {
+    const plan = planScenery(cfg), without = planScenery(ONE);
+    const extra = { terrain: plan.terrain.length - without.terrain.length, imagery: plan.imagery.length - without.imagery.length };
+    console.log(`Mount Si and Tiger Mountain: ${extra.terrain} terrain and ${extra.imagery} picture tiles more`);
+    expect(extra.terrain).toBeGreaterThan(0);
+    expect(extra.terrain).toBeLessThan(60);
+    expect(extra.imagery).toBeLessThan(150);
+    for (const id of ['mountSi', 'tigerMountain']) {
+      const { lat, lon } = LAUNCHES.find((l) => l.id === id)!.at;
+      expect(lat > alps.box[0] && lat < alps.box[2] && lon > alps.box[1] && lon < alps.box[3], id).toBe(true);
+    }
+    const enu = createEnu(ORIGIN), a = enu.toLocal({ lat: alps.box[2], lon: alps.box[1] }), b = enu.toLocal({ lat: alps.box[0], lon: alps.box[3] });
+    expect(distToBox(0, 0, { minX: a.x, maxX: b.x, minZ: a.z, maxZ: b.z })).toBeGreaterThan(alps.reachM! + 2000);
+    // the near area and the box never want the same tile: they share no column of the coarsest zoom
+    expect(Math.floor(latLonToTile(cfg.near[0], cfg.near[3], 11).x)).toBeLessThan(Math.floor(latLonToTile(alps.box[0], alps.box[1], 11).x));
   });
 
   it('the far terrain inside the box is split off without losing or doubling a triangle', async () => {
@@ -67,18 +85,20 @@ describe('terrain box at Rainier', () => {
     expect(siteCovered(on, finer, new Set())).toBe(false);
   });
 
-  it('the terrain tiles near the car stay under the road from Ashford to Paradise, on a slope of 60 % too', () => {
+  it.each([['Ashford to Paradise', rainier], ['I-90 and North Bend Way past Tiger Mountain and Mount Si', alps]] as const)('the terrain tiles near the car stay under the road, on a slope of 60 %% too: %s', (name, { box }) => {
     const { enu, graph, corridor } = cityWorld();
     const roadHeight = makeRoadHeightQuery(graph, (p) => corridor.surfaceHeight(p));
-    const pts = game.routes.hero.map((p) => enu.toLocal(p)).filter((p) => {
+    const road = box === rainier.box ? game.routes.hero.map((p) => enu.toLocal(p))
+      : graph.edges.filter((e) => !e.tunnel && !e.covered && (/\bI 90\b/.test(e.ref) || /North Bend/.test(e.name))).flatMap((e) => e.points);
+    const pts = road.filter((p) => {
       const ll = enu.toLatLon(p);
-      return ll.lat > rainier.box[0] && ll.lat < rainier.box[2] && ll.lon > rainier.box[1];
+      return ll.lat > box[0] && ll.lat < box[2] && ll.lon > box[1] && ll.lon < box[3];
     });
     expect(pts.length).toBeGreaterThan(500);
     let worst = -Infinity, seen = 0, covered = 0, where = '';
     for (let i = 0; i < pts.length; i += 45) {
       const p = pts[i], ll = enu.toLatLon(p);
-      const leaf = selectQuadtreeTiles(p, enu, { nearBbox: rainier.box, minZoom: 11, maxZoom: 16 })[0];
+      const leaf = selectQuadtreeTiles(p, enu, { nearBbox: box, minZoom: 11, maxZoom: 16 })[0];
       expect(leaf.z).toBe(16);
       const t = latLonToTile(ll.lat, ll.lon, 16), id = { z: 16, x: Math.floor(t.x), y: Math.floor(t.y) };
       const b = tileLocalBounds(id, enu);
@@ -103,7 +123,7 @@ describe('terrain box at Rainier', () => {
         }
       }
     }
-    console.log(`Ashford to Paradise: ${seen} road points, terrain at most ${worst.toFixed(2)} m over the road, at ${where}`);
+    console.log(`${name}: ${seen} road points, terrain at most ${worst.toFixed(2)} m over the road, at ${where}`);
     expect(seen).toBeGreaterThan(80);
     // the park entrance: the way in and the way out run 14 m apart at different heights, and one grid point serves both
     expect(covered).toBeLessThanOrEqual(1);

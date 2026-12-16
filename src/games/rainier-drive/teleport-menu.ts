@@ -76,8 +76,8 @@ export interface TeleportMenuHandle {
 
 /** Creates the `#teleport-menu` overlay (hidden until toggled via `T`). */
 export function createTeleportMenu(opts: {
-  items?: readonly TeleportMenuItem[];
-  onSelect(id: TeleportId): void;
+  items?: readonly (Omit<TeleportMenuItem, 'id'> & { id: string })[];
+  onSelect(id: string): void;
   onClose(): void;
 }): TeleportMenuHandle {
   const items = opts.items ?? TELEPORT_MENU_ITEMS;

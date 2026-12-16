@@ -16,6 +16,207 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 06:47 · Fix #20 checked: full check green, merge at 07:02 · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check) · ✅ the P1 load test has room again, the corridor scene loads 1.2 s sooner · ⬜ merge of #20
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: 1c1a792, same code as this commit · typecheck; unit 571/571; acceptance P0 to P9 headless 88/88; `playtest` PASS; browser 92/95, red: only the three PC-only tests
+- Review: #20 needs-review, last code change 06:02; #16, #17, #18, #19 merged, review-pending
+- Next: 1. without a PC review by 07:02 this run merges #20 and labels it review-pending. 2. claude/p12-f4-far-shards (#21): `origin/main` in, base to main, inbox entry for the review of #20, full check, label needs-review
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: the first browser run of a chain can fail at once when the dev server of the run before it is still closing (vite's lock); start it again. Frame time in the air is measured on no real GPU yet
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. The merged pull requests #16 to #20 have no review yet. The card about the P1 load test (05:46) is settled, no answer needed
+
+## 2026-12-16 06:02 · Fix #20: the corridor scene loads 1.2 s sooner; full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress, full check of this commit. ✅ every P12 task except P12-F5-T1 · ✅ the cause of the red P1 load test: the road surface was triangulated as one polygon with 1,205 holes; now in parts · ✅ walls and colliders the same (hash), pictures at four places the same pixel by pixel · ⬜ typecheck, unit, e2e · ⬜ acceptance headless, then browser · ⬜ `playtest`
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: this commit · P0 and P1 browser acceptance 12/12; loading the corridor scene 4.4 to 5.7 s before, 2.9 to 3.4 s now (warm server, same machine)
+- Review: #20 needs-review, new code in this commit; #16, #17, #18, #19 merged, review-pending
+- Next: this run writes the result of the check here and then follows the review and merge rule. Other runs: please do not merge #20 before that entry; claude/p12-f4-far-shards (#21) belongs to the 10:55 run
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: frame time in the air is measured on no real GPU yet
+- For the user: see the 05:46 entry (fly once, PC for the two fetch tools and frame times, four merged pull requests without a review). Its card 4 (P1 load test) is settled by this fix if the full check agrees
+
+## 2026-12-16 05:58 · start mark: the P1 load test red again, the corridor scene starts too slowly (Fix #20) · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress Fix #20. ✅ P0 and P1 browser tests run once as planned: 11/12, red: "the corridor scene loads in under 5 s" (5,110 ms), so #20 is not merged · ✅ profile: about 0.7 s of 4.4 s goes to triangulating one road polygon with 1,205 holes, 0.35 s to the inside test of the walls · ⬜ road surface drawn in 2 km parts · ⬜ inside test stops early · ⬜ same walls, same colliders, same picture · ⬜ full check
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: 114a83e · P0 and P1 browser acceptance 11/12; the rest as in the 05:46 entry
+- Review: #20 needs-review; #16, #17, #18, #19 merged, review-pending
+- Next: the two steps above in `src/engine/world/corridor.ts` and `src/games/rainier-drive/corridor-scene.ts`, then the full check. Other runs: please do not merge #20 before the next entry of this run; claude/p12-f4-far-shards (#21) belongs to the 10:55 run
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: the locked test is not touched and not run again until it happens to be green; frame time in the air is measured on no real GPU yet
+- For the user: see the 05:46 entry (fly once, PC for the two fetch tools and frame times, four merged pull requests without a review). Its card 4 (P1 load test) gets option B for now: the start is made faster; A stays open
+
+## 2026-12-16 05:46 · handoff: #20 checked with the new fix; one timing test unsteady · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: handed off at the 2-hour limit. ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check) · 🟡 the locked P1 test "the corridor scene loads in under 5 s" is red in some runs on this cloud machine, on main as well
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: ee10516, same code as this commit · typecheck; unit 569/569; acceptance P0 to P9 headless 88/88; `playtest` PASS; browser 91/95, red: the three PC-only tests and the P1 load test (5,008 ms). That test again, P0 and P1 browser tests alone: this lane green in 2 of 3 runs, main red in 3 of 3; started cold, 5.8 to 7.5 s on this lane and 5.5 to 7.5 s on main. So not from this lane, but not green for certain
+- Review: #20 needs-review, its code is new since 05:14; #16, #17, #18, #19 merged, review-pending
+- Next: 1. without a PC review by 06:14 the next run runs `npx playwright test tests/acceptance/P0 tests/acceptance/P1`; green: merge #20, label it review-pending, inbox entry for the PC job; red: leave it for the PC or the card below. 2. After that every approved task is done or blocked: nothing to start until the PC or the user has answered
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: two scheduled runs can meet on one lane: `git fetch` before every commit. From Camp Muir dark shards of terrain show 25 to 30 km off; frame time in the air is measured on no real GPU yet. The branch claude/p12-f6-land-swap is fully contained in claude/p12-f2-wing: nothing to do there
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. Four merged pull requests (#16 to #19) have no review yet. 4. Decision card, the P1 load test in the cloud: A, add it to the "PC only" list of AGENTS.md section 9 (no cost; a slower start is then seen only on the PC); B, a task to make the corridor scene start faster (about one session); C, keep it as it is (a cloud merge depends on the machine of the day). Recommended: A
+
+## 2026-12-16 05:14 · Fix #20: finer terrain no longer ends a flight; full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress, full check of ee10516 (the code of this commit). ✅ every P12 task except P12-F5-T1 · ✅ the fix of the 04:50 entry is now on claude/p12-f2-wing · ✅ typecheck, unit 569/569, e2e 71/72 (red: the PC-only `fps.spec`) · ⬜ acceptance headless, then browser, then `playtest` (until about 11:50 UTC)
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: ee10516, same code as this commit · typecheck, unit, e2e as above. d100b37 (without the fix) was fully green
+- Review: #20 needs-review, new code since 05:14; #16, #17, #18, #19 merged, review-pending
+- Next: the 09:55 run writes the result of the check here. Other runs: please do not merge #20 before that entry
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: from Camp Muir dark shards of terrain show 25 to 30 km off; frame time in the air is measured on no real GPU yet
+- For the user: see the 04:53 entry (fly once, PC for the two fetch tools and frame times, four merged pull requests without a review)
+
+## 2026-12-16 04:50 · P12-F6-T1: one more bug, on a side branch · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1. The 08:55 run has the pictures, the play-tests, the evaluation and its full check on d100b37 (until about 10:55 UTC); its play-test code is kept, mine is dropped. ✅ new here, found in the pictures: finer terrain that arrives under the wing ended the flight at once at Mount Si and Tiger Mountain (an early `E`) · ⬜ full check on this commit, by the 09:55 run · ⬜ fast-forward of claude/p12-f2-wing to this branch after the handoff of the 08:55 run
+- Branch: claude/p12-f6-land-swap (claude/p12-f2-wing with one fix on top; no pull request of its own) · PR: #20 draft (claude/p12-f2-wing) · Base: main@60f01e6
+- Verified: this commit · flight, replay, high-up and play-test report tests 25/25, typecheck; in the browser with the scenery cache the flights from Mount Si and Tiger Mountain go on. Full check running
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: full check here, then claude/p12-f2-wing takes this commit and #20 goes to `needs-review`
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: two scheduled runs can meet on one lane: `git fetch` before every commit, not only at the start
+- For the user: none
+
+## 2026-12-16 04:34 · WIP P12-F6-T1: pictures from the air, one bug fixed · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1. ✅ pictures from 5 places in the air in `playtest:browser` · ✅ looked at; found and fixed: finer terrain that arrived under the wing ended the flight at once (Mount Si, Tiger Mountain) · ✅ docs · ⬜ full check of the lane (verify, acceptance P0 to P9, playtest; runs on this commit) · ⬜ P12 evaluation (self-check) · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: this commit · `npm run playtest:browser` PASS with the scenery cache (25 shots), 4 unit files 23/23, typecheck. The full check has not finished on this lane
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: full check, then the evaluation
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: only one dev server per folder (vite's lock): a test run beside a server needs `RD_TEST_PORT` set to that server's port, started with `VITE_RD_TIME=noon VITE_RD_START=car`
+- For the user: none
+## 2026-12-16 04:53 · P12 done but for the wingsuit (READY, self-check); #20 needs review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: handed off at the 2-hour limit. ✅ every P12 task except P12-F5-T1 (wingsuit, waits for the user). READY (self-check): the review by another vendor on the PC is open
+- Branch: claude/p12-f2-wing · PR: #20 needs-review · Base: main@60f01e6
+- Verified: d100b37, same code as this commit · typecheck; unit 566/566; acceptance P0 to P9 headless 88/88; browser 92/95, red: only the three PC-only tests; `playtest` and `playtest:browser` PASS
+- Review: #20 needs-review since 04:53; #16, #17, #18, #19 merged, review-pending
+- Next: 1. without a PC review by 05:53 merge #20 on green, label it review-pending, inbox entry for the PC job; 2. after that every approved task is done or blocked: nothing to start until the PC or the user has answered
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 and the Detail Plan's S2, S3 wait for it
+- Watch out: from Camp Muir dark shards of terrain show 25 to 30 km off; frame time in the air is measured on no real GPU yet
+- For the user: 1. fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery`, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). 2. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1: the rest of P10 waits for these. 3. Four merged pull requests (#16 to #19) have no review yet; the Codex limit on GitHub was reached
+
+## 2026-12-16 04:20 · P12-F6-T1: play-tests pass, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1: ✅ five pictures from the air looked at · ✅ `playtest` and `playtest:browser` PASS · ✅ evaluation (self-check), findings fixed · ⬜ full check on d100b37, running until about 10:55 UTC · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d100b37 · both play-tests PASS; full check running (docs only after that commit)
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: the 08:55 run labels #20 `needs-review` when the check is green
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: no code changes on this lane while the check runs
+- For the user: none
+
+## 2026-12-16 04:13 · two runs on this lane: who does what · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1, by the 08:55 run, which had it almost done when the 09:55 run marked its start: ✅ five flight checkpoints in `playtest:browser` · ✅ evaluation (self-check), its findings fixed · ✅ `npm run playtest` PASS, soar-camp-muir 36,000 ticks, 0 violations · ⬜ `playtest:browser` with the five pictures · ⬜ full check on the final commit · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d8c9d58 · unit 563/563, acceptance P0 to P9 88/88, browser 90/95 (three PC-only; the other two explained in the entry 04:06 and green or fixed). The commit before this one: flight, replay, high-up tests 15/15, playtest PASS
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: 08:55 run: the open items above, until 10:55 UTC. 09:55 run: please do not repeat them; pull, and if you have changes of your own for P12-F6-T1, push only what is not here. After the 08:55 run's handoff: merge #20 by the 60-minute rule; then the approved tasks are all done or blocked
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: a long check makes a lane look abandoned (last commit older than 15 minutes): push a Progress line before a long wait
+- For the user: none
+
+## 2026-12-16 04:06 · P12-F6-T1 half done: evaluation findings fixed, play-tests next · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ P12-F1 to P12-F4 · in progress P12-F6-T1: ✅ five flight checkpoints in `playtest:browser` · ✅ evaluation (self-check): no P1, its confirmed findings fixed here · ⬜ both play-tests · ⬜ full check on the final commit
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d8c9d58 · unit 563/563, acceptance P0 to P9 88/88, browser 90/95 (three PC-only; cars.spec counted 20 places in the `T` menu, now 23, fixed here; the P1 load test was 5.1 s beside other work, alone green twice). This commit: flight, replay, high-up tests 15/15, typecheck
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: `npm run playtest`, `npm run playtest:browser`, full check, then PR #20 `needs-review`
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `playtest:browser` starts its server with `--bypass-lock`; e2e beside a dev server needs `RD_TEST_PORT`
+## 2026-12-16 03:58 · start mark P12-F6-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F6-T1. ⬜ pictures from 5 places in the air in `playtest:browser` · ⬜ look at them, fix what is wrong · ⬜ docs · ⬜ full check of the lane (verify, acceptance P0 to P9, playtest) · ⬜ P12 evaluation (self-check) · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: d8c9d58 · backdrop.spec 3/3, 4 unit files 30/30, typecheck. The full check has not finished on this lane
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: P12-F6-T1
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: only one dev server per folder (vite's lock): a test run beside a server needs `RD_TEST_PORT` set to that server's port, started with `VITE_RD_TIME=noon VITE_RD_START=car`
+- For the user: none
+
+## 2026-12-16 03:30 · P12-F4-T3 the horizon from the air · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ P12-F1 to P12-F4 · in progress P12-F6-T1 (pictures from 5 places, P12 evaluation) · ⬜ full check of the lane (runs on this commit)
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: this commit · `npx playwright test tests/e2e/backdrop.spec.ts` 3/3, 4 unit files 30/30, typecheck. Full check on the commit before: unit 557/558 (landmarks.test ran into its 5 s limit beside other work; alone it is green), the rest not finished
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: full check, then P12-F6-T1
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: only one dev server per folder (vite's lock): a test run beside a server needs `RD_TEST_PORT` set to that server's port, started with `VITE_RD_TIME=noon VITE_RD_START=car`
+- For the user: none
+
+## 2026-12-16 03:10 · #19 merged; P12-F4-T3 in progress · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: in progress P12-F4-T3. ✅ #19 (P11) merged at 60f01e6, main merged in here · ⬜ full check of the lane as it stands (runs in a second folder) · ⬜ P12-F4-T3: pictures from 3,000 m, find the cause of the steps, failing test, fix · ⬜ P12-F6-T1: pictures from 5 places, P12 evaluation · ⬜ PR #20 to `needs-review`
+- Branch: claude/p12-f2-wing · PR: #20 draft · Base: main@60f01e6
+- Verified: the full check has not run on this lane yet (29c7911: unit files of P12, 4 e2e tests, typecheck green)
+- Review: #16, #17, #18, #19 merged, review-pending; #20 n.a. yet
+- Next: P12-F4-T3
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; Overpass answered 503 today, so `fetch:scenery` may end without some building tiles
+- For the user: none
+
+## 2026-12-16 02:45 · P12-F1 to F4 in, handoff · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: handed off: ✅ P12-F1-T1 · ✅ P12-F2-T1 · ✅ P12-F3-T1, P12-F3-T2 · ✅ P12-F4-T1, P12-F4-T2 · ⬜ full check of this lane · ⬜ P12-F4-T3 (the horizon looks like steps from 3,000 m) · ⬜ P12-F6-T1 (the bot is in; pictures and evaluation are left)
+- Branch: claude/p12-f2-wing · PR: #20 draft, stacked on claude/p11-f1-on-foot (#19) · Base: claude/p11-f1-on-foot
+- Verified: this commit · the tests of P12 and their neighbours: 13 unit files 66/66, flight.spec, menus-on-foot.spec and p3-ui.spec 4/4, typecheck. The full check has not run on this lane
+- Review: n.a. yet
+- Next: 1. merge #19 by the 60-minute rule after 03:00 and set the base of #20 to main; 2. full check here; 3. P12-F4-T3
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; what lies in the air is drawn in world coordinates (`view.attach`), the car in local ones
+- For the user: fly once (`T`, "Fly: Camp Muir", `E`; first run `npm run fetch:scenery` for the real mountains, about 7 MB more) and say whether it feels good: then the wingsuit is built (card G5). The Codex usage limit on GitHub is reached, so reviews may fail until it resets
+
+## 2026-12-16 02:44 · P12-F3 and P12-F4: launch places, flight, forest, haze · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: ✅ P12-F2-T1 · ✅ P12-F3-T1, P12-F3-T2 · ✅ P12-F4-T1, P12-F4-T2 (one commit: they share city-scene.ts) · P12-F1-T1 follows
+- Branch: claude/p12-f2-wing · PR: not open yet, stacked on claude/p11-f1-on-foot (#19) · Base: claude/p11-f1-on-foot
+- Verified: this commit · the tests of P12 and their neighbours: 13 unit files 66/66, flight.spec, menus-on-foot.spec and p3-ui.spec 4/4, typecheck. The full check has not run on this lane
+- Review: n.a. yet
+- Next: commit P12-F1-T1
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; what lies in the air is drawn in world coordinates (`view.attach`), the car in local ones
+- For the user: none
+
+## 2026-12-16 02:43 · P12-F2-T1 the wing · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
+
+- Goal: P12 (paraglider, approved 2026-12-15): take off from a mountain and look at the land from above.
+- Status: P12-F2-T1 done; F3, F4 and F1 follow in the next two commits
+- Branch: claude/p12-f2-wing · PR: not open yet, stacked on claude/p11-f1-on-foot (#19) · Base: claude/p11-f1-on-foot
+- Verified: this commit · the tests of P12 and their neighbours: 13 unit files 66/66, flight.spec, menus-on-foot.spec and p3-ui.spec 4/4, typecheck. The full check has not run on this lane
+- Review: n.a. yet
+- Next: commit P12-F3 and P12-F4
+- Blocked: P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: one heavy test at a time in the cloud; what lies in the air is drawn in world coordinates (`view.attach`), the car in local ones
+- For the user: none
+
 ## 2026-12-16 02:38 · #18 merged, main in; #19 waits for a review · Claude Code (Opus 5.5) on Cloud (follow-up of the 05:55 run)
 
 - Goal: P11 (on foot, approved 2026-12-15): walk, get in, drive.

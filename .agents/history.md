@@ -9,6 +9,26 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 05:55) · claude/p12-f2-wing
+- Done: the P1 load test was red again, so PR #20 was not merged at once. Cause found with a profiler: the road surface of the corridor scene was triangulated as one polygon with 1,205 holes. Now drawn in parts, 1.2 s sooner, same walls and same picture. Full check green.
+- Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).
+- Next: merge of PR #20 by the 60-minute rule, then PR #21; then the PC items and the user's word on flying.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 03:55) · claude/p12-f2-wing
+- Done: finer terrain that loads under the wing no longer ends a flight (Mount Si, Tiger Mountain); found in the pictures from the air. Full check of PR #20 with it. The pictures themselves were made twice, the 02:55 run was still on the lane; its version is the one kept.
+- Decisions: see `docs/decisions.md` 2026-12-16 (1 agent row).
+- Next: merge of PR #20 after a steady P1 load test or the user's card; then the PC items and the user's word on flying.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55) · claude/p12-f2-wing
+- Done: PR #19 (on foot) merged after 69 minutes without a review (review-pending). From the air the horizon is one sheet of land without steps; broken pixels of the elevation source filtered, also on the horizon seen from the roads. Five flight pictures in the browser play-test. P12 evaluated as a self-check, its findings fixed. Full check green, PR #20 needs-review.
+- Decisions: see `docs/decisions.md` 2026-12-16 (4 agent rows).
+- Next: the review or the 60-minute rule for PR #20; then the PC items and the user's word on flying.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (follow-up of the 23:55 run, 02:37) · claude/p12-f2-wing
+- Done: PR #18 merged (PC off, 66 minutes without a review; review-pending). P12 paraglider committed: wing and lift, three launch places, flight in the city scene, F9 replay, forest and haze from the air, terrain box for Mount Si and Tiger Mountain.
+- Decisions: see `docs/decisions.md` 2026-12-16 (5 agent rows).
+- Next: PR #19 by the same rule, the full check of this lane, then P12-F4-T3.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p10-f11-motorcycle, claude/p11-f1-on-foot
 - Done: full checks of PR #18 (motorcycles) and PR #19 (on foot), both `needs-review`; P11 evaluation as a self-check. A wrong click point in `menus-on-foot.spec` fixed. P12 F1 to F4 (paraglider) written, not committed yet (phase gate).
 - Decisions: none on this lane. The 04:55 run and this one shared the lanes; that run merged PR #16.

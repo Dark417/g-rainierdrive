@@ -148,6 +148,16 @@ export const ON_ROAD: Invariant = {
   },
 };
 
+/** For flights (P12-F2), on a constraint that knows the land: never below it. */
+export const ABOVE_GROUND: Invariant = {
+  id: 'above-ground',
+  check({ state: s, constraint }) {
+    const p = s.pose.position;
+    const h = (constraint as { groundAt?(x: number, z: number): number | null } | null)?.groundAt?.(p.x, p.z) ?? null;
+    return h === null || p.y >= h ? null : `${(h - p.y).toFixed(1)} m below the ground at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`;
+  },
+};
+
 const notStuckState = perRun(() => ({ lastTick: -1, bad: 0 }));
 const notStuck: Invariant = {
   id: 'not-stuck',

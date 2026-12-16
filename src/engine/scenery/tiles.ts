@@ -86,9 +86,15 @@ const SPLIT_DIST: Record<number, number> = {
 };
 
 /** A place away from the main near area that has its own near terrain, down to these zooms (P10-F10-T4). */
-export interface TerrainSite { box: GeoBbox; terrainZoom: number; imageryZoom: number }
+export interface TerrainSite {
+  box: GeoBbox;
+  terrainZoom: number;
+  imageryZoom: number;
+  /** Drawn while the camera is this near to the box (m); absent = SITE_REACH_M. */
+  reachM?: number;
+}
 
-/** The site's terrain is drawn while the camera is within this many metres of its box; beyond, the far terrain shows. */
+/** A site's terrain is drawn while the camera is within this many metres of its box; beyond, the far terrain shows. */
 export const SITE_REACH_M = 32_000;
 
 export interface QuadtreeOptions {

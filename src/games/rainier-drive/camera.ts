@@ -8,6 +8,15 @@ export const chaseCameraConfig: ChaseCameraConfig = {
   recenterTime: 1.5,
 };
 
+/** In the air (P12): far enough back to see the whole wing and the land under it. */
+export const flightCameraConfig: ChaseCameraConfig = {
+  distance: 20,
+  height: 7,
+  positionLag: 0.3,
+  recenterDelay: 2,
+  recenterTime: 1.5,
+};
+
 /** On foot (P11): near enough to see the person, low enough to see the street. */
 export const footCameraConfig: ChaseCameraConfig = {
   distance: 4.5,

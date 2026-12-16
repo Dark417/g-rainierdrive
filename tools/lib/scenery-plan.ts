@@ -9,8 +9,8 @@ export interface SceneryAreasConfig {
   near: Bbox;
   far: Bbox;
   fine: Record<string, Bbox>;
-  /** Further places with near terrain, up to the given zooms (P10-F10-T4): about 40 x 40 km each, no buildings. */
-  sites?: Record<string, { box: Bbox; terrain: number[]; imagery: number[] }>;
+  /** Further places with near terrain, up to the given zooms (P10-F10-T4): about 40 x 40 km each, no buildings. `reachM`: loaded from this far away (default 32 km). */
+  sites?: Record<string, { box: Bbox; terrain: number[]; imagery: number[]; reachM?: number }>;
   terrain: { far: number[]; near: number[] };
   imagery: { far: number[]; near: number[]; fine: number[] };
   buildings: { cellDeg: number; roadRadiusM: number; tallMinM: number };

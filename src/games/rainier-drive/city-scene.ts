@@ -1,7 +1,7 @@
 // Tasks P2-4: the `city` scene. The car drives the layered corridor of the city world, on the road surface with heights;
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
-import { SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
-import { createCharacterMesh, createTrafficMesh, type CharacterMesh, type TrafficMeshHandle } from '../../engine/render';
+import { intoCar, SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
+import { createCharacterMesh, createParagliderMesh, createTrafficMesh, type CharacterMesh, type ParagliderMesh, type TrafficMeshHandle } from '../../engine/render';
 import type { Pose, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
@@ -14,17 +14,21 @@ import {
   createBarrierLayer,
   createTreeFinder,
   createTreeLayer,
+  createValleyHaze,
+  createWideForestFinder,
   type BarrierLayer,
   type StreetLampLayer,
   type TreeLayer,
+  type ValleyHaze,
   type RoadHeightSample,
   type Scenery,
   type SignLayerHandle,
-  type BackdropJson,
+  type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
-import { createCharacter, DEFAULT_CHARACTER, type Vehicle } from '../../engine/vehicle';
+import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
+  createAboveGround,
   createFloatingOrigin,
   createRoadChunkManager,
   partitionCorridorChunks,
@@ -44,10 +48,12 @@ import { FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
 import { canGetIn, exitSpot, GET_OUT_SPEED, PERSON_HEIGHT, startSpot } from './on-foot';
+import { LAUNCHES, type LaunchPlace } from './launches';
 import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCountry, onSidewalk } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
+import highHorizon from '../../../data/high-horizon.json';
 
 const FOG_NEAR_OFF = 300;
 const FOG_FAR_OFF = 1500;
@@ -57,6 +63,13 @@ const LINE_LIFT = 0.05; // m; edge lines above the road surface
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
+const TAKE_OFF_M = 10; // m the wing lifts the pilot at take-off: on a gentle slope it would touch down again at once
+const SWAP_CLEAR_M = 30; // m over the land the wing keeps when finer terrain arrives under it
+const AFTER_LANDING = 90; // steps on the ground before the player is back in the car
+const HIGH_UP_M = 300; // m over the ground from which on there is no traffic and no street sign: too small to see
+const FOREST_M = 1500; // m, trees around a wing
+const FOREST_MOVE_M = 120; // m it flies before they are placed again
+const ROAD_CELL = 50; // m; the nearest road's height is looked up once per such square
 const GROUND_COLOR = 0x56653f; // plain ground without terrain tiles
 
 /** Bright cyan silhouette drawn only when the car is occluded by bridges, tunnels, or covered terrain (Tasks P2-12). */
@@ -156,7 +169,7 @@ function getChunkIndex(corridor: Corridor): RoadChunkIndex {
  * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
  */
 export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
-  return async ({ physics, view, tilesOff }) => {
+  return async ({ physics, view, tilesOff, landHeight }) => {
     const { enu, graph, corridor } = world;
     const fo = createFloatingOrigin();
     const chunkIndex = getChunkIndex(corridor);
@@ -338,6 +351,76 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       },
     };
 
+    // P12: the wing. It flies in world coordinates and touches nothing in the physics world.
+    /** Height of the land where it is known: from the caller, the terrain tiles, or the plain ground beside the roads. */
+    const landAt = (x: number, z: number): number | null =>
+      landHeight?.(x, z) ?? (view && !tilesOff ? scenery.heightAt(x, z) : null) ?? plainGroundAt(x, z);
+    const plainGroundAt = (x: number, z: number): number | null => {
+      const S = chunkIndex.chunkSize;
+      return grounds.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.at(x, z) ?? null;
+    };
+    const roadHeights = new Map<string, number>();
+    /** Where no land is known (no scenery cache, or beyond its boxes) the nearest road says how low one may fly. */
+    const floorAt = (x: number, z: number): number => {
+      const known = landAt(x, z);
+      if (known !== null) return known;
+      const key = `${Math.floor(x / ROAD_CELL)},${Math.floor(z / ROAD_CELL)}`;
+      let y = roadHeights.get(key);
+      if (y === undefined) {
+        let best = Infinity;
+        y = 0;
+        for (const q of graph.nearestEdge({ x, y: 0, z }, { planar: true }).edge.points) {
+          const d = Math.hypot(q.x - x, q.z - z);
+          if (d < best) { best = d; y = q.y; }
+        }
+        roadHeights.set(key, y);
+      }
+      return y;
+    };
+    const air: Air = { groundAt: landAt };
+    const wing = createParaglider(air);
+    /** Above the land; the nearest valid pose stays one on a road, for every teleport and for the end of a flight. */
+    const sky = { ...createAboveGround(floorAt, 0), nearestValidPose: corridor.nearestValidPose };
+    let launch: LaunchPlace | null = null;
+    let waiting = false; // at the launch place, not in the air yet
+    let landedFor = 0; // steps since the landing
+    let under: Vec3 | null = null; // the land below the wing after the last step
+    /** A finer terrain tile took the place of a coarse one and lies higher: the wing keeps its height over it, up to SWAP_CLEAR_M. */
+    const keepClearOfNewLand = (): void => {
+      if (!under) return;
+      const g = wing.glideState(), now = floorAt(under.x, under.z);
+      const least = now + Math.min(g.position.y - under.y, SWAP_CLEAR_M);
+      if (now > under.y && g.position.y < least) wing.setGlideState({ ...g, position: { ...g.position, y: least } });
+    };
+    /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded. */
+    const standAtLaunch = (): void => {
+      const { at, height, heading } = launch!, p = enu.toLocal(at);
+      const y = (landAt(p.x, p.z) ?? height) + PERSON.originHeight;
+      wing.spawn({ position: { x: p.x, y, z: p.z }, rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) } }, 0);
+    };
+    const flying = (): boolean => scene.active === wing;
+    let highUp = false;
+    let airTrees: TreeLayer | null = null;
+    let haze: ValleyHaze | null = null;
+    /** What is drawn for a pilot and not for a driver, and the other way round. */
+    const dressForFlight = (): void => {
+      const up = flying();
+      if (!up) highUp = false;
+      if (view && up && !airTrees) {
+        const rule = forest((p) => enu.toLatLon(p), () => false);
+        airTrees = createTreeLayer(createWideForestFinder(graph, { groundAt: landAt, density: rule.density, cedars: rule.cedars }), (t) => landAt(t.x, t.z) ?? t.roadY, FOREST_M, FOREST_MOVE_M);
+        haze = createValleyHaze();
+        view.attach(airTrees.group);
+        view.attach(haze.mesh);
+      }
+      scenery.fromAbove?.(up);
+      if (airTrees) airTrees.group.visible = up;
+      if (haze) haze.mesh.visible = up;
+      if (treeLayer) treeLayer.group.visible = !up;
+      if (signLayer) signLayer.group.visible = !highUp;
+      if (trafficMesh) trafficMesh.object3d.visible = !highUp;
+    };
+
     // each teleport's pose is placed on first use (placing builds the road regions around it)
     const safePoses: Record<string, Pose> = {};
     for (const [name, ll] of Object.entries(teleports)) {
@@ -369,6 +452,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       treeLayer.update(p, now !== treeGround);
       treeGround = now;
     };
+    let canopy: ParagliderMesh | null = null;
     const carBox = createCarVisual(view, { color: CAR_SILHOUETTE_COLOR, opacity: 0.75 });
     let figure: CharacterMesh | null = null;
     let walked = 0; // metres, the phase of the limbs
@@ -378,6 +462,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       carBox.setPose(pose, lean);
       if (!view || !parked) return;
       if (!figure) view.attach((figure = createCharacterMesh(PERSON)).root);
+      if (flying()) {
+        const s = wing.state();
+        if (!canopy) view.attach((canopy = createParagliderMesh()).root);
+        canopy.setPose(s.pose, s.lean ?? 0);
+        figure.setPose(s.pose, 0, 0);
+        return;
+      }
       const s = person.state();
       figure.setPose(s.pose, walked, s.speed);
     };
@@ -403,6 +494,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
           backdrop: backdrop as unknown as BackdropJson,
+          highHorizon: highHorizon as unknown as HighHorizonJson,
           detail: 'fine',
         });
         const lm = buildLandmarksGroup(landmarks);
@@ -480,6 +572,26 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return (SIDEWALK.hard!(edge) ? null : stand(side) ?? stand(-side)) ?? stand(0) ?? road;
     };
 
+    /** Whether the wing is high up, from its place alone: a replay then has traffic in the same steps. */
+    const lookDown = (p: Vec3): void => {
+      const up = p.y - floorAt(p.x, p.z) > HIGH_UP_M;
+      if (up !== highUp) { highUp = up; dressForFlight(); }
+    };
+
+    /** The road's name and what stands beside the road, around the player. */
+    const followPlayer = (p: Vec3, heading: number): void => {
+      // in the air in plan: from 3,000 m up every road is 3,000 m away, and the search would go through all of them (18 ms)
+      road = roadLabel(graph.nearestEdge(p, { planar: flying() }).edge);
+      if (flying()) {
+        lookDown(p);
+        airTrees?.update(p);
+        haze?.update(p);
+      } else updateTrees(p);
+      if (!highUp) signLayer?.update(p, heading);
+      lampLayer?.update(p);
+      railLayer?.update(p);
+    };
+
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
       if (!traffic || !trafficColliders) return;
       const o = fo.origin();
@@ -494,22 +606,63 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const scene: Scene = {
       active: worldCar,
       possess(next) {
-        if (next === person && !parked) {
-          person.state(); // it must have a place
+        if (next === person) person.state(); // it must have a place
+        if (next !== worldCar && !parked) {
           parked = worldCar.state().pose;
           car.hold(toLocalPose(parked));
         } else if (next === worldCar && parked) {
           parked = null;
           car.hold(null);
-          person.dispose();
         }
+        if (next !== person) person.dispose();
         scene.active = next;
+        scene.constraint = next === wing ? sky : corridor;
+        if (canopy) canopy.root.visible = next === wing;
+        dressForFlight();
         if (figure) figure.root.visible = parked !== null;
         carBox.setSilhouette(!parked); // it would paint the person who stands in front of the car
       },
       car: worldCar,
       person,
+      launches: LAUNCHES,
+      toLaunch(id) {
+        const place = LAUNCHES.find((l) => l.id === id);
+        if (!place) throw new Error(`unknown launch place "${id}"; there are: ${LAUNCHES.map((l) => l.id).join(', ')}`);
+        launch = place;
+        air.wind = place.wind;
+        waiting = true;
+        landedFor = 0;
+        under = null;
+        standAtLaunch();
+        scene.possess(wing);
+        scene.refresh!();
+      },
+      flight() {
+        if (!flying()) return null;
+        const { pose: { position: p }, velocity } = wing.state();
+        return { waiting, height: p.y - floorAt(p.x, p.z), climb: velocity.y };
+      },
+      flightState: () => (flying() && parked ? structuredClone({ launch: launch!.id, waiting, landedFor, wing: wing.glideState(), car: parked }) : null),
+      restoreFlight(to) {
+        if (!to) return flying() ? intoCar(scene) : undefined;
+        intoCar(scene);
+        worldCar.spawn(to.car, 0);
+        scene.toLaunch!(to.launch);
+        waiting = to.waiting;
+        landedFor = to.landedFor;
+        wing.setGlideState(to.wing);
+        scene.refresh!();
+      },
       getInOut() {
+        if (flying()) {
+          if (!waiting) return 'Land first';
+          standAtLaunch(); // the land may have loaded since the last step
+          const { pose } = wing.state();
+          waiting = false;
+          wing.spawn({ position: { ...pose.position, y: pose.position.y - PERSON.originHeight + TAKE_OFF_M }, rotation: pose.rotation });
+          drawPlayer();
+          return null;
+        }
         if (parked) {
           if (!canGetIn(scene)) return 'The car is too far away';
           scene.possess(worldCar);
@@ -550,7 +703,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         carBox.setAppearance(a);
       },
       vehicleAppearance: () => carBox.appearance(),
-      trafficStats: () => traffic?.stats() ?? { vehicles: 0, pedestrians: 0 },
+      trafficStats: () => (highUp ? null : traffic?.stats()) ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
       trafficSnapshot: () => (traffic?.snapshot ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot() } : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
@@ -570,10 +723,40 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const v = scene.active;
         const prev = v.state();
         syncOriginAndChunks(prev.pose.position, true);
-        if (traffic) {
+        if (v === wing) lookDown(prev.pose.position);
+        if (traffic && !highUp) {
           if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true });
           else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
           syncTrafficColliders(prev.pose.position);
+        }
+        if (v === wing) {
+          if (waiting) standAtLaunch();
+          else if (landedFor === 0) {
+            keepClearOfNewLand();
+            v.applyInput(input);
+          }
+          physics.step(); // the rest of the world: the parked car, the boxes of the NPCs
+          let s = v.state();
+          const land = floorAt(s.pose.position.x, s.pose.position.z), floor = land + LANDING_HEIGHT;
+          under = waiting ? null : { x: s.pose.position.x, y: land, z: s.pose.position.z };
+          if (!waiting && !s.onGround && s.pose.position.y <= floor) {
+            // land the wing does not know of (the nearest road's height): it stands on it, whatever loads there later
+            const g = wing.glideState();
+            wing.setGlideState({ ...g, position: { ...g.position, y: floor }, bank: 0, speed: 0, climb: 0, landed: true });
+            s = v.state();
+          }
+          const p = s.pose.position;
+          if (!waiting && s.onGround && ++landedFor > AFTER_LANDING) {
+            // card G3 = A: the player and the car are on the nearest road
+            scene.possess(worldCar);
+            worldCar.spawn(corridor.nearestValidPose(p, { planar: true }), 0);
+            scene.refresh!();
+            return;
+          }
+          drawPlayer();
+          if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+          if (++steps % ROAD_NAME_EVERY === 0) followPlayer(p, s.heading);
+          return;
         }
         v.applyInput(parked || onRoad(prev.pose.position) ? input : onSidewalk(input, prev.speed, v.topSpeed));
         physics.step();
@@ -583,13 +766,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         walked += speed * SIM_DT;
         drawPlayer();
         if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
-        if (++steps % ROAD_NAME_EVERY === 0) {
-          road = roadLabel(graph.nearestEdge(pose.position).edge);
-          signLayer?.update(pose.position, scene.active.state().heading);
-          lampLayer?.update(pose.position);
-          updateTrees(pose.position);
-          railLayer?.update(pose.position);
-        }
+        if (++steps % ROAD_NAME_EVERY === 0) followPlayer(pose.position, scene.active.state().heading);
       },
       refresh() {
         const { pose } = scene.active.state();
@@ -599,14 +776,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           syncTrafficColliders(pose.position);
           trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
         }
-        road = roadLabel(graph.nearestEdge(pose.position).edge);
-        signLayer?.update(pose.position, scene.active.state().heading);
-        lampLayer?.update(pose.position);
-        updateTrees(pose.position);
-        railLayer?.update(pose.position);
+        followPlayer(pose.position, scene.active.state().heading);
       },
       streetLightsOn: () => lampLayer?.update(scene.active.state().pose.position),
       reset() {
+        if (flying()) return scene.toLaunch!(launch!.id);
         const v = scene.active;
         const pose = corridor.nearestValidPose(v.state().pose.position);
         v.spawn(parked ? besideRoad(pose) : pose, 0);
@@ -623,6 +797,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         disposeLandmarks?.();
         scenery.dispose?.();
         figure?.dispose();
+        canopy?.dispose();
+        airTrees?.dispose();
+        haze?.dispose();
         person.dispose();
         car.dispose();
       },

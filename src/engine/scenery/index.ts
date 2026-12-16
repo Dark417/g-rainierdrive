@@ -19,6 +19,8 @@ export interface Scenery {
   progress?(): number;
   /** Live counts for `__rd.sceneryStats()` (P2-8..P2-11). */
   stats?(): SceneryStats;
+  /** On while the player flies: the land on the horizon as it looks from high up (P12-F4-T3). */
+  fromAbove?(on: boolean): void;
   dispose?(): void;
 }
 
@@ -35,6 +37,7 @@ export function createFlatScenery(): Scenery {
 }
 
 export type { BackdropJson } from './backdrop';
+export type { HighHorizonJson } from './high-horizon';
 export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
@@ -48,6 +51,10 @@ export { createLampFinder, createStreetLampLayer } from './street-lamps';
 export { createBarrierFinder, createBarrierLayer } from './guard-rails';
 export type { BarrierFinder, BarrierKind, BarrierLayer, BarrierPiece, BarrierRule } from './guard-rails';
 export { MAX_TREES, createTreeFinder, createTreeLayer } from './trees';
+export { ROAD_CLEAR_M, createWideForestFinder } from './wide-forest';
+export type { WideForestOptions } from './wide-forest';
+export { HAZE_HEIGHTS, createValleyHaze } from './valley-haze';
+export type { ValleyHaze } from './valley-haze';
 export type { Tree, TreeFinder, TreeKind, TreeLayer, TreePlaceOptions } from './trees';
 export type { LampFinder, StreetLamp, StreetLampLayer } from './street-lamps';
 export {

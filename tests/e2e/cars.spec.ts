@@ -69,7 +69,7 @@ test('city scene: T lists the statewide teleports and Portland moves the car the
   await page.goto('/?scene=city&tiles=off');
   await page.waitForFunction(() => window.__rd?.scene() === 'city', undefined, { timeout: 90_000 });
   await page.keyboard.press('KeyT');
-  await expect(page.locator('#teleport-menu [data-teleport]')).toHaveCount(20);
+  await expect(page.locator('#teleport-menu [data-teleport]')).toHaveCount(20 + 3); // and the three launch places (P12)
   await page.locator('#teleport-menu [data-teleport="portland"]').click();
   await expect(page.locator('#teleport-menu')).toBeHidden();
   const s = await page.evaluate(() => window.__rd.state());
