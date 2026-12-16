@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEnu } from '../../src/engine/geo';
 import { createBarrierFinder, type BarrierPiece } from '../../src/engine/scenery';
-import { buildCorridor, buildRoadGraph, partitionCorridorChunks, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
+import { buildCorridor, buildRoadGraph, partitionCorridorChunks, type LoopRoadsJson, type RoadEdge, type RoadGraph } from '../../src/engine/world';
 import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
 import { CURB_M, MOTORWAY_SHOULDER_M, SIDEWALK, SIDEWALK_M, barrierRule, createCurbed, motorwayShoulders, splitStrip } from '../../src/games/rainier-drive/sidewalk';
 
@@ -59,6 +59,33 @@ describe('guard rails', () => {
       if (p.a.z < -200 && p.a.x < 60) expect(r).toBeGreaterThan(64); // 60 + 3.5 + 3, less the corners of the line
       expect(p.a.z).toBeLessThan(-120); // not on the straight from the south
     }
+  });
+});
+
+/** A road of `points` (x, z); only what sidewalk.ts asks of it. */
+const road = (id: number, highway: string, width: number, points: [number, number][]): RoadEdge =>
+  ({ id, highway, width, points: points.map(([x, z]) => ({ x, y: 5, z })), bridge: false, tunnel: false, covered: false, layer: 0, oneway: true }) as unknown as RoadEdge;
+/** Finds roads like the real graph: whole squares of 200 m, so a road just across a border is not in the answer. */
+const graphOf = (...edges: RoadEdge[]): RoadGraph => {
+  const cell = (v: number) => Math.floor(v / 200);
+  return { edges, edgesNear: (x0: number, z0: number, x1: number, z1: number) => edges.filter((e) => e.points.some((p) => cell(p.x) >= cell(x0) && cell(p.x) <= cell(x1) && cell(p.z) >= cell(z0) && cell(p.z) <= cell(z1))) } as unknown as RoadGraph;
+};
+
+describe('roads along the border of a 200 m square (review PR #23, findings 2 and 3)', () => {
+  it('a ramp has its shoulder on both sides', () => {
+    const ramp = road(0, 'motorway_link', 5.5, [[199.5, 20], [199.5, 100], [199.5, 180]]);
+    const west = [196.75, 5.04, 40, 196.75, 5.04, 60], east = [202.25, 5.04, 40, 202.25, 5.04, 60];
+    const s = motorwayShoulders(graphOf(ramp), new Float32Array([...west, ...east]))!;
+    expect(s.positions.length).toBe(24); // two strips of four corners
+    expect(s.lines[0]).toBeCloseTo(196.75 + MOTORWAY_SHOULDER_M, 3);
+    expect(s.lines[6]).toBeCloseTo(202.25 - MOTORWAY_SHOULDER_M, 3);
+  });
+
+  it('the sidewalk of a wide street stays a sidewalk beside a country road', () => {
+    const street = road(0, 'primary', 21, [[199.5, 20], [199.5, 100], [199.5, 180]]), lane = road(1, 'tertiary', 7, [[320, 20], [320, 180]]);
+    const strip = new Float32Array([210, 5.08, 40, 212.8, 5.08, 40, 210, 5.08, 60]);
+    const { town, country } = splitStrip(graphOf(street, lane), (e) => e.id === 0, () => CURB_M, strip, new Uint32Array([0, 1, 2]));
+    expect([town.length, country.length]).toEqual([3, 0]);
   });
 });
 

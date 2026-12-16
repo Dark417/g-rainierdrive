@@ -55,6 +55,14 @@ export function createCurbed(graph: RoadGraph, enu: Enu): (e: RoadEdge) => boole
 /** The sidewalk of `graph`'s streets: with a curb in towns, level shoulders in the country. */
 export const sidewalkOf = (graph: RoadGraph, enu: Enu): SoftStrip => ({ ...SIDEWALK, curbed: createCurbed(graph, enu) });
 
+/** Half the width (m) of the widest road: a query with it finds every road whose edge is in the box; its centre line may lie outside. */
+const widest = new WeakMap<RoadGraph, number>();
+function halfWidest(graph: RoadGraph): number {
+  let w = widest.get(graph);
+  if (w === undefined) widest.set(graph, (w = graph.edges.reduce((m, e) => Math.max(m, e.width), 0) / 2));
+  return w;
+}
+
 /**
  * Sorts triangles of the strip (three corners each, `P` = positions) into sidewalk and shoulder, as the curb of the road
  * beside them: one road that leaves the town keeps one material. Where two roads meet, `rise` (height of the curb at a
@@ -70,7 +78,8 @@ export function splitStrip(graph: RoadGraph, curbed: (e: RoadEdge) => boolean, r
   };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const i of indices) { x0 = Math.min(x0, P[i * 3]); x1 = Math.max(x1, P[i * 3]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
-  const kinds = new Set(graph.edgesNear(x0 - SIDEWALK_M, z0 - SIDEWALK_M, x1 + SIDEWALK_M, z1 + SIDEWALK_M).filter(soft).map(rule));
+  const reach = halfWidest(graph) + SIDEWALK_M;
+  const kinds = new Set(graph.edgesNear(x0 - reach, z0 - reach, x1 + reach, z1 + reach).filter(soft).map(rule));
   if (kinds.size < 2) return kinds.has(false) ? { town: none, country: indices } : { town: indices, country: none };
   // the roads around, once per square of 50 m; most squares have only one kind
   const CELL = 50, cells = new Map<string, { roads: RoadEdge[]; only: boolean | null }>();
@@ -115,9 +124,10 @@ const hasShoulder = (e: RoadEdge): boolean => /^motorway/.test(e.highway) || e.h
 export function motorwayShoulders(graph: RoadGraph, lines: Float32Array): { positions: Float32Array; indices: Uint32Array; lines: Float32Array } | null {
   const own: number[] = [], inward = new Map<string, { x: number; z: number }>();
   const key = (k: number): string => `${Math.round(lines[k] * 20)},${Math.round(lines[k + 1] * 5)},${Math.round(lines[k + 2] * 20)}`;
+  const reach = halfWidest(graph) + 1;
   for (let k = 0; k < lines.length; k += 6) {
     const x = (lines[k] + lines[k + 3]) / 2, y = (lines[k + 1] + lines[k + 4]) / 2, z = (lines[k + 2] + lines[k + 5]) / 2;
-    for (const e of graph.edgesNear(x - 1, z - 1, x + 1, z + 1)) {
+    for (const e of graph.edgesNear(x - reach, z - reach, x + reach, z + reach)) {
       if (!hasShoulder(e)) continue;
       let best = Infinity, dx = 0, dz = 0;
       for (let i = 1; i < e.points.length; i++) {

@@ -437,7 +437,7 @@ export interface Scenery {
   readonly object3d: unknown;                    // three.Object3D
   update(focus: Vec3, eye?: Vec3): void;
   heightAt(x: number, z: number): number | null; // 画出来的三角形的高度；瓦片没加载好时返回 null
-  coarseHeightAt?(x: number, z: number): number | null; // 近处瓦片范围外、看得见的粗地形的高度（P12，PR #20 评审）
+  coarseHeightAt?(x: number, z: number): number | null; // 没有画出近处瓦片的地方（范围外，或还在加载），看得见的粗地形的高度（P12，PR #20、#23 评审）
   setDetail(zone: 'fine' | 'medium' | 'coarse'): void;
   ready(): boolean;
   progress?(): number;                           // P2-13：0..1，周围景色的加载进度
