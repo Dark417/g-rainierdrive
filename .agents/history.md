@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p12-review-pr24
+- Done: the acceptance tests run to the end (88/88 headless, 21/23 in the browser, red: the two PC-only ones); PR #25 merged (label `reviewed`). No code changed.
+- Decisions: none.
+- Next: the user's answers (cards S1 to S8, G5) or the PC.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 08:55) · claude/p12-review-pr24
 - Done: the P3 of the PC review of PR #24 confirmed and fixed (aed082c, one test). Unit and e2e green but for `fps.spec`; acceptance not run: the user said to stop.
 - Decisions: none.
