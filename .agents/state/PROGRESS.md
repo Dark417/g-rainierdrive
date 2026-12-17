@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 23:58 · start mark: the two findings of the sixth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 6. ⬜ 1 the wing lands by the fine terrain, the floor is the higher of fine and coarse · ⬜ 2 a replay that ends with getting out of the car does not draw the person · ⬜ full check, then label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; e51fc08 was green: unit 621/621; e2e 73/74; acceptance 88/88 headless, 21/23 in the browser; red only the three PC-only tests
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 6.md`
+- Next: the two fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: this session runs until 07:55 UTC; a run that starts before that should leave the lane to it
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
 ## 2026-12-16 23:26 · handoff: the two findings of the fifth review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 03:55 UTC)
 
 - Goal: fix the 2 P2 of the fifth PC review (Codex) of PR #23, so that the lane can merge.
