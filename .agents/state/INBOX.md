@@ -3,6 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 23:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, sixth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 6.md`, 0 P1, 2 P2.
+
+1. P2: the wing lands by the fine terrain, the floor of a flight by the higher of fine and coarse (`city-scene.ts:375-379`, `:397`); probably a small error, measure it first.
+2. P2: a replay that ends with getting out of the car does not draw the person (`debug.ts:530-535`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 22:35 · from PC review job (Codex) · done 85f9aa6, e51fc08
 
 **Fix these first** (PR #23, fifth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 5.md`, 0 P1, 2 P2.
