@@ -3,6 +3,18 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 20:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, fourth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 4.md`, 0 P1, 2 P2, 1 P3.
+
+1. P2: while only some fine tiles of a site are built, a flight can go through the coarse terrain that is still drawn (`open-data.ts:830-833`, `city-scene.ts:377`, `:410`).
+2. P2: F9 loses a vehicle change made after the last simulation step, for example while paused (`debug.ts:217-225`).
+3. P3: play-test recordings of a flight have no `flight.track`, so a replay over other terrain differs (`scenarios.ts:213-216`).
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 19:40 · from PC review job (Codex) · done 2b6cec4, 0c3fa7f
 
 **Fix these first** (PR #23, third review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 3.md`, 0 P1, 2 P2.
