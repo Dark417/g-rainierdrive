@@ -3,6 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-16 19:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, third review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 3.md`, 0 P1, 2 P2.
+
+1. P2: a click on the big map far from all roads walks up to about 100 million empty grid cells and can freeze the game (`minimap.ts:325-326`, `roadgraph.ts:120-128`).
+2. P2: when only some DEM tiles of a site are missing, the coarse terrain stays drawn through the fine terrain that did load (`open-data.ts:588-591`, `:230`, `:790-794`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 17:40 · from PC review job (Codex) · done 853cba9
 
 **Fix this first** (PR #23, second review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 2.md`, 0 P1, 1 P2.
