@@ -19,7 +19,7 @@
 ## 2026-12-16 23:58 · start mark: the two findings of the sixth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.
-- Status: in progress Fix #23, round 6. ⬜ 1 the wing lands by the fine terrain, the floor is the higher of fine and coarse · ⬜ 2 a replay that ends with getting out of the car does not draw the person · ⬜ full check, then label `needs-review`
+- Status: in progress Fix #23, round 6. ✅ 1 the wing lands by the fine terrain, the floor is the higher of fine and coarse · ⬜ 2 a replay that ends with getting out of the car does not draw the person · ⬜ full check, then label `needs-review`
 - Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
 - Verified: not run yet for this round; e51fc08 was green: unit 621/621; e2e 73/74; acceptance 88/88 headless, 21/23 in the browser; red only the three PC-only tests
 - Review: `reports/review/Codex Review PR23 2026-12-16 Round 6.md`

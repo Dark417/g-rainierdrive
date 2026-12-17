@@ -770,8 +770,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           let s = v.state();
           const land = floorAt(s.pose.position.x, s.pose.position.z), floor = land + LANDING_HEIGHT;
           under = waiting ? null : { x: s.pose.position.x, y: land, z: s.pose.position.z };
-          if (!waiting && !s.onGround && s.pose.position.y <= floor) {
-            // land the wing does not know of (the nearest road's height): it stands on it, whatever loads there later
+          if (!waiting && landedFor === 0 && s.pose.position.y <= floor) {
+            // land the wing does not know of (the nearest road's height, coarse terrain over the fine one it has just landed
+            // on): it stands on it, whatever loads there later
             const g = wing.glideState();
             wing.setGlideState({ ...g, position: { ...g.position, y: floor }, bank: 0, speed: 0, climb: 0, landed: true });
             s = v.state();

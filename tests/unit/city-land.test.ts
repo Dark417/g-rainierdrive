@@ -6,7 +6,7 @@ import type { OpenDataSceneryOptions } from '../../src/engine/scenery';
 import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
 import { game } from '../../src/games/rainier-drive';
 
-const land = vi.hoisted(() => ({ fine: null as number | null, coarse: null as number | null, opts: null as unknown }));
+const land = vi.hoisted(() => ({ fine: null as number | null, coarse: null as number | null, rise: (_x: number, _z: number): number => 0, opts: null as unknown }));
 vi.mock('../../src/engine/scenery', async (original) => ({
   ...(await original<typeof import('../../src/engine/scenery')>()),
   createOpenDataScenery: (_enu: unknown, opts: unknown) => {
@@ -14,7 +14,8 @@ vi.mock('../../src/engine/scenery', async (original) => ({
     return {
       object3d: new Group(), manifestPromise: Promise.resolve({ areas: { near: [-90, -180, 90, 180] } }),
       update() {}, setDetail() {}, ready: () => true, addLayer() {}, setPlainGround() {}, dispose() {}, stats: () => ({ ready: true, tiles: 5, buildings: 0, landmarks: 0 }),
-      heightAt: () => land.fine, coarseHeightAt: () => land.coarse,
+      heightAt: (x: number, z: number) => (land.fine === null ? null : land.fine + land.rise(x, z)),
+      coarseHeightAt: (x: number, z: number) => (land.coarse === null ? null : land.coarse + land.rise(x, z)),
     };
   },
 }));
@@ -25,6 +26,7 @@ afterEach(() => { if (physics) { scene.dispose(); physics.dispose(); } physics =
 
 async function city(): Promise<Object3D[]> {
   land.fine = land.coarse = null;
+  land.rise = () => 0;
   const drawn: Object3D[] = [];
   const pen = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true });
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
@@ -82,6 +84,24 @@ it('a wing lands on the higher one of the fine and the coarse terrain while both
     expect(scene.active.state().pose.position.y).toBeGreaterThan(340);
   }
   expect(scene.active.state().onGround).toBe(true);
+}, 60_000);
+
+// Review PR #23, round 6, finding 1: on a steep slope one step passes both heights.
+it('a wing that meets a steep slope stands on the higher one of the two terrains', async () => {
+  await city();
+  scene.toLaunch!('tigerMountain');
+  expect(scene.getInOut!()).toBeNull();
+  for (let i = 0; i < 10; i++) scene.step(NONE);
+  const { pose: { position: p }, heading } = scene.active.state();
+  // 20 m ahead a slope of 60 degrees begins; the coarse terrain lies 5 cm over the fine one
+  land.rise = (x, z) => Math.max(0, (x - p.x) * Math.sin(heading) - (z - p.z) * Math.cos(heading) - 20) * Math.tan(Math.PI / 3);
+  land.fine = p.y - 12;
+  land.coarse = land.fine + 0.05;
+  for (let i = 0; i < 600 && !scene.active.state().onGround; i++) scene.step(NONE);
+  expect(scene.active.state().onGround).toBe(true);
+  const at = scene.active.state().pose.position;
+  expect(land.rise(at.x, at.z)).toBeGreaterThan(1);
+  expect(scene.flight!()!.height).toBeCloseTo(2, 3);
 }, 60_000);
 
 // Review PR #23, round 5, finding 2: the preset height of a launch place is for when no terrain is known.
