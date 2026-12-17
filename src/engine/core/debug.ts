@@ -7,7 +7,7 @@ import { intoCar, type FlightState, type LatLon, type Scene, type VehicleAppeara
 
 const BODIES = new Set<string>(['sedan', 'suv', 'wagon', 'pickup', 'motorcycle'] satisfies VehicleAppearance['body'][]);
 
-/** What was moved without an input before input `tick`: a teleport or R (`car`, `person`), another vehicle. */
+/** What was moved without an input before input `tick` (their number = after the last one): a teleport or R (`car`, `person`), another vehicle. */
 export interface RecordedJump {
   tick: number;
   vehicle?: VehicleAppearance;
@@ -35,10 +35,10 @@ export interface DebugRecording {
     car?: Pose;
     /** How the person moved at `spawn`; absent in older recordings, which begin at `speed` along the nose. */
     motion?: CharacterMotion;
-    /** Before input `tick` the player got out and stood at `pose`, or got into the car (`pose` null). */
+    /** Before input `tick`, or after the last one, the player got out and stood at `pose`, or got into the car (`pose` null). */
     changes: { tick: number; pose: Pose | null }[];
   };
-  /** Only when the player flew at some time (P12): the flight at `spawn`, if it had begun, and what changed before input `tick` (null = in the car or on foot again). */
+  /** Only when the player flew at some time (P12): the flight at `spawn`, if it had begun, and what changed before input `tick`, or after the last one (null = in the car or on foot again). */
   flight?: {
     start: FlightState | null;
     changes: { tick: number; to: FlightState | null }[];
@@ -215,13 +215,13 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
       frames[frames.length - 1].flown = scene.flightState?.() ?? null;
     },
     recording(sceneName, seed) {
-      const first = frames[0] ?? capture({ throttle: 0, brake: 0, steer: 0, handbrake: 0 }, places()); // F9 before the first step
-      const all = frames.length > 0 ? frames : [first];
+      // How it is now: F9 before the first step, or after something was done since the last one (the game is paused).
+      const all = [...frames, capture({ throttle: 0, brake: 0, steer: 0, handbrake: 0 }, places())], first = all[0];
       const rec: DebugRecording = { seed, scene: sceneName, spawn: first.pose, speed: first.speed, inputs: frames.map((f) => f.input) };
       // Only when every recorded step has its snapshot: the oldest one is the traffic at `spawn`.
       if (frames.length > 0 && frames.every((f) => f.traffic !== null)) rec.traffic = first.traffic;
       if (first.look) rec.vehicle = first.look;
-      const jumps = frames.flatMap((f, tick) => (tick > 0 && f.jump ? [{ tick, ...f.jump }] : []));
+      const jumps = all.flatMap((f, tick) => (tick > 0 && f.jump ? [{ tick, ...f.jump }] : []));
       if (jumps.length > 0) rec.jumps = jumps;
       if (all.some((f) => f.car !== null)) {
         const changes = all.flatMap((f, tick) => (tick > 0 && (f.car === null) !== (all[tick - 1].car === null) ? [{ tick, pose: f.car && f.pose }] : []));
@@ -514,7 +514,8 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
       const flights = new Map(air?.changes.map((c) => [c.tick, c.to]));
       const jumps = new Map(rec.jumps?.map((j) => [j.tick, j]));
-      rec.inputs.forEach((input, tick) => {
+      /** What was done between two steps, before input `tick`. */
+      const between = (tick: number): void => {
         const jump = jumps.get(tick), to = changes.get(tick), flight = flights.get(tick);
         // in the order of the game: out of everything into the car, the car to its place, then out of it
         if (jump?.vehicle) scene.setVehicleAppearance?.(jump.vehicle);
@@ -527,10 +528,14 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         } else if (jump?.person) person!.spawn(jump.person, 0);
         if (jump?.car || jump?.person) scene.refresh?.();
         if (flight) scene.restoreFlight!(flight);
+      };
+      rec.inputs.forEach((input, tick) => {
+        between(tick);
         scene.step(input);
         const w = air?.track?.[tick];
         if (w) scene.trackFlight?.({ position: { x: w[0], y: w[1], z: w[2] }, heading: w[3], bank: w[4], speed: w[5], climb: w[6], landed: w[7] > 0 }, w[7]);
       });
+      if (rec.inputs.length > 0) between(rec.inputs.length);
     },
     async report(note = '') {
       const api = this as unknown as DebugApi;

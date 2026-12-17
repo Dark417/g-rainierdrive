@@ -130,6 +130,41 @@ describe('F9 replay of what is not in the inputs (reviews of P10 to P12)', () =>
     expect(dist(me(other.scene), me(scene))).toBeLessThan(0.1);
   }, 60_000);
 
+  // Review PR #23, round 4, finding 2: the game is paused, so no step follows what the player did last.
+  it('what was done after the last step: another vehicle, a teleport, R', async () => {
+    const { scene, api } = await city();
+    scene.setVehicleAppearance!(look('toyota-camry'));
+    const r = createStepRecorder(scene, 100_000), go = playing(scene, r);
+    go(60, { throttle: 1 });
+    const bike = look(PLAYER_VEHICLES.find((c) => c.body === 'motorcycle')!.id);
+    scene.setVehicleAppearance!(bike);
+    const rec = r.recording('city', 0);
+    expect(rec.vehicle!.body).toBe('sedan');
+    expect((await same(rec, scene)).vehicleAppearance!()).toEqual(bike);
+    api.teleport(PIKE);
+    await same(r.recording('city', 0), scene);
+    go(60, { throttle: 1 });
+    scene.reset!();
+    expect(r.recording('city', 0).jumps!.length).toBe(2);
+    await same(r.recording('city', 0), scene);
+  }, 120_000);
+
+  it('what was done after the last step: out of the car, to a launch place, into the air, back on a road', async () => {
+    const { scene, api } = await city();
+    const r = createStepRecorder(scene, 100_000), go = playing(scene, r);
+    go(10);
+    expect(scene.getInOut!()).toBeNull();
+    expect((await same(r.recording('city', 0), scene)).active.kind).toBe('character');
+    scene.toLaunch!('campMuir');
+    expect((await same(r.recording('city', 0), scene)).flight!()!.waiting).toBe(true);
+    go(5);
+    expect(scene.getInOut!()).toBeNull();
+    expect((await same(r.recording('city', 0), scene)).flight!()!.waiting).toBe(false);
+    go(30);
+    api.teleport(PIKE);
+    expect((await same(r.recording('city', 0), scene)).active.kind).toBe('car');
+  }, 120_000);
+
   it('refuses broken jumps before anything moves; a recording without them stays valid', async () => {
     const { scene, api } = await city();
     const spawn = scene.active.state().pose, base = { seed: 0, scene: 'city', spawn, inputs: [NONE] }, before = JSON.stringify(scene.active.state());
