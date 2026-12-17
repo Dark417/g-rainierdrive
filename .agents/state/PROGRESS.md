@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 09:17 · handoff: Fix #24 done, stopped at the user's word before the acceptance tests · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: fix the one P3 of the PC review of PR #24 (Codex), then hand PR #25 to the review.
+- Status: ✅ aed082c: the test of `refresh()` in the corridor scene is red when nothing is drawn. Only that test changed, no game code. The user said to finish this small task and stop
+- Branch: claude/p12-review-pr24 · PR: #25 needs-review · Base: main@3e7fccc
+- Verified: aed082c · typecheck green; unit 624/624; e2e 73/74, red: `fps.spec` (PC-only); acceptance tests NOT run to the end (stopped)
+- Review: #16 to #24 reviewed and merged; #25 waits since 15:17 UTC
+- Next: 1. #25: before a merge run `npx vitest run tests/acceptance` and `npx playwright test tests/acceptance`; then merge when `reviewed`, or after 60 minutes without a review (label `review-pending`). 2. On the PC: the tags `p11-done` and `p12-done`. 3. Nothing else is approved for the cloud
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 52 minutes on a cloud machine
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A); this alone gives the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1
+
 ## 2026-12-17 08:58 · in progress: Fix #24, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
 
 - Goal: fix the one P3 of the PC review of PR #24 (Codex), then hand PR #25 to the review.

@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 08:55) · claude/p12-review-pr24
+- Done: the P3 of the PC review of PR #24 confirmed and fixed (aed082c, one test). Unit and e2e green but for `fps.spec`; acceptance not run: the user said to stop.
+- Decisions: none.
+- Next: acceptance tests, then PR #25 merges by the review rule.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 03:55) · claude/p12-replay-lean
 - Done: PR #24 merged by the 60-minute rule, label `review-pending`. No code changed: every open task waits for the user or the PC.
 - Decisions: none.
