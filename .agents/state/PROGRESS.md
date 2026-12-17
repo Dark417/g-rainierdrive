@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 09:58 · in progress: acceptance tests for the merge of PR #25 · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
+
+- Goal: run the acceptance tests the last session did not finish, then merge PR #25 (label `reviewed`).
+- Status: in progress: ⬜ `npx vitest run tests/acceptance` ⬜ `npx playwright test tests/acceptance` ⬜ merge
+- Branch: claude/p12-review-pr24 · PR: #25 reviewed · Base: main@3e7fccc
+- Verified: aed082c (last session): typecheck green, unit 624/624, e2e 73/74, red: `fps.spec` (PC-only); acceptance tests running now
+- Review: #16 to #25 reviewed, #25 with 0 findings
+- Next: merge #25 when the acceptance tests are green (the PC-only browser tests may be red)
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (card G5): waits for the user; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC; the rest of P10 waits for them
+- Watch out: another scheduled run must not start the same check; the acceptance tests take up to an hour on a cloud machine
+- For the user: answer the cards in `docs/proposals/P13 Plan.md` section 7
+
 ## 2026-12-17 09:17 · handoff: Fix #24 done, stopped at the user's word before the acceptance tests · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
 
 - Goal: fix the one P3 of the PC review of PR #24 (Codex), then hand PR #25 to the review.
