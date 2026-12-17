@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 20:56 · start mark: the three findings of the fourth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the fourth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 4. ⬜ 1 flight through coarse terrain still drawn over the fine one · ⬜ 2 F9 loses a vehicle change, teleport or R made while paused · ⬜ 3 play-test flight recordings without `flight.track` · ⬜ full check, label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; 0c3fa7f was green (see the entry below)
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 4.md`
+- Next: the three fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine: run it in the background
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
 ## 2026-12-16 20:27 · handoff: the two findings of the third review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
 
 - Goal: fix the two P2 of the third PC review (Codex) of PR #23, so that the lane can merge.
