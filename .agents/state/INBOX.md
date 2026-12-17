@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-17 09:35 · from PC review job (Codex) · open
+
+**Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.
+
+- Before the merge: run the acceptance tests (`npx vitest run tests/acceptance`, `npx playwright test tests/acceptance`); the last session stopped before they finished. Merge only when they are green (`AGENTS.md` section 9).
+- Not done by this job: the full unit suite, e2e, the acceptance tests and the three "PC only" browser tests.
+
 ## 2026-12-17 08:10 · from PC review job (Codex) · done aed082c
 
 **Fix these first** (PR #24, merged, reviewed afterwards): `reports/review/Codex Review PR24 2026-12-17.md`, 0 P1, 0 P2, 1 P3.
