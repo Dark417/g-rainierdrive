@@ -232,11 +232,12 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
         rec.onFoot = { ...(first.car ? { car: first.car } : {}), ...(first.motion ? { motion: first.motion } : {}), changes };
       }
       if (all.some((f) => f.flight !== null)) {
-        // a launch place, a take-off, a return to the launch place and the end of a flight are not in the inputs
+        // a launch place, a take-off, a return to the launch place and the end of a flight are not in the inputs; R and a new
+        // take-off before the next step end in the same phase, but not where the step left the wing
         const phase = (f: FlightState | null): string => (f ? `${f.launch} ${f.waiting}` : '');
         rec.flight = {
           start: first.flight,
-          changes: all.flatMap(({ flight: to }, tick) => (tick > 0 && phase(to) !== phase(all[tick - 1].flight) ? [{ tick, to }] : [])),
+          changes: all.flatMap(({ flight: to }, tick) => (tick > 0 && (phase(to) !== phase(all[tick - 1].flight) || JSON.stringify(to) !== JSON.stringify(all[tick - 1].flown)) ? [{ tick, to }] : [])),
           track: frames.map((f) => flightTrack(f.flown)),
         };
       }

@@ -165,6 +165,26 @@ describe('F9 replay of what is not in the inputs (reviews of P10 to P12)', () =>
     expect((await same(r.recording('city', 0), scene)).active.kind).toBe('car');
   }, 120_000);
 
+  // Review PR #23, round 5, finding 1: before and after it the player is in the air from the same launch place.
+  it('back to the launch place and into the air again, after the last step and between two', async () => {
+    const { scene } = await city();
+    scene.toLaunch!('campMuir');
+    const r = createStepRecorder(scene, 100_000), go = playing(scene, r);
+    go(5);
+    expect(scene.getInOut!()).toBeNull();
+    go(240, { steer: 0.4 });
+    const far = me(scene);
+    expect(r.recording('city', 0).flight!.changes.length, 'a flight alone changes nothing').toBe(1);
+    scene.reset!();
+    expect(scene.getInOut!()).toBeNull();
+    expect(dist(me(scene), far)).toBeGreaterThan(10);
+    expect((await same(r.recording('city', 0), scene)).flight!()!.waiting).toBe(false);
+    go(60, { steer: -0.4 });
+    const rec = r.recording('city', 0);
+    expect(rec.flight!.changes.map((c) => c.tick)).toEqual([5, 245]);
+    await same(rec, scene);
+  }, 120_000);
+
   it('refuses broken jumps before anything moves; a recording without them stays valid', async () => {
     const { scene, api } = await city();
     const spawn = scene.active.state().pose, base = { seed: 0, scene: 'city', spawn, inputs: [NONE] }, before = JSON.stringify(scene.active.state());
