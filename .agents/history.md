@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55) · claude/p12-replay-lean
+- Done: PR #23 merged (label `reviewed`). The 2 P3 of its seventh review confirmed and fixed: the corridor scene draws the motorcycle leaning after a replay; the menu test checks what the menu shows. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #24 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p12-review-fixes
 - Done: the 2 findings of the sixth Codex review of PR #23 confirmed and fixed, each with a test that was red before: on a steep slope the wing stands on the higher one of the two terrains; a replay draws the player where it ends. Full check green but for the PC-only tests.
 - Decisions: none.
