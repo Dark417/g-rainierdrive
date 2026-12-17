@@ -16,6 +16,42 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 04:00 · handoff: PR #24 merges without a PC review, nothing approved is left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: merge PR #24 by the 60-minute rule, then find the next approved work.
+- Status: ✅ #24 (the two P3 of the seventh review of #23) merges right after this entry, label `review-pending`; no code changed in this run
+- Branch: claude/p12-replay-lean · PR: #24 merged with this entry, `review-pending` · Base: main@bcb6c2a
+- Verified: c7f32c8 (only docs changed since) · full check of the run before: unit 624/624; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88, in the browser 21/23, red: the two PC-only P2 tests. This run: typecheck green, `corridor-scene.test.ts` 7/7; the full check was not repeated
+- Review: #16 to #23 reviewed and merged; #24: no PC review in 60 minutes (waited since 08:51 UTC); the Codex review on GitHub of 2e3ae9c has no findings
+- Next: 1. On the PC: the review of #24 (`review-pending`), and the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards, a review finding or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 52 minutes on a cloud machine. The terrain fixes of #23 were never seen with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A); this alone gives the cloud runs work again. 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-17 02:51 · handoff: PR #23 merged, the two P3 of its seventh review fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: merge PR #23 (label `reviewed`) and fix the 2 P3 of its last review (Codex) in the next lane.
+- Status: ✅ #23 merged at bcb6c2a; both P3 confirmed and fixed: 48eebae (a replay in the corridor scene that ends in a curve draws the motorcycle leaning), c7f32c8 (the menu test after a replay checks what the menu shows); status in `reports/review/Codex Review PR23 2026-12-17 Round 7.md`
+- Branch: claude/p12-replay-lean · PR: #24 needs-review · Base: main@bcb6c2a
+- Verified: c7f32c8 · typecheck green; unit 624/624; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed and merged; #24 waits since 08:55 UTC
+- Next: 1. #24: `reviewed`, or 60 minutes without a review (from 09:55 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case. 2. On the PC: push the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 3. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check took 52 minutes this time (unit tests alone 22). The terrain fixes of #23 were never seen with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-17 01:56 · session start mark: the two P3 of the seventh review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: fix the 2 P3 of the seventh PC review (Codex) of PR #23, which is merged.
+- Status: in progress Fix #23 · steps: ✅ 1. a replay in the corridor scene that ends in a curve draws the motorcycle leaning (`corridor-scene.ts`) ✅ 2. the menu test after a replay checks what the menu shows (`cars.spec.ts`) ⬜ 3. full check (started 07:57 UTC), handoff
+- Branch: claude/p12-replay-lean · PR: opens with this push · Base: main@bcb6c2a
+- Verified: bcb6c2a has the code of 7729ef7, full check green there but for the PC-only tests (`fps.spec`, two P2 browser tests)
+- Review: #16 to #23 reviewed and merged (#23 on `reviewed`, 07:57 UTC)
+- Next: the steps above
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 45 minutes on a cloud machine
+- For the user: the cards S1 to S8 in `docs/proposals/P13 Plan.md` section 7, one flight for card G5, and the PC runs (`fetch-roads`, `fetch-areas`, frame times)
+
 ## 2026-12-17 00:35 · handoff: the two findings of the sixth review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.

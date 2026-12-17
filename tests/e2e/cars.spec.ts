@@ -1,5 +1,6 @@
 // P5-4: car menu basics on the city scene (headless Chromium, tiles off).
 import { expect, test } from '@playwright/test';
+import { PLAYER_VEHICLES } from '../../src/games/rainier-drive/cars';
 
 test('C toggles the car menu, Esc closes it, setVehicle and persistence work', async ({ page }) => {
   test.setTimeout(180_000);
@@ -93,10 +94,16 @@ test('C menu: a click on the motorcycle rides it; after a replay with a car the 
   await page.evaluate(() => {
     window.__rd.pause();
     const none = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
-    window.__rd.replay({ seed: 0, scene: 'physics', spawn: window.__rd.state().pose, inputs: [none], vehicle: { id: 'tesla-model-y', body: 'suv', visualSize: [1.92, 1.62, 4.75], color: 0xffffff } });
+    window.__rd.replay({ seed: 0, scene: 'physics', spawn: window.__rd.state().pose, inputs: [none], vehicle: { id: 'tesla-model-y', body: 'suv', visualSize: [1.92, 1.62, 4.75], color: 0xa61c24 } });
   });
-  expect(await page.evaluate(() => window.__rd.vehicle())).toMatchObject({ id: 'tesla-model-y', body: 'suv', color: '#ffffff' });
+  expect(await page.evaluate(() => window.__rd.vehicle())).toMatchObject({ id: 'tesla-model-y', body: 'suv', color: '#a61c24' });
   await page.keyboard.press('KeyC');
+  // what the menu shows, before a click: the replay's car and its colour marked, and that car's colours
+  const marked = (attr: string) => page.locator(`#car-menu [${attr}]`).evaluateAll((els, a) => els.filter((e) => (e as HTMLElement).style.outlineStyle === 'solid').map((e) => e.getAttribute(a)), attr);
+  expect(await marked('data-car-id')).toEqual(['tesla-model-y']);
+  expect(await marked('data-car-color')).toEqual(['#a61c24']);
+  const colours = await page.locator('#car-menu [data-car-color]').evaluateAll((els) => els.map((e) => e.getAttribute('data-car-color')));
+  expect(colours).toEqual(PLAYER_VEHICLES.find((c) => c.id === 'tesla-model-y')!.colors);
   await page.locator('#car-menu [data-car-color]').last().click();
   expect(await page.evaluate(() => window.__rd.vehicle().id)).toBe('tesla-model-y');
   expect(await lean()).toBe(false);

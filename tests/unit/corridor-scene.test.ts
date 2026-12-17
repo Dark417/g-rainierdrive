@@ -2,11 +2,12 @@
 // cases of tests/acceptance/P1/drive.acceptance.test.ts, plus one whole lap of the fixture loop driven by followRoute
 // through runHeadless with INVARIANTS. The real-data run is owed until data/loop-roads.json exists (P1-2).
 import { afterEach, describe, expect, it } from 'vitest';
-import { createRng, type ControlInput, type Scene } from '../../src/engine/core';
-import { createPhysicsWorld, type PhysicsWorld, type Vec3 } from '../../src/engine/sim';
+import { createRng, type ControlInput, type EngineContext, type Scene } from '../../src/engine/core';
+import { createPhysicsWorld, type PhysicsWorld, type Pose, type Vec3 } from '../../src/engine/sim';
 import { INVARIANTS, followRoute, runHeadless, type Bot } from '../../src/engine/testkit';
 import type { LoopRoadsJson } from '../../src/engine/world';
 import { ORIGIN, buildLoopRoute, createCorridorScene, createRoadWorld, game } from '../../src/games/rainier-drive';
+import { PLAYER_VEHICLES } from '../../src/games/rainier-drive/cars';
 import mini from '../fixtures/mini-roads.json';
 
 const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
@@ -167,5 +168,23 @@ describe('P1-15 F5: refresh', () => {
     expect(s.roadName!()).toBe(before); // still the old label: the scene only looks every 6 steps
     s.refresh!();
     expect(s.roadName!()).not.toBe(before);
+  });
+});
+
+describe('review PR #23, round 7', () => {
+  it('refresh() in a curve draws the motorcycle leaning, as the last step drew it', async () => {
+    let drawn: Pose | null = null;
+    const car = { setPose: (p: Pose) => { drawn = p; }, setAppearance() {}, remove() {} };
+    const view = { addCar: () => car, addBox() {}, addPolygons() {}, addLines() {}, setFog() {} };
+    physics = await createPhysicsWorld();
+    current = await factory({ physics, view } as unknown as EngineContext);
+    const bike = PLAYER_VEHICLES.find((c) => c.body === 'motorcycle')!;
+    current.setVehicleAppearance!({ id: bike.id, body: 'motorcycle', visualSize: bike.visualSize, color: 0x123456 });
+    current.active.spawn(current.active.state().pose, 15);
+    for (let i = 0; i < 20; i++) current.step({ ...NONE, steer: 1 });
+    expect(Math.abs(current.active.state().lean!)).toBeGreaterThan(0.1);
+    const atTheStep = drawn;
+    current.refresh!();
+    expect(drawn).toEqual(atTheStep);
   });
 });
