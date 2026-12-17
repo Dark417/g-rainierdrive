@@ -1,7 +1,8 @@
 // Reviews PR #18 (finding 1), #19 (2, 3, 4) and #20 (2, 4): an F9 recording also holds what moved the player without an
 // input (a teleport, R, another vehicle), how a person moved at its start, and where the wing was in every tick.
-import { afterEach, describe, expect, it } from 'vitest';
-import { createDebugApi, createStepRecorder, type ControlInput, type DebugApi, type DebugRecording, type Scene } from '../../src/engine/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Object3D } from 'three';
+import { createDebugApi, createStepRecorder, type ControlInput, type DebugApi, type DebugRecording, type EngineContext, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld, type PhysicsWorld, type Vec3 } from '../../src/engine/sim';
 import { cityWorld, game } from '../../src/games/rainier-drive';
 import { PLAYER_VEHICLES } from '../../src/games/rainier-drive/cars';
@@ -20,11 +21,11 @@ const look = (id: string) => {
 };
 
 const opened: { scene: Scene; physics: PhysicsWorld }[] = [];
-afterEach(() => { for (const o of opened.splice(0)) { o.scene.dispose(); o.physics.dispose(); } });
+afterEach(() => { for (const o of opened.splice(0)) { o.scene.dispose(); o.physics.dispose(); } vi.unstubAllGlobals(); });
 
-async function city(landHeight = land): Promise<{ scene: Scene; api: DebugApi }> {
+async function city(landHeight = land, view: unknown = null): Promise<{ scene: Scene; api: DebugApi }> {
   const physics = await createPhysicsWorld();
-  const scene = await game.scenes.city({ physics, view: null, landHeight });
+  const scene = await game.scenes.city({ physics, view, tilesOff: true, landHeight } as unknown as EngineContext);
   opened.push({ scene, physics });
   for (let i = 0; i < 120; i++) scene.step(NONE);
   const api = createDebugApi({
@@ -163,6 +164,29 @@ describe('F9 replay of what is not in the inputs (reviews of P10 to P12)', () =>
     go(30);
     api.teleport(PIKE);
     expect((await same(r.recording('city', 0), scene)).active.kind).toBe('car');
+  }, 120_000);
+
+  // Review PR #23, round 6, finding 2: nothing draws the player when no step follows.
+  it('draws the person where a replay ends, also without a step after the last change', async () => {
+    const { scene } = await city();
+    const r = createStepRecorder(scene, 100_000), go = playing(scene, r);
+    go(60, { throttle: 1 });
+    go(240, { handbrake: 1 });
+    expect(scene.getInOut!()).toBeNull();
+    const still = createStepRecorder(scene).recording('city', 0);
+    expect(still.inputs).toEqual([]);
+    for (const rec of [r.recording('city', 0), still]) {
+      const drawn: Object3D[] = [];
+      const pen = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true });
+      vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+      const view = new Proxy({ attach: (o: Object3D) => { drawn.push(o); } } as Record<string, unknown>, { get: (t, k: string) => t[k] ?? (() => new Proxy({}, { get: () => () => undefined })) });
+      const again = await city(land, view);
+      again.api.replay(asFile(rec));
+      const person = drawn.find((o) => o.getObjectByName('left leg')), at = me(again.scene), o = again.scene.chunkStats!().origin;
+      expect(person, 'the person is drawn').toBeDefined();
+      expect(person!.visible).toBe(true);
+      expect(dist(person!.position, { x: at.x - o.x, y: at.y, z: at.z - o.z })).toBeLessThan(0.01);
+    }
   }, 120_000);
 
   // Review PR #23, round 5, finding 1: before and after it the player is in the air from the same launch place.

@@ -541,6 +541,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         if (w) scene.trackFlight?.({ position: { x: w[0], y: w[1], z: w[2] }, heading: w[3], bank: w[4], speed: w[5], climb: w[6], landed: w[7] > 0 }, w[7]);
       });
       if (rec.inputs.length > 0) between(rec.inputs.length);
+      scene.refresh?.(); // no step follows: draw the player where the replay ends
     },
     async report(note = '') {
       const api = this as unknown as DebugApi;
