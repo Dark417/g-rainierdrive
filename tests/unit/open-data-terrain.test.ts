@@ -177,6 +177,25 @@ describe('terrain of the open data (reviews of P10 and P12)', () => {
     expect(scenery.coarseHeightAt!(c.x, c.z)).toBeNull();
   }, 60_000);
 
+  // Review PR #23, round 4, finding 1.
+  it('coarseHeightAt: the coarse terrain counts over fine tiles too, for as long as one sees it there', async () => {
+    let arrive!: () => void;
+    const c = enu.toLocal(PARADISE), at = latLonToTile(PARADISE.lat, PARADISE.lon, 12), [x, y] = [Math.floor(at.x), Math.floor(at.y)];
+    // only the elevation of Paradise itself is there, the rest of the site is on its way
+    slow = { is: (key) => { const [z, a, b] = key.split('/').map(Number); return z > 10 && !(z >= 12 && a >> (z - 12) === x && b >> (z - 12) === y); }, until: new Promise((r) => { arrive = r; }) };
+    await open();
+    await look(PARADISE, 120);
+    const coarse = () => meshes().filter((m) => m.userData.site !== undefined);
+    expect(scenery.heightAt(c.x, c.z), 'the fine land at Paradise').not.toBeNull();
+    const seen = drawn(coarse(), c.x, c.z);
+    expect(seen, 'and the coarse one, still drawn').not.toBeNull();
+    expect(scenery.coarseHeightAt!(c.x, c.z)).toBeCloseTo(seen!, 1);
+    arrive();
+    await look(PARADISE);
+    expect(drawn(coarse(), c.x, c.z)).toBeNull();
+    expect(scenery.coarseHeightAt!(c.x, c.z)).toBeNull();
+  }, 60_000);
+
   // Review PR #23, round 2: beside the plain ground the shader presses the coarse points down.
   it('coarseHeightAt: beside plain ground the coarse terrain as the shader sinks it, not as it was made', async () => {
     await open();

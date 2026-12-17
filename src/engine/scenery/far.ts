@@ -16,7 +16,7 @@ import {
 } from 'three';
 import type { LatLon } from '../geo';
 import type { Vec3 } from '../sim';
-import { SITE_WHOLE_ZOOM, bboxesOverlap, gridHeight, latLonToTile, tileGeoBbox, tileToLatLon, type GeoBbox, type TileId, type TileProjector } from './tiles';
+import { SITE_WHOLE_ZOOM, coarsePart, gridHeight, latLonToTile, tileToLatLon, type GeoBbox, type TileProjector } from './tiles';
 
 export const EARTH_RADIUS_M = 6_371_000;
 export const RAINIER_SUMMIT = { lat: 46.8523, lon: -121.7603, alt: 4392 } as const;
@@ -298,15 +298,11 @@ export async function buildFarMountains(
           for (let c = 0; c < FAR_SEG; c++) {
             const a = r * FAR_VERTS + c, b = a + 1, d = a + FAR_VERTS, e = d + 1;
             let list = indices;
-            if (sites.length) {
-              const at = (z: number): TileId => ({ z, x: Math.floor((tx + (c + 0.5) / FAR_SEG) * 2 ** (z - farZoom)), y: Math.floor((ty + (r + 0.5) / FAR_SEG) * 2 ** (z - farZoom)) });
-              const coarse = at(11), box = tileGeoBbox(coarse), site = sites.findIndex((s) => bboxesOverlap(box, s));
-              if (site >= 0) {
-                const tile = bboxesOverlap(tileGeoBbox(at(SITE_WHOLE_ZOOM)), sites[site]) ? undefined : `11/${coarse.x}/${coarse.y}`;
-                const key = `${site} ${tile}`;
-                if (!ofSite.has(key)) ofSite.set(key, { site, tile, list: [] });
-                list = ofSite.get(key)!.list;
-              }
+            const part = coarsePart((z) => ({ z, x: Math.floor((tx + (c + 0.5) / FAR_SEG) * 2 ** (z - farZoom)), y: Math.floor((ty + (r + 0.5) / FAR_SEG) * 2 ** (z - farZoom)) }), sites);
+            if (part) {
+              const key = `${part.site} ${part.tile}`;
+              if (!ofSite.has(key)) ofSite.set(key, { ...part, list: [] });
+              list = ofSite.get(key)!.list;
             }
             list.push(a, d, b, b, d, e);
           }

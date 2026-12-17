@@ -21,6 +21,7 @@ import {
   SITE_REACH_M,
   SITE_WHOLE_ZOOM,
   bboxesOverlap,
+  coarsePart,
   distToBox,
   gridHeight,
   hasFineImagery,
@@ -731,6 +732,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     buildingCount = visible;
   };
 
+  /** A part of the coarse terrain that belongs to a site is drawn until the finer tiles there are. */
+  const coarseDrawn = ({ site, tile }: { site: number; tile?: string }): boolean => !(tile ? activeTiles.has(tile) : covered[site]);
+
   const update = (cameraPos: Vec3, eye: Vec3 = cameraPos): void => {
     lastFocus = cameraPos;
     lastEye = eye;
@@ -792,8 +796,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     siteTiles.forEach((own, k) => { covered[k] = siteCovered(covered[k] ?? false, own, done); });
     if (sites.length) {
       farGroup.traverse((m) => {
-        const { site, tile } = m.userData as { site?: number; tile?: string };
-        if (site !== undefined) m.visible = !(tile ? activeTiles.has(tile) : covered[site]);
+        const part = m.userData as { site?: number; tile?: string };
+        if (part.site !== undefined) m.visible = coarseDrawn(part as { site: number; tile?: string });
       });
     }
     updateBuildings(cameraPos);
@@ -827,11 +831,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const coarseHeightAt = (x: number, z: number): number | null => {
     if (!farHeight || !opts.toLatLon) return null;
     const ll = opts.toLatLon({ x, y: 0, z }), top = latLonToTile(ll.lat, ll.lon, TOP_ZOOM);
-    for (let zoom = TOP_ZOOM; zoom >= 11; zoom--) {
-      const k = 2 ** (TOP_ZOOM - zoom), key = `${zoom}/${Math.floor(top.x / k)}/${Math.floor(top.y / k)}`;
-      if (activeTiles.has(key)) return null; // finer land is drawn; while it is only on its way one still sees the coarse one
-    }
-    return farHeight(ll.lat, ll.lon);
+    const part = coarsePart((z) => ({ z, x: Math.floor(top.x / 2 ** (TOP_ZOOM - z)), y: Math.floor(top.y / 2 ** (TOP_ZOOM - z)) }), sites.map((s) => s.box));
+    return part && !coarseDrawn(part) ? null : farHeight(ll.lat, ll.lon);
   };
 
   const progress = (): number => {

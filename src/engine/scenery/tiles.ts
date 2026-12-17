@@ -103,6 +103,17 @@ export const SITE_REACH_M = 32_000;
  */
 export const SITE_WHOLE_ZOOM = 12;
 
+/**
+ * Which part of the coarse terrain a place belongs to; `at(zoom)` = the tile it lies in. null = the part that is always drawn;
+ * `site` = the one that goes while that site's own tiles are drawn; with `tile`, beside the site's box, while that tile is.
+ */
+export function coarsePart(at: (zoom: number) => TileId, sites: readonly GeoBbox[]): { site: number; tile?: string } | null {
+  if (!sites.length) return null;
+  const t = at(11), box = tileGeoBbox(t), site = sites.findIndex((s) => bboxesOverlap(box, s));
+  if (site < 0) return null;
+  return bboxesOverlap(tileGeoBbox(at(SITE_WHOLE_ZOOM)), sites[site]) ? { site } : { site, tile: `11/${t.x}/${t.y}` };
+}
+
 export interface QuadtreeOptions {
   nearBbox: GeoBbox;
   fineBboxes?: GeoBbox[];

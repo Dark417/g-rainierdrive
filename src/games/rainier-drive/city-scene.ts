@@ -372,10 +372,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       return grounds.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.at(x, z) ?? null;
     };
     const roadHeights = new Map<string, number>();
-    /** Beyond the near terrain the coarse one that is drawn says how low one may fly, and without any the nearest road. */
+    /** The land one sees says how low one may fly: the higher one where fine and coarse terrain are both drawn, and without any the nearest road. */
     const floorAt = (x: number, z: number): number => {
-      const known = landAt(x, z) ?? scenery.coarseHeightAt?.(x, z) ?? null;
-      if (known !== null) return known;
+      const fine = landAt(x, z), coarse = scenery.coarseHeightAt?.(x, z) ?? null;
+      if (fine !== null || coarse !== null) return Math.max(fine ?? -Infinity, coarse ?? -Infinity);
       const key = `${Math.floor(x / ROAD_CELL)},${Math.floor(z / ROAD_CELL)}`;
       let y = roadHeights.get(key);
       if (y === undefined) {
@@ -404,10 +404,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       const least = now + Math.min(g.position.y - under.y, SWAP_CLEAR_M);
       if (now > under.y && g.position.y < least) wing.setGlideState({ ...g, position: { ...g.position, y: least } });
     };
-    /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded; until then not under the coarse one that is drawn. */
+    /** The pilot on the ground at the launch place, on the terrain as soon as that is loaded; never under the coarse one that is drawn. */
     const standAtLaunch = (): void => {
       const { at, height, heading } = launch!, p = enu.toLocal(at);
-      const y = (landAt(p.x, p.z) ?? Math.max(height, scenery.coarseHeightAt?.(p.x, p.z) ?? height)) + PERSON.originHeight;
+      const y = Math.max(landAt(p.x, p.z) ?? height, scenery.coarseHeightAt?.(p.x, p.z) ?? -Infinity) + PERSON.originHeight;
       wing.spawn({ position: { x: p.x, y, z: p.z }, rotation: { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(-heading / 2) } }, 0);
     };
     const flying = (): boolean => scene.active === wing;

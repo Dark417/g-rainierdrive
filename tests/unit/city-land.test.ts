@@ -66,6 +66,24 @@ it('a take-off before the fine terrain is there starts on the coarse terrain one
   expect(scene.active.state().onGround).toBe(false);
 }, 60_000);
 
+// Review PR #23, round 4, finding 1.
+it('a wing lands on the higher one of the fine and the coarse terrain while both are drawn', async () => {
+  await city();
+  land.fine = 300;
+  land.coarse = 340;
+  scene.toLaunch!('tigerMountain');
+  scene.step(NONE);
+  expect(scene.active.state().pose.position.y, 'the pilot at the launch place').toBeGreaterThan(340);
+  expect(scene.getInOut!()).toBeNull();
+  for (let i = 0; i < 10; i++) scene.step(NONE);
+  expect(scene.flight!()!.height).toBeLessThan(20);
+  for (let i = 0; i < 3000 && !scene.active.state().onGround; i++) {
+    scene.step(NONE);
+    expect(scene.active.state().pose.position.y).toBeGreaterThan(340);
+  }
+  expect(scene.active.state().onGround).toBe(true);
+}, 60_000);
+
 it('the forest at a launch place grows when the terrain there arrives, and the trees beside a road stand on new terrain, both while paused', async () => {
   const drawn = await city();
   scene.active.spawn(scene.safePoses!.paradise, 0);
