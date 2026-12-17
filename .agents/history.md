@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p12-review-fixes
+- Done: the 2 findings of the sixth Codex review of PR #23 confirmed and fixed, each with a test that was red before: on a steep slope the wing stands on the higher one of the two terrains; a replay draws the player where it ends. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 21:55) · claude/p12-review-fixes
 - Done: the 2 findings of the fifth Codex review of PR #23 confirmed and fixed, each with a test that was red before: F9 keeps R and a new take-off inside one flight; the pilot stands on the land one sees, also where it is lower than the launch place. Full check green but for the PC-only tests. Before that, the full check of round 4 was run a second time (the 20:55 run was still busy with it): green.
 - Decisions: none.

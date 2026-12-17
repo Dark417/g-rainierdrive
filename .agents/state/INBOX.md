@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-16 23:35 · from PC review job (Codex) · open
+## 2026-12-16 23:35 · from PC review job (Codex) · done 15de717, 7729ef7
 
 **Fix these first** (PR #23, sixth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 6.md`, 0 P1, 2 P2.
 
