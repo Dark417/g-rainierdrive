@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 18:30 · handoff: the finding of the second review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
+
+- Goal: fix the one P2 of the second PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ confirmed and fixed (853cba9): beside plain ground the coarse terrain's height is now the drawn one, it was 150 m too high; status in `reports/review/Codex Review PR23 2026-12-16 Round 2.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 853cba9 · typecheck green; unit 612/612; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; 853cba9 waits for the third review of #23 since 18:30 (00:30 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 01:30 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21, #23, its second round too) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC. Start the browser acceptance tests only when the e2e server has stopped: right after it, the new server refuses to start (`vite:command-lock`) and no test runs
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
 ## 2026-12-16 17:50 · in progress: Fix #23 round 2, the sunk coarse terrain · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
 
 - Goal: fix the one P2 of the second PC review (Codex) of PR #23, so that the lane can merge.

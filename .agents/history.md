@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55) · claude/p12-review-fixes
+- Done: the one finding of the second Codex review of PR #23 confirmed and fixed, with a test that was red before: the floor of a flight is the coarse terrain as the shader draws it, sunk by 150 m beside plain ground. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p12-review-fixes
 - Done: the 3 findings of the Codex review of PR #23 confirmed and fixed, each with a test that was red before: coarse terrain counts as land until finer is drawn (also at take-off); ramps on a 200 m grid border have both shoulders, wide streets keep their sidewalk. Full check green but for the PC-only tests.
 - Decisions: none.
