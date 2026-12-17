@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p12-review-fixes
+- Done: the 3 findings of the fourth Codex review of PR #23 confirmed and fixed, each with a test that was red before: a flight stays above the coarse terrain while it is drawn over the fine one; F9 keeps what was done while paused; play-test recordings of a flight hold the wing's path. Full check green but for the PC-only tests and one slow P1 load (5,063 ms, limit 5,000; green when run again).
+- Decisions: two rows in docs/decisions.md (tick after the last input; where `coarseHeightAt` answers).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 18:55) · claude/p12-review-fixes
 - Done: the 2 findings of the third Codex review of PR #23 confirmed and fixed, each with a test that was red before: the nearest road is found at once from any distance, with the same answers as before; coarse terrain goes where the fine one is drawn, also when part of a site has no elevation. Full check green but for the PC-only tests.
 - Decisions: one row in docs/decisions.md (coarse terrain of a site).
