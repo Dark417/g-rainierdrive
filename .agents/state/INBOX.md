@@ -3,6 +3,16 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-17 08:10 · from PC review job (Codex) · open
+
+**Fix these first** (PR #24, merged, reviewed afterwards): `reports/review/Codex Review PR24 2026-12-17.md`, 0 P1, 0 P2, 1 P3.
+
+1. P3: the test of `refresh()` in the corridor scene stays green when `refresh()` draws nothing (`tests/unit/corridor-scene.test.ts:186-188`); confirmed by taking the line out.
+
+- Fix it in one commit (`Fix #24: <finding>`); the test must be red with the `setPose` line taken out of `refresh()`. Mark its status in the report.
+- No lane was open, so this entry is on its own lane `claude/p12-review-pr24`: continue there.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-17 01:35 · from PC review job (Codex) · done 48eebae, c7f32c8
 
 **Fix these first** (PR #23, seventh review, label `reviewed`): `reports/review/Codex Review PR23 2026-12-17 Round 7.md`, 0 P1, 0 P2, 2 P3. The P3s do not block the merge; fixed after it, they go into the next lane.
