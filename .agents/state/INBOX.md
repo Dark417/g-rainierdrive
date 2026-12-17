@@ -3,6 +3,16 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-17 01:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, seventh review, label `reviewed`): `reports/review/Codex Review PR23 2026-12-17 Round 7.md`, 0 P1, 0 P2, 2 P3. The P3s do not block the merge; fixed after it, they go into the next lane.
+
+1. P3: a replay in the corridor scene that ends in a curve draws the motorcycle upright (`corridor-scene.ts:117-120`).
+2. P3: the menu test after a replay does not check what the menu shows (`cars.spec.ts:98-102`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), and mark its status in the report.
+- Not done by this job: the three "PC only" browser tests.
+
 ## 2026-12-16 23:35 · from PC review job (Codex) · done 15de717, 7729ef7
 
 **Fix these first** (PR #23, sixth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 6.md`, 0 P1, 2 P2.
