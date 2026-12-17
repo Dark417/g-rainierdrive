@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 08:58 · in progress: Fix #24, full check running · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: fix the one P3 of the PC review of PR #24 (Codex), then hand PR #25 to the review.
+- Status: in progress. ✅ 1. the test of `refresh()` in the corridor scene is red when nothing is drawn. ⬜ 2. full check. ⬜ 3. label `needs-review`
+- Branch: claude/p12-review-pr24 · PR: #25 draft · Base: main@3e7fccc
+- Verified: this commit · `corridor-scene.test.ts` 7/7 (6/7 with the `setPose` line taken out of `refresh()`), typecheck green; full check running
+- Review: #16 to #24 reviewed and merged; #25 not yet
+- Next: the result of the full check, then label #25 `needs-review`
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (card G5): waits for the user; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1 needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 52 minutes on a cloud machine
+- For the user: the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A)
+
 ## 2026-12-17 04:00 · handoff: PR #24 merges without a PC review, nothing approved is left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
 
 - Goal: merge PR #24 by the 60-minute rule, then find the next approved work.

@@ -184,6 +184,7 @@ describe('review PR #23, round 7', () => {
     for (let i = 0; i < 20; i++) current.step({ ...NONE, steer: 1 });
     expect(Math.abs(current.active.state().lean!)).toBeGreaterThan(0.1);
     const atTheStep = drawn;
+    drawn = null; // so a refresh() that draws nothing is red
     current.refresh!();
     expect(drawn).toEqual(atTheStep);
   });
