@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 18:55) · claude/p12-review-fixes
+- Done: the 2 findings of the third Codex review of PR #23 confirmed and fixed, each with a test that was red before: the nearest road is found at once from any distance, with the same answers as before; coarse terrain goes where the fine one is drawn, also when part of a site has no elevation. Full check green but for the PC-only tests.
+- Decisions: one row in docs/decisions.md (coarse terrain of a site).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55) · claude/p12-review-fixes
 - Done: the one finding of the second Codex review of PR #23 confirmed and fixed, with a test that was red before: the floor of a flight is the coarse terrain as the shader draws it, sunk by 150 m beside plain ground. Full check green but for the PC-only tests.
 - Decisions: none.
