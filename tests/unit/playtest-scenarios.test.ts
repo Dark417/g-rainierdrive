@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ControlInput, GameDefinition, Scene } from '../../src/engine/core';
+import { createDebugApi, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { INVARIANTS, runHeadless } from '../../src/engine/testkit';
+import { createPhysicsWorld } from '../../src/engine/sim';
 import { createCar } from '../../src/engine/vehicle';
 import { createFlatScenery } from '../../src/engine/scenery';
 import { carPhysics, cityWorld, createCityScene, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
@@ -268,9 +269,21 @@ it('a failed flight of the bot is recorded from its take-off on', async () => {
       },
     },
   };
-  const { ok, recording } = await CITY_SCENARIOS.find((s) => s.name === 'soar-camp-muir')!.run(sinking, { ticks: 400 });
+  const { ok, recording, violations } = await CITY_SCENARIOS.find((s) => s.name === 'soar-camp-muir')!.run(sinking, { ticks: 400 });
   expect(ok).toBe(false);
   expect(recording.flight!.start).toMatchObject({ launch: 'campMuir', waiting: false });
   expect(recording.spawn.position).toEqual(recording.flight!.start.wing.position);
   expect(recording.inputs.length).toBeGreaterThan(199);
+  // Review PR #23, round 4, finding 3: the failure comes back where the land of Camp Muir is not known.
+  const physics = await createPhysicsWorld(), scene = await game.scenes[CITY]({ physics, view: null });
+  try {
+    createDebugApi({ scene, loop: { setPaused() {} }, keyTarget: { addEventListener() {} } } as unknown as Parameters<typeof createDebugApi>[0]).replay(JSON.parse(JSON.stringify(recording)));
+    const there = violations[0].state.pose.position, here = scene.active.state();
+    expect(scene.active.kind).toBe('paraglider');
+    expect(Math.hypot(here.pose.position.x - there.x, here.pose.position.y - there.y, here.pose.position.z - there.z)).toBeLessThan(0.01);
+    expect(here.onGround).toBe(violations[0].state.onGround);
+  } finally {
+    scene.dispose();
+    physics.dispose();
+  }
 }, 60_000);

@@ -18,5 +18,5 @@ export type {
 } from './game';
 export { intoCar } from './game';
 export type { FlightState } from './game';
-export { createDebugApi, createFrameStats, createStepRecorder, REPORT_STEPS } from './debug';
+export { createDebugApi, createFrameStats, createStepRecorder, flightTrack, REPORT_STEPS } from './debug';
 export type { DebugApi, DebugRecording, DebugState } from './debug';

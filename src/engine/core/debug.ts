@@ -171,6 +171,10 @@ const moved = (a: Pose, b: Pose): boolean => {
   return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > JUMP_M || Math.abs(r.x * s.x + r.y * s.y + r.z * s.z + r.w * s.w) < 1 - 1e-6;
 };
 
+/** One entry of a recording's `flight.track`: the flight after an input. */
+export const flightTrack = (f: FlightState | null): number[] | null =>
+  f && !f.waiting ? [f.wing.position.x, f.wing.position.y, f.wing.position.z, f.wing.heading, f.wing.bank, f.wing.speed, f.wing.climb, f.landedFor] : null;
+
 /**
  * Wraps a scene as the loop's stepper and remembers the inputs actually applied in the last REPORT_STEPS steps,
  * plus the pose and forward speed before the oldest one (the replay's spawn), and what moved the player between two
@@ -233,7 +237,7 @@ export function createStepRecorder(scene: Scene, capacity = REPORT_STEPS): Stepp
         rec.flight = {
           start: first.flight,
           changes: all.flatMap(({ flight: to }, tick) => (tick > 0 && phase(to) !== phase(all[tick - 1].flight) ? [{ tick, to }] : [])),
-          track: frames.map(({ flown: f }) => (f && !f.waiting ? [f.wing.position.x, f.wing.position.y, f.wing.position.z, f.wing.heading, f.wing.bank, f.wing.speed, f.wing.climb, f.landedFor] : null)),
+          track: frames.map((f) => flightTrack(f.flown)),
         };
       }
       return structuredClone(rec);

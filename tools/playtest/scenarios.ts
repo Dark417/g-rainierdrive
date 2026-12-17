@@ -1,6 +1,6 @@
 // Scripted playtest scenarios. Each drives a fixed control script and asserts what the car did, so a car that
 // ignores throttle, brake, steering or handbrake (or a scene without its test wall) fails (P0-14).
-import { createRng, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
+import { createRng, flightTrack, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld } from '../../src/engine/sim';
 import { ABOVE_GROUND, INVARIANTS, INVARIANTS_P2, ON_ROAD, followRoute, monkey, runHeadless, soarBot, type Bot, type Recording, type RunResult, type Violation } from '../../src/engine/testkit';
 import type { Vec3 } from '../../src/engine/sim';
@@ -184,6 +184,8 @@ async function driven(
     let spawn = scene.active.state().pose;
     let speed = 0;
     let inputs: ControlInput[] = [];
+    let flight: Recording['flight'];
+    let track: (number[] | null)[] = [];
     // The replay must start where the failing run did: a spawn() or reset() inside `body` restarts the recording there.
     const car = scene.active;
     const carSpawn = car.spawn.bind(car);
@@ -192,6 +194,7 @@ async function driven(
       spawn = pose;
       speed = forwardSpeed;
       inputs = [];
+      flight = undefined;
     };
     if (scene.reset) {
       const sceneReset = scene.reset.bind(scene);
@@ -200,15 +203,15 @@ async function driven(
         spawn = car.state().pose;
         speed = 0;
         inputs = [];
+        flight = undefined;
       };
     }
-    let flight: Recording['flight'];
     if (scene.getInOut) {
       const inOut = scene.getInOut.bind(scene);
       scene.getInOut = () => {
         const why = inOut(), start = why === null ? scene.flightState?.() : null;
         if (start) { // a take-off: the recording begins in the air
-          flight = { start, changes: [] };
+          flight = { start, changes: [], track: (track = []) };
           spawn = scene.active.state().pose;
           speed = 0;
           inputs = [];
@@ -222,6 +225,7 @@ async function driven(
       const before = scene.active.state().pose.position;
       inputs.push(i);
       scene.step(i);
+      if (flight) track.push(flightTrack(scene.flightState!()));
       const after = scene.active.state().pose.position;
       distanceM += Math.hypot(after.x - before.x, after.z - before.z);
       ticks++;

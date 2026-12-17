@@ -19,7 +19,7 @@
 ## 2026-12-16 20:56 · start mark: the three findings of the fourth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: fix the 2 P2 and the P3 of the fourth PC review (Codex) of PR #23, so that the lane can merge.
-- Status: in progress Fix #23, round 4. ✅ 1 flight through coarse terrain still drawn over the fine one · ✅ 2 F9 loses a vehicle change, teleport or R made while paused · ⬜ 3 play-test flight recordings without `flight.track` · ⬜ full check, label `needs-review`
+- Status: in progress Fix #23, round 4. ✅ 1 flight through coarse terrain still drawn over the fine one · ✅ 2 F9 loses a vehicle change, teleport or R made while paused · ✅ 3 play-test flight recordings without `flight.track` · ⏳ full check running since 03:15 UTC in the 02:55 session (about 35 min), then, label `needs-review`
 - Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
 - Verified: not run yet for this round; 0c3fa7f was green (see the entry below)
 - Review: `reports/review/Codex Review PR23 2026-12-16 Round 4.md`
