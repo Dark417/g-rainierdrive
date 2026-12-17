@@ -1,5 +1,5 @@
 // Bots: look at the vehicle state, return the controls for this tick (Design Doc 4.9).
-import { createRng, type ControlInput } from '../core';
+import { createRng, type ControlInput, type FlightState } from '../core';
 import type { Pose, Vec3 } from '../sim';
 import type { VehicleState } from '../vehicle';
 
@@ -13,6 +13,8 @@ export interface Recording {
   /** Forward speed at `spawn`, m/s; absent = 0. Same field `__rd.replay` reads. */
   speed?: number;
   inputs: ControlInput[];
+  /** The flight at the first input, for a run in the air, and the wing after every input. Same field `__rd.replay` reads. */
+  flight?: { start: FlightState; changes: []; track?: (number[] | null)[] };
 }
 
 const MIN_HOLD = 20; // ticks a random control set is held

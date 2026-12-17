@@ -19,7 +19,7 @@ const R = DEFAULT_CHARACTER.radius;
 export function canGetIn(scene: Scene): boolean {
   if (!scene.car || scene.active !== scene.person) return false;
   const a = scene.person!.state().pose.position, b = scene.car.state().pose.position;
-  return Math.hypot(a.x - b.x, a.z - b.z) < GET_IN_M && Math.abs(a.y - b.y) < 2;
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < GET_IN_M;
 }
 
 /** How far from the car the game starts on foot, m. */
@@ -53,6 +53,12 @@ export function startSpot(car: Pose, corridor: Corridor, goal: Vec3): Pose | nul
 function inBox(p: Vec3, at: Vec3, heading: number, half: { x: number; z: number }, grow: number): boolean {
   const dx = p.x - at.x, dz = p.z - at.z, s = Math.sin(heading), c = Math.cos(heading);
   return Math.abs(dx * c + dz * s) < half.x + grow && Math.abs(dx * s - dz * c) < half.z + grow && Math.abs(p.y - at.y) < 2.5;
+}
+
+/** Whether a person at `p` would stand in the car parked at `car`. */
+export function inParkedCar(p: Vec3, { position, rotation: q }: Pose): boolean {
+  const heading = Math.atan2(-2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), half = DEFAULT_CAR_PHYSICS.halfExtents;
+  return inBox(p, position, heading, half, R + 0.1);
 }
 
 /**

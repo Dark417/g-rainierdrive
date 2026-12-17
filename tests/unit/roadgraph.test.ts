@@ -226,3 +226,35 @@ describe('performance on a generated grid', () => {
     expect(g.route(1, N * N).length).toBe(2 * (N - 1) + 1);
   });
 });
+
+// Review PR #23, round 3, finding 1: a click on the big map may lie any distance from every road.
+describe('nearest road far from all roads', () => {
+  // nine short roads, 30 km apart
+  const at = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => [i * 30_000, j * 30_000]));
+  const g = buildRoadGraph(make(
+    Object.fromEntries(at.flatMap(([x, z], k) => [[2 * k + 1, ll(x, z)], [2 * k + 2, ll(x + 150, z + 40)]])),
+    at.map((_, k) => ({ id: k + 1, nodes: [2 * k + 1, 2 * k + 2] })),
+  ), enu);
+  const toEdge = (p: { x: number; z: number }, e: (typeof g.edges)[number]): number => {
+    const [a, b] = e.points, dx = b.x - a.x, dz = b.z - a.z;
+    const s = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(p.x - a.x - s * dx, p.z - a.z - s * dz);
+  };
+
+  it('is the nearest one, from everywhere', () => {
+    for (let k = 0; k < 120; k++) {
+      const reach = [40_000, 200_000][k % 2], p = { x: 30_000 + reach * Math.sin(k * 7.1), y: 0, z: 30_000 + reach * Math.sin(k * 3.3) };
+      const best = Math.min(...g.edges.map((e) => toEdge(p, e)));
+      expect(g.nearestEdge(p, { planar: true }).dist).toBeCloseTo(best, 3);
+      const node = g.nodes.get(g.nearestNode(p))!.pos;
+      expect(Math.hypot(node.x - p.x, node.z - p.z)).toBeCloseTo(Math.min(...[...g.nodes.values()].map((n) => Math.hypot(n.pos.x - p.x, n.pos.z - p.z))), 3);
+    }
+  });
+
+  it('is found at once from 10,000 km away', () => {
+    const t = performance.now();
+    const hit = g.nearestEdge({ x: 1e7, y: 0, z: 1e7 }, { planar: true });
+    expect(performance.now() - t).toBeLessThan(1000); // it took seconds: more than 100 million empty cells
+    expect(hit.dist).toBeCloseTo(Math.min(...g.edges.map((e) => toEdge({ x: 1e7, z: 1e7 }, e))), 3);
+  }, 60_000);
+});

@@ -3,31 +3,127 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-16 10:10 · from the cloud run that merges PR #22 · open
+## 2026-12-17 01:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #23, seventh review, label `reviewed`): `reports/review/Codex Review PR23 2026-12-17 Round 7.md`, 0 P1, 0 P2, 2 P3. The P3s do not block the merge; fixed after it, they go into the next lane.
+
+1. P3: a replay in the corridor scene that ends in a curve draws the motorcycle upright (`corridor-scene.ts:117-120`).
+2. P3: the menu test after a replay does not check what the menu shows (`cars.spec.ts:98-102`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), and mark its status in the report.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 23:35 · from PC review job (Codex) · done 15de717, 7729ef7
+
+**Fix these first** (PR #23, sixth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 6.md`, 0 P1, 2 P2.
+
+1. P2: the wing lands by the fine terrain, the floor of a flight by the higher of fine and coarse (`city-scene.ts:375-379`, `:397`); probably a small error, measure it first.
+2. P2: a replay that ends with getting out of the car does not draw the person (`debug.ts:530-535`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 22:35 · from PC review job (Codex) · done 85f9aa6, e51fc08
+
+**Fix these first** (PR #23, fifth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 5.md`, 0 P1, 2 P2.
+
+1. P2: F9 loses a reset inside one flight phase (paused: `R`, `E`, F9), so the replay ends at the old place (`debug.ts:236-240`).
+2. P2: the pilot stands in the air at a launch place when only the coarse terrain is loaded and it is lower than the preset height (`city-scene.ts:410`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 20:35 · from PC review job (Codex) · done c5702b9
+
+**Fix these first** (PR #23, fourth review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 4.md`, 0 P1, 2 P2, 1 P3.
+
+1. P2: while only some fine tiles of a site are built, a flight can go through the coarse terrain that is still drawn (`open-data.ts:830-833`, `city-scene.ts:377`, `:410`).
+2. P2: F9 loses a vehicle change made after the last simulation step, for example while paused (`debug.ts:217-225`).
+3. P3: play-test recordings of a flight have no `flight.track`, so a replay over other terrain differs (`scenarios.ts:213-216`).
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 19:40 · from PC review job (Codex) · done 2b6cec4, 0c3fa7f
+
+**Fix these first** (PR #23, third review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 3.md`, 0 P1, 2 P2.
+
+1. P2: a click on the big map far from all roads walks up to about 100 million empty grid cells and can freeze the game (`minimap.ts:325-326`, `roadgraph.ts:120-128`).
+2. P2: when only some DEM tiles of a site are missing, the coarse terrain stays drawn through the fine terrain that did load (`open-data.ts:588-591`, `:230`, `:790-794`).
+
+- Verify each finding, then fix it, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 17:40 · from PC review job (Codex) · done 853cba9
+
+**Fix this first** (PR #23, second review, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16 Round 2.md`, 0 P1, 1 P2.
+
+1. P2: the coarse terrain's `heightAt()` ignores the 150 m that `sinkUnderGround()` takes off in the shader, so a flight can land up to 150 m above the visible ground (`far.ts:337-339`).
+
+- Verify it, then fix it in one commit (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 15:40 · from PC review job (Codex) · done 4fa6008, 43f6090
+
+**Fix these first** (PR #23, label `needs-fixes`): `reports/review/Codex Review PR23 2026-12-16.md`, 0 P1, 2 P2, 1 P3.
+
+1. P2: `coarseHeightAt()` drops the height of the visible coarse terrain while the fine tile is still loading (`open-data.ts:828-831`).
+2. P2: a motorway shoulder is missing on one side when the centre line lies near a 200 m grid border (`sidewalk.ts:120`).
+3. P3: the fast path of `splitStrip()` has the same cause, half the road's width is not in the query (`sidewalk.ts:73-74`).
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #23: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that; 2 and 3 may share a commit.
+- Then rerun the check and label the pull request `needs-review` again.
+- Not done by this job: the three "PC only" browser tests.
+
+## 2026-12-16 13:10 · from PC review job (Codex) · done 36ee206
+
+**Fix these first** (merged PRs #16 to #22, all reviewed now): the reports `reports/review/Codex Review PR<n> 2026-12-16.md`.
+
+| PR | Findings | Start with |
+|---|---|---|
+| #19 on foot | 1 P1, 6 P2, 2 P3 | **1 (P1): getting out near the 5 km origin shift moves the car 5 km away** |
+| #18 motorcycles | 3 P2, 3 P3 | colliders 2 and 3 |
+| #20 paraglider | 5 P2, 1 P3 | 1 (landing on the first tick), 3 |
+| #16 map, roadside | 5 P2, 3 P3 | 2 (wrong way on a one-way road) |
+| #21 terrain from the air | 3 P2, 1 P3 | 2, together with #16 finding 3 (same cause: missing DEM) |
+| #17 far ridges | 2 P2 | 1 |
+| #22 P13 proposal | 5 P2, 1 P3 | correct the plan (2 to 6) before the user answers its cards; write no P13 code |
+
+- Verify each finding, then fix P1 and P2, one commit each (`Fix #<pr>: <finding>`), with a test that is red before the fix, and mark its status in the report. P3 after that.
+- The F9 replay findings belong together (#18 finding 1; #19 findings 2, 3, 4; #20 findings 2, 4). If a fix changes the format of saved recordings in a way that is not add-only, write a decision card.
+- This lane (`claude/p12-review-fixes`) was opened by the review job because no lane was open: fix here.
+- Not done by this job: the three "PC only" browser tests, and the tags `p11-done` and `p12-done` (P11 has an open P1).
+
+## 2026-12-16 10:10 · from the cloud run that merges PR #22 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #22** (when its label is `review-pending`: merged by the user's rule, no review since 09:20). Docs only: the proposal `docs/proposals/P13 Plan.md`. For the PC review job: check its numbers against the code and the road data. Findings become tasks here.
 
-## 2026-12-16 07:31 · from the cloud run that merges PR #21 · open
+## 2026-12-16 07:31 · from the cloud run that merges PR #21 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #21** (when its label is `review-pending`: merged by the user's rule, no review since 06:51). For the PC review job: review `claude/p12-f4-far-shards` against 791a492 (dark pieces of terrain seen from the air: the horizon sheet's depths are cleared, the coarse terrain is split along a site's tiles), then tag `p12-done` if the wingsuit may stay out of the phase. Findings become tasks here.
 
-## 2026-12-16 07:03 · from the cloud run that merged PR #20 · open
+## 2026-12-16 07:03 · from the cloud run that merged PR #20 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #20** (merged at 791a492 by the user's rule: no review for 61 minutes after its last code change; label `review-pending`). For the PC review job: review `60f01e6..791a492` (P12, paraglider), and run the three "PC only" browser tests. Worth a close look: `drawPolygons` and the early stop of `SegIndex.inside` in `corridor.ts`, changed last. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
 
-## 2026-12-16 03:10 · from the cloud run that merged PR #19 · open
+## 2026-12-16 03:10 · from the cloud run that merged PR #19 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #19** (merged at 60f01e6 by the user's rule: no review for 69 minutes after `needs-review`; label `review-pending`). For the PC review job: review `d23a7d6..60f01e6` (P11, on foot), then tag `p11-done`. GitHub's Codex review failed on it: usage limit. Findings become tasks here.
 
-## 2026-12-16 02:38 · from the cloud run that merged PR #18 · open
+## 2026-12-16 02:38 · from the cloud run that merged PR #18 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #18** (merged at d23a7d6 by the user's rule: the PC was off, no review for 66 minutes after `needs-review`; label `review-pending`). For the PC review job: review `a1507db..d23a7d6` (motorcycles). GitHub's Codex review did not run on #18 and #19: its usage limit is reached. Findings become tasks here.
 
-## 2026-12-16 00:45 · from the cloud run that merged PR #16 · open
+## 2026-12-16 00:45 · from the cloud run that merged PR #16 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #16** (merged at a1507db by the user's rule: no review since `needs-review` of 2026-12-15 18:56; label `review-pending`). For the PC review job: review `f3149e9..a1507db`, and run the three "PC only" browser tests. Its last three commits are about the load time: typed arrays in `profile.ts` and `SegIndex`, `deferFrom` in `chunks.ts`. Findings become tasks here.
 
-## 2026-12-15 23:25 · from the cloud run that merged PR #17 · open
+## 2026-12-15 23:25 · from the cloud run that merged PR #17 · done for the review (findings in the entry of 2026-12-16 13:10)
 
 **Review pending for PR #17** (merged at f3149e9 on 2026-12-15 21:33 by the user's rule: no review for 113 minutes after `needs-review`; label `review-pending`). For the PC review job: review `8d6c0a7..f3149e9`. Its first review (2 P2) and findings 3 and 4 of PR #15 round 4 are fixed in it; findings become tasks here.
 

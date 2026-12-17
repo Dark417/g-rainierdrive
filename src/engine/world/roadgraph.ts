@@ -76,6 +76,9 @@ function nearOnSeg(p: Vec3, a: Vec3, b: Vec3): { s: number; d: number } {
   return { s, d: Math.hypot(p.x - (a.x + s * dx), p.z - (a.z + s * dz)) };
 }
 
+/** So many rings of cells a search walks whole (10 km), none when it starts farther out; after that it looks only at the cells that hold something. */
+const WALK_RINGS = 50;
+
 /** Uniform grid of item ids; query expands ring by ring until no unseen cell can beat the best hit. */
 class Grid {
   private cells = new Map<string, number[]>();
@@ -118,13 +121,28 @@ class Grid {
     // Rings closer than the grid's bounds hold no cell: start at the first one that can (a point far from every road,
     // e.g. a statewide teleport on the Seattle-only corridor, used to walk every empty ring).
     const gap = Math.max(this.minX - p.x, p.x - this.maxX, this.minZ - p.z, p.z - this.maxZ, 0);
-    for (let r = Math.max(0, Math.floor(gap / CELL) - 1); r <= maxR; r++) {
+    const r0 = Math.max(0, Math.floor(gap / CELL) - 1), r1 = r0 > WALK_RINGS ? r0 : r0 + WALK_RINGS;
+    for (let r = r0; r < Math.min(r1, maxR + 1); r++) {
       if (bestD <= (r - 1) * CELL) break;
       // only the ring's own cells, in the order a full sweep (i, then j ascending) meets them
       for (let i = ci - r; i <= ci + r; i++) {
         if (i === ci - r || i === ci + r) for (let j = cj - r; j <= cj + r; j++) visit(i, j);
         else { visit(i, cj - r); if (r > 0) visit(i, cj + r); }
       }
+    }
+    if (r1 > maxR || bestD <= (r1 - 1) * CELL) return best;
+    // Wider rings are long and nearly empty (8 s for a point 1,000 km away): go on with the filled cells alone, in the same order.
+    const rings = new Map<number, [number, number][]>();
+    for (const k of this.cells.keys()) {
+      const at = k.indexOf(','), i = Number(k.slice(0, at)), j = Number(k.slice(at + 1));
+      const r = Math.max(Math.abs(i - ci), Math.abs(j - cj));
+      if (r < r1) continue;
+      const ring = rings.get(r);
+      if (ring) ring.push([i, j]); else rings.set(r, [[i, j]]);
+    }
+    for (const r of [...rings.keys()].sort((a, b) => a - b)) {
+      if (bestD <= (r - 1) * CELL) break;
+      for (const [i, j] of rings.get(r)!.sort((a, b) => a[0] - b[0] || a[1] - b[1])) visit(i, j);
     }
     return best;
   }

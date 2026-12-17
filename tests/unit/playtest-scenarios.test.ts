@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ControlInput, GameDefinition, Scene } from '../../src/engine/core';
+import { createDebugApi, type ControlInput, type GameDefinition, type Scene } from '../../src/engine/core';
 import { INVARIANTS, runHeadless } from '../../src/engine/testkit';
+import { createPhysicsWorld } from '../../src/engine/sim';
 import { createCar } from '../../src/engine/vehicle';
 import { createFlatScenery } from '../../src/engine/scenery';
 import { carPhysics, cityWorld, createCityScene, createCorridorScene, game, roadWorld } from '../../src/games/rainier-drive';
@@ -248,3 +249,41 @@ describe('city scenarios (P2-6)', () => {
     expect(r.violations.length).toBeGreaterThan(0);
   }, 120_000);
 });
+
+// Review PR #20, finding 6: the recording of a failed flight starts in the air, not with the car.
+it('a failed flight of the bot is recorded from its take-off on', async () => {
+  const sinking: GameDefinition = {
+    ...game,
+    scenes: {
+      [CITY]: async (ctx): Promise<Scene> => {
+        const scene = await game.scenes[CITY](ctx), step = scene.step.bind(scene);
+        let n = 0;
+        return Object.assign(scene, {
+          step(i: ControlInput) {
+            step(i);
+            if (++n !== 200) return;
+            const f = scene.flightState!()!, p = f.wing.position;
+            scene.trackFlight!({ ...f.wing, position: { ...p, y: p.y - 400 } }, 0); // into the ground
+          },
+        });
+      },
+    },
+  };
+  const { ok, recording, violations } = await CITY_SCENARIOS.find((s) => s.name === 'soar-camp-muir')!.run(sinking, { ticks: 400 });
+  expect(ok).toBe(false);
+  expect(recording.flight!.start).toMatchObject({ launch: 'campMuir', waiting: false });
+  expect(recording.spawn.position).toEqual(recording.flight!.start.wing.position);
+  expect(recording.inputs.length).toBeGreaterThan(199);
+  // Review PR #23, round 4, finding 3: the failure comes back where the land of Camp Muir is not known.
+  const physics = await createPhysicsWorld(), scene = await game.scenes[CITY]({ physics, view: null });
+  try {
+    createDebugApi({ scene, loop: { setPaused() {} }, keyTarget: { addEventListener() {} } } as unknown as Parameters<typeof createDebugApi>[0]).replay(JSON.parse(JSON.stringify(recording)));
+    const there = violations[0].state.pose.position, here = scene.active.state();
+    expect(scene.active.kind).toBe('paraglider');
+    expect(Math.hypot(here.pose.position.x - there.x, here.pose.position.y - there.y, here.pose.position.z - there.z)).toBeLessThan(0.01);
+    expect(here.onGround).toBe(violations[0].state.onGround);
+  } finally {
+    scene.dispose();
+    physics.dispose();
+  }
+}, 60_000);

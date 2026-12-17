@@ -97,4 +97,26 @@ describe('motorcycles in NPC traffic (P10-F11-T2)', () => {
     expect(await drive('motorcycle', 0)).toBe(-1);
     expect(await drive('sedan', 0)).toBe(-1);
   });
+
+  // Review PR #18, findings 2 and 3.
+  it('keeps the box of a motorcycle one scrapes along, and gives the same id another size when its body changes', async () => {
+    const physics = await createPhysicsWorld(), pool = createTrafficColliders(physics, 2);
+    const solidAt = (v: NpcVehicle, player: { x: number; y: number; z: number }, x: number, z = 0): boolean => {
+      pool.sync([v], player);
+      physics.step();
+      return physics.raycastDown({ x, y: 10, z }, 20) !== null;
+    };
+    const bike = npc(1, 'motorcycle', 0, 0), sedan = npc(1, 'sedan', 0, 0);
+    for (const x of [1.35, 0.8, 0.5]) expect(solidAt(bike, { x, y: 1, z: 0 }, 0), `the player ${x} m beside it`).toBe(true);
+    expect(solidAt(sedan, { x: 1.2, y: 1, z: 0 }, 0), 'a motorcycle beside a car').toBe(true);
+    expect(solidAt(bike, { x: 0.2, y: 1, z: 0.3 }, 0), 'the player in its middle').toBe(false);
+    expect(solidAt({ ...sedan, heading: Math.PI / 2 }, { x: 1.5, y: 1, z: 0 }, 0), 'in the middle of a car that stands across').toBe(false);
+    // a restored snapshot: the same id, another body
+    const far = { x: 20, y: 1, z: 0 };
+    expect(solidAt(sedan, far, 0.7)).toBe(true);
+    expect(solidAt(bike, far, 0.7)).toBe(false);
+    expect(solidAt(bike, far, 0.2)).toBe(true);
+    expect(solidAt(sedan, far, 0.7)).toBe(true);
+    physics.dispose();
+  });
 });

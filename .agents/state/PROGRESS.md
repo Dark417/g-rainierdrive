@@ -16,6 +16,390 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 00:35 · handoff: the two findings of the sixth review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ both confirmed and fixed: 15de717 (the wing lands on the higher one of fine and coarse terrain on a steep slope; the error was at most 0.4 m), 7729ef7 (a replay draws the player where it ends, also when no step follows); status in `reports/review/Codex Review PR23 2026-12-16 Round 6.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 7729ef7 · typecheck green; unit 623/623; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; 15de717 and 7729ef7 wait for the seventh review of #23 since 00:35 (06:35 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 07:36 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 45 minutes on a cloud machine and writes nothing to git meanwhile: say in the top entry when it started. The terrain fixes were checked with a tile server in memory or fixed heights, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 23:58 · start mark: the two findings of the sixth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 6. ✅ 1 the wing lands by the fine terrain, the floor is the higher of fine and coarse · ✅ 2 a replay that ends with getting out of the car does not draw the person · ⏳ full check running since 06:02 UTC (about 45 min), then label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; e51fc08 was green: unit 621/621; e2e 73/74; acceptance 88/88 headless, 21/23 in the browser; red only the three PC-only tests
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 6.md`
+- Next: the two fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: this session runs until 07:55 UTC; a run that starts before that should leave the lane to it
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
+## 2026-12-16 23:26 · handoff: the two findings of the fifth review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 03:55 UTC)
+
+- Goal: fix the 2 P2 of the fifth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ both confirmed and fixed: 85f9aa6 (F9 keeps a reset and a new take-off inside one flight), e51fc08 (the pilot stands on the coarse terrain also where it is lower than the launch place); status in `reports/review/Codex Review PR23 2026-12-16 Round 5.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: e51fc08 · typecheck green; unit 621/621; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; 85f9aa6 and e51fc08 wait for the sixth review of #23 since 23:27 (05:27 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 06:28 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes about 45 minutes on a cloud machine and writes nothing to git meanwhile: say in the top entry when it started. The terrain fixes were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 22:40 · start mark: the two findings of the fifth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 03:55 UTC)
+
+- Goal: fix the 2 P2 of the fifth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 5. ✅ 1 F9 loses a reset inside one flight phase · ✅ 2 the pilot stands in the air at a launch place over lower coarse terrain · ⏳ full check running since 04:45 UTC in the 03:55 session (about 45 min), then label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; c5702b9 was green a second time in this session: unit 619/619; e2e 73/74; acceptance 88/88 headless, 21/23 in the browser; red only the three PC-only tests (the P1 load test passed)
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 5.md`
+- Next: the two fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: this session runs until 05:55 UTC; a run that starts before that should leave the lane to it
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
+## 2026-12-16 22:07 · handoff: the three findings of the fourth review of PR #23 fixed, full check done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the fourth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ all confirmed and fixed: 6083a16 (a flight stays above the coarse terrain while it is still drawn over the fine one), c45a56f (F9 keeps what was done after the last step: another vehicle, a teleport, R, out of the car, a launch place), c5702b9 (play-test recordings of a flight hold the wing after every input); status in `reports/review/Codex Review PR23 2026-12-16 Round 4.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: c5702b9 · typecheck green; unit 619/619; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 20/23, red: the two PC-only P2 tests, and the P1 load test once with 5,063 ms (limit 5,000). Run again alone it passed every time; nine loads each with the code before and after this round: median 4.2 s and 4.1 s, so it is this machine, not the fixes
+- Review: #16 to #23 reviewed, findings fixed; 6083a16, c45a56f and c5702b9 wait for the fifth review of #23 since 22:07 (04:07 UTC)
+- Next: 1. The 03:55 session started the same full check again: not needed, the result is above. 2. #23: `reviewed`, or 60 minutes without a review (from 05:09 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 3. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes about 50 minutes on a cloud machine (unit alone 20) and writes nothing to git meanwhile: a run started an hour later takes it for dead. Vite refuses a second dev server of the same folder for some seconds after a Playwright run ("Found another Vite dev process"): wait, it is no test result. The terrain fixes were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 20:56 · start mark: the three findings of the fourth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the fourth PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 4. ✅ 1 flight through coarse terrain still drawn over the fine one · ✅ 2 F9 loses a vehicle change, teleport or R made while paused · ✅ 3 play-test flight recordings without `flight.track` · ⏳ full check started again at 03:57 UTC in the 03:55 session (the 03:15 one left no result; about 35 min), then label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; 0c3fa7f was green (see the entry below)
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 4.md`
+- Next: the three fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine: run it in the background
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
+## 2026-12-16 20:27 · handoff: the two findings of the third review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: fix the two P2 of the third PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ both confirmed and fixed: 2b6cec4 (a click on the big map far from all roads no longer walks empty grid cells: at most 0.2 s from any distance), 0c3fa7f (one tile without elevation no longer keeps the coarse terrain drawn through a whole site); status in `reports/review/Codex Review PR23 2026-12-16 Round 3.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 0c3fa7f · typecheck green; unit 615/615; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; 2b6cec4 and 0c3fa7f wait for the fourth review of #23 since 20:28 (02:28 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 03:30 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes about 35 minutes on a cloud machine (unit alone 15): run it in the background. The terrain fixes were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 19:45 · start mark: the two findings of the third review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: fix the two P2 of the third PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23, round 3. ✅ 1 far click on the big map walks empty grid cells · ✅ 2 coarse terrain drawn through the fine one when part of a site has no elevation · ⏳ full check running since 01:46 UTC in the 00:55 session (about 1 h), then label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: not run yet for this round; 853cba9 was green (see the entry below)
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 3.md`
+- Next: the two fixes, one commit each, with a test that is red before
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1, the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine: run it in the background
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5)
+
+## 2026-12-16 18:30 · handoff: the finding of the second review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
+
+- Goal: fix the one P2 of the second PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ confirmed and fixed (853cba9): beside plain ground the coarse terrain's height is now the drawn one, it was 150 m too high; status in `reports/review/Codex Review PR23 2026-12-16 Round 2.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 853cba9 · typecheck green; unit 612/612; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; 853cba9 waits for the third review of #23 since 18:30 (00:30 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 01:30 UTC on 2026-12-17) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21, #23, its second round too) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC. Start the browser acceptance tests only when the e2e server has stopped: right after it, the new server refuses to start (`vite:command-lock`) and no test runs
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 17:50 · in progress: Fix #23 round 2, the sunk coarse terrain · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
+
+- Goal: fix the one P2 of the second PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress: ✅ confirmed (150.0 m off) and fixed in this commit, test red before; ⬜ full check, ⬜ label `needs-review`, ⬜ handoff
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: this commit · typecheck green, the 4 terrain test files 17/17; the full check is running
+- Review: `reports/review/Codex Review PR23 2026-12-16 Round 2.md`, 0 P1, 1 P2
+- Next: the full check (unit, e2e, acceptance P0 to P9), then `needs-review`
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21, #23) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 16:41 · handoff: the findings of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
+- Status: ✅ all 3 confirmed and fixed, each with a test that was red before (4fa6008, 43f6090); status in `reports/review/Codex Review PR23 2026-12-16.md`
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 43f6090 · typecheck green; unit 611/611; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88; acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #23 reviewed, findings fixed; the two fix commits of #23 wait for the second review since 16:41 (22:41 UTC)
+- Next: 1. #23: `reviewed`, or 60 minutes without a review (from 23:41 UTC) and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 15 to 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21, #23) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7 (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 16:12 · Fix #23: findings 2 and 3 · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23. Steps: ✅ finding 1 (height of the coarse terrain while the fine one loads) · ✅ findings 2 and 3 (half the road's width in the query, one commit) · ⬜ full check · ⬜ label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: 36ee206 full check green (except PC-only); `vitest run open-data-terrain city-land roadside` green, the new tests red before; full check running
+- Review: #23 reviewed on aabe806: 0 P1, 2 P2, 1 P3
+- Next: the full check (unit, e2e, acceptance), then label `needs-review`
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine: run it in the background
+- For the user: nothing new
+
+## 2026-12-16 16:08 · Fix #23: finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23. Steps: ✅ finding 1 (height of the coarse terrain while the fine one loads) · ⬜ findings 2 and 3 (half the road's width in the query, one commit) · ⬜ full check · ⬜ label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: 36ee206 full check green (except PC-only); finding 1: `vitest run open-data-terrain city-land` green, red before
+- Review: #23 reviewed on aabe806: 0 P1, 2 P2, 1 P3
+- Next: findings 2 and 3, a test that is red first
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine: run it in the background
+- For the user: nothing new
+
+## 2026-12-16 16:02 · Fix #23 (findings 1 to 3) · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: fix the 2 P2 and the P3 of the PC review (Codex) of PR #23, so that the lane can merge.
+- Status: in progress Fix #23. Steps: ⬜ finding 1 (height of the coarse terrain while the fine one loads) · ⬜ findings 2 and 3 (half the road's width in the query, one commit) · ⬜ full check · ⬜ label `needs-review`
+- Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
+- Verified: 36ee206 full check green (except PC-only); the new commits not run yet
+- Review: #23 reviewed on aabe806: 0 P1, 2 P2, 1 P3
+- Next: finding 1, a test that is red first
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine: run it in the background
+- For the user: nothing new
+
+## 2026-12-16 15:13 · handoff: all findings of PRs #16 to #22 handled, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the findings of the PC review (Codex) of PRs #16 to #22 before anything new starts.
+- Status: ✅ 41 findings verified, all confirmed: 1 P1, 29 P2, 11 P3; 40 fixed, 1 (#22 finding 1) is about a merge that already happened: the rule is followed from here on · each has its status in `reports/review/Codex Review PR<n> 2026-12-16.md` · findings with one cause share a commit (the F9 recording; missing elevation tiles; the far ridges)
+- Branch: claude/p12-review-fixes · PR: #23 needs-review · Base: main@58dbf30
+- Verified: 36ee206 · typecheck green; unit 607/607; e2e 73/74, red: `fps.spec` (PC-only); acceptance headless 88/88 (with the headless play-test); acceptance in the browser 21/23, red: the two PC-only P2 tests (no scenery cache here)
+- Review: #16 to #22 reviewed, findings fixed here; #23 needs-review since 15:13
+- Next: 1. #23: `reviewed`, or 60 minutes without a review and still green: merge it, label `review-pending` in the second case; then the tags `p11-done` and `p12-done` (a cloud run cannot push tags). 2. Nothing else is approved: no new lane without an answer to the cards or a new inbox entry; do not repeat the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: `vitest run tests/unit` takes 19 minutes on a cloud machine and prints nothing until the end: run it in the background. The terrain fixes (#16, #20, #21) were checked with a tile server in memory, not with the real scenery cache: look at Paradise and at a flight from Camp Muir on the PC
+- For the user: 1. Answer the cards in `docs/proposals/P13 Plan.md` section 7, corrected after the review (my recommendation: S1 to S8 all A). 2. Fly once (`T`, "Fly: Camp Muir", `E`) and say whether it feels good (card G5). 3. Turn the PC on for `npx tsx tools/fetch-roads.ts`, `npx tsx tools/fetch-areas.ts` and the frame times of P10-F12-T1. 4. Motorways now have an 0.8 m shoulder inside the rail; say so if you want it wider
+
+## 2026-12-16 14:46 · Fix #22: decision rows, design doc; a red check blocks a merge, also after 60 minutes · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #22 finding 1. Still open in `reports/review/`: none
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: typecheck green; `vitest run tests/unit` 607/607; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:27 · Fix #22: the P13 plan: parking and lanes by one rule, NPCs drive past parked cars, old recordings without them, F3 after F2 · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #22 finding 2, 3, 4, 5, 6. Still open in `reports/review/`: #22: 1 (P2)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: docs only; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:26 · Fix #19, #18: the ten minutes on foot check the NPCs' boxes against the parked car; the car's physics against places from before the motorcycle · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #19 finding 9 · #18 finding 5. Still open in `reports/review/`: #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run motorcycle on-foot-scene -t 'before there were|10 minutes'` green, `vitest run backdrop-swap` green, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:25 · Fix #17, #21: ridge joints count from the camera, silhouettes end at the bent side of a tile, mist stays behind far ridges · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #17 finding 1, 2 · #21 finding 3. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run backdrop* high*` 30/30, `playwright test backdrop.spec.ts` 4/4, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:23 · Fix #16: one road keeps one roadside material across the city limit · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #16 finding 7. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run roadside sidewalk` 9/9, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:22 · Fix #16: motorways and ramps have a visible shoulder · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #16 finding 4. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #16: 7 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run roadside` 4/4, screenshot on I-5 looked at, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:19 · Fix #16: a map click goes to the nearest road from anywhere; the end of a one-way road keeps its direction · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #16 finding 1, 2, 8. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #16: 4 (P2), 7 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run map-teleport corridor* teleport*` 46/46, `playwright test map-teleport` green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:15 · Fix #20, #16: a flight lands on the land one sees and survives finer land before its first step; trees follow the terrain · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #20 finding 1, 3, 5 · #16 finding 6. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #16: 1 (P2), 2 (P2), 4 (P2), 7 (P3), 8 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run city-land city-start flight-scene` green, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:12 · Fix #16, #21: missing elevation is filled from a coarser tile, heights follow the drawn triangles, a parent tile gives way · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #16 finding 3, 5 · #21 finding 1, 2, 4. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #20: 1 (P2), 3 (P2), 5 (P2) · #16: 1 (P2), 2 (P2), 4 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 3 (P2) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run open-data-terrain scenery-*` 25/25, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:10 · Fix #20: a failed flight of the bot is recorded from its take-off on · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #20 finding 6. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #20: 1 (P2), 3 (P2), 5 (P2) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run playtest-scenarios -t 'failed flight'` green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:10 · Fix #18: the car menu shows what is driven, also after a replay · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #18 finding 4, 6. Still open in `reports/review/`: #19: 9 (P3) · #18: 5 (P3) · #20: 1 (P2), 3 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `playwright test cars.spec.ts -g motorcycle` green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:10 · Fix #18: an NPC's box goes only when the player is inside it, and takes the size of its body · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #18 finding 2, 3. Still open in `reports/review/`: #19: 9 (P3) · #18: 4 (P3), 5 (P3), 6 (P3) · #20: 1 (P2), 3 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run traffic-motorcycle traffic-collision traffic-review` 20/20; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:09 · Fix #19, #18, #20: an F9 recording holds jumps, another vehicle, a running start and the flown path · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #19 finding 2, 3, 4 · #18 finding 1 · #20 finding 2, 4. Still open in `reports/review/`: #19: 9 (P3) · #18: 2 (P2), 3 (P2), 4 (P3), 5 (P3), 6 (P3) · #20: 1 (P2), 3 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run replay* character on-foot* motorcycle` 45/45, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:02 · Fix #19: no getting out of a sliding car, R never into the parked car, 3 m in all directions · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #19 finding 6,7,8. Still open in `reports/review/`: #19: 2 (P2), 3 (P2), 4 (P2), 9 (P3) · #18: 1 (P2), 2 (P2), 3 (P2), 4 (P3), 5 (P3), 6 (P3) · #20: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run on-foot-rules on-foot-exit on-foot-scene` 16/16, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:00 · Fix #19: on foot the keys follow the direction one sees · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #19 finding 5. Still open in `reports/review/`: #19: 2 (P2), 3 (P2), 4 (P2), 6 (P2), 7 (P2), 8 (P3), 9 (P3) · #18: 1 (P2), 2 (P2), 3 (P2), 4 (P3), 5 (P3), 6 (P3) · #20: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run foot-camera camera camera-snap acceptance/P0/camera` 27/27; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:00 · Fix #19: getting out where the origin moves leaves the car in its place · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first; P3 after that.
+- Status: in progress. Done now: #19 finding 1. Still open in `reports/review/`: #19: 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P2), 7 (P2), 8 (P3), 9 (P3) · #18: 1 (P2), 2 (P2), 3 (P2), 4 (P3), 5 (P3), 6 (P3) · #20: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3) · #16: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3), 7 (P3), 8 (P3) · #21: 1 (P2), 2 (P2), 3 (P2), 4 (P3) · #17: 1 (P2), 2 (P2) · #22: 1 (P2), 2 (P2), 3 (P2), 4 (P2), 5 (P2), 6 (P3)
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: `vitest run on-foot-origin on-foot-scene` 8/8, typecheck green; full check not run yet on this lane
+- Review: #16 to #22 reviewed; fixes not reviewed yet
+- Next: the next open finding in the order #19, #18, #20, #16, #21, #17, #22; then the full check
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
+## 2026-12-16 14:00 · Status: in progress review fixes of PRs #16 to #22 · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: fix the verified P1 and P2 findings of the PC review (Codex), one commit each, with a test that is red first.
+- Status: in progress. Steps: [ ] #19 (1 P1, 6 P2) [ ] #18 (3 P2) [ ] #20 (5 P2) [ ] #16 (5 P2) [ ] #21 (3 P2) [ ] #17 (2 P2) [ ] #22 (plan text) [ ] P3 findings [ ] full check
+- Branch: claude/p12-review-fixes · PR: #23 draft · Base: main@58dbf30
+- Verified: nothing yet on this lane
+- Review: #16 to #22 reviewed (findings open in `reports/review/`)
+- Next: the first finding that is still `open` in `reports/review/Codex Review PR19 2026-12-16.md`, then the order of the inbox entry 2026-12-16 13:10
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1: waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, P10-F12-T1 and the road data of inbox 02:54: need the PC
+- Watch out: the findings are Codex's; each one is verified in the code before it is fixed
+- For the user: nothing new
+
 ## 2026-12-16 10:10 · handoff: nothing approved to start, PR #22 checked for the merge · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: no approved task can start; bring the P13 proposal (docs only) to `main` by the review rule.

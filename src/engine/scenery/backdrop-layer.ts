@@ -28,21 +28,28 @@ export const backdropDrop = (d: number): number => Math.max(0, curvatureDrop(d) 
 /** Snow: up to `most` of this colour from 2,000 to 3,000 m above the sea, by the height of the pixel (a curtain has no vertices there). */
 const SNOW = { color: new Color().setRGB(0.8, 0.86, 0.93, SRGBColorSpace), from: 2000, full: 3000, most: 0.7 };
 
-/** A tile's corners in plan, x and z: north-west, north-east, south-east, south-west. Its edges are not parallel to the axes. */
-type Quad = readonly number[];
-const NO_TILE: Quad = [0, 0, 0, 1, 1, 1, 1, 0]; // the wrong way round: nothing lies in it
-function cornersOf(P: ArrayLike<number>): Quad {
-  const best = [-Infinity, -Infinity, -Infinity, -Infinity], out: number[] = new Array(8).fill(0);
-  for (let v = 0; v < P.length; v += 3) {
-    const x = P[v], z = P[v + 2];
-    [-x - z, x - z, x + z, z - x].forEach((far, c) => { if (far > best[c]) { best[c] = far; out[c * 2] = x; out[c * 2 + 1] = z; } });
-  }
-  return out;
+/**
+ * A tile's border in plan: its corners, x and z (north-west, north-east, south-east, south-west), and how far (m) the
+ * middle of its north, east, south and west side lies outside the straight line between them. The sides are not parallel
+ * to the axes, and the projection bends the northern and southern ones by up to 15 m.
+ */
+export interface TileOutline { corners: readonly number[]; bulge: readonly number[] }
+const NO_TILE: TileOutline = { corners: [0, 0, 0, 1, 1, 1, 1, 0], bulge: [0, 0, 0, 0] }; // the wrong way round: nothing lies in it
+/** `P` = a square grid of points, row by row from the north-west. */
+export function tileOutline(P: ArrayLike<number>): TileOutline {
+  const n = Math.round(Math.sqrt(P.length / 3)), end = n - 1, mid = end >> 1;
+  const at = (row: number, col: number): [number, number] => [P[(row * n + col) * 3], P[(row * n + col) * 3 + 2]];
+  const c = [at(0, 0), at(0, end), at(end, end), at(end, 0)], m = [at(0, mid), at(mid, end), at(end, mid), at(mid, 0)];
+  const bulge = c.map(([ax, az], k) => {
+    const [bx, bz] = c[(k + 1) % 4], [x, z] = m[k];
+    return -((bx - ax) * (z - az) - (bz - az) * (x - ax)) / Math.hypot(bx - ax, bz - az);
+  });
+  return { corners: c.flat(), bulge };
 }
-/** The same test as in the shader below. */
-const inQuad = (q: Quad, x: number, z: number): boolean => [0, 2, 4, 6].every((a) => {
-  const b = (a + 2) % 8;
-  return (q[b] - q[a]) * (z - q[a + 1]) - (q[b + 1] - q[a + 1]) * (x - q[a]) >= 0;
+/** The same test as in the shader below: each side is the parabola through its corners and its middle. */
+export const inOutline = ({ corners: q, bulge }: TileOutline, x: number, z: number): boolean => [0, 2, 4, 6].every((a) => {
+  const b = (a + 2) % 8, ex = q[b] - q[a], ez = q[b + 1] - q[a + 1], px = x - q[a], pz = z - q[a + 1], l2 = ex * ex + ez * ez, t = (px * ex + pz * ez) / l2;
+  return ex * pz - ez * px >= -bulge[a / 2] * Math.sqrt(l2) * 4 * t * (1 - t);
 });
 
 interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -68,9 +75,9 @@ export function createBackdropLayer(data: BackdropJson, enu: TileProjector, high
   const group = new Group();
   // The one switch: terrain is drawn inside this circle, the silhouettes outside it and where no tile lies (a tile is
   // 27 km wide: whole tiles would show a summit 40 km away twice). Both shaders clip by it, pixel by pixel.
-  // `quads` = the corners of the tiles that reach into the circle, two vectors a tile; the rest are empty.
-  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, quads: Array.from({ length: MAX_TILES * 2 }, () => new Vector4()) };
-  const setQuad = (n: number, q: Quad): void => { clip.quads[n * 2].fromArray(q as number[]); clip.quads[n * 2 + 1].fromArray(q as number[], 4); };
+  // `quads` = the outlines of the tiles that reach into the circle, three vectors a tile; the rest are empty.
+  const clip = { eye: new Vector2(), radius: BACKDROP_SWAP_M, quads: Array.from({ length: MAX_TILES * 3 }, () => new Vector4()) };
+  const setQuad = (n: number, { corners, bulge }: TileOutline): void => { [...corners, ...bulge].forEach((v, k) => clip.quads[n * 3 + (k >> 2)].setComponent(k % 4, v)); };
   const ridgeMaterial = (radius: number): MeshBasicMaterial => {
     const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
     mat.customProgramCacheKey = () => `ridges from ${radius}`; // the radius is written into the shader
@@ -79,13 +86,13 @@ export function createBackdropLayer(data: BackdropJson, enu: TileProjector, high
       s.uniforms.clipQuads = { value: clip.quads };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt;\nvarying float vAlt;\nvarying vec2 vPlan;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = alt;\nvPlan = position.xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 2}];
-bool leftOf(vec2 a, vec2 b) { vec2 e = b - a, p = vPlan - a; return e.x * p.y - e.y * p.x < 0.0; }`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAlt;\nvarying vec2 vPlan;\nuniform vec2 clipEye;\nuniform vec4 clipQuads[${MAX_TILES * 3}];
+bool leftOf(vec2 a, vec2 b, float bulge) { vec2 e = b - a, p = vPlan - a; float t = dot(p, e) / dot(e, e); return e.x * p.y - e.y * p.x < -bulge * length(e) * 4.0 * t * (1.0 - t); }`)
         .replace('void main() {', `void main() {
 if (distance(vPlan, clipEye) < ${radius}.0) {
-  for (int i = 0; i < ${MAX_TILES * 2}; i += 2) {
-    vec4 n = clipQuads[i], s = clipQuads[i + 1]; // north-west and north-east, south-east and south-west
-    if (!leftOf(n.xy, n.zw) && !leftOf(n.zw, s.xy) && !leftOf(s.xy, s.zw) && !leftOf(s.zw, n.xy)) discard;
+  for (int i = 0; i < ${MAX_TILES * 3}; i += 3) {
+    vec4 n = clipQuads[i], s = clipQuads[i + 1], h = clipQuads[i + 2]; // north-west and north-east, south-east and south-west; the bulges
+    if (!leftOf(n.xy, n.zw, h.x) && !leftOf(n.zw, s.xy, h.y) && !leftOf(s.xy, s.zw, h.z) && !leftOf(s.zw, n.xy, h.w)) discard;
   }
 }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -108,6 +115,17 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
   sheet.renderOrder = -1;
   sheet.onAfterRender = (renderer) => renderer.clearDepth();
   group.add(sheet);
+  // Its depths come back for what is see-through (the mist in the valleys), where no terrain lies: after everything solid, so
+  // that terrain in front of it wins. Without them the mist behind a ridge of the sheet was drawn over it.
+  const depthMat = ridgeMaterial(clip.radius);
+  depthMat.colorWrite = false;
+  depthMat.transparent = true;
+  const sheetDepth = new Mesh(sheet.geometry, depthMat);
+  sheetDepth.frustumCulled = false;
+  sheetDepth.userData = { clearOnly: true };
+  sheetDepth.layers.disableAll();
+  sheetDepth.renderOrder = -1;
+  group.add(sheetDepth);
   let above = false;
   let place = ''; // whose sheet it is
   /** The sheet round the launch place nearest to the camera, at its heights as seen from there. */
@@ -124,7 +142,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
       geo.setAttribute('alt', new BufferAttribute(s.alts, 1));
       geo.setIndex(new BufferAttribute(s.indices, 1));
       sheet.geometry.dispose();
-      sheet.geometry = geo;
+      sheet.geometry = sheetDepth.geometry = geo;
     }
     const attr = sheet.geometry.getAttribute('position'), P = attr.array, A = sheet.geometry.getAttribute('alt').array;
     for (let v = 0; v < A.length; v++) {
@@ -133,7 +151,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(${SNOW.color.toArray().m
     }
     attr.needsUpdate = true;
   };
-  let tiles: { obj: Object3D; box: Box; quad: Quad }[] = [];
+  let tiles: { obj: Object3D; box: Box; quad: TileOutline }[] = [];
   let region = '';
   let all: Uint32Array = new Uint32Array(0); // the region's triangles, two a segment
   let steps: Uint32Array = new Uint32Array(0); // the same segments with jumps in distance not joined
@@ -188,7 +206,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
         g.computeBoundingBox();
         clipTerrain((obj as Mesh).material as Material);
         const b = g.boundingBox!;
-        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }, quad: cornersOf(g.getAttribute('position').array) };
+        return { obj, box: { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }, quad: tileOutline(g.getAttribute('position').array) };
       });
       at = null;
     },
@@ -218,7 +236,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
       /** Whether the curtain from a to b looks higher somewhere along its length than at its ends. */
       const wall = (a: number, b: number): boolean => {
         const ax = P[a * 3] - cam.x, az = P[a * 3 + 2] - cam.z, dx = P[b * 3] - P[a * 3], dz = P[b * 3 + 2] - P[a * 3 + 2];
-        const h = P[a * 3 + 1] - eyeY, dh = P[b * 3 + 1] - P[a * 3 + 1], A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
+        // the heights as seen from here; those drawn are as seen from the last look
+        const up = (v: number): number => alts[v] - backdropDrop(Math.hypot(P[v * 3] - cam.x, P[v * 3 + 2] - cam.z));
+        const h = up(a) - eyeY, dh = up(b) - up(a), A = ax * ax + az * az, B = ax * dx + az * dz, C = dx * dx + dz * dz;
         const look = (t: number): number => Math.atan2(h + t * dh, Math.hypot(ax + t * dx, az + t * dz)) * (180 / Math.PI);
         const t = (dh * A - h * B) / (h * C - dh * B); // where height over distance is greatest
         return t > 0 && t < 1 && look(t) > Math.max(look(0), look(1)) + WALL_DEG;
@@ -247,7 +267,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
         const da = dist(a), db = dist(b);
         if (passes(a, b) < BARE_M) continue;
         // wholly clipped (both ends in one tile) until the next look: not worth drawing
-        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => inQuad(t.quad, P[v * 3], P[v * 3 + 2])))) continue;
+        if (da < clip.radius - MOVE_M && db < clip.radius - MOVE_M && tiles.some((t) => [a, b].every((v) => inOutline(t.quad, P[v * 3], P[v * 3 + 2])))) continue;
         for (let m = 0; m < 6; m++) keep.push(from[k + m]);
       }
       mesh.geometry.setIndex(keep);
@@ -260,7 +280,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
       at = null;
       mesh.layers.disableAll();
       sheet.layers.disableAll();
+      sheetDepth.layers.disableAll();
       (on ? sheet : mesh).layers.enable(0);
+      if (on) sheetDepth.layers.enable(0);
     },
     coversSea: () => above && tiles.length > 0,
     dispose() {
@@ -268,6 +290,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PALE.color.toArray().map((v) => 
       sheet.geometry.dispose();
       mat.dispose();
       sheetMat.dispose();
+      depthMat.dispose();
     },
   };
 }

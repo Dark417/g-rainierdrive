@@ -1,6 +1,7 @@
 // Task P10-F6-T2: the soft strip beside streets is a sidewalk. Which edges have one, and how the car slows on it.
 import type { ControlInput } from '../../engine/core';
 import type { Enu } from '../../engine/geo';
+import type { Vec3 } from '../../engine/sim';
 import type { BarrierRule } from '../../engine/scenery';
 import { createStreetMetres, isHardEdge, type RoadEdge, type RoadGraph, type SoftStrip } from '../../engine/world';
 import { COUNTRY_M, openTown } from './town';
@@ -42,16 +43,124 @@ export function createCountry(graph: RoadGraph, enu: Enu): (x: number, z: number
   return (x, z) => streets(x, z) < COUNTRY_M && openTown(enu.toLatLon({ x, y: 0, z })) > 0.5;
 }
 
-/** The sidewalk of `graph`'s streets: with a curb in towns, level shoulders in the country. An edge is judged by its middle point. */
-export function sidewalkOf(graph: RoadGraph, enu: Enu): SoftStrip {
+/** Whether a road has a sidewalk with a curb (town) or a level shoulder (country): its middle point decides for all of it. */
+export function createCurbed(graph: RoadGraph, enu: Enu): (e: RoadEdge) => boolean {
   const country = createCountry(graph, enu);
-  return {
-    ...SIDEWALK,
-    curbed: (e) => {
-      const p = e.points[Math.floor(e.points.length / 2)];
-      return !country(p.x, p.z);
-    },
+  return (e) => {
+    const p = e.points[Math.floor(e.points.length / 2)];
+    return !country(p.x, p.z);
   };
+}
+
+/** The sidewalk of `graph`'s streets: with a curb in towns, level shoulders in the country. */
+export const sidewalkOf = (graph: RoadGraph, enu: Enu): SoftStrip => ({ ...SIDEWALK, curbed: createCurbed(graph, enu) });
+
+/** Half the width (m) of the widest road: a query with it finds every road whose edge is in the box; its centre line may lie outside. */
+const widest = new WeakMap<RoadGraph, number>();
+function halfWidest(graph: RoadGraph): number {
+  let w = widest.get(graph);
+  if (w === undefined) widest.set(graph, (w = graph.edges.reduce((m, e) => Math.max(m, e.width), 0) / 2));
+  return w;
+}
+
+/**
+ * Sorts triangles of the strip (three corners each, `P` = positions) into sidewalk and shoulder, as the curb of the road
+ * beside them: one road that leaves the town keeps one material. Where two roads meet, `rise` (height of the curb at a
+ * point) says whose strip it is.
+ */
+export function splitStrip(graph: RoadGraph, curbed: (e: RoadEdge) => boolean, rise: (p: Vec3) => number, P: Float32Array, indices: Uint32Array): { town: Uint32Array; country: Uint32Array } {
+  const none = new Uint32Array(0), known = new Map<number, boolean>();
+  const soft = (e: RoadEdge): boolean => !SIDEWALK.hard!(e);
+  const rule = (e: RoadEdge): boolean => {
+    let c = known.get(e.id);
+    if (c === undefined) known.set(e.id, (c = curbed(e)));
+    return c;
+  };
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const i of indices) { x0 = Math.min(x0, P[i * 3]); x1 = Math.max(x1, P[i * 3]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
+  const reach = halfWidest(graph) + SIDEWALK_M;
+  const kinds = new Set(graph.edgesNear(x0 - reach, z0 - reach, x1 + reach, z1 + reach).filter(soft).map(rule));
+  if (kinds.size < 2) return kinds.has(false) ? { town: none, country: indices } : { town: indices, country: none };
+  // the roads around, once per square of 50 m; most squares have only one kind
+  const CELL = 50, cells = new Map<string, { roads: RoadEdge[]; only: boolean | null }>();
+  const around = (x: number, z: number): { roads: RoadEdge[]; only: boolean | null } => {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), key = `${cx},${cz}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      const roads = graph.edgesNear(cx * CELL - 8, cz * CELL - 8, (cx + 1) * CELL + 8, (cz + 1) * CELL + 8).filter(soft), k = new Set(roads.map(rule));
+      cells.set(key, (cell = { roads, only: k.size === 1 ? k.has(true) : null }));
+    }
+    return cell;
+  };
+  const town: number[] = [], country: number[] = [];
+  for (let k = 0; k < indices.length; k += 3) {
+    const [a, b, c] = indices.subarray(k, k + 3), x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
+    const { roads, only } = around(x, z);
+    let best = Infinity, isTown = only ?? rise({ x, y: (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, z }) > 0;
+    if (only === null && !isTown) for (const e of roads) {
+      for (let i = 1; i < e.points.length; i++) {
+        const p = e.points[i - 1], q = e.points[i], ux = q.x - p.x, uz = q.z - p.z, l2 = ux * ux + uz * uz;
+        const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - p.x) * ux + (z - p.z) * uz) / l2));
+        const d = Math.hypot(x - p.x - t * ux, z - p.z - t * uz) - e.width / 2; // from the road's edge
+        if (d < best) { best = d; isTown = rule(e); }
+      }
+    }
+    (isTown ? town : country).push(a, b, c);
+  }
+  return { town: new Uint32Array(town), country: new Uint32Array(country) };
+}
+
+/** Motorways and ramps have their shoulder inside the wall, which stays where it is: so much (m) of the drawn road, outside the white line. */
+export const MOTORWAY_SHOULDER_M = 0.8;
+/** It is drawn this far (m) under the white line, which lies 4 cm over the road. */
+const UNDER_LINE = 0.02;
+const hasShoulder = (e: RoadEdge): boolean => /^motorway/.test(e.highway) || e.highway === 'trunk_link';
+
+/**
+ * The shoulders of the motorways and ramps along `lines` (white lines at the road's edge, x1, y1, z1, x2, y2, z2): a strip
+ * of asphalt between each line and where it belongs, MOTORWAY_SHOULDER_M further in, and all lines with those moved there.
+ * Null when there is none. A strip lies only where the road has an edge, so none crosses the mouth of a ramp.
+ */
+export function motorwayShoulders(graph: RoadGraph, lines: Float32Array): { positions: Float32Array; indices: Uint32Array; lines: Float32Array } | null {
+  const own: number[] = [], inward = new Map<string, { x: number; z: number }>();
+  const key = (k: number): string => `${Math.round(lines[k] * 20)},${Math.round(lines[k + 1] * 5)},${Math.round(lines[k + 2] * 20)}`;
+  const reach = halfWidest(graph) + 1;
+  for (let k = 0; k < lines.length; k += 6) {
+    const x = (lines[k] + lines[k + 3]) / 2, y = (lines[k + 1] + lines[k + 4]) / 2, z = (lines[k + 2] + lines[k + 5]) / 2;
+    for (const e of graph.edgesNear(x - reach, z - reach, x + reach, z + reach)) {
+      if (!hasShoulder(e)) continue;
+      let best = Infinity, dx = 0, dz = 0;
+      for (let i = 1; i < e.points.length; i++) {
+        const a = e.points[i - 1], b = e.points[i], ux = b.x - a.x, uz = b.z - a.z, l2 = ux * ux + uz * uz;
+        const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * ux + (z - a.z) * uz) / l2));
+        const qx = a.x + t * ux - x, qz = a.z + t * uz - z, d = Math.hypot(qx, qz);
+        if (d < best && Math.abs(a.y + t * (b.y - a.y) - y) < 2) { best = d; dx = qx / d; dz = qz / d; }
+      }
+      // the line along this road's own edge, not the end wall of a side road
+      const L = Math.hypot(lines[k + 3] - lines[k], lines[k + 5] - lines[k + 2]);
+      if (Math.abs(best - e.width / 2) > 0.3 || L === 0 || Math.abs((lines[k + 3] - lines[k]) * dx + (lines[k + 5] - lines[k + 2]) * dz) > 0.5 * L) continue;
+      own.push(k);
+      for (const v of [k, k + 3]) {
+        const n = inward.get(key(v));
+        if (n) { n.x += dx; n.z += dz; } else inward.set(key(v), { x: dx, z: dz });
+      }
+      break;
+    }
+  }
+  if (own.length === 0) return null;
+  const out = lines.slice(), positions: number[] = [], indices: number[] = [];
+  for (const k of own) {
+    const base = positions.length / 3;
+    for (const v of [k, k + 3]) {
+      const n = inward.get(key(v))!, l = Math.hypot(n.x, n.z) || 1;
+      out[v] = lines[v] + (n.x / l) * MOTORWAY_SHOULDER_M;
+      out[v + 2] = lines[v + 2] + (n.z / l) * MOTORWAY_SHOULDER_M;
+      const y = lines[v + 1] - UNDER_LINE;
+      positions.push(lines[v], y, lines[v + 2], out[v], y, out[v + 2]);
+    }
+    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+  }
+  return { positions: new Float32Array(positions), indices: new Uint32Array(indices), lines: out };
 }
 
 /** Roads this high (m) have guard rails on the outside of their bends: below it the land beside them is mostly flat. */

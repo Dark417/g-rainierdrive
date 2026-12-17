@@ -70,6 +70,8 @@ export interface Scene {
   /** The flight for a recording, null when not flying; `restoreFlight` goes on from it (null = ends the flight, into the car). */
   flightState?(): FlightState | null;
   restoreFlight?(to: FlightState | null): void;
+  /** Puts the wing that is flying now where a recording has it, whatever land is loaded (F9). */
+  trackFlight?(wing: GlideState, landedFor: number): void;
   /** The start of the game on foot (P11): the player stands a few steps from the parked car. */
   startOnFoot?(): void;
   constraint: WorldConstraint | null;

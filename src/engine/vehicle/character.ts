@@ -65,6 +65,7 @@ export function createCharacter(world: PhysicsWorld, spec: CharacterSpec = DEFAU
       const q = pose.rotation;
       heading = Math.atan2(-2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
       body.setTranslation(pose.position, true);
+      raw.propagateModifiedBodyPositionsToColliders(); // the controller asks where the collider is, before the next step moves it there
       const v = finite(forwardSpeed);
       vx = Math.sin(heading) * v;
       vz = -Math.cos(heading) * v;
@@ -99,6 +100,11 @@ export function createCharacter(world: PhysicsWorld, spec: CharacterSpec = DEFAU
       st = { ...st, pose: { ...st.pose, position: { ...body.translation() } } };
     },
     state: () => st,
+    motion: () => ({ vx, vz, fall, onGround }),
+    setMotion(to) {
+      ({ vx, vz, fall, onGround } = to);
+      st = read(vx, vz);
+    },
     dispose() {
       raw.removeCharacterController(ctrl);
       raw.removeRigidBody(body);

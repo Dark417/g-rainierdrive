@@ -103,6 +103,17 @@ export const SITE_REACH_M = 32_000;
  */
 export const SITE_WHOLE_ZOOM = 12;
 
+/**
+ * Which part of the coarse terrain a place belongs to; `at(zoom)` = the tile it lies in. null = the part that is always drawn;
+ * `site` = the one that goes while that site's own tiles are drawn; with `tile`, beside the site's box, while that tile is.
+ */
+export function coarsePart(at: (zoom: number) => TileId, sites: readonly GeoBbox[]): { site: number; tile?: string } | null {
+  if (!sites.length) return null;
+  const t = at(11), box = tileGeoBbox(t), site = sites.findIndex((s) => bboxesOverlap(box, s));
+  if (site < 0) return null;
+  return bboxesOverlap(tileGeoBbox(at(SITE_WHOLE_ZOOM)), sites[site]) ? { site } : { site, tile: `11/${t.x}/${t.y}` };
+}
+
 export interface QuadtreeOptions {
   nearBbox: GeoBbox;
   fineBboxes?: GeoBbox[];
@@ -163,6 +174,19 @@ export function selectQuadtreeTiles(
   }
   leaves.sort((a, b) => a.dist - b.dist || a.z - b.z || a.x - b.x || a.y - b.y);
   return leaves;
+}
+
+/**
+ * Height at (u, v) in 0..1 (east, south) of a tile drawn as `seg` x `seg` cells of two triangles each, cut from the
+ * north-east to the south-west corner; `at(i)` = height of point i, row by row.
+ */
+export function gridHeight(at: (i: number) => number, seg: number, u: number, v: number): number {
+  const gx = Math.max(0, Math.min(1, u)) * seg, gz = Math.max(0, Math.min(1, v)) * seg;
+  const c = Math.min(seg - 1, Math.floor(gx)), r = Math.min(seg - 1, Math.floor(gz)), fx = gx - c, fz = gz - r;
+  const i = r * (seg + 1) + c, ne = at(i + 1), sw = at(i + seg + 1);
+  if (fx + fz <= 1) { const nw = at(i); return nw + (ne - nw) * fx + (sw - nw) * fz; }
+  const se = at(i + seg + 2);
+  return se + (sw - se) * (1 - fx) + (ne - se) * (1 - fz);
 }
 
 /** True when a tile's zoom is <= 16 or (for z17) the tile itself overlaps one of `fineBoxes` (FB1 regression fix). */

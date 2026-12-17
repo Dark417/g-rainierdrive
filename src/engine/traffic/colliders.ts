@@ -26,7 +26,11 @@ const NPC_HALF: Vec3 = { x: 0.88, y: 1.35, z: 2.2 };
 const BIKE_HALF: Vec3 = { x: 0.4, y: NPC_HALF.y, z: 1.05 };
 const NPC_CENTER_Y_OFFSET = 0.85;
 const ACTIVE_RADIUS_SQ = 90 * 90;
-const DEEP_OVERLAP_SQ = 1.4 * 1.4;
+/** The player's middle inside the NPC's box: no contact leads there, only a spawn. A box would throw the player out, so there is none. */
+const inside = (v: NpcVehicle, dx: number, dz: number): boolean => {
+  const half = v.body === 'motorcycle' ? BIKE_HALF : NPC_HALF, s = Math.sin(v.heading), c = Math.cos(v.heading);
+  return Math.abs(dx * c + dz * s) < half.x && Math.abs(dx * s - dz * c) < half.z;
+};
 /**
  * An NPC whose position relative to the player moves more than JUMP_M between two syncs has jumped: past a junction
  * the lane pose moves sideways by the change in lane offset (5.9 m from a wide road onto a one-lane one). A box that
@@ -47,6 +51,12 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
     slotOwner.push(null);
     narrow.push(false);
   }
+  /** Puts slot `i` where the NPC is, in the NPC's size: the same id can have another body after a restored snapshot. */
+  const place = (i: number, npc: NpcVehicle): void => {
+    const bike = npc.body === 'motorcycle';
+    if (bike !== narrow[i]) pool[i].setHalfExtents((narrow[i] = bike) ? BIKE_HALF : NPC_HALF);
+    pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+  };
   let active = 0;
   let lastRel = new Map<number, { x: number; z: number }>();
   const ghosts = new Set<number>();
@@ -64,7 +74,7 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
         if (before && Math.hypot(dx - before.x, dz - before.z) > JUMP_M && d2 < GHOST_CLEAR_M * GHOST_CLEAR_M) ghosts.add(v.id);
         else if (ghosts.has(v.id) && d2 >= GHOST_CLEAR_M * GHOST_CLEAR_M) ghosts.delete(v.id);
         if (ghosts.has(v.id)) continue;
-        if (d2 <= ACTIVE_RADIUS_SQ && d2 >= DEEP_OVERLAP_SQ) near.push({ v, d2 });
+        if (d2 <= ACTIVE_RADIUS_SQ && !inside(v, dx, dz)) near.push({ v, d2 });
       }
       for (const id of ghosts) if (!rel.has(id)) ghosts.delete(id);
       lastRel = rel;
@@ -78,8 +88,7 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
       for (let i = 0; i < pool.length; i++) {
         const id = slotOwner[i];
         if (id !== null && wanted.has(id)) {
-          const npc = wanted.get(id)!;
-          pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+          place(i, wanted.get(id)!);
           assigned.add(id);
         } else {
           slotOwner[i] = null;
@@ -94,9 +103,7 @@ export function createTrafficColliders(physics: PhysicsWorld, maxColliders = 12)
         if (u < unassigned.length) {
           const npc = unassigned[u++].v;
           slotOwner[i] = npc.id;
-          const bike = npc.body === 'motorcycle';
-          if (bike !== narrow[i]) pool[i].setHalfExtents((narrow[i] = bike) ? BIKE_HALF : NPC_HALF);
-          pool[i].setPose({ x: npc.position.x, y: npc.position.y + NPC_CENTER_Y_OFFSET, z: npc.position.z }, npc.heading);
+          place(i, npc);
         } else {
           pool[i].setPose(PARKED, 0);
         }

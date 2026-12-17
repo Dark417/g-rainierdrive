@@ -9,6 +9,41 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 23:55) · claude/p12-review-fixes
+- Done: the 2 findings of the sixth Codex review of PR #23 confirmed and fixed, each with a test that was red before: on a steep slope the wing stands on the higher one of the two terrains; a replay draws the player where it ends. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 21:55) · claude/p12-review-fixes
+- Done: the 2 findings of the fifth Codex review of PR #23 confirmed and fixed, each with a test that was red before: F9 keeps R and a new take-off inside one flight; the pilot stands on the land one sees, also where it is lower than the launch place. Full check green but for the PC-only tests. Before that, the full check of round 4 was run a second time (the 20:55 run was still busy with it): green.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 20:55) · claude/p12-review-fixes
+- Done: the 3 findings of the fourth Codex review of PR #23 confirmed and fixed, each with a test that was red before: a flight stays above the coarse terrain while it is drawn over the fine one; F9 keeps what was done while paused; play-test recordings of a flight hold the wing's path. Full check green but for the PC-only tests and one slow P1 load (5,063 ms, limit 5,000; green when run again).
+- Decisions: two rows in docs/decisions.md (tick after the last input; where `coarseHeightAt` answers).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 18:55) · claude/p12-review-fixes
+- Done: the 2 findings of the third Codex review of PR #23 confirmed and fixed, each with a test that was red before: the nearest road is found at once from any distance, with the same answers as before; coarse terrain goes where the fine one is drawn, also when part of a site has no elevation. Full check green but for the PC-only tests.
+- Decisions: one row in docs/decisions.md (coarse terrain of a site).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55) · claude/p12-review-fixes
+- Done: the one finding of the second Codex review of PR #23 confirmed and fixed, with a test that was red before: the floor of a flight is the coarse terrain as the shader draws it, sunk by 150 m beside plain ground. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55) · claude/p12-review-fixes
+- Done: the 3 findings of the Codex review of PR #23 confirmed and fixed, each with a test that was red before: coarse terrain counts as land until finer is drawn (also at take-off); ramps on a 200 m grid border have both shoulders, wide streets keep their sidewalk. Full check green but for the PC-only tests.
+- Decisions: none.
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
+## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 13:55) · claude/p12-review-fixes
+- Done: all 41 findings of the Codex reviews of PRs #16 to #22 verified and handled, each fix with a test. Main ones: getting out at the 5 km origin shift no longer moves the car; F9 recordings hold teleports, vehicle changes and the flown path; missing elevation no longer drops a slope to sea level; a flight lands on the land one sees; motorways have a shoulder; the P13 plan has one rule for lanes and parking. Full check green but for the PC-only tests.
+- Decisions: see `docs/decisions.md` 2026-12-16 (6 agent rows).
+- Next: PR #23 merges by the review rule; then the user's answers or the PC.
+
 ## 2026-12-16 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p13-street-detail-plan
 - Done: no approved task could start; no product code changed. The two load tests that were red are green on this machine (10/10), PR #22 (docs only) merges by the review rule.
 - Decisions: none; cards S1 to S8 and G5 wait for the user.

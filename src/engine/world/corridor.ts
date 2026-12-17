@@ -73,6 +73,8 @@ export interface Corridor extends WorldConstraint {
 
 /** A pose this close (m) to a dead-end tip faces away from it. */
 const DEAD_END_TIP_M = 8;
+/** Where a one-way road ends a pose stands this far before its end: room to drive on, or to turn round. */
+const ONEWAY_END_M = 30;
 /** A pose asked for at a dead-end tip is placed this far inside the edge. */
 const DEAD_END_INSET_M = 6;
 const BAND = 5;
@@ -1526,24 +1528,29 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     let left = t * edge.length;
     if ((degree.get(edge.from) ?? 0) === 1) left = Math.max(left, inset);
     if ((degree.get(edge.to) ?? 0) === 1) left = Math.min(left, edge.length - inset);
-    let k = 1;
-    for (; k < pts.length - 1; k++) {
-      const seg = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
-      if (left <= seg) break;
-      left -= seg;
-    }
-    const a = pts[k - 1], b = pts[k];
-    const seg = Math.hypot(b.x - a.x, b.z - a.z);
-    const s = seg === 0 ? 0 : Math.min(1, left / seg);
-    // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
-    let heading = Math.atan2(b.x - a.x, -(b.z - a.z));
+    /** `left` m from the start of the edge: on the way from a to b (share s), looking along it. */
+    const on = (left: number): { a: Vec3; b: Vec3; s: number; heading: number } => {
+      let k = 1;
+      for (; k < pts.length - 1; k++) {
+        const seg = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+        if (left <= seg) break;
+        left -= seg;
+      }
+      const a = pts[k - 1], b = pts[k];
+      const seg = Math.hypot(b.x - a.x, b.z - a.z);
+      // heading 0 = north (-z), clockwise positive: forward = (sin h, -cos h).
+      return { a, b, s: seg === 0 ? 0 : Math.min(1, left / seg), heading: Math.atan2(b.x - a.x, -(b.z - a.z)) };
+    };
+    let { a, b, s, heading } = on(left);
     // Within DEAD_END_TIP_M of a dead end the car faces away from it, not at its wall. A dead end: a node no other
     // edge leaves, or (where data pieces meet) one whose edges all leave backwards, none within 90 degrees ahead.
+    // A one-way road keeps its direction there: the car stands further back instead.
     const along = t * edge.length;
     const fx = Math.sin(heading), fz = -Math.cos(heading);
     const atStart = along < DEAD_END_TIP_M && ((degree.get(edge.from) ?? 0) === 1 || closedAhead(edge.from, -fx, -fz));
     const atEnd = edge.length - along < DEAD_END_TIP_M && ((degree.get(edge.to) ?? 0) === 1 || closedAhead(edge.to, fx, fz));
-    if (atEnd && !(atStart && along <= edge.length - along)) heading += Math.PI;
+    if (atEnd && edge.oneway) ({ a, b, s, heading } = on(Math.max(0, Math.min(left, edge.length - ONEWAY_END_M))));
+    else if (atEnd && !(atStart && along <= edge.length - along)) heading += Math.PI;
     const x = a.x + s * (b.x - a.x), z = a.z + s * (b.z - a.z);
     const h = layered ? heightAt(groupOf[edgeIndex.get(edge)!], x, z) : 0;
     return {
