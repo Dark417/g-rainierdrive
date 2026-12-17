@@ -19,7 +19,7 @@
 ## 2026-12-17 01:56 · session start mark: the two P3 of the seventh review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
 
 - Goal: fix the 2 P3 of the seventh PC review (Codex) of PR #23, which is merged.
-- Status: in progress Fix #23 · steps: ✅ 1. a replay in the corridor scene that ends in a curve draws the motorcycle leaning (`corridor-scene.ts`) ⬜ 2. the menu test after a replay checks what the menu shows (`cars.spec.ts`) ⬜ 3. full check, handoff
+- Status: in progress Fix #23 · steps: ✅ 1. a replay in the corridor scene that ends in a curve draws the motorcycle leaning (`corridor-scene.ts`) ✅ 2. the menu test after a replay checks what the menu shows (`cars.spec.ts`) ⬜ 3. full check (started 07:57 UTC), handoff
 - Branch: claude/p12-replay-lean · PR: opens with this push · Base: main@bcb6c2a
 - Verified: bcb6c2a has the code of 7729ef7, full check green there but for the PC-only tests (`fps.spec`, two P2 browser tests)
 - Review: #16 to #23 reviewed and merged (#23 on `reviewed`, 07:57 UTC)
