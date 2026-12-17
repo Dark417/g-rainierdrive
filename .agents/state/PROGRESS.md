@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-17 01:56 · session start mark: the two P3 of the seventh review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: fix the 2 P3 of the seventh PC review (Codex) of PR #23, which is merged.
+- Status: in progress Fix #23 · steps: ⬜ 1. a replay in the corridor scene that ends in a curve draws the motorcycle leaning (`corridor-scene.ts`) ⬜ 2. the menu test after a replay checks what the menu shows (`cars.spec.ts`) ⬜ 3. full check, handoff
+- Branch: claude/p12-replay-lean · PR: opens with this push · Base: main@bcb6c2a
+- Verified: bcb6c2a has the code of 7729ef7, full check green there but for the PC-only tests (`fps.spec`, two P2 browser tests)
+- Review: #16 to #23 reviewed and merged (#23 on `reviewed`, 07:57 UTC)
+- Next: the steps above
+- Blocked: P13: waits for cards S1 to S8; P12-F5-T1 (wingsuit, card G5): waits for the user's word on how flying feels; P10-F1-T1, P10-F10-T6, the road data of inbox 02:54: need the PC; F1-T2, F2-T1, F2-T2, F3-T3 wait for F1-T1; P10-F12-T1: needs the PC's GPU; P10-F12-T2 waits for it
+- Watch out: the full check takes 35 to 45 minutes on a cloud machine
+- For the user: the cards S1 to S8 in `docs/proposals/P13 Plan.md` section 7, one flight for card G5, and the PC runs (`fetch-roads`, `fetch-areas`, frame times)
+
 ## 2026-12-17 00:35 · handoff: the two findings of the sixth review of PR #23 fixed, full check green · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
 
 - Goal: fix the 2 P2 of the sixth PC review (Codex) of PR #23, so that the lane can merge.
