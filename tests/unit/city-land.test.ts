@@ -84,6 +84,19 @@ it('a wing lands on the higher one of the fine and the coarse terrain while both
   expect(scene.active.state().onGround).toBe(true);
 }, 60_000);
 
+// Review PR #23, round 5, finding 2: the preset height of a launch place is for when no terrain is known.
+it('the pilot stands on the coarse terrain also where it is lower than the launch place', async () => {
+  await city();
+  scene.toLaunch!('tigerMountain');
+  scene.step(NONE);
+  land.coarse = scene.active.state().pose.position.y - 40;
+  scene.step(NONE);
+  expect(scene.flight!()!.height).toBeLessThan(2);
+  expect(scene.active.state().pose.position.y).toBeGreaterThan(land.coarse);
+  expect(scene.getInOut!()).toBeNull();
+  expect(scene.flight!()!.height, 'a take-off begins 10 m up').toBeCloseTo(10, 1);
+}, 60_000);
+
 it('the forest at a launch place grows when the terrain there arrives, and the trees beside a road stand on new terrain, both while paused', async () => {
   const drawn = await city();
   scene.active.spawn(scene.safePoses!.paradise, 0);

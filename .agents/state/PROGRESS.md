@@ -19,7 +19,7 @@
 ## 2026-12-16 22:40 · start mark: the two findings of the fifth review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 03:55 UTC)
 
 - Goal: fix the 2 P2 of the fifth PC review (Codex) of PR #23, so that the lane can merge.
-- Status: in progress Fix #23, round 5. ✅ 1 F9 loses a reset inside one flight phase · ⬜ 2 the pilot stands in the air at a launch place over lower coarse terrain · ⬜ full check (about 50 minutes), label `needs-review`
+- Status: in progress Fix #23, round 5. ✅ 1 F9 loses a reset inside one flight phase · ✅ 2 the pilot stands in the air at a launch place over lower coarse terrain · ⏳ full check running since 04:45 UTC in the 03:55 session (about 45 min), then label `needs-review`
 - Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
 - Verified: not run yet for this round; c5702b9 was green a second time in this session: unit 619/619; e2e 73/74; acceptance 88/88 headless, 21/23 in the browser; red only the three PC-only tests (the P1 load test passed)
 - Review: `reports/review/Codex Review PR23 2026-12-16 Round 5.md`
