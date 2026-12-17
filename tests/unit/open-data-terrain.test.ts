@@ -114,6 +114,26 @@ describe('terrain of the open data (reviews of P10 and P12)', () => {
     expect(drawn(terrain(), beside.x, beside.z)).toBeGreaterThan(900);
   }, 60_000);
 
+  // Review PR #23, round 3, finding 2.
+  it('where part of a site has no elevation at all, the coarse terrain still goes where the fine one is drawn', async () => {
+    const c = enu.toLocal(PARADISE), at = latLonToTile(PARADISE.lat, PARADISE.lon, 10), [x, y] = [Math.floor(at.x), Math.floor(at.y)];
+    zooms = [11, 12, 13, 14, 10];
+    // the tile of zoom 10 at the east end of the site is missing, with everything finer in it
+    const end = Math.floor(latLonToTile(PARADISE.lat, RAINIER[3], 10).x);
+    expect(end).not.toBe(x);
+    gone = (key) => { const [z, a, b] = key.split('/').map(Number); return z >= 10 && a >> (z - 10) === end && b >> (z - 10) === y; };
+    await open();
+    await look(PARADISE);
+    expect(scenery.ready()).toBe(true);
+    expect(scenery.heightAt(c.x, c.z)).not.toBeNull();
+    const coarse = () => meshes().filter((m) => m.userData.site !== undefined);
+    expect(drawn(coarse(), c.x, c.z), 'the coarse terrain at Paradise').toBeNull();
+    const ll = tileToLatLon(end + 0.2, at.y, 10), hole = enu.toLocal(ll);
+    expect(ll.lon).toBeLessThan(RAINIER[3]);
+    expect(scenery.heightAt(hole.x, hole.z), 'no land at the missing tile').toBeNull();
+    expect(drawn(terrain(), hole.x, hole.z), 'and no coarse land that could be shown there').toBeNull();
+  }, 60_000);
+
   it('a tile beside the box gives way to its finer tiles, also when only half of it needs them', async () => {
     await open();
     const summit = { lat: 46.8523, lon: -121.7603 };

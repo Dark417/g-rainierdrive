@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-16 | A site's coarse terrain goes as soon as every tile it wants is built or known to have no land at any zoom. In the place of such a tile nothing is drawn: it has no coarse terrain either. Corrects the row below on missing elevation tiles ("the coarse terrain stays"). | Review PR #23, round 3: one missing tile kept the coarse terrain drawn through the whole site. | agent |
 | 2026-12-16 | The shoulder of motorways and ramps is the outer 0.8 m of the road that was there before: the white line moved in, the wall and the rail stay (`motorwayShoulders`). One road keeps one roadside material (sidewalk or shoulder) across the city limit, decided as its curb is. | Review PR #16: I-5 had no visible shoulder. Outside the wall it would lie behind the rail, or the rail would stand where no wall is. | agent |
 | 2026-12-16 | An F9 recording has three more optional fields: `jumps` (a teleport, R, another vehicle), `onFoot.motion` (how the person moved at the start) and `flight.track` (the wing after every input, about 90 KB for 10 s of flight). | Reviews PR #18 to #20: such recordings replayed to another place. Add-only: older recordings play as before. The whole land under a flight would be far more data than the wing's path. | agent |
 | 2026-12-16 | Where a one-way road ends a teleport puts the car 30 m before the end, in the direction of the road (it was: at the end, turned round). | Review PR #16: on an I-5 ramp the car stood against the traffic. | agent |

@@ -19,7 +19,7 @@
 ## 2026-12-16 19:45 · start mark: the two findings of the third review of PR #23 · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
 
 - Goal: fix the two P2 of the third PC review (Codex) of PR #23, so that the lane can merge.
-- Status: in progress Fix #23, round 3. ✅ 1 far click on the big map walks empty grid cells · ⬜ 2 coarse terrain drawn through the fine one when part of a site has no elevation · ⬜ full check, label `needs-review`
+- Status: in progress Fix #23, round 3. ✅ 1 far click on the big map walks empty grid cells · ✅ 2 coarse terrain drawn through the fine one when part of a site has no elevation · ⬜ full check, label `needs-review`
 - Branch: claude/p12-review-fixes · PR: #23 needs-fixes · Base: main@58dbf30
 - Verified: not run yet for this round; 853cba9 was green (see the entry below)
 - Review: `reports/review/Codex Review PR23 2026-12-16 Round 3.md`

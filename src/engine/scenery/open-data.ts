@@ -224,7 +224,7 @@ export function selectRemovableTiles(activeKeys: Iterable<string>, desiredKeys: 
 
 /**
  * Whether a site's own terrain covers its box, so that the coarse terrain there stays hidden. It does from the moment
- * every tile it wants is built, and keeps doing so through later LOD changes: the old tiles stay until their
+ * every tile it wants is built (or known to have no land), and keeps doing so through later LOD changes: the old tiles stay until their
  * replacements are built (`selectRemovableTiles`). It starts again when the camera has left the site (no tiles wanted).
  */
 export function siteCovered(before: boolean, wanted: readonly string[], active: { has(key: string): boolean }): boolean {
@@ -395,7 +395,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   const cuts = createCuts();
   let farDispose: (() => void) | null = null;
   let farHeight: ((lat: number, lon: number) => number | null) | null = null;
-  /** Tiles of a site with no elevation at any zoom: not drawn, the coarse terrain stays. */
+  /** Tiles of a site with no elevation at any zoom, so neither fine nor coarse terrain: not drawn. */
   const noLand = new Set<string>();
 
   let detail: DetailZone = opts.detail ?? 'medium';
@@ -585,7 +585,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       inFlight.delete(key);
       const texKey = img.tex ? `${img.srcId.z}/${img.srcId.x}/${img.srcId.y}` : null;
       if (disposed || !desiredKeys.has(key)) { if (texKey) texCache.release(texKey); return; }
-      if (!dem && siteOf(id)) { // no land here: the coarse terrain is better than sea level
+      if (!dem && siteOf(id)) { // no land here: nothing is better than sea level
         noLand.add(key);
         if (texKey) texCache.release(texKey);
         return;
@@ -786,8 +786,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         tile.mat.polygonOffsetUnits = 1;
       }
     }
-    // the coarse terrain of a site goes when its own tiles are built, and comes back when the camera leaves
-    siteTiles.forEach((own, k) => { covered[k] = siteCovered(covered[k] ?? false, own, activeTiles); });
+    // The coarse terrain of a site goes when its own tiles are built, and comes back when the camera leaves. A tile without land
+    // is not waited for: `findDem` has tried the coarse terrain's own zoom too, so there is none in that place either.
+    const done = { has: (key: string): boolean => activeTiles.has(key) || noLand.has(key) };
+    siteTiles.forEach((own, k) => { covered[k] = siteCovered(covered[k] ?? false, own, done); });
     if (sites.length) {
       farGroup.traverse((m) => {
         const { site, tile } = m.userData as { site?: number; tile?: string };
