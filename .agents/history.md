@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 03:55) · claude/p12-replay-lean
+- Done: PR #24 merged by the 60-minute rule, label `review-pending`. No code changed: every open task waits for the user or the PC.
+- Decisions: none.
+- Next: the user's answers (cards S1 to S8, G5) or the PC.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55) · claude/p12-replay-lean
 - Done: PR #23 merged (label `reviewed`). The 2 P3 of its seventh review confirmed and fixed: the corridor scene draws the motorcycle leaning after a replay; the menu test checks what the menu shows. Full check green but for the PC-only tests.
 - Decisions: none.
