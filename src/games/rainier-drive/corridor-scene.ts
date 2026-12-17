@@ -115,8 +115,8 @@ export function createCorridorScene(world: RoadWorld, teleports: Record<string, 
         if (++steps % ROAD_NAME_EVERY === 0) road = roadLabel(graph.nearestEdge(v.state().pose.position).edge);
       },
       refresh() {
-        const { pose } = scene.active.state();
-        carBox.setPose(pose);
+        const { pose, lean } = scene.active.state();
+        carBox.setPose(pose, lean);
         road = roadLabel(graph.nearestEdge(pose.position).edge);
       },
       reset() {
