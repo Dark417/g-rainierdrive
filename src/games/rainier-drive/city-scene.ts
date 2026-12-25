@@ -31,7 +31,7 @@ import {
   type SignLayerHandle,
   type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
-import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
+import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, drawOrder, onLevel, PARKED_LEVEL_M, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
   createAboveGround,
@@ -478,11 +478,12 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         parkedAt = null;
         return;
       }
-      if (!again && parkedAt && Math.hypot(p.x - parkedAt.x, p.z - parkedAt.z) < PARKED_MOVE_M) return;
+      if (!again && parkedAt && Math.hypot(p.x - parkedAt.x, p.z - parkedAt.z) < PARKED_MOVE_M && Math.abs(p.y - parkedAt.y) < PARKED_LEVEL_M / 2) return;
       parkedAt = { ...p };
       const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
       parkedAround = parkedFinder.near(p, PARKED_R).sort((a, b) => d2(a) - d2(b) || a.id - b.id);
-      parkedDrawn = parkedAround.slice(0, PARKED_DRAWN).map((v) => ({ ...v, lamps: false as const }));
+      // review PR26 finding 1: cars on another road level (under or on a viaduct) are drawn after those on the player's
+      parkedDrawn = drawOrder(parkedAround, p).slice(0, PARKED_DRAWN).map((v) => ({ ...v, lamps: false as const }));
     };
     /** Draws the NPCs, the parked cars and the people. */
     const drawTraffic = (): void => {
@@ -668,11 +669,11 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       const o = fo.origin();
       if (o.x === 0 && o.z === 0) {
         trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
-        parkedColliders!.sync(parkedAround, worldPlayerPos);
+        parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos), worldPlayerPos); // colliders only for the player's level (review PR26 finding 1)
       } else {
         const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
         trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
-        parkedColliders!.sync(parkedAround.map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
+        parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos).map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
       }
     };
 

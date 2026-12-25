@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
+- Done: full check on cc71b6c (unit 673/673, e2e 73/74, acceptance 88/88 and 21/23; red only PC-only tests). Fix #26 finding 1 (P2): parked cars on another road level no longer take the collider slots (`onLevel`, `drawOrder`), two-level test `parked-levels.test.ts`; unit 675/675, e2e 73/74. PR #26 back to `needs-review`.
+- Decisions: 4 m height band for parked-car colliders; see `docs/decisions.md`.
+- Next: PC re-review of PR #26, P13-F4-T3, P13-F5-T2; the user's answer on P14.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:55 UTC) · claude/p13-plan
 - Done: P13-F4-T1 facades (`scenery/facades.ts`: 4 styles; closed bands for shop fronts, window skin and roof edge at most 0.3 m in front of the wall, a door box; 200 m squares within 600 m built in 4 ms slices in `open-data.ts`). P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m. P13-F5-T1 Space Needle (curved legs, halo, mullions, lifts; 6,008 triangles, 10 draw calls via `mergeByColor`). P14 plan proposal (cards Z0 to Z5). Unit 673/673, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only). PR #26 labelled `needs-review`.
 - Decisions: facades in squares, not per building cell (cells are about 5 km); gable on top of the flat roof; landmark parts merged by colour only for the Needle. See `docs/decisions.md`.

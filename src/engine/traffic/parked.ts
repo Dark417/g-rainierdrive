@@ -136,3 +136,18 @@ export function createParkedCarFinder(graph: RoadGraph, opts: ParkedCarOptions =
     },
   };
 }
+
+/** Height (m) within which a parked car counts as on the player's road level; a viaduct deck is higher than this above the street below (review PR26 finding 1). */
+export const PARKED_LEVEL_M = 4;
+
+/** The parked cars on the level of `p`: those whose road lies within PARKED_LEVEL_M of it in height. Only these get collider slots. */
+export function onLevel(cars: readonly NpcVehicle[], p: Vec3): NpcVehicle[] {
+  return cars.filter((v) => Math.abs(v.position.y - p.y) < PARKED_LEVEL_M);
+}
+
+/** The order parked cars are drawn in: those on the level of `p` first, then the rest, each nearest first (ties by id). */
+export function drawOrder(cars: readonly NpcVehicle[], p: Vec3): NpcVehicle[] {
+  const key = (v: NpcVehicle) => (Math.abs(v.position.y - p.y) < PARKED_LEVEL_M ? 0 : 1);
+  const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
+  return [...cars].sort((a, b) => key(a) - key(b) || d2(a) - d2(b) || a.id - b.id);
+}

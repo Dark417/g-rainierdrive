@@ -22,6 +22,19 @@
 
 
 
+
+## 2026-12-25 09:20 · Fix #26 finding 1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): the PC review finding on PR #26 fixed; P13 now waits for the PC (pictures, playtest, re-review).
+- Status: ✅ Fix #26 finding 1 (P2): parked cars get collider slots only within 4 m in height of the player (`onLevel` in `engine/traffic/parked.ts`, add only), drawn on-level first (`drawOrder`), looked up again after 2 m of climb; `tests/unit/parked-levels.test.ts` reproduces the bug (plan-only pick drives through) and shows the fix; report marked fixed; PR #26 labelled `needs-review` again; task board 139/150
+- Branch: claude/p13-plan · PR: #26 needs-review · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU) · at cc71b6c (before the fix): acceptance headless 88/88, browser 21/23 (only the P2 scenery tests "shows terrain" and "Downtown has its buildings", PC)
+- Review: needs-review (PC job, another vendor; round 2 of PR #26)
+- Next: on the PC: re-review PR #26 (skill `review-code`), P13-F4-T3 facade pictures from 3 places, Space Needle pictures at noon, dusk, night, then P13-F5-T2 playtest and P13 evaluation; the lane is not done until those pass, so no merge on the 60-minute rule
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F2, P10-F3-T3, P10-F10-T6, P10-F12 and road data need the PC (P10-F2 and F3-T3 depend on P10-F1-T1); P14 waits for the user
+- Watch out: three tests are red in the cloud by design (above); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5); until then the cloud has no approved task left
+
 ## 2026-12-25 08:50 · in progress Fix #26 finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
 
 - Goal: P13 street detail: fix the PC review finding on PR #26 (P2, parked cars picked by horizontal distance only).
