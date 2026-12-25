@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-25 15:05 · Fix #26 round 2: start mark · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): fix the two P2 findings of the PC review round 2 on PR #26
+- Status: in progress Fix #26 round 2. Steps: [ ] finding 1: old replay leaves parked cars off (scene `endReplay`, called by `replay()`), test drive and record after it; [ ] finding 2: NPC lanes from `crossSection()` (`vehicles.ts`), test on parking streets; [ ] `npm run verify`; [ ] report marked, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 31c16df · not run yet
+- Review: needs-fixes (PC, Codex round 2)
+- Next: the steps above
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5)
+
 ## 2026-12-25 09:20 · Fix #26 finding 1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): the PC review finding on PR #26 fixed; P13 now waits for the PC (pictures, playtest, re-review).
