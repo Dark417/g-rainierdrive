@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:31 · in progress P13-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F5 Space Needle that also looks right from its foot.
+- Status: in progress P13-F5-T1. Steps: [ ] `parts.ts` add only: `mergeByColor` on a compound model (one mesh per colour) [ ] `spaceNeedleParts`: curved legs, ties between paired legs, window mullions, halo ring, lift rails and cabins; same height (184 m) and place [ ] triangle count test (at most 15,000) [ ] `tests/unit/landmarks.test.ts` unchanged and green [ ] pictures at noon, dusk, night if headless allows
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: eb626df · `npx vitest run tests/unit/facades.test.ts` 21/21
+- Review: n.a.
+- Next: P13-F5-T1 as above; then P13-F5-T2 needs the PC review
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 07:29 · P13-F4-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F4 done in the cloud (F4-T3 pictures need the PC); F5 Space Needle next.
