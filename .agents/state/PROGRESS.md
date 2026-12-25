@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:44 · in progress P13-F4-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 gable roofs.
+- Status: in progress P13-F4-T2. Steps: [ ] `gableRing` + gable in `facades.ts` (4 convex corners, at most 12 m, ridge over the shorter walls' middles, 30 degrees, at most 4 m) [ ] `tests/unit/facades.test.ts`: only those get one; roof covers the footprint, no gaps [ ] unit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: da2edce · `npm run verify:logic` 661/661
+- Review: n.a.
+- Next: P13-F4-T2 as above; then P13-F5-T1 Space Needle
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 07:40 · P13-F4-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F4 facades and roofs.
