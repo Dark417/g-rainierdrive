@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:40 · P13-F4-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades and roofs.
+- Status: ✅ P13-F4-T1 facades: 4 styles (glass, brick, wood, warehouse) by kind, height and id; shop fronts, window skin per floor, roof edge, a door; at most 0.3 m in front of the wall; 200 m squares within 600 m built in 4 ms slices (`src/engine/scenery/facades.ts`, `open-data.ts`); task board 137/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npm run verify:logic` 661/661 · `npx vitest run tests/unit/facades.test.ts` 13/13 · `npx playwright test tests/e2e/city.spec.ts` 5/5 (with `PLAYWRIGHT_BROWSERS_PATH` symlinks, see memory) · acceptance not run (no shared code path changed outside scenery)
+- Review: n.a.
+- Next: P13-F4-T2 gable roofs: 4 corners (convex), at most 12 m, in `facades.ts`; check `npx vitest run tests/unit/facades.test.ts` (only those get a gable; the roof covers the whole footprint, no gaps)
+- Blocked: P13-F4-T3 needs the PC (pictures from 3 places, building data); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data: facades are tested on hand-made footprints and a synthetic cell only; the full unit run takes about 16 min here; fetch before every commit
+- For the user: nothing to decide. Facades need the PC's scenery cache to be seen; say so if a style looks wrong in the P13-F4-T3 pictures
+
 ## 2026-12-25 07:08 · WIP P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.

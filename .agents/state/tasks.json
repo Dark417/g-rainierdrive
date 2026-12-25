@@ -2110,7 +2110,7 @@
       "id": "P13-F4-T1",
       "phase": "P13",
       "title": "Facades: 4 styles within 600 m, shop fronts and doors, floors, roof edge",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F3-T2"
       ],
@@ -2118,8 +2118,8 @@
       "group": "P13-F4",
       "spec": "docs/Tasks.md#p13-f4-t1",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `src/engine/scenery/facades.ts`: `facadeStyle` (sheds -> warehouse, over 30 m or offices over 18 m -> glass, houses up to 12 m -> wood, untagged up to 9 m wood or brick by id, else brick); parts are closed bands round the cleaned outer ring (shop front one floor high on shop kinds, window skin with bays of 1.6 / 3 / 4 m and one texture repeat per floor, roof edge 0.16 to 0.3 m deep) and a door box on the longest wall; corners mitred (at most 2.5 x depth), mitres squeezed where a short edge at a concave corner would turn round; courtyards stay plain. `createFacadeLayer` in open-data.ts: a cell's buildings go into 200 m squares (by first corner, no height lookup), the nearest unbuilt square within 600 m (300 m on coarse) is built in slices of 4 ms a frame, one mesh and one shared material per square, dropped beyond 800 m; the ground height of each building is kept from the box build so both stand on the same ground. facades.test.ts 13/13: 8 footprints (plain, courtyard, U, 3 corners, 0.8 m thin, saw teeth + 0.3 m slot, round tower, clockwise with repeated and straight corners and minH 6): every open edge on the wall, neighbours wound opposite ways, wall faces outwards, at most 0.3 m off the wall; mutations (one winding, no squeeze, cap 1 cm off the wall) turn it red. Cell of 2,500 buildings: box build + indexing <= 2 x box build; every 4 ms slice < 50 ms. Unit 661/661, e2e city.spec 5/5 (no building data in the cloud: the look is unseen until P13-F4-T3 on the PC)."
     },
     {
       "id": "P13-F4-T2",
