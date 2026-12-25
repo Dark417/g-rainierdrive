@@ -17,6 +17,19 @@
 
 
 
+
+## 2026-12-25 05:47 · P13-F3-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.
+- Status: ✅ P13-F3-T1: `src/engine/traffic/parked.ts` (new) puts parked cars every 6.5 m in the parking strips of `crossSection`, 10 m past each street end, 60 % taken by seed; city scene: town streets only, nearest 40 drawn by the traffic mesh (no lamps), a second pool of 12 boxes makes them solid; traffic snapshot field `parked` (absent = none, old recordings); task board 135/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/parked.test.ts` 4/4 · `npm run verify:logic` 645/646 then the one red (boundaries: import via `scenery/index`) fixed and green · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · `npx playwright test tests/e2e/city.spec.ts` 5/5
+- Review: n.a.
+- Next: P13-F3-T2 traffic beside parked cars: `TrafficAround.kerb` in `vehicles.ts` (pull-over limit, stop before touching), city scene passes it; test `tests/unit/parked-traffic.test.ts` (drafted, not committed)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: NPCs do not yet know of parked cars (T2): one pulled over for the player can drive through one; the full unit run takes about 20 min and acceptance headless about 15 min here
+- For the user: nothing to decide. Town streets of 14 m or more now have parked cars (NPC shapes); say so if there are too many or too few
+
 ## 2026-12-25 05:12 · in progress P13-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.

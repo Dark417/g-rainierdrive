@@ -31,7 +31,7 @@ import {
   type SignLayerHandle,
   type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
-import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
+import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
   createAboveGround,
@@ -66,6 +66,10 @@ const FOG_FAR_OFF = 1500;
 const FOG_NEAR_CITY = 25_000;
 const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
+/** P13-F3-T1: parked cars are looked up this far (m) round the player, again after PARKED_MOVE_M; the nearest PARKED_DRAWN are drawn. */
+const PARKED_R = 120;
+const PARKED_MOVE_M = 15;
+const PARKED_DRAWN = 40;
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
@@ -460,6 +464,30 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           models: TRAFFIC_MODELS,
         }) : null;
     const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
+    // P13-F3-T1: parked cars on the parking streets of towns (cards S3, S4 = A); off while a recording from before P13 plays
+    const parkedFinder = hasTraffic ? createParkedCarFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), models: TRAFFIC_MODELS }) : null;
+    const parkedColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
+    let parkedOn = parkedFinder !== null;
+    let parkedAround: NpcVehicle[] = [];
+    let parkedDrawn: (NpcVehicle & { lamps: false })[] = [];
+    let parkedAt: Vec3 | null = null;
+    /** The parked cars round `p`, looked up again when the player is PARKED_MOVE_M from the last place (or `again`). */
+    const findParked = (p: Vec3, again = false): void => {
+      if (!parkedFinder || !parkedOn) {
+        parkedAround = parkedDrawn = [];
+        parkedAt = null;
+        return;
+      }
+      if (!again && parkedAt && Math.hypot(p.x - parkedAt.x, p.z - parkedAt.z) < PARKED_MOVE_M) return;
+      parkedAt = { ...p };
+      const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
+      parkedAround = parkedFinder.near(p, PARKED_R).sort((a, b) => d2(a) - d2(b) || a.id - b.id);
+      parkedDrawn = parkedAround.slice(0, PARKED_DRAWN).map((v) => ({ ...v, lamps: false as const }));
+    };
+    /** Draws the NPCs, the parked cars and the people. */
+    const drawTraffic = (): void => {
+      if (traffic) trafficMesh?.sync(parkedDrawn.length > 0 ? [...traffic.vehicles(), ...parkedDrawn] : traffic.vehicles(), traffic.pedestrians());
+    };
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
     let signLayer: SignLayerHandle | null = null;
@@ -584,7 +612,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       furnitureLayer = createFurnitureLayer(createFurnitureFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e) }));
       view.attach(furnitureLayer.group);
       furnitureLayer.update(start.position);
-      trafficMesh = createTrafficMesh(44, 56);
+      trafficMesh = createTrafficMesh(44 + PARKED_DRAWN, 56);
       view.attach(trafficMesh.object3d);
       carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
     }
@@ -636,12 +664,15 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
 
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
       if (!traffic || !trafficColliders) return;
+      findParked(worldPlayerPos);
       const o = fo.origin();
       if (o.x === 0 && o.z === 0) {
         trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+        parkedColliders!.sync(parkedAround, worldPlayerPos);
       } else {
         const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
         trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
+        parkedColliders!.sync(parkedAround.map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
       }
     };
 
@@ -755,7 +786,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => (highUp ? null : traffic?.stats()) ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
-      trafficSnapshot: () => (traffic?.snapshot ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot() } : null),
+      trafficSnapshot: () => (traffic?.snapshot
+        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot() } } : {}) }
+        : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
         if (!traffic?.restore) return;
@@ -764,10 +797,16 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         // History before the sync (no jump against the old traffic, cars without a box stay so) and after it (the next
         // step compares with the recorded tick, not with this extra sync).
         const history = (s as TrafficSnapshot).colliders ?? null;
+        const parkedHistory = (s as TrafficSnapshot).parked?.colliders ?? null;
+        // a recording from before P13 has no parked cars: it plays without them (P13-F3)
+        parkedOn = parkedFinder !== null && (s as TrafficSnapshot).parked !== undefined;
+        findParked(pose.position, true);
         trafficColliders!.restore(history && { ...history, lastRel: [] });
+        parkedColliders!.restore(parkedHistory && { ...parkedHistory, lastRel: [] });
         syncTrafficColliders(pose.position);
         if (history) trafficColliders!.restore(history);
-        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        if (parkedHistory) parkedColliders!.restore(parkedHistory);
+        drawTraffic();
       },
       step(input) {
         const v = scene.active;
@@ -805,7 +844,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
             return;
           }
           drawPlayer();
-          if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+          drawTraffic();
           if (++steps % ROAD_NAME_EVERY === 0) followPlayer(p, s.heading);
           return;
         }
@@ -816,7 +855,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const { pose, speed } = v.state();
         walked += speed * SIM_DT;
         drawPlayer();
-        if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        drawTraffic();
         if (++steps % ROAD_NAME_EVERY === 0) followPlayer(pose.position, scene.active.state().heading);
       },
       refresh() {
@@ -824,8 +863,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         followOrigin(pose.position);
         drawPlayer();
         if (traffic) {
+          findParked(pose.position, true);
           syncTrafficColliders(pose.position);
-          trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+          drawTraffic();
         }
         followPlayer(pose.position, scene.active.state().heading);
       },
@@ -843,6 +883,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         chunks.dispose();
         trafficMesh?.dispose();
         trafficColliders?.dispose();
+        parkedColliders?.dispose();
         signLayer?.dispose();
         lampLayer?.dispose();
         treeLayer?.dispose();

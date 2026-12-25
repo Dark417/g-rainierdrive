@@ -2080,7 +2080,7 @@
       "id": "P13-F3-T1",
       "phase": "P13",
       "title": "Parked cars on streets of 14 m or more, not primary, about 60 % taken; drawn as NPC cars; nearest 12 solid",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F2-T2"
       ],
@@ -2088,8 +2088,8 @@
       "group": "P13-F3",
       "spec": "docs/Tasks.md#p13-f3-t1",
       "check": "npx vitest run tests/unit/parked.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (04:55 run): `src/engine/traffic/parked.ts` `createParkedCarFinder`: places every 6.5 m in both parking strips of `crossSection`, from 10 m past the junction trim at each end, 60 % taken (3 numbers per place from a seed per edge), whole car inside its strip (bends) and 0.5 m off every other road on its layer; models from TRAFFIC_MODELS without motorcycles; cells of 100 m kept. City scene: town streets only (curbed and soft); nearest 40 within 120 m drawn by the traffic mesh (capacity 44 + 40, `lamps: false`), a second `createTrafficColliders` pool of 12; list looked up again after 15 m. Traffic snapshot: optional `parked: { colliders }`; restore without it = no parked cars (pre-P13 recordings). Slice: 153 cars on 26 edges (Mercer, 1st, 3rd, 5th Ave N ...). parked.test.ts 4/4: 100 hits at 25 m/s (rear at -40..40 deg, side at 70..110 deg, all aimed at a car): 0 flips, 0 through, every one a sudden stop; loop and bellingham routes 2.5 m clear of every corner within 2.5 km. Checks: unit 645/646 then the boundaries fix (import via scenery/index) green; scene, on-foot, replay, flight, traffic tests 71/71; e2e city.spec 5/5."
     },
     {
       "id": "P13-F3-T2",
