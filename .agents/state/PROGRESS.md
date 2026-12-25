@@ -16,6 +16,19 @@
 > - For the user: <open questions> | none
 
 
+
+## 2026-12-25 05:12 · in progress P13-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.
+- Status: in progress P13-F3-T1. Steps: [ ] `src/engine/traffic/parked.ts` (places from `crossSection`, 6.5 m, 10 m clear, 60 % by seed, as NpcVehicle) [ ] `tests/unit/parked.test.ts` (100 hits at 25 m/s, same seed same cars, autopilot line free) [ ] city-scene: draw with the traffic mesh, 12-box pool, snapshot flag so old recordings run without them [ ] checks
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: f913fae · `npm run verify:logic` 642/642 (previous run)
+- Review: n.a.
+- Next: P13-F3-T1 parked cars, then P13-F3-T2
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the full unit run takes about 17 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 04:46 · handoff: P13-F2-T1 and F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F0 to F2 done; F3 parked cars next.
