@@ -65,52 +65,6 @@ index c2d224d..de9bc82 100644
  
    /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
    const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {
-diff --git a/tests/unit/hero-drive.test.ts b/tests/unit/hero-drive.test.ts
-index db2cf7a..1f58855 100644
---- a/tests/unit/hero-drive.test.ts
-+++ b/tests/unit/hero-drive.test.ts
-@@ -1,12 +1,27 @@
- // P10-F10-T5: the bot drives the whole hero route, Space Needle to Paradise, without leaving the road or the ground.
-+// The route bot does not see traffic, so the test brakes for an NPC close ahead in the car's own lane, as a driver
-+// would (Fix #26 round 2: with NPCs in the painted lanes it ran into a slower one on 5th Avenue and rode up on it).
- import { afterEach, describe, expect, it } from 'vitest';
- import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
- import { INVARIANTS_P2, followRoute } from '../../src/engine/testkit';
-+import type { TrafficSnapshot } from '../../src/engine/traffic';
- import { cityWorld, game } from '../../src/games/rainier-drive';
- 
- let world: PhysicsWorld | null = null;
- afterEach(() => { world?.dispose(); world = null; });
- 
-+const AHEAD_M = 30, BAND_M = 2.5, GAP_M = 6, BRAKE_S = 1.5;
-+
-+/** Whether an NPC going the same way (the scene's traffic, read every 5 ticks) is close ahead in the car's lane: closing, or under GAP_M. */
-+function npcAhead(cars: TrafficSnapshot['vehicles']['cars'], p: { x: number; z: number }, heading: number, speed: number): boolean {
-+  const fx = Math.sin(heading), fz = -Math.cos(heading);
-+  return cars.some((c) => {
-+    const dx = c.position.x - p.x, dz = c.position.z - p.z, ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
-+    const same = Math.cos(c.heading - heading) > 0.5; // going the same way (oncoming cars pass in their own lane)
-+    return same && ahead > 0 && ahead < AHEAD_M && Math.abs(side) < BAND_M && ahead < GAP_M + Math.max(0, speed - c.speed) * BRAKE_S;
-+  });
-+}
-+
- describe('hero drive (P10-F10-T5)', () => {
-   it('168 km, every metre, 0 violations', async () => {
-     world = await createPhysicsWorld();
-@@ -17,8 +32,12 @@ describe('hero drive (P10-F10-T5)', () => {
-     scene.refresh!();
-     const run = {};
-     let tick = 0, bad: string | null = null;
-+    let cars: TrafficSnapshot['vehicles']['cars'] = [];
-     for (; tick < 900_000 && bot.progress() < 1 && !bad; tick++) {
--      const input = bot(scene.active.state(), tick);
-+      const now = scene.active.state();
-+      if (tick % 5 === 0) cars = (scene.trafficSnapshot!() as TrafficSnapshot | null)?.vehicles.cars ?? [];
-+      const route = bot(now, tick);
-+      const input = npcAhead(cars, now.pose.position, now.heading, now.speed) ? { ...route, throttle: 0, brake: 1 } : route;
-       scene.step(input);
-       const state = scene.active.state();
-       for (const inv of INVARIANTS_P2) {
 diff --git a/tests/unit/npc-lanes.test.ts b/tests/unit/npc-lanes.test.ts
 new file mode 100644
 index 0000000..cfa081d

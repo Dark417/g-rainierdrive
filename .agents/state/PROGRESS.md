@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-25 16:30 · Fix #26 round 2: handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1 fixed (cb00a94: `Scene.endReplay`, parked cars back after an old replay). ⬜ finding 2: the lane fix (`crossSection()` lane middles, one-way: the two outer lanes) is in `reports/review/Fix 26 Round 2 Finding 2 WIP.patch` with its track test; not applied because `hero-drive.test.ts` then fails. Traced: no NPC involved; the bot reaches the crest at 5th Avenue and University Street (47.6087, -122.3337) unslowed at 22 m/s and is thrown 2.57 m up for 30 ticks (on `main` about 1.6 m); the old traffic only happened to slow it before
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: cb00a94 · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU)
+- Review: needs-fixes (finding 2 open)
+- Next: decide the crest (card below), then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, `npx vitest run tests/unit/npc-lanes.test.ts tests/unit/hero-drive.test.ts`, `npm run verify`, mark finding 2 in the report, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2 waits for the crest card; P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: the hero drive passes or fails on traffic luck at that crest; three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "crest on 5th Avenue": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC, right fix, changes road data); B = the route bot slows before crests (test-only, about 20 lines in `testkit/bots.ts`, hides the bump); C = hero drive at cruise 18 m/s (one line, weakest). Recommendation: B now, A with the next PC road run
+
 ## 2026-12-25 16:20 · Fix #26 round 2 finding 1 done, finding 2 WIP · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
 
 - Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
