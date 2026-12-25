@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:07 · in progress P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: in progress P13-F1-T2: ⬜ crosswalk bands and stop lines in `road-paint.ts` (towns only, junctions of 3 or more streets, street ends over 25 m; lane paint starts behind the stop line) ⬜ no two crosswalks overlap (test) ⬜ drawn in the white mesh ⬜ checks
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: P13-F1-T1 (b811324): unit 631/631, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only)
+- Review: n.a.
+- Next: finish P13-F1-T2, then P13-F2-T1 street trees
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; inbox entry of 03:08
+- For the user: nothing yet
+
 ## 2026-12-25 03:10 · P13-F1-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, F1 paint: centre, lane and parking lines on every road.
