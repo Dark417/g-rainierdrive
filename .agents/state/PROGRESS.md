@@ -18,6 +18,19 @@
 
 
 
+
+## 2026-12-25 05:49 · in progress P13-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 traffic beside parked cars.
+- Status: in progress P13-F3-T2. Steps: [ ] `TrafficAround.kerb` in `vehicles.ts` (add only): pull over at most to 0.4 m of a parked car, stop where the own box would touch one [ ] city scene passes the parked cars [ ] `tests/unit/parked-traffic.test.ts` [ ] unit, acceptance (P2 lap, P4)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: d93645a · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · unit 646/646 (boundaries fixed)
+- Review: n.a.
+- Next: P13-F3-T2, then P13-F4-T1 facades
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the full unit run takes about 20 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 05:47 · P13-F3-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.
