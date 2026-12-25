@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:00 · in progress P13-F0-T1: full checks of the roll limiter · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (9060b91) ✅ roll limiter in `car.ts` (711fdaf), P7 acceptance 3/3 ⬜ full unit run (running now) ⬜ acceptance headless P0 to P9 ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 711fdaf · tsc green; P7 acceptance 3/3; full runs running in this session
+- Review: n.a.
+- Next: finish the full unit run, acceptance headless and e2e; then P13-F0-T1 done (tick the board), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the 02:55 run is doing these checks; a run starting before 05:00 UTC should not redo them
+- For the user: nothing to decide
+
 ## 2026-12-25 02:15 · WIP P13-F0-T1: roll limiter for the P7 tip-over · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
