@@ -2020,7 +2020,7 @@
       "id": "P13-F1-T1",
       "phase": "P13",
       "title": "Road paint: one cross-section rule per street (driving lanes, parking strips), yellow centre line, white lane lines, parking lines",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F0-T1"
       ],
@@ -2028,8 +2028,8 @@
       "group": "P13-F1",
       "spec": "docs/Tasks.md#p13-f1-t1",
       "check": "npx vitest run tests/unit/road-paint.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud, plan for the implementer (not built yet): the cross-section rule as a pure function of a RoadEdge (engine/world, so F3 can use it): parking street = width >= 14, not primary, motorway, trunk, *_link, bridge or tunnel; 2.2 m parking each side; two-way: lanes per side = max(1, min(floor(lanes / 2), floor(drive / 6))), one-way: max(1, min(lanes, floor(drive / 3))) (John Street 14 m, 4 lanes: 1 each way). Lines run along the edge's polyline at fixed offsets, trimmed at nodes with 3 or more edges by the widest half width there plus 1 m; a strip belongs to the chunk that holds its segment's middle. Draw calls: 25 chunks are loaded (1 km), so one mesh per chunk would be 25; merge the paint of the 3 x 3 chunks round the car into one mesh with vertex colours, rebuilt when the car changes chunk (the 4 draw-call limit of S1). Height: road y + 0.05 m; check `corridor.surfaceHeight(p, group)` against the edge's own y first."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud, plan for the implementer (not built yet): the cross-section rule as a pure function of a RoadEdge (engine/world, so F3 can use it): parking street = width >= 14, not primary, motorway, trunk, *_link, bridge or tunnel; 2.2 m parking each side; two-way: lanes per side = max(1, min(floor(lanes / 2), floor(drive / 6))), one-way: max(1, min(lanes, floor(drive / 3))) (John Street 14 m, 4 lanes: 1 each way). Lines run along the edge's polyline at fixed offsets, trimmed at nodes with 3 or more edges by the widest half width there plus 1 m; a strip belongs to the chunk that holds its segment's middle. Draw calls: 25 chunks are loaded (1 km), so one mesh per chunk would be 25; merge the paint of the 3 x 3 chunks round the car into one mesh with vertex colours, rebuilt when the car changes chunk (the 4 draw-call limit of S1). Height: road y + 0.05 m; check `corridor.surfaceHeight(p, group)` against the edge's own y first. | 2026-12-25 cloud (run 01:55): built as planned: crossSection/paintLines/edgeStrips/stripsIn/paintMesh in src/engine/scenery/road-paint.ts (pure), createRoadPaintLayer in road-paint-layer.ts (3 x 3 squares round the car, 2 meshes: yellow and white, rebuilt on entering a square; cached squares farther than 2 are dropped). Lines 0.15 m, 5 cm above the middle line's height plus polygonOffset; lane lines dashed 3 on 9 off. Slice test: 5 named streets (John 14 m parking, Denny Way, Broad Street, Mercer one-way, 2nd Avenue one-way). Screenshot at the start (noon): yellow line on John Street, dashes on the cross streets; the yellow line breaks for about 9 m where a driveway or alley makes a 3-way node (junction trim). Not measured: draw time and start time on the PC GPU (card S1 limits)."
     },
     {
       "id": "P13-F1-T2",
