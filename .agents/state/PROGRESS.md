@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:05 · P13-F0-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: ✅ P13-F0-T1: 1 km squares (start 7.4 → 6.1 s here) and a fix for the P7 tip-over they exposed: a pinch between two NPC boxes set the car rolling at 1.7 rad/s; a car touching an NPC box (and 1 s after) now has roll above 0.5 rad/s damped (`car.ts`, `tests/unit/car-roll.test.ts`, red without the fix) · next: P13-F1-T1 road paint (built, in the next commit)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit's tree · `npx vitest run tests/unit` 630/631 + the one that timed out under load green alone (631) · `npx vitest run tests/acceptance` 88/88 · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only) · browser acceptance not run
+- Review: n.a.
+- Next: P13-F1-T1 road paint, then P13-F1-T2 crosswalks and stop lines
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the roll damping acts only beside NPC boxes (sidewalk bumps must keep slowing the car, `sidewalk.test.ts`); `playtest-scenarios.test.ts` can time out (120 s) when something else runs at the same time; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing to decide. Roads load 2 km ahead instead of 4 km (the price of the faster start under the locked tests); if that looks short when you drive, say so
+
 ## 2026-12-25 02:15 · WIP P13-F0-T1: roll limiter for the P7 tip-over · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.

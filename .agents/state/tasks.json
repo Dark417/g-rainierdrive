@@ -2007,14 +2007,14 @@
       "id": "P13-F0-T1",
       "phase": "P13",
       "title": "Faster city start: road squares of 1 km instead of 2 km (card S8 = A)",
-      "status": "in progress",
+      "status": "done",
       "depends": [],
       "tier": "hard",
       "group": "P13-F0",
       "spec": "docs/Tasks.md#p13-f0-t1",
       "check": "npx playwright test tests/e2e/city.spec.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud: built (9060b91 and the handoff): REGION_M and DEFAULT_CHUNK_SIZE 1,000, load radius 2 and unload 3 squares as before (the locked P6/P7 tests want < 40 loaded), MAX_CUTS stays 49. Start median 7.4 -> 6.1 s (6 warm starts each, this machine); a 6,000-tick headless city drive 13.4 -> 9.4 s. Unit 624/624, e2e 73/74 (fps.spec, PC-only). RED: tests/acceptance/P7/wa.acceptance.test.ts 'Seattle -> Bellingham': upright 0.29 at tick 25,711, at x 361.6, z -7893.6 on Aurora Avenue North (edge 6737), speed 6.6 m/s, 16 squares loaded; the car slows from 12.5 m/s over 200 ticks and then rolls over slowly. Not at a square seam (nearest z -8000). Next: compare with 2 km (git stash the two constants) where the car is at that tick; check NPC cars near it (scene.trafficSnapshot()) and the median of Aurora (regionMedian is per square). Other headless acceptance 87/88 green."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud: built (9060b91 and the handoff): REGION_M and DEFAULT_CHUNK_SIZE 1,000, load radius 2 and unload 3 squares as before (the locked P6/P7 tests want < 40 loaded), MAX_CUTS stays 49. Start median 7.4 -> 6.1 s (6 warm starts each, this machine); a 6,000-tick headless city drive 13.4 -> 9.4 s. Unit 624/624, e2e 73/74 (fps.spec, PC-only). RED: tests/acceptance/P7/wa.acceptance.test.ts 'Seattle -> Bellingham': upright 0.29 at tick 25,711, at x 361.6, z -7893.6 on Aurora Avenue North (edge 6737), speed 6.6 m/s, 16 squares loaded; the car slows from 12.5 m/s over 200 ticks and then rolls over slowly. Not at a square seam (nearest z -8000). Next: compare with 2 km (git stash the two constants) where the car is at that tick; check NPC cars near it (scene.trafficSnapshot()) and the median of Aurora (regionMedian is per square). Other headless acceptance 87/88 green. | 2026-12-25 cloud (run 01:55): the tip-over was a pinch between NPC boxes 423 (stopped pickup, x 365) and 425 (turning SUV, x 360.6) at x 362, z -7888: contacts on both sides (impulses 2.8 and 3.9 kN s) set the car rolling at 1.7 rad/s, and it rolled on after they let go. Without either box no tip; with 2 km squares the same pinch only stuck the car (chaos chose). Fix in car.ts: while touching a kinematic body and 60 ticks after, roll faster than 0.5 rad/s is damped at 20/s (ungated it broke sidewalk.test.ts: 78 % instead of <= 75 %). Switched on at tick 25,600 of the same drive: min upright 0.86. Checks: unit 631/631 (playtest-scenarios timed out once under load, green alone), acceptance headless 88/88, e2e 73/74 (fps.spec, PC-only)."
     },
     {
       "id": "P13-F1-T1",
