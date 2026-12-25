@@ -21,6 +21,19 @@
 
 
 
+
+## 2026-12-25 08:50 · in progress Fix #26 finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail: fix the PC review finding on PR #26 (P2, parked cars picked by horizontal distance only).
+- Status: in progress Fix #26 finding 1. Steps: [ ] confirm in code [ ] failing two-level test (a car on the player's level keeps a collider when cars on a viaduct are nearer) [ ] filter parked cars by height before the display and collider slots [ ] `npm run verify` [ ] mark the report, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: cc71b6c · `npm run verify` unit 673/673, e2e 73/74 (`fps.spec`, PC) · acceptance headless 88/88, browser 21/23 (P2 scenery, PC)
+- Review: needs-fixes (Codex, `reports/review/Codex Review PR26 2026-12-25.md`)
+- Next: Fix #26 finding 1 as above; then the PC: P13-F4-T3 and P13-F5-T2
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC; P14 waits for the user
+- Watch out: another scheduled run may start at 08:55 UTC: this start mark claims the fix; fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`)
+
 ## 2026-12-25 08:15 · handoff: P13 cloud tasks done, PR #26 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): every cloud task done; the rest needs the PC.
