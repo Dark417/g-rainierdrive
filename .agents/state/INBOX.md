@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · open
+
+- The user answered the question "rainier P13 cards S1–S8: approve all at recommended A?" with: "全部 A，批准 P13 (Recommended)".
+- So P13 is approved with S1 to S8 = A. Write the P13 tasks into docs/Tasks.md and tasks.json, then build them in order (S8 faster start first, then F1 paint, F2 trees, F3 parked cars, F4 facades, F5 review). Never idle while approved tasks remain.
+- PC-side work (road data, area data, GPU frame times, tags p11-done and p12-done) runs on the PC in separate lanes; do not take P10-F1, P10-F12 or road-data tasks.
+
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.
