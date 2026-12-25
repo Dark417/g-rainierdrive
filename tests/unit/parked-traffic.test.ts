@@ -1,6 +1,7 @@
 // P13-F3-T2: NPC traffic beside parked cars. An NPC pulls over for an oncoming player only as far as it stays
 // KERB_CLEAR_M from the parked cars, and stops where its own box would touch one; NPCs still pass a row of taken
-// places; a recording from before P13 (no `parked` in its traffic) replays with no parked car. Real data, headless.
+// places; a recording from before P13 (no `parked` in its traffic) replays with no parked car, and they are back when
+// it ends (review PR26 round 2). Real data, headless.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDebugApi, createStepRecorder, type ControlInput, type DebugRecording, type Scene } from '../../src/engine/core';
 import { createPhysicsWorld, type PhysicsWorld, type Vec3 } from '../../src/engine/sim';
@@ -140,6 +141,16 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     apiOf(b).replay(rec);
     const endB = b.active.state().pose.position;
     expect(Math.hypot(end.x - endB.x, end.z - endB.z)).toBeLessThan(0.01);
+
+    // review PR26 round 2 finding 1: after the replay the parked cars are back; the same drive now stops at the car,
+    // and a recording made after it has them too
+    expect((b.trafficSnapshot!() as TrafficSnapshot).parked).toBeDefined();
+    b.active.spawn(pose, 0);
+    b.refresh!();
+    const after = createStepRecorder(b, TICKS);
+    for (let t = 0; t < TICKS; t++) after.step(drive());
+    expect(along(b.active.state().pose.position)).toBeLessThan(-3);
+    expect((after.recording('city', 0).traffic as TrafficSnapshot).parked).toBeDefined();
 
     // the same drive with parked cars: stopped at the car
     const c = await freshCity();

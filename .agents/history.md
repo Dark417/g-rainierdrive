@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55 UTC) · claude/p13-plan
+- Done: Fix #26 round 2 finding 1 (P2): parked cars come back when an old replay ends (`Scene.endReplay`); unit 675/675, e2e 73/74 (`fps.spec`, PC-only). Finding 2 (P2) confirmed in part and fixed in a patch kept in `reports/review/`, since it turns the hero drive red (blind bot meets a slower NPC after a crest on 5th Avenue).
+- Decisions: `endReplay` in a `finally`; see `docs/decisions.md`.
+- Next: finding 2 (apply the patch, make the hero drive green), then PR #26 back to `needs-review`.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
 - Done: full check on cc71b6c (unit 673/673, e2e 73/74, acceptance 88/88 and 21/23; red only PC-only tests). Fix #26 finding 1 (P2): parked cars on another road level no longer take the collider slots (`onLevel`, `drawOrder`), two-level test `parked-levels.test.ts`; unit 675/675, e2e 73/74. PR #26 back to `needs-review`.
 - Decisions: 4 m height band for parked-car colliders; see `docs/decisions.md`.

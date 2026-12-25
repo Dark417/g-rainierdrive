@@ -1,0 +1,190 @@
+diff --git a/src/engine/traffic/vehicles.ts b/src/engine/traffic/vehicles.ts
+index c2d224d..de9bc82 100644
+--- a/src/engine/traffic/vehicles.ts
++++ b/src/engine/traffic/vehicles.ts
+@@ -1,6 +1,7 @@
+ // Tasks P4-1: Pure RoadGraph-following NPC vehicle simulation (no three.js, deterministic PRNG).
+ // Spawns in a ring around the player, follows lanes, turns at intersections, decelerates behind lead cars, despawns far away.
+ import { createRngWithState } from '../core';
++import { crossSection } from '../scenery';
+ import type { Vec3 } from '../sim';
+ import { checkVehicleSnapshot } from './snapshot-check';
+ import type { RoadEdge, RoadGraph } from '../world';
+@@ -116,19 +117,27 @@ function baseCruiseSpeed(highway: string): number {
+   }
+ }
+ 
++/** How many lanes NPCs use on `edge`: on a one-way road with 2 or more painted lanes the two outer ones, else 1. */
++function npcLanes(edge: RoadEdge): number {
++  return edge.oneway ? Math.min(2, crossSection(edge).forward) : 1;
++}
++
++/**
++ * Lane count and offset (m, positive = right of the direction of travel) of NPC lane `lane` on `edge`: the middle of a
++ * lane of the painted cross-section, so NPCs keep off the lane lines and out of the parking strips (review PR26 round 2).
++ * One-way: at most the two outer lanes (a car in the middle lane met the player's line, hero drive). Two-way: the outer
++ * lane of the right half; under 6 m wide the middle of the road, as before.
++ */
+ function laneCountAndOffset(edge: RoadEdge, lane: number): { lanes: number; offset: number } {
+   const maxSafe = Math.max(0, edge.width / 2 - 1.35);
++  const cs = crossSection(edge);
+   if (edge.oneway) {
+-    if (edge.lanes >= 2 && edge.width >= 7) {
+-      const idx = lane % 2;
+-      const mag = Math.min(edge.width * 0.22, maxSafe);
+-      return { lanes: 2, offset: idx === 0 ? -mag : mag };
+-    }
+-    return { lanes: 1, offset: 0 };
++    // NPC lane 0 = the painted lane on one side, 1 = the one on the other side (the middle lanes of a wider road stay free)
++    const n = npcLanes(edge), w = cs.drive / cs.forward, off = n === 1 ? 0 : (lane % 2 === 0 ? -1 : 1) * (cs.drive / 2 - w / 2);
++    return { lanes: n, offset: Math.sign(off) * Math.min(Math.abs(off), maxSafe) };
+   }
+-  // Two-way road: stay on the right side of the road relative to travel direction
+-  const off = edge.width >= 6 ? Math.min(edge.width * 0.24, maxSafe) : 0;
+-  return { lanes: 1, offset: off };
++  const w = cs.drive / 2 / cs.forward;
++  return { lanes: 1, offset: edge.width >= 6 ? Math.min(cs.drive / 2 - w / 2, maxSafe) : 0 };
+ }
+ 
+ /** Precomputed cumulative arc lengths for fast polyline sampling along a RoadEdge. */
+@@ -331,7 +340,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
+       const g = geoms[edgeId];
+       if (!g || g.edge.length < 14) continue;
+       const dir: 1 | -1 = g.edge.oneway ? 1 : (rng() < 0.5 ? 1 : -1);
+-      const laneChoice = g.edge.oneway && g.edge.lanes >= 2 && g.edge.width >= 7 ? (rng() < 0.5 ? 0 : 1) : 0;
++      const laneChoice = npcLanes(g.edge) === 2 ? (rng() < 0.5 ? 0 : 1) : 0;
+       const { offset } = laneCountAndOffset(g.edge, laneChoice);
+       const s = 4 + rng() * Math.max(1, g.edge.length - 8);
+       if (!hasClearanceOnLane(edgeId, dir, laneChoice, s, clearance)) continue;
+@@ -408,7 +417,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
+   };
+ 
+   const geomLen = (g: EdgeGeom): number => g.cum[g.cum.length - 1] || g.edge.length;
+-  const laneOn = (edge: RoadEdge, lane: number): number => (edge.oneway && edge.lanes >= 2 && edge.width >= 7 ? lane % 2 : 0);
++  const laneOn = (edge: RoadEdge, lane: number): number => lane % npcLanes(edge);
+ 
+   /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
+   const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {
+diff --git a/tests/unit/hero-drive.test.ts b/tests/unit/hero-drive.test.ts
+index db2cf7a..1f58855 100644
+--- a/tests/unit/hero-drive.test.ts
++++ b/tests/unit/hero-drive.test.ts
+@@ -1,12 +1,27 @@
+ // P10-F10-T5: the bot drives the whole hero route, Space Needle to Paradise, without leaving the road or the ground.
++// The route bot does not see traffic, so the test brakes for an NPC close ahead in the car's own lane, as a driver
++// would (Fix #26 round 2: with NPCs in the painted lanes it ran into a slower one on 5th Avenue and rode up on it).
+ import { afterEach, describe, expect, it } from 'vitest';
+ import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
+ import { INVARIANTS_P2, followRoute } from '../../src/engine/testkit';
++import type { TrafficSnapshot } from '../../src/engine/traffic';
+ import { cityWorld, game } from '../../src/games/rainier-drive';
+ 
+ let world: PhysicsWorld | null = null;
+ afterEach(() => { world?.dispose(); world = null; });
+ 
++const AHEAD_M = 30, BAND_M = 2.5, GAP_M = 6, BRAKE_S = 1.5;
++
++/** Whether an NPC going the same way (the scene's traffic, read every 5 ticks) is close ahead in the car's lane: closing, or under GAP_M. */
++function npcAhead(cars: TrafficSnapshot['vehicles']['cars'], p: { x: number; z: number }, heading: number, speed: number): boolean {
++  const fx = Math.sin(heading), fz = -Math.cos(heading);
++  return cars.some((c) => {
++    const dx = c.position.x - p.x, dz = c.position.z - p.z, ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
++    const same = Math.cos(c.heading - heading) > 0.5; // going the same way (oncoming cars pass in their own lane)
++    return same && ahead > 0 && ahead < AHEAD_M && Math.abs(side) < BAND_M && ahead < GAP_M + Math.max(0, speed - c.speed) * BRAKE_S;
++  });
++}
++
+ describe('hero drive (P10-F10-T5)', () => {
+   it('168 km, every metre, 0 violations', async () => {
+     world = await createPhysicsWorld();
+@@ -17,8 +32,12 @@ describe('hero drive (P10-F10-T5)', () => {
+     scene.refresh!();
+     const run = {};
+     let tick = 0, bad: string | null = null;
++    let cars: TrafficSnapshot['vehicles']['cars'] = [];
+     for (; tick < 900_000 && bot.progress() < 1 && !bad; tick++) {
+-      const input = bot(scene.active.state(), tick);
++      const now = scene.active.state();
++      if (tick % 5 === 0) cars = (scene.trafficSnapshot!() as TrafficSnapshot | null)?.vehicles.cars ?? [];
++      const route = bot(now, tick);
++      const input = npcAhead(cars, now.pose.position, now.heading, now.speed) ? { ...route, throttle: 0, brake: 1 } : route;
+       scene.step(input);
+       const state = scene.active.state();
+       for (const inv of INVARIANTS_P2) {
+diff --git a/tests/unit/npc-lanes.test.ts b/tests/unit/npc-lanes.test.ts
+new file mode 100644
+index 0000000..cfa081d
+--- /dev/null
++++ b/tests/unit/npc-lanes.test.ts
+@@ -0,0 +1,71 @@
++// Review PR26 round 2 finding 2: NPC lanes follow the painted cross-section. Real NPC tracks in the slice round the
++// Space Needle, on one-way and two-way streets with parking: no car body covers a lane line or reaches into a parking
++// strip. Real data, headless.
++import { describe, expect, it } from 'vitest';
++import { crossSection, isParkingStreet, paintLines } from '../../src/engine/scenery';
++import { createTrafficSystem } from '../../src/engine/traffic';
++import type { RoadEdge } from '../../src/engine/world';
++import { TELEPORTS, TRAFFIC_MODELS, cityWorld } from '../../src/games/rainier-drive';
++
++const { graph, enu } = cityWorld();
++const needle = enu.toLocal(TELEPORTS.spaceNeedle);
++const END_M = 15; // away from both ends: no turn blend, no junction
++const PLAYER_M = 40; // away from the player: no pulling over
++
++/** Plan distance from (x, z) to the middle line of `e`, and how far along it that point is. */
++function project(e: RoadEdge, x: number, z: number): { d: number; s: number; length: number } {
++  let best = { d: Infinity, s: 0 }, run = 0;
++  for (let i = 1; i < e.points.length; i++) {
++    const a = e.points[i - 1], b = e.points[i];
++    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
++    const t = L > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (L * L))) : 0;
++    const d = Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
++    if (d < best.d) best = { d, s: run + t * L };
++    run += L;
++  }
++  return { ...best, length: run };
++}
++
++/** Five minutes of traffic round a player standing at `at`: what NPCs on the streets checked came closest to. */
++function run(at: { x: number; y: number; z: number }) {
++  const traffic = createTrafficSystem(graph, { maxVehicles: 36, maxPedestrians: 0, models: TRAFFIC_MODELS });
++  const seen = { oneway: 0, twoway: 0, parking: 0 };
++  let onLine = { m: Infinity, what: '' }, inStrip = { m: -Infinity, what: '' };
++  for (let t = 0; t < 18_000; t++) {
++    traffic.step(1 / 60, at, 0, 0);
++    if (t % 30 !== 0) continue;
++    for (const v of traffic.vehicles()) {
++      const e = graph.edges[v.edgeId];
++      // two-way streets under 6 m keep their NPCs in the middle (one car at a time)
++      if ((!e.oneway && e.width < 6) || Math.hypot(v.position.x - at.x, v.position.z - at.z) < PLAYER_M) continue;
++      const p = project(e, v.position.x, v.position.z);
++      if (p.s < END_M || p.s > p.length - END_M) continue;
++      const cs = crossSection(e), half = v.visualSize[0] / 2;
++      const what = `${e.name} ${e.width} m ${e.lanes} lanes${e.oneway ? ' one-way' : ''} at ${p.d.toFixed(2)} m`;
++      const lines = paintLines(cs).filter((l) => l.kind !== 'parking');
++      const clear = Math.min(Infinity, ...lines.map((l) => Math.abs(p.d - Math.abs(l.d)))) - half; // < 0: the body covers a line
++      if (clear < onLine.m) onLine = { m: clear, what };
++      if (cs.parking > 0) {
++        const into = p.d + half - cs.drive / 2; // > 0: the body is in a parking strip
++        if (into > inStrip.m) inStrip = { m: into, what };
++        seen.parking++;
++      }
++      seen[e.oneway ? 'oneway' : 'twoway']++;
++    }
++  }
++  console.log(`samples ${JSON.stringify(seen)}; closest to a line: ${onLine.what}, ${onLine.m.toFixed(2)} m clear; deepest into a strip: ${inStrip.what}, ${inStrip.m.toFixed(2)} m`);
++  return { seen, onLine: onLine.m, inStrip: inStrip.m };
++}
++
++describe('NPC lanes (review PR26 round 2 finding 2)', () => {
++  it('round the Space Needle (two-way streets, some with parking) and downtown (one-way streets with parking): no NPC body covers a lane line or reaches into a parking strip', () => {
++    const downtown = graph.edges.find((e) => e.name === 'Union Street' && e.oneway && isParkingStreet(e))!.points[0];
++    for (const [at, kind] of [[needle, 'twoway'], [downtown, 'oneway']] as const) {
++      const r = run(at);
++      expect(r.seen[kind]).toBeGreaterThan(200);
++      expect(r.seen.parking).toBeGreaterThan(200);
++      expect(r.onLine).toBeGreaterThanOrEqual(0);
++      expect(r.inStrip).toBeLessThanOrEqual(0);
++    }
++  }, 600_000);
++});

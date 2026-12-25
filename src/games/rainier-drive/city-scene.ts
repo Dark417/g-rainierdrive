@@ -809,6 +809,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (parkedHistory) parkedColliders!.restore(parkedHistory);
         drawTraffic();
       },
+      endReplay() {
+        if (parkedOn || !parkedFinder) return;
+        parkedOn = true; // the player drives on in today's world, with its parked cars
+        const { pose } = scene.active.state();
+        findParked(pose.position, true);
+        syncTrafficColliders(pose.position);
+        drawTraffic();
+      },
       step(input) {
         const v = scene.active;
         const prev = v.state();

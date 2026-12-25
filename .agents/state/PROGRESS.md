@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-25 16:20 · Fix #26 round 2 finding 1 done, finding 2 WIP · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1: a recording from before P13 turns parked cars off only while it plays (`Scene.endReplay`, add only, called by `replay()` in a `finally`); `parked-traffic.test.ts` now drives and records after such a replay (fails the old way). ⬜ finding 2 confirmed in part (Denny Way: NPC body 0.88 m over the lane line; no NPC in a parking strip): the fix is in `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, not in the code, because it turns `hero-drive.test.ts` red
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU)
+- Review: needs-fixes (finding 2 open)
+- Next: Fix #26 finding 2: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, then make `npx vitest run tests/unit/hero-drive.test.ts` green: the route bot is blind to traffic; at 5th Avenue and University Street (a crest, 0.7 m jump at 22 m/s, also on main) it lands on a slower NPC in the same lane (Cybertruck, lane 1, offset 3.5 m). The patch's test-side braking (`npcAhead`) did not stop it: find out why (is the NPC in the band before the crest?), or give the bot a speed cap there; then `npx vitest run tests/unit/npc-lanes.test.ts`, `npm run verify`, mark the report, label `needs-review`
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: the hero drive passes or fails on traffic luck (the old code fails at the same place with the two-way offset 0.25 instead of 0.24); three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). Finding 2 changes how NPCs drive in every town (lane middles from the paint); if the hero drive needs traffic-aware braking in the bot, that is a test change the PC review should look at
+
 ## 2026-12-25 15:05 · Fix #26 round 2: start mark · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
 
 - Goal: P13 street detail (approved): fix the two P2 findings of the PC review round 2 on PR #26
