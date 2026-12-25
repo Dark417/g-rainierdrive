@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 14:10 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26, label `needs-fixes`, round 2): `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, 0 P1, 2 P2, 0 P3.
+
+- P2: an old replay (no `parked`) turns parked cars off for good; `replay()` never restores `parkedOn` (`city-scene.ts:803-804`, `debug.ts`). Restore it after the replay; test driving and recording afterwards.
+- P2: NPC lanes use the full road width and raw lane count, road paint uses `crossSection()` without the parking strips (`road-paint.ts:55-61`, `vehicles.ts` `laneCountAndOffset`). Share `crossSection`; check NPC tracks on streets with parking.
+- Verify, fix, mark each finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
 ## 2026-12-25 08:35 · from PC review job (Codex) · done (Fix #26 finding 1, the commit after d21108f)
 
 **Fix these first** (PR #26, label `needs-fixes`): `reports/review/Codex Review PR26 2026-12-25.md`, 0 P1, 1 P2, 0 P3.
