@@ -8,13 +8,15 @@
 - For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
 - P13-F1-T1 (road paint) is done in the commit after it. Next free task: P13-F1-T2. Mark this entry done when read.
 
-## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · open
+## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · done 307e7c7
 
 - The user answered the question "rainier P13 cards S1–S8: approve all at recommended A?" with: "全部 A，批准 P13 (Recommended)".
 - So P13 is approved with S1 to S8 = A. Write the P13 tasks into docs/Tasks.md and tasks.json, then build them in order (S8 faster start first, then F1 paint, F2 trees, F3 parked cars, F4 facades, F5 review). Never idle while approved tasks remain.
 - PC-side work (road data, area data, GPU frame times, tags p11-done and p12-done) runs on the PC in separate lanes; do not take P10-F1, P10-F12 or road-data tasks.
 
 Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` section 16 and `tasks.json` (12 tasks, P13-F0-T1 to P13-F5-T2). Building them now, from P13-F0-T1. Stays open until P13-F5-T1 is done.
+
+Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
 
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 

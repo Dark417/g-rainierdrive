@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 08:15 · handoff: P13 cloud tasks done, PR #26 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): every cloud task done; the rest needs the PC.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs (eb626df) ✅ P13-F5-T1 Space Needle (307e7c7) ✅ P14 plan proposal (cc71b6c, cards Z0 to Z5) ✅ inbox 2026-12-24 18:22 done; task board 139/150. Stopped: every remaining task needs the PC or a card
+- Branch: claude/p13-plan · PR: #26 needs-review (labelled 08:15 UTC) · Base: main@205d81f
+- Verified: cc71b6c · `npm run verify` unit 673/673, e2e 73/74 (`fps.spec`, PC-only) · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · browser acceptance not run (PC)
+- Review: needs-review (PR #26, P13 F0 to F5-T1)
+- Next: PC: review PR #26 (skill `review-code`); P13-F4-T3 facade pictures from 3 places and Space Needle pictures at noon, dusk, night (`npm run playtest:browser`, before = main, after = this branch); P13-F5-T2 playtest and phase review. Cloud: fix review findings when PR #26 is `needs-fixes`; merge on `reviewed`, or on green when `needs-review` is older than 60 minutes (then `review-pending`)
+- Blocked: P13-F4-T3, P13-F5-T2 need the PC (scenery cache); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: facades and the Needle are unseen in the cloud (no scenery cache: buildings and landmarks are not drawn with `tiles=off`); e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` symlinks (memory); fetch before every commit
+- For the user: look at the P13 pictures when the PC has made them, then answer card Z0 in `docs/proposals/P14 Plan.md` (more zones, or stop; recommendation: fix the slice first if the pictures show gaps, else more zones)
+
 ## 2026-12-25 07:36 · P13-F5-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): every cloud task of P13 done; F4-T3 pictures and the F5-T2 review need the PC.

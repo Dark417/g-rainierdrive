@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:55 UTC) · claude/p13-plan
+- Done: P13-F4-T1 facades (`scenery/facades.ts`: 4 styles; closed bands for shop fronts, window skin and roof edge at most 0.3 m in front of the wall, a door box; 200 m squares within 600 m built in 4 ms slices in `open-data.ts`). P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m. P13-F5-T1 Space Needle (curved legs, halo, mullions, lifts; 6,008 triangles, 10 draw calls via `mergeByColor`). P14 plan proposal (cards Z0 to Z5). Unit 673/673, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only). PR #26 labelled `needs-review`.
+- Decisions: facades in squares, not per building cell (cells are about 5 km); gable on top of the flat roof; landmark parts merged by colour only for the Needle. See `docs/decisions.md`.
+- Next: PC review of PR #26 and the P13 pictures (F4-T3, Needle), then P13-F5-T2; the user answers card Z0.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55 UTC) · claude/p13-plan
 - Done: P13-F3-T1 parked cars (`traffic/parked.ts`: places every 6.5 m in the parking strips of `crossSection`, 60 % taken by seed; drawn by the traffic mesh, a second pool of 12 boxes; 100 hits at 25 m/s, 0 flips, 0 through). P13-F3-T2 NPCs beside them (`TrafficAround.kerb`: pull over only to 0.4 m of a parked car, stop before one in the lane; a recording without `parked` replays with none). Unit 648/648, acceptance headless 88/88, e2e city 5/5.
 - Decisions: parked cars on town streets only; snapshot field `parked`; NPC clearance from boxes, not the 3.2 m `parked` list. See `docs/decisions.md`.
