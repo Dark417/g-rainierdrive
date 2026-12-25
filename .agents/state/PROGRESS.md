@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 19:09 · P10-F12: PC-only fps.spec and P2 browser tests green · Gemini on PC (RTX 3080)
+
+- Goal: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main` and run full `npm run verify`.
+- Status: ✅ PC-only tests green on RTX 3080: `tests/e2e/fps.spec.ts` 1/1 (12.0 s), `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 (13.3 s, 11.8 s, 15.5 s), `tests/e2e/light.spec.ts` 3/3 (35.5 s). Updated `playwright.config.ts` to use hardware WebGL (`--use-angle=d3d11`) on Windows unless `RD_SWIFTSHADER=1` (matching `tools/playtest/browser.ts`; Linux/cloud stays SwiftShader; documented in `AGENTS.md` §4 and `docs/decisions.md`). Next: `git fetch`, merge `origin/main`, run full `npm run verify`.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npx playwright test tests/e2e/fps.spec.ts tests/e2e/light.spec.ts tests/acceptance/P2/browser.acceptance.spec.ts` 7/7 green on RTX 3080 (also verified `light.spec.ts` 3/3 and `P2/browser.acceptance.spec.ts` 3/3 green under SwiftShader; under SwiftShader `fps.spec.ts` is 3.9 fps, PC-only by design)
+- Review: n.a.
+- Next: `git fetch`, merge `origin/main` (no rebase), run full `npm run verify`, update history + chat log, label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `vitest run tests/unit` under heavy parallel PC CPU contention may need `--maxWorkers=4` if another lane is active; will check full `npm run verify` cleanly
+- For the user: none
+
 ## 2026-12-24 19:05 · P10-F12-T2 · Gemini on PC (RTX 3080)
 
 - Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (D6 = B first), tone mapping (`NeutralToneMapping`), and 4× MSAA antialiasing within the <= 25 ms/frame p95 and <= 1.5 GB budget.
