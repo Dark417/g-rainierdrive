@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:08 · WIP P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.
+- Status: in progress P13-F4-T1. Steps: [x] `src/engine/scenery/facades.ts` (pure parts, builder in slices, layer) [x] `buildings.ts` add only (export `FLOOR_H`, `orientRing`) [x] `open-data.ts`: facade squares of 200 m within 600 m, 4 ms a frame; ground height kept per building [x] `tests/unit/facades.test.ts` 13/13 [ ] full unit run [ ] e2e city
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts tests/unit/buildings.test.ts tests/unit/boundaries.test.ts` 18/18 · `npx tsc --noEmit` clean · full unit run started
+- Review: n.a.
+- Next: finish the P13-F4-T1 checks (`npm run verify:logic`, `npx playwright test tests/e2e/city.spec.ts`), mark it done; then P13-F4-T2 gable roofs
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data: the layer is tested with a synthetic 1 km cell only, the look is unseen until the PC pictures (P13-F4-T3)
+- For the user: nothing to decide
+
 ## 2026-12-25 07:00 · in progress P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.

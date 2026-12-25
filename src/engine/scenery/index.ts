@@ -44,6 +44,8 @@ export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
 export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, resolveBuildingHeight } from './buildings';
 export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './buildings';
+export { FACADE_BUDGET_MS, FACADE_MAX_DEPTH, FACADE_RADIUS_M, FACADE_STYLES, FACADE_TILE_M, appendFacade, buildFacadeData, createFacadeBuilder, createFacadeLayer, facadeStyle, indexFacadeTiles } from './facades';
+export type { FacadeBuilder, FacadeLayer, FacadeStyle, FacadeTile } from './facades';
 export { EARTH_RADIUS_M, RAINIER_SUMMIT, ROAD_BLEND_END_M, ROAD_FLAT_M, createRoadDistance, curvatureDrop, elevationAngle, farPoint, roadBlendedDrop } from './far';
 export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
