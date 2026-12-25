@@ -48,8 +48,8 @@ export { EARTH_RADIUS_M, RAINIER_SUMMIT, ROAD_BLEND_END_M, ROAD_FLAT_M, createRo
 export { buildCompoundModel, buildLandmarksGroup, partsBounds } from './parts';
 export type { BoxPart, CompoundModelSpec, ConePart, CylinderPart, ModelBounds, PartSpec, TorusPart } from './parts';
 export { createSignLayer } from './signs';
-export { DASH_GAP_M, DASH_M, JUNCTION_GAP_M, LINE_M, PAINT_LIFT, PARKING_M, crossSection, edgeStrips, isParkingStreet, junctionTrims, paintLines, paintMesh, stripsIn } from './road-paint';
-export type { CrossSection, PaintLine, PaintStrip } from './road-paint';
+export { BAR_M, CROSSWALK_GAP_M, CROSSWALK_M, CROSSWALK_MIN_EDGE_M, DASH_GAP_M, DASH_M, JUNCTION_GAP_M, LINE_M, PAINT_LIFT, PARKING_M, STOP_GAP_M, STOP_M, crossSection, crossingAt, crossingsIn, edgeStrips, hasCrossing, isParkingStreet, junctionTrims, paintLines, paintMesh, quadMesh, quadsOverlap, stripsIn } from './road-paint';
+export type { CrossSection, Crossing, PaintLine, PaintQuad, PaintStrip } from './road-paint';
 export { createRoadPaintLayer } from './road-paint-layer';
 export type { RoadPaintLayer } from './road-paint-layer';
 export type { SignLayerHandle, SignSpec } from './signs';

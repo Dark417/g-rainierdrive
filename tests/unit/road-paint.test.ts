@@ -1,9 +1,10 @@
 // P13-F1-T1: road paint in the slice (500 m round the Space Needle): the cross-section rule, the lines between lanes,
 // parking strips, and that no paint lies off its own road or inside a junction (P13 Plan F1, Tasks P13-F1-T1).
 import { describe, expect, it } from 'vitest';
-import { LINE_M, PARKING_M, crossSection, edgeStrips, junctionTrims, paintLines, paintMesh, stripsIn, type PaintStrip } from '../../src/engine/scenery';
+import { CROSSWALK_MIN_EDGE_M, LINE_M, PARKING_M, crossSection, crossingsIn, edgeStrips, junctionTrims, paintLines, paintMesh, quadsOverlap, stripsIn, type Crossing, type PaintQuad, type PaintStrip } from '../../src/engine/scenery';
 import type { RoadEdge, RoadGraph } from '../../src/engine/world';
 import { cityWorld } from '../../src/games/rainier-drive';
+import { SIDEWALK, createCurbed } from '../../src/games/rainier-drive/sidewalk';
 
 const SLICE_M = 500;
 
@@ -131,4 +132,45 @@ describe('road paint (P13-F1-T1)', () => {
     expect(ny).toBeGreaterThan(0);
     expect(p[1]).toBeCloseTo(10.05, 5);
   });
+
+  it('crosswalks and stop lines (P13-F1-T2): only in towns, at junctions of 3 or more streets, on street ends over 25 m; none overlap, none in a junction, no lane paint on them', () => {
+    const { graph, enu } = cityWorld();
+    const curbed = createCurbed(graph, enu);
+    const town = (e: RoadEdge): boolean => curbed(e) && !SIDEWALK.hard!(e);
+    const trims = junctionTrims(graph);
+    const byId = new Map(graph.edges.map((e) => [e.id, e]));
+    const crossings: Crossing[] = [];
+    const strips: PaintStrip[] = [];
+    for (let x = -SLICE_M; x < SLICE_M; x += 250) {
+      for (let z = -SLICE_M; z < SLICE_M; z += 250) {
+        crossings.push(...crossingsIn(graph, trims, town, x, z, x + 250, z + 250));
+        strips.push(...stripsIn(graph, trims, x, z, x + 250, z + 250, town));
+      }
+    }
+    expect(crossings.length).toBeGreaterThan(20);
+    for (const c of crossings) {
+      const e = byId.get(c.edge)!;
+      expect(trims.has(c.node), 'at a junction').toBe(true);
+      expect(e.length, 'street end long enough').toBeGreaterThan(CROSSWALK_MIN_EDGE_M);
+      expect(town(e), 'in a town').toBe(true);
+      const n = graph.nodes.get(c.node)!.pos, r = trims.get(c.node)! - 1;
+      for (const q of [c.band, ...c.bars, ...(c.stop ? [c.stop] : [])]) {
+        for (let k = 0; k < 4; k++) {
+          expect(Math.hypot(q.x[k] - n.x, q.z[k] - n.z), `${e.name}: in the junction`).toBeGreaterThan(r);
+          expect(toEdge(e, q.x[k], q.z[k]), `${e.name}: off its road`).toBeLessThan(e.width / 2);
+        }
+      }
+    }
+    for (let i = 0; i < crossings.length; i++) {
+      for (let j = i + 1; j < crossings.length; j++) expect(quadsOverlap(crossings[i].band, crossings[j].band), `crosswalks of edges ${crossings[i].edge} and ${crossings[j].edge} overlap`).toBe(false);
+    }
+    // lane paint of the same street stops behind the stop line
+    const stripQuad = (s: PaintStrip): PaintQuad => {
+      const { positions: p } = paintMesh([s]);
+      return { x: [p[0], p[3], p[6], p[9]], y: [0, 0, 0, 0], z: [p[2], p[5], p[8], p[11]] };
+    };
+    for (const c of crossings) {
+      for (const s of strips) if (s.edge === c.edge) expect(quadsOverlap(stripQuad(s), c.band), `${byId.get(c.edge)!.name}: a line on its crosswalk`).toBe(false);
+    }
+  }, 120_000);
 });

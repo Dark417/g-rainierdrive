@@ -3,22 +3,23 @@
 // another square; each square's strips are made once and kept while the square is near.
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import type { Vec3 } from '../sim';
-import type { RoadGraph } from '../world';
-import { junctionTrims, paintMesh, stripsIn, type PaintStrip } from './road-paint';
+import type { RoadEdge, RoadGraph } from '../world';
+import { crossingsIn, junctionTrims, paintMesh, quadMesh, stripsIn, type PaintQuad, type PaintStrip } from './road-paint';
 
 export interface RoadPaintLayer {
   /** World-space group (attach it to the view). */
   readonly group: Group;
   /** Follows the car: builds the paint of the squares round `focus` when it entered another square. */
   update(focus: Vec3): void;
-  /** Strips drawn now, for checks. */
+  /** Pieces drawn now (strips; white also crosswalk bars and stop lines), for checks. */
   count(): { yellow: number; white: number };
 }
 
 const YELLOW = 0xd8b23a;
 const WHITE = 0xe8e8e8;
 
-export function createRoadPaintLayer(graph: RoadGraph, squareM: number): RoadPaintLayer {
+/** `town`: streets that get crosswalks and stop lines at their junctions (P13-F1-T2); without it, none. */
+export function createRoadPaintLayer(graph: RoadGraph, squareM: number, town?: (e: RoadEdge) => boolean): RoadPaintLayer {
   const trims = junctionTrims(graph);
   const group = new Group();
   group.name = 'road-paint';
@@ -31,13 +32,16 @@ export function createRoadPaintLayer(graph: RoadGraph, squareM: number): RoadPai
     m.frustumCulled = false;
     group.add(m);
   }
-  const squares = new Map<string, { yellow: PaintStrip[]; white: PaintStrip[] }>();
+  const squares = new Map<string, { yellow: PaintStrip[]; white: PaintStrip[]; quads: PaintQuad[] }>();
   const square = (ci: number, cj: number) => {
     const key = `${ci},${cj}`;
     let s = squares.get(key);
     if (!s) {
-      const all = stripsIn(graph, trims, ci * squareM, cj * squareM, (ci + 1) * squareM, (cj + 1) * squareM);
-      s = { yellow: all.filter((p) => p.line.color === 'yellow'), white: all.filter((p) => p.line.color === 'white') };
+      const box = [ci * squareM, cj * squareM, (ci + 1) * squareM, (cj + 1) * squareM] as const;
+      const all = stripsIn(graph, trims, ...box, town);
+      const quads: PaintQuad[] = [];
+      if (town) for (const c of crossingsIn(graph, trims, town, ...box)) quads.push(...c.bars, ...(c.stop ? [c.stop] : []));
+      s = { yellow: all.filter((p) => p.line.color === 'yellow'), white: all.filter((p) => p.line.color === 'white'), quads };
       squares.set(key, s);
     }
     return s;
@@ -56,25 +60,38 @@ export function createRoadPaintLayer(graph: RoadGraph, squareM: number): RoadPai
         if (Math.abs(i - ci) > 2 || Math.abs(j - cj) > 2) squares.delete(k);
       }
       const near = { yellow: [] as PaintStrip[], white: [] as PaintStrip[] };
+      const quads: PaintQuad[] = [];
       for (let di = -1; di <= 1; di++) {
         for (let dj = -1; dj <= 1; dj++) {
           const s = square(ci + di, cj + dj);
           for (const p of s.yellow) near.yellow.push(p);
           for (const p of s.white) near.white.push(p);
+          for (const q of s.quads) quads.push(q);
         }
       }
       // vertices relative to the middle square: far from the map origin 32-bit positions lose centimetres
       const origin = { x: (ci + 0.5) * squareM, y: focus.y, z: (cj + 0.5) * squareM };
       group.position.set(origin.x, origin.y, origin.z);
       for (const color of ['yellow', 'white'] as const) {
-        const { positions, indices } = paintMesh(near[color], origin);
+        let { positions, indices } = paintMesh(near[color], origin);
+        if (color === 'white' && quads.length > 0) {
+          // crosswalk bars and stop lines go in the white mesh too: still one draw call
+          const q = quadMesh(quads, origin), n = positions.length / 3;
+          const p2 = new Float32Array(positions.length + q.positions.length), i2 = new Uint32Array(indices.length + q.indices.length);
+          p2.set(positions);
+          p2.set(q.positions, positions.length);
+          i2.set(indices);
+          i2.set(q.indices.map((v) => v + n), indices.length);
+          positions = p2;
+          indices = i2;
+        }
         const geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(positions, 3));
         geo.setAttribute('normal', new BufferAttribute(new Float32Array(positions.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
         geo.setIndex(new BufferAttribute(indices, 1));
         meshes[color].geometry.dispose();
         meshes[color].geometry = geo;
-        counts[color] = near[color].length;
+        counts[color] = near[color].length + (color === 'white' ? quads.length : 0);
       }
     },
     count: () => ({ ...counts }),

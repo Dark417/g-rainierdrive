@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:10 · WIP P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: in progress P13-F1-T2: ✅ `crossingsIn`, `crossingAt`, `quadsOverlap`, `quadMesh` in `road-paint.ts` (towns = `curbed` and not a hard edge; junctions of 3 or more streets; street ends over 25 m; a band 3 m deep 0.5 m past the junction, bars 0.5 m, stop line 0.5 m behind it over the lanes coming in; lane paint starts 0.5 m behind the stop line; a crosswalk that overlaps an earlier one, or bends back into the junction, is left out) ✅ drawn in the white mesh ✅ `tests/unit/road-paint.test.ts` 7/7 ✅ screenshot at the start shows them ⬜ full unit run ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: tsc green; `npx vitest run tests/unit/road-paint.test.ts` 7/7
+- Review: n.a.
+- Next: full unit run and e2e, then P13-F1-T2 done; then P13-F2-T1 street trees
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; inbox entry of 03:08. "No flicker at 5, 50, 200 m" is not checked in pictures yet
+- For the user: nothing yet
+
 ## 2026-12-25 03:07 · in progress P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, F1 paint: crosswalks and stop lines.

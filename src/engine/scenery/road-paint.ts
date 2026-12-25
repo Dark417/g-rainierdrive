@@ -14,6 +14,17 @@ export const DASH_M = 3;
 export const DASH_GAP_M = 9;
 /** Paint stops this far (m) before a junction (3 or more streets), beyond the widest half width of a street there. */
 export const JUNCTION_GAP_M = 1;
+/** Crosswalks (P13-F1-T2): a band CROSSWALK_M deep, CROSSWALK_GAP_M past a junction's widest half width, of bars BAR_M wide with BAR_M between. */
+export const CROSSWALK_M = 3;
+export const CROSSWALK_GAP_M = 0.5;
+export const BAR_M = 0.5;
+/** Crosswalks only on street ends longer than this (m). */
+export const CROSSWALK_MIN_EDGE_M = 25;
+/** The stop line: STOP_GAP_M behind the crosswalk, STOP_M deep, across the lanes that come towards the junction. */
+export const STOP_GAP_M = 0.5;
+export const STOP_M = 0.4;
+/** Lane paint at a crosswalk end starts this far behind the stop line (m). */
+const AFTER_STOP_M = 0.5;
 
 export interface CrossSection {
   /** Width (m) of the parking strip on each side; 0 = none. */
@@ -79,6 +90,11 @@ export interface PaintStrip {
   bx: number; by: number; bz: number;
 }
 
+/** Whether street end `atEnd` (false = its first point) of `e` gets a crosswalk: a town street over 25 m ending at a junction. */
+export function hasCrossing(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean): boolean {
+  return trims.has(atEnd ? e.to : e.from) && e.length > CROSSWALK_MIN_EDGE_M && town(e);
+}
+
 /** How far paint stays from each node: the widest half width of the streets at a junction plus JUNCTION_GAP_M; 0 elsewhere. */
 export function junctionTrims(graph: RoadGraph): Map<number, number> {
   const degree = new Map<number, number>(), half = new Map<number, number>();
@@ -93,13 +109,20 @@ export function junctionTrims(graph: RoadGraph): Map<number, number> {
   return out;
 }
 
-/** The strips of one edge; `trims` from `junctionTrims`. */
-export function edgeStrips(e: RoadEdge, trims: ReadonlyMap<number, number>): PaintStrip[] {
+/** Where lane paint ends at a street end: behind the stop line at a crosswalk, else the junction's trim (0 when none). */
+function endTrim(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town?: (e: RoadEdge) => boolean): number {
+  const t = trims.get(atEnd ? e.to : e.from) ?? 0;
+  if (!town || !hasCrossing(e, atEnd, trims, town)) return t;
+  return t - JUNCTION_GAP_M + CROSSWALK_GAP_M + CROSSWALK_M + STOP_GAP_M + STOP_M + AFTER_STOP_M;
+}
+
+/** The strips of one edge; `trims` from `junctionTrims`; with `town`, lane paint stops behind the stop lines (P13-F1-T2). */
+export function edgeStrips(e: RoadEdge, trims: ReadonlyMap<number, number>, town?: (e: RoadEdge) => boolean): PaintStrip[] {
   const pts = e.points;
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
   const total = cum[cum.length - 1];
-  const s0 = trims.get(e.from) ?? 0, s1 = total - (trims.get(e.to) ?? 0);
+  const s0 = endTrim(e, false, trims, town), s1 = total - endTrim(e, true, trims, town);
   if (!(s1 - s0 > 0.5)) return [];
   const out: PaintStrip[] = [];
   const lines = paintLines(crossSection(e));
@@ -136,10 +159,10 @@ export function edgeStrips(e: RoadEdge, trims: ReadonlyMap<number, number>): Pai
 }
 
 /** The strips whose middle lies in the box [x0, x1) x [z0, z1) (a road square). */
-export function stripsIn(graph: RoadGraph, trims: ReadonlyMap<number, number>, x0: number, z0: number, x1: number, z1: number): PaintStrip[] {
+export function stripsIn(graph: RoadGraph, trims: ReadonlyMap<number, number>, x0: number, z0: number, x1: number, z1: number, town?: (e: RoadEdge) => boolean): PaintStrip[] {
   const out: PaintStrip[] = [];
   for (const e of graph.edgesNear(x0, z0, x1, z1)) {
-    for (const s of edgeStrips(e, trims)) {
+    for (const s of edgeStrips(e, trims, town)) {
       const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2;
       if (mx >= x0 && mx < x1 && mz >= z0 && mz < z1) out.push(s);
     }
@@ -163,6 +186,137 @@ export function paintMesh(strips: readonly PaintStrip[], origin: { x: number; y:
     ], k * 12);
     // left, right, right ahead, left ahead: (0, 1, 2) and (0, 2, 3) face up (+y) for a left normal
     idx.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6);
+  });
+  return { positions: pos, indices: idx };
+}
+
+/** A flat four-cornered piece of paint (corners in order round it), at the heights given. */
+export interface PaintQuad {
+  x: [number, number, number, number];
+  y: [number, number, number, number];
+  z: [number, number, number, number];
+}
+
+/** A crosswalk with its stop line, at one street end. `band` is its outline (for overlap checks), `bars` what is painted. */
+export interface Crossing {
+  edge: number;
+  node: number;
+  band: PaintQuad;
+  bars: PaintQuad[];
+  stop: PaintQuad | null;
+}
+
+/** Point, height and unit direction (away from the end) at distance `s` from one end of an edge, along it. */
+function along(e: RoadEdge, atEnd: boolean, s: number): { x: number; y: number; z: number; tx: number; tz: number } {
+  const pts = atEnd ? [...e.points].reverse() : e.points;
+  let left = s;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (L < 1e-6) continue;
+    if (left <= L || i === pts.length - 1) {
+      const t = Math.min(1, left / L);
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, tx: (b.x - a.x) / L, tz: (b.z - a.z) / L };
+    }
+    left -= L;
+  }
+  const p = pts[0];
+  return { x: p.x, y: p.y, z: p.z, tx: 0, tz: -1 };
+}
+
+/** The rectangle from `u0` to `u1` along direction (tx, tz) and from `v0` to `v1` across it (left of it), around point c. */
+function rect(c: { x: number; y: number; z: number }, tx: number, tz: number, u0: number, u1: number, v0: number, v1: number): PaintQuad {
+  const nx = tz, nz = -tx; // left of (tx, tz), as in offset.ts
+  const at = (u: number, v: number): [number, number] => [c.x + tx * u + nx * v, c.z + tz * u + nz * v];
+  const k = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+  return { x: [k[0][0], k[1][0], k[2][0], k[3][0]], y: [c.y, c.y, c.y, c.y], z: [k[0][1], k[1][1], k[2][1], k[3][1]] };
+}
+
+/** Whether two convex quads overlap (more than touching), by separating axes. */
+export function quadsOverlap(a: PaintQuad, b: PaintQuad): boolean {
+  for (const q of [a, b]) {
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      const ax = -(q.z[j] - q.z[i]), az = q.x[j] - q.x[i];
+      let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+      for (let k = 0; k < 4; k++) {
+        const pa = a.x[k] * ax + a.z[k] * az, pb = b.x[k] * ax + b.z[k] * az;
+        amin = Math.min(amin, pa); amax = Math.max(amax, pa); bmin = Math.min(bmin, pb); bmax = Math.max(bmax, pb);
+      }
+      if (amax <= bmin + 1e-6 || bmax <= amin + 1e-6) return false;
+    }
+  }
+  return true;
+}
+
+/** The edge's point at that end (its node). */
+function graph0(e: RoadEdge, atEnd: boolean): { x: number; z: number } {
+  return atEnd ? e.points[e.points.length - 1] : e.points[0];
+}
+
+/** The crosswalk and stop line at one street end (no overlap check); null where `hasCrossing` says none. */
+export function crossingAt(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean): Crossing | null {
+  if (!hasCrossing(e, atEnd, trims, town)) return null;
+  const r = trims.get(atEnd ? e.to : e.from)! - JUNCTION_GAP_M;
+  const s0 = r + CROSSWALK_GAP_M;
+  const mid = along(e, atEnd, s0 + CROSSWALK_M / 2);
+  const hw = e.width / 2 - 0.3;
+  const band = rect(mid, mid.tx, mid.tz, -CROSSWALK_M / 2, CROSSWALK_M / 2, -hw, hw);
+  // where the street bends near the junction the straight band can reach back into it: no crosswalk there
+  const n0 = graph0(e, atEnd);
+  for (let k = 0; k < 4; k++) if (Math.hypot(band.x[k] - n0.x, band.z[k] - n0.z) <= r) return null;
+  const bars: PaintQuad[] = [];
+  const n = Math.floor((2 * hw + BAR_M) / (2 * BAR_M));
+  const first = -((n - 1) * 2 * BAR_M) / 2;
+  for (let k = 0; k < n; k++) {
+    const v = first + k * 2 * BAR_M;
+    bars.push(rect(mid, mid.tx, mid.tz, -CROSSWALK_M / 2, CROSSWALK_M / 2, v - BAR_M / 2, v + BAR_M / 2));
+  }
+  // the stop line spans the lanes that come towards the junction: seen from the junction looking along the street
+  // (tx, tz), they are on its left; on a one-way street all of it, or none where traffic leaves the junction
+  const s = crossSection(e);
+  const towards = e.oneway ? (atEnd ? s.drive : 0) : s.drive / 2;
+  let stop: PaintQuad | null = null;
+  if (towards > 0) {
+    const st = along(e, atEnd, s0 + CROSSWALK_M + STOP_GAP_M + STOP_M / 2);
+    const lo = e.oneway ? -s.drive / 2 : 0;
+    stop = rect(st, st.tx, st.tz, -STOP_M / 2, STOP_M / 2, lo + 0.1, lo + towards - 0.1);
+  }
+  return { edge: e.id, node: atEnd ? e.to : e.from, band, bars, stop };
+}
+
+/**
+ * The crosswalks of the junctions in the box [x0, x1) x [z0, z1). Candidates of junctions up to 60 m outside are
+ * looked at too, in node then edge order, and one that overlaps an earlier one is left out.
+ */
+export function crossingsIn(graph: RoadGraph, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean, x0: number, z0: number, x1: number, z1: number): Crossing[] {
+  const M = 60;
+  const inBox = (n: number, m: number): boolean => {
+    const p = graph.nodes.get(n)!.pos;
+    return p.x >= x0 - m && p.x < x1 + m && p.z >= z0 - m && p.z < z1 + m;
+  };
+  const cands: Crossing[] = [];
+  for (const e of graph.edgesNear(x0 - M, z0 - M, x1 + M, z1 + M)) {
+    for (const atEnd of [false, true]) {
+      if (!inBox(atEnd ? e.to : e.from, M)) continue;
+      const c = crossingAt(e, atEnd, trims, town);
+      if (c) cands.push(c);
+    }
+  }
+  cands.sort((a, b) => a.node - b.node || a.edge - b.edge || (a.band.x[0] - b.band.x[0]));
+  const kept: Crossing[] = [];
+  for (const c of cands) if (!kept.some((k) => quadsOverlap(k.band, c.band))) kept.push(c);
+  return kept.filter((c) => inBox(c.node, 0));
+}
+
+/** Flat quads (two triangles each, facing up), `PAINT_LIFT` above their heights, less `origin`. */
+export function quadMesh(quads: readonly PaintQuad[], origin: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 }): { positions: Float32Array; indices: Uint32Array } {
+  const pos = new Float32Array(quads.length * 12), idx = new Uint32Array(quads.length * 6);
+  quads.forEach((q, k) => {
+    for (let i = 0; i < 4; i++) pos.set([q.x[i] - origin.x, q.y[i] + PAINT_LIFT - origin.y, q.z[i] - origin.z], k * 12 + i * 3);
+    // facing up whichever way round the corners go
+    const up = (q.z[1] - q.z[0]) * (q.x[2] - q.x[0]) - (q.x[1] - q.x[0]) * (q.z[2] - q.z[0]) > 0;
+    idx.set(up ? [k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3] : [k * 4, k * 4 + 2, k * 4 + 1, k * 4, k * 4 + 3, k * 4 + 2], k * 6);
   });
   return { positions: pos, indices: idx };
 }

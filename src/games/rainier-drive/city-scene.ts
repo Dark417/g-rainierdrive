@@ -560,7 +560,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(signLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
-      paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize);
+      paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize, (e) => curbed(e) && !SIDEWALK.hard!(e));
       view.attach(paintLayer.group);
       paintLayer.update(start.position);
       treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
