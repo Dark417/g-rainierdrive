@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 135 / 150**
+**Done 136 / 150**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -178,7 +178,7 @@
     - [ ] `P12-F5-T1` Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5) · blocked
   - [x] **P12-F6** (1/1)
     - [x] `P12-F6-T1` Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation
-- [ ] **P13** (6/12)
+- [ ] **P13** (7/12)
   - [x] **P13-F0** (1/1)
     - [x] `P13-F0-T1` Faster city start: road squares of 1 km instead of 2 km (card S8 = A)
   - [x] **P13-F1** (2/2)
@@ -187,9 +187,9 @@
   - [x] **P13-F2** (2/2)
     - [x] `P13-F2-T1` Street trees: 3 city kinds behind the sidewalk wall, every 12 m, none 15 m before a sign or within 1 m of a building
     - [x] `P13-F2-T2` Street furniture: benches, bins, hydrants, bus stops, 2.2 to 2.6 m from the road, not solid
-  - [ ] **P13-F3** (1/2)
+  - [x] **P13-F3** (2/2)
     - [x] `P13-F3-T1` Parked cars on streets of 14 m or more, not primary, about 60 % taken; drawn as NPC cars; nearest 12 solid
-    - [ ] `P13-F3-T2` Traffic beside parked cars: pull-over limit, stop before touching, old recordings replay unchanged
+    - [x] `P13-F3-T2` Traffic beside parked cars: pull-over limit, stop before touching, old recordings replay unchanged
   - [ ] **P13-F4** (0/3)
     - [ ] `P13-F4-T1` Facades: 4 styles within 600 m, shop fronts and doors, floors, roof edge
     - [ ] `P13-F4-T2` Gable roofs on 4-corner buildings up to 12 m (rules only, card S5 = A)

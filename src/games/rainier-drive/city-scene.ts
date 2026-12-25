@@ -814,8 +814,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         syncOriginAndChunks(prev.pose.position, true);
         if (v === wing) lookDown(prev.pose.position);
         if (traffic && !highUp) {
-          if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true });
-          else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
+          findParked(prev.pose.position);
+          const kerb = parkedAround.length > 0 ? parkedAround : undefined; // P13-F3-T2: NPCs keep clear of the parked cars
+          if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true, kerb });
+          else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed, kerb && { kerb });
           syncTrafficColliders(prev.pose.position);
         }
         if (v === wing) {
