@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:47 · handoff: acceptance of the final tree green · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): faster start, then F1 paint.
+- Status: ✅ P13-F0-T1, P13-F1-T1, P13-F1-T2 done; task board 132/150 · next: P13-F2-T1
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 853fe27 · `npx vitest run tests/acceptance` 88/88 · unit 631/632 at 1449b2b (red: `playtest-scenarios` "missing bridge" timed out under 2-worker load; 78 s alone, green) · e2e 73/74 (red: `fps.spec`, PC-only)
+- Review: n.a.
+- Next: P13-F2-T1 street trees (3 city kinds behind the sidewalk wall, every 12 m; `tests/unit/street-furniture.test.ts`)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit, inbox entry of 03:08; paint flicker at 5, 50 and 200 m is not checked in pictures (PC GPU)
+- For the user: nothing to decide. Roads load 2 km ahead instead of 4 km; the yellow line breaks for about 9 m at driveway and alley nodes. Say so if either looks wrong when you drive
+
 ## 2026-12-25 03:40 · handoff: P13-F0-T1, F1-T1, F1-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): faster start, then F1 paint.
