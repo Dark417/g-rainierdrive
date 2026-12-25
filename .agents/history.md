@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 00:14 UTC) · claude/p13-plan
+- Done: P13 tasks written (12, section 16 of `docs/Tasks.md`). P13-F0-T1 built but not done: road squares of 1 km (start 7.4 → 6.1 s), unit and e2e green, the locked P7 drive to Bellingham red (the car tips over on Aurora Avenue at tick 25,711).
+- Decisions: the load window stays 2 squares (2 km of road ahead instead of 4 km), because the locked P6 and P7 tests want fewer than 40 loaded squares; `buildCorridor` takes an optional `regionSize` (tests only). See `docs/decisions.md`.
+- Next: find why the P7 drive tips over with 1 km squares, fix it without touching the test, then P13-F1-T1.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p12-review-pr24
 - Done: the acceptance tests run to the end (88/88 headless, 21/23 in the browser, red: the two PC-only ones); PR #25 merged (label `reviewed`). No code changed.
 - Decisions: none.

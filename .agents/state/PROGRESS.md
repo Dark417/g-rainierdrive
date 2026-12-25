@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 19:50 · handoff: P13-F0-T1 built, one locked drive red · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (`REGION_M`, `DEFAULT_CHUNK_SIZE`), start median 7.4 → 6.1 s here ✅ unit 624/624 ✅ e2e 73/74 (red `fps.spec`, PC-only) ✅ acceptance in the browser 21/23 (red: the two PC-only P2 tests) ❌ acceptance headless 87/88: `tests/acceptance/P7/wa.acceptance.test.ts` "Seattle -> Bellingham" tips over (upright 0.29 at tick 25,711, Aurora Avenue North, x 361.6, z -7893.6, 6.6 m/s)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 9060b91 (code) · `npm run verify:logic` green · `npx playwright test tests/e2e` 73/74 · `npx vitest run tests/acceptance` 87/88 red
+- Review: n.a.
+- Next: 1. Find why the P7 drive tips over with 1 km squares (notes of P13-F0-T1 in `tasks.json`: compare with 2 km at that tick, NPC cars near it, the median of Aurora); fix the cause, never the test. 2. Rerun acceptance headless; then P13-F0-T1 is done (tick the board). 3. P13-F1-T1 paint (its notes hold a plan)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the locked P6 and P7 tests want fewer than 40 loaded squares, so the load window stays 2 squares (2 km of road ahead instead of 4 km); the full unit run takes about 20 minutes and acceptance headless about 15 here; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing to decide. Roads now load 2 km ahead instead of 4 km (the price of the faster start under the locked tests); if that looks short when you drive, say so
+
 ## 2026-12-24 19:05 · WIP P13-F0-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
 
 - Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.

@@ -2007,14 +2007,14 @@
       "id": "P13-F0-T1",
       "phase": "P13",
       "title": "Faster city start: road squares of 1 km instead of 2 km (card S8 = A)",
-      "status": "todo",
+      "status": "in progress",
       "depends": [],
       "tier": "hard",
       "group": "P13-F0",
       "spec": "docs/Tasks.md#p13-f0-t1",
       "check": "npx playwright test tests/e2e/city.spec.ts",
       "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud: built (9060b91 and the handoff): REGION_M and DEFAULT_CHUNK_SIZE 1,000, load radius 2 and unload 3 squares as before (the locked P6/P7 tests want < 40 loaded), MAX_CUTS stays 49. Start median 7.4 -> 6.1 s (6 warm starts each, this machine); a 6,000-tick headless city drive 13.4 -> 9.4 s. Unit 624/624, e2e 73/74 (fps.spec, PC-only). RED: tests/acceptance/P7/wa.acceptance.test.ts 'Seattle -> Bellingham': upright 0.29 at tick 25,711, at x 361.6, z -7893.6 on Aurora Avenue North (edge 6737), speed 6.6 m/s, 16 squares loaded; the car slows from 12.5 m/s over 200 ticks and then rolls over slowly. Not at a square seam (nearest z -8000). Next: compare with 2 km (git stash the two constants) where the car is at that tick; check NPC cars near it (scene.trafficSnapshot()) and the median of Aurora (regionMedian is per square). Other headless acceptance 87/88 green."
     },
     {
       "id": "P13-F1-T1",
@@ -2029,7 +2029,7 @@
       "spec": "docs/Tasks.md#p13-f1-t1",
       "check": "npx vitest run tests/unit/road-paint.test.ts",
       "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud, plan for the implementer (not built yet): the cross-section rule as a pure function of a RoadEdge (engine/world, so F3 can use it): parking street = width >= 14, not primary, motorway, trunk, *_link, bridge or tunnel; 2.2 m parking each side; two-way: lanes per side = max(1, min(floor(lanes / 2), floor(drive / 6))), one-way: max(1, min(lanes, floor(drive / 3))) (John Street 14 m, 4 lanes: 1 each way). Lines run along the edge's polyline at fixed offsets, trimmed at nodes with 3 or more edges by the widest half width there plus 1 m; a strip belongs to the chunk that holds its segment's middle. Draw calls: 25 chunks are loaded (1 km), so one mesh per chunk would be 25; merge the paint of the 3 x 3 chunks round the car into one mesh with vertex colours, rebuilt when the car changes chunk (the 4 draw-call limit of S1). Height: road y + 0.05 m; check `corridor.surfaceHeight(p, group)` against the edge's own y first."
     },
     {
       "id": "P13-F1-T2",
