@@ -3,7 +3,12 @@
 import type { InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  FURNITURE_FROM_M,
+  FURNITURE_JUNCTION_M,
+  FURNITURE_TO_M,
   SIGN_CLEAR,
+  createFurnitureFinder,
+  createFurnitureLayer,
   STREET_TREE_KINDS,
   STREET_TREE_M,
   createStreetTreeFinder,
@@ -108,6 +113,50 @@ describe('street trees (P13-F2-T1)', () => {
     expect(meshes.map((m) => m.name)).toEqual(['fir', 'cedar', ...STREET_TREE_KINDS]); // forest kinds first, as before
     expect(meshes.filter((m) => m.count > 0).map((m) => m.name).sort()).toEqual([...STREET_TREE_KINDS].sort());
     expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(layer.count());
+    layer.dispose();
+  });
+});
+
+describe('street furniture (P13-F2-T2)', () => {
+  const furniture = (seed = 0) => createFurnitureFinder(graph, { street: opts.street, seed });
+
+  it('the same seed gives the same things, another seed others', () => {
+    const a = furniture().near(needle, SLICE);
+    const f = furniture();
+    f.near(enu.toLocal(TELEPORTS.pikePlace), 300);
+    expect(a.length).toBeGreaterThan(50);
+    expect(f.near(needle, SLICE)).toEqual(a);
+    expect(furniture(7).near(needle, SLICE)).not.toEqual(a);
+    expect(new Set(a.map((x) => x.kind))).toEqual(new Set(['bench', 'bin', 'hydrant', 'busStop']));
+  });
+
+  it('stands 2.2 to 2.6 m from its road, off every road, 0.5 m or more from the line people walk on, 10 m or more from a junction', () => {
+    const items = furniture().near(needle, SLICE);
+    const walk = SIDEWALK_M / 2; // people walk along the middle of the sidewalk
+    const junctions: { x: number; z: number; r: number }[] = [];
+    for (const [id, n] of graph.nodes) {
+      if (Math.abs(n.pos.x - needle.x) > SLICE + 60 || Math.abs(n.pos.z - needle.z) > SLICE + 60) continue;
+      const at = graph.edgesNear(n.pos.x - 1, n.pos.z - 1, n.pos.x + 1, n.pos.z + 1).filter((e) => e.from === id || e.to === id);
+      const ends = at.reduce((k, e) => k + (e.from === id ? 1 : 0) + (e.to === id ? 1 : 0), 0);
+      if (ends >= 3) junctions.push({ x: n.pos.x, z: n.pos.z, r: Math.max(...at.map((e) => e.width / 2)) });
+    }
+    for (const f of items) {
+      const d = toRoad(f.x, f.z);
+      expect(d).toBeGreaterThan(FURNITURE_FROM_M - 0.02);
+      expect(d).toBeLessThan(FURNITURE_TO_M + 0.02);
+      expect(Math.abs(d - walk)).toBeGreaterThanOrEqual(0.5);
+      expect(corridor.onRoad!({ x: f.x, y: f.y, z: f.z })).toBe(false);
+      for (const j of junctions) expect(Math.hypot(f.x - j.x, f.z - j.z) - j.r).toBeGreaterThanOrEqual(FURNITURE_JUNCTION_M - 0.01);
+    }
+  });
+
+  it('a mountain road has none; the layer draws them in 4 draw calls', () => {
+    expect(furniture().near(enu.toLocal(TELEPORTS.paradise), 300)).toEqual([]);
+    const layer = createFurnitureLayer(furniture());
+    layer.update({ ...needle, y: 0 });
+    const meshes = layer.group.children as InstancedMesh[];
+    expect(meshes.length).toBe(4);
+    expect(meshes.every((m) => m.count > 0)).toBe(true);
     layer.dispose();
   });
 });

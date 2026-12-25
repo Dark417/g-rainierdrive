@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 04:15 · P13-F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees and furniture done; F3 parked cars next.
+- Status: ✅ P13-F2-T1 (5b42bc6) ✅ P13-F2-T2: benches, bins, hydrants and bus stops 2.2 to 2.6 m from the road on town sidewalks, none within 10 m of a junction, not solid, 4 draw calls (`street-furniture.ts`, city-scene); task board 134/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts` 10/10 · city-land, forest-above, high-up, city-scene 19/19 · `npx playwright test tests/e2e/city.spec.ts` 5/5 · full unit run and acceptance headless of this tree not run (the last full unit run, before F2-T2 and the tree mesh-order fix, was 638/639)
+- Review: n.a.
+- Next: 1. full `npm run verify:logic` and `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` of this tree. 2. P13-F3-T1 parked cars (tier hard; `crossSection` in `road-paint.ts` says where the parking strips are)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene (street trees know only the landmarks); two runs on this lane at once today: fetch before every commit
+- For the user: nothing to decide. City streets now have trees, benches, bins, hydrants and bus stops (simple boxes for now); say so if they look wrong
+
 ## 2026-12-25 04:10 · P13-F2-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees after F1 paint.

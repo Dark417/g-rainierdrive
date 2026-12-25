@@ -15,6 +15,9 @@ import {
   createBarrierLayer,
   createTreeFinder,
   createStreetTreeFinder,
+  createFurnitureFinder,
+  createFurnitureLayer,
+  type FurnitureLayer,
   createTreeLayer,
   createValleyHaze,
   createWideForestFinder,
@@ -465,6 +468,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let paintLayer: RoadPaintLayer | null = null;
     let treeLayer: TreeLayer | null = null;
     let railLayer: BarrierLayer | null = null;
+    let furnitureLayer: FurnitureLayer | null = null;
     let treeGround = '';
     /** Trees around the car; placed again at once when the ground under them was built or got finer. */
     const updateTrees = (p: Vec3, changed = false): void => {
@@ -577,6 +581,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad));
       view.attach(railLayer.group);
       railLayer.update(start.position);
+      furnitureLayer = createFurnitureLayer(createFurnitureFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e) }));
+      view.attach(furnitureLayer.group);
+      furnitureLayer.update(start.position);
       trafficMesh = createTrafficMesh(44, 56);
       view.attach(trafficMesh.object3d);
       carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
@@ -624,6 +631,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       lampLayer?.update(p);
       paintLayer?.update(p);
       railLayer?.update(p);
+      if (!flying()) furnitureLayer?.update(p);
     };
 
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
@@ -839,6 +847,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         lampLayer?.dispose();
         treeLayer?.dispose();
         railLayer?.dispose();
+        furnitureLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();
         figure?.dispose();

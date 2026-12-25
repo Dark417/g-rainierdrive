@@ -2065,7 +2065,7 @@
       "id": "P13-F2-T2",
       "phase": "P13",
       "title": "Street furniture: benches, bins, hydrants, bus stops, 2.2 to 2.6 m from the road, not solid",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F2-T1"
       ],
@@ -2073,8 +2073,8 @@
       "group": "P13-F2",
       "spec": "docs/Tasks.md#p13-f2-t2",
       "check": "npx vitest run tests/unit/street-furniture.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (02:55 run): `createFurnitureFinder` / `createFurnitureLayer` in `street-furniture.ts`: on town streets (the sidewalk rule), both sides, a place every 24 m half way between trees, 2.2 to 2.6 m from the road edge (people walk at 1.4 m); a seed per edge and `seed`: 30 % hydrant, 25 % bin, 20 % bench, rest empty; on primary, secondary and tertiary blocks the second place on the right is a bus stop. None within the widest road + 10 m of a junction, none nearer than 3.2 m to another road's edge. Not solid (no collider). 4 instanced meshes (boxes), 220 m round the player, rebuilt after 20 m; not while flying. Checks: street-furniture.test.ts 10/10; city-land, forest-above, high-up, city-scene 19/19; e2e city.spec 5/5. Full unit and acceptance of this tree not run."
     },
     {
       "id": "P13-F3-T1",
