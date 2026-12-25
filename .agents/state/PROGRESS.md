@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:10 · P13-F1-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: centre, lane and parking lines on every road.
+- Status: ✅ P13-F1-T1: one cross-section rule per street (`crossSection` in `src/engine/scenery/road-paint.ts`, for F3 too), yellow centre line on two-way roads, dashed white lane lines, white parking lines, paint stops before junctions; drawn as 2 meshes for the 3 x 3 squares round the car (`road-paint-layer.ts`, `city-scene.ts`); `tests/unit/road-paint.test.ts` 6/6 · next: P13-F1-T2 crosswalks and stop lines
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: same tree as the P13-F0-T1 commit plus nothing else · `npx vitest run tests/unit` 631/631 (one rerun alone) · `npx vitest run tests/acceptance` 88/88 · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only) · a screenshot at the start shows the paint
+- Review: n.a.
+- Next: P13-F1-T2 crosswalks and stop lines (only in towns, 3 or more streets, street ends over 25 m; town rule = `curbed` in `sidewalk.ts`)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; see the open inbox entry of 03:08. The yellow line breaks for about 9 m at driveway and alley nodes (junction trim); draw time on the PC GPU not measured
+- For the user: nothing to decide. If the breaks of the yellow line at driveways look wrong when you drive, say so
+
 ## 2026-12-25 03:05 · P13-F0-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.

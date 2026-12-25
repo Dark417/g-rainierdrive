@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · open
+
+- For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
+- P13-F1-T1 (road paint) is done in the commit after it. Next free task: P13-F1-T2. Mark this entry done when read.
+
 ## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · open
 
 - The user answered the question "rainier P13 cards S1–S8: approve all at recommended A?" with: "全部 A，批准 P13 (Recommended)".

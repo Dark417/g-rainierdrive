@@ -9,6 +9,7 @@ import {
   createOpenDataScenery,
   createLampFinder,
   createSignLayer,
+  createRoadPaintLayer,
   createStreetLampLayer,
   createBarrierFinder,
   createBarrierLayer,
@@ -17,6 +18,7 @@ import {
   createValleyHaze,
   createWideForestFinder,
   type BarrierLayer,
+  type RoadPaintLayer,
   type StreetLampLayer,
   type TreeLayer,
   type ValleyHaze,
@@ -459,6 +461,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let signLayer: SignLayerHandle | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
     let lampLayer: StreetLampLayer | null = null;
+    let paintLayer: RoadPaintLayer | null = null;
     let treeLayer: TreeLayer | null = null;
     let railLayer: BarrierLayer | null = null;
     let treeGround = '';
@@ -557,6 +560,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(signLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
+      paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize);
+      view.attach(paintLayer.group);
+      paintLayer.update(start.position);
       treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
         const S = chunkIndex.chunkSize;
         const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
@@ -612,6 +618,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       } else updateTrees(p);
       if (!highUp) signLayer?.update(p, heading);
       lampLayer?.update(p);
+      paintLayer?.update(p);
       railLayer?.update(p);
     };
 
