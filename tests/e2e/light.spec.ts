@@ -1,0 +1,122 @@
+// P10-F12-T2 (Detail Plan S1): shadows within 150 m following the car, GTAO ambient occlusion, tone mapping, and antialiasing.
+import { expect, test, type Page } from '@playwright/test';
+
+type Box = [number, number, number, number];
+
+async function meanLuma(page: Page, [x0, y0, x1, y1]: Box): Promise<number> {
+  return page.evaluate(([a, b, c, d]) => {
+    const src = document.querySelector('canvas')!;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const g = out.getContext('2d')!;
+    g.drawImage(src, 0, 0);
+    const rx = Math.round(a * out.width), ry = Math.round(b * out.height);
+    const rw = Math.max(1, Math.round((c - a) * out.width)), rh = Math.max(1, Math.round((d - b) * out.height));
+    const px = g.getImageData(rx, ry, rw, rh).data;
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    return sum / (px.length / 4);
+  }, [x0, y0, x1, y1] as Box);
+}
+
+async function openScene(page: Page, url: string, expected: string): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url);
+  await page.waitForFunction((s) => window.__rd?.scene() === s, expected, { timeout: 90_000 });
+  await page.evaluate(() => window.__rd.pause());
+  await page.waitForTimeout(900);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  return errors;
+}
+
+test('shadows: the car casts a shadow to the shaded side at noon, and the shadow follows the car past 150 m', async ({ page }) => {
+  test.setTimeout(120_000);
+  // At noon (azimuth 121 deg ESE, car facing north -z), the car's shadow falls onto the ground just to its left (-x).
+  const errors = await openScene(page, '/?scene=physics&tiles=off&time=noon', 'physics');
+  // Sample symmetric ground strips right beside the car (car spans x = 0.47..0.53 at y = 0.85..0.95).
+  const leftShadow = await meanLuma(page, [0.445, 0.85, 0.465, 0.94]);
+  const rightSunlit = await meanLuma(page, [0.535, 0.85, 0.555, 0.94]);
+  expect(rightSunlit - leftShadow, `noon shadow contrast: left=${leftShadow.toFixed(1)}, right=${rightSunlit.toFixed(1)}`).toBeGreaterThan(12);
+
+  // Teleport > 8 km south in city scene (well beyond the 150 m shadow frustum and past a floating-origin shift):
+  // the shadow frustum must follow the car so a shadow is still cast beside it.
+  errors.push(...(await openScene(page, '/?scene=city&tiles=off&time=noon', 'city')));
+  await page.evaluate(() => {
+    window.__rd.teleport('i5');
+    window.__rd.pause();
+  });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const farLeft = await meanLuma(page, [0.445, 0.85, 0.465, 0.94]);
+  const farRight = await meanLuma(page, [0.535, 0.85, 0.555, 0.94]);
+  // On I-5 southbound the car faces south, so the ESE sun casts the shadow onto the right side (+x in screen space) of dark asphalt.
+  expect(farLeft - farRight, `i5 shadow contrast after >8 km teleport: left=${farLeft.toFixed(1)}, right=${farRight.toFixed(1)}`).toBeGreaterThan(5);
+  expect(errors).toEqual([]);
+});
+
+test('GTAO: contact occlusion darkens the road symmetrically beside the car even when overcast disables sun shadows', async ({ page }) => {
+  test.setTimeout(120_000);
+  // Overcast rain turns off directional sun shadows (sun.castShadow = false), isolating GTAO contact darkening on flat asphalt.
+  const errors = await openScene(page, '/?scene=city&tiles=off&time=noon&weather=rain', 'city');
+  const openRoad = await meanLuma(page, [0.40, 0.86, 0.425, 0.93]);
+  const besideLeft = await meanLuma(page, [0.452, 0.86, 0.465, 0.93]);
+  const besideRight = await meanLuma(page, [0.535, 0.86, 0.548, 0.93]);
+  expect(openRoad - besideLeft, `GTAO left contact darkening: open=${openRoad.toFixed(1)}, left=${besideLeft.toFixed(1)}`).toBeGreaterThan(1.5);
+  expect(openRoad - besideRight, `GTAO right contact darkening: open=${openRoad.toFixed(1)}, right=${besideRight.toFixed(1)}`).toBeGreaterThan(1.0);
+  expect(errors).toEqual([]);
+});
+
+test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without clipping and diagonal road lines are smoothed', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  const skyBox: Box = [0.35, 0.04, 0.65, 0.14];
+  const skies: number[] = [];
+  for (const time of ['noon', '16:00', '22:00']) {
+    errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=${time}`, 'city')));
+    skies.push(await meanLuma(page, skyBox));
+    if (time === 'noon') {
+      // Check antialiasing: scan across the diagonal white road edge lines in the lower half of the viewport
+      // and confirm smooth intermediate luma transition pixels exist between dark asphalt and bright white line.
+      const aa = await page.evaluate(() => {
+        const src = document.querySelector('canvas')!;
+        const out = document.createElement('canvas');
+        out.width = src.width;
+        out.height = src.height;
+        const g = out.getContext('2d')!;
+        g.drawImage(src, 0, 0);
+        const w = out.width, h = out.height;
+        const d = g.getImageData(0, Math.round(h * 0.55), w, Math.round(h * 0.35)).data;
+        const rows = Math.round(h * 0.35);
+        let smoothTransitions = 0;
+        let clippedSky = 0;
+        const sky = g.getImageData(Math.round(w * 0.35), Math.round(h * 0.04), Math.round(w * 0.3), Math.round(h * 0.1)).data;
+        for (let i = 0; i < sky.length; i += 4) if (sky[i] === 255 && sky[i + 1] === 255 && sky[i + 2] === 255) clippedSky++;
+        const lumaAt = (x: number, y: number) => {
+          const i = (y * w + x) * 4;
+          return 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        };
+        for (let y = 0; y < rows; y += 2) {
+          for (let x = 2; x < w - 2; x++) {
+            const c = lumaAt(x, y);
+            const l = lumaAt(x - 1, y);
+            const r = lumaAt(x + 1, y);
+            // Bright white line (> 175) next to dark road (< 120) with an intermediate anti-aliased pixel strictly between them
+            if ((l < 120 && r > 165 && c > l + 12 && c < r - 12) || (r < 120 && l > 165 && c > r + 12 && c < l - 12)) {
+              smoothTransitions++;
+            }
+          }
+        }
+        return { smoothTransitions, clippedSky };
+      });
+      expect(aa.clippedSky, 'noon sky should not hard-clip to pure white under NeutralToneMapping').toBe(0);
+      expect(aa.smoothTransitions, 'diagonal road edge lines should have anti-aliased intermediate pixels').toBeGreaterThan(20);
+    }
+  }
+  expect(skies[0], `noon sky ${skies[0].toFixed(1)} > dusk ${skies[1].toFixed(1)}`).toBeGreaterThan(skies[1] + 10);
+  expect(skies[1], `dusk sky ${skies[1].toFixed(1)} > night ${skies[2].toFixed(1)}`).toBeGreaterThan(skies[2] + 20);
+  expect(skies[2], `night sky ${skies[2].toFixed(1)}`).toBeLessThan(50);
+  expect(errors).toEqual([]);
+});

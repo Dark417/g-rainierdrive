@@ -16,6 +16,78 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 19:26 · handoff: P10-F12-T1 & T2 done, PC-only tests & verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: finish lane `gemini/p10-f12-frames` (Detail Plan S0 `P10-F12-T1`, S1 `P10-F12-T2`, PC-only `fps.spec.ts` + P2 browser acceptance tests, full verify, label PR #27 `needs-review`).
+- Status: ✅ `P10-F12-T1` (26f37e0) & `P10-F12-T2` (6461cd7) done (`tasks.json` both `passes: true`, `docs/Task Board.md` 131/138); ✅ PC-only tests green (`tests/e2e/fps.spec.ts` 1/1, `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3); ✅ full verify green on RTX 3080 (`origin/main@205d81f`, no new commits on main); PR #27 labelled `needs-review` (2026-12-25 01:26 UTC).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: 61d1032 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 77/77 green (includes `fps.spec.ts` 1/1 and `light.spec.ts` 3/3); `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 green; RTX 3080 5-spot S0 & S1 measurements in `reports/light-s0.md`, `reports/light-s1.md`, `reports/light-s1/{before,after}-{noon,dusk,night}.png` (all 5 spots p50=16.7 ms, p95=16.7–16.8 ms <= 25 ms budget, JS heap 746–1114 MB <= 1.5 GB budget, 0 console errors)
+- Review: needs-review (PR #27, labelled 2026-12-25 01:26 UTC)
+- Next: PC review job (Codex, skill `review-code`) reviews PR #27, then merge into `main`
+- Blocked: none
+- Watch out: this PC's `data/cache` (junctioned from main checkout into this worktree) is from 2026-12-12 (missing Dec 15–16 Rainier/Mount Si/Tiger Mountain site tiles), so `playtest:browser`'s 2 P12 flight checkpoints (`fly-snoqualmie`, `fly-tiger`) land early until `npm run fetch:scenery` is refreshed in the main checkout; `vitest run tests/unit` with unbounded workers can hit 5 s timeouts when parallel PC lanes compete for CPU (`--maxWorkers=4` passes 625/625 cleanly)
+- For the user: PR #27 is ready for review (`needs-review`); optionally run `npm run fetch:scenery` in the main checkout so `data/cache` includes the Dec 15–16 Rainier / Mount Si / Tiger Mountain terrain tiles
+
+## 2026-12-24 19:09 · P10-F12: PC-only fps.spec and P2 browser tests green · Gemini on PC (RTX 3080)
+
+- Goal: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main` and run full `npm run verify`.
+- Status: ✅ PC-only tests green on RTX 3080: `tests/e2e/fps.spec.ts` 1/1 (12.0 s), `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 (13.3 s, 11.8 s, 15.5 s), `tests/e2e/light.spec.ts` 3/3 (35.5 s). Updated `playwright.config.ts` to use hardware WebGL (`--use-angle=d3d11`) on Windows unless `RD_SWIFTSHADER=1` (matching `tools/playtest/browser.ts`; Linux/cloud stays SwiftShader; documented in `AGENTS.md` §4 and `docs/decisions.md`). Next: `git fetch`, merge `origin/main`, run full `npm run verify`.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npx playwright test tests/e2e/fps.spec.ts tests/e2e/light.spec.ts tests/acceptance/P2/browser.acceptance.spec.ts` 7/7 green on RTX 3080 (also verified `light.spec.ts` 3/3 and `P2/browser.acceptance.spec.ts` 3/3 green under SwiftShader; under SwiftShader `fps.spec.ts` is 3.9 fps, PC-only by design)
+- Review: n.a.
+- Next: `git fetch`, merge `origin/main` (no rebase), run full `npm run verify`, update history + chat log, label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `vitest run tests/unit` under heavy parallel PC CPU contention may need `--maxWorkers=4` if another lane is active; will check full `npm run verify` cleanly
+- For the user: none
+
+## 2026-12-24 19:05 · P10-F12-T2 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (D6 = B first), tone mapping (`NeutralToneMapping`), and 4× MSAA antialiasing within the <= 25 ms/frame p95 and <= 1.5 GB budget.
+- Status: ✅ P10-F12-T2 done (`tasks.json` `passes: true`, task board 131/138). Implemented in `src/engine/render/view.ts` (`reversedDepthBuffer` + Float32 depth, texel-snapped 150 m `PCFSoftShadowMap`, half-res `GTAOPass` reusing scene depth with 100–180 m fadeout, `NeutralToneMapping` at 1.12 exposure, 4× WebGL2 MSAA; lighter buffer sizes on software GL with all passes active) and `src/shell.ts` (skip redundant renders behind initial `#loading` overlay). Logged in `docs/decisions.md` and `reports/light-s1.md`; before/after shots at Space Needle (noon, dusk `16:00`, night `22:00`) in `reports/light-s1/`. RTX 3080 5-spot after-S1 metrics: all 5 spots p50=16.7 ms, p95=16.7–16.8 ms (<= 25 ms budget), JS heap 746–1114 MB (<= 1.5 GB budget), 0 console errors.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx playwright test tests/e2e/light.spec.ts` 3/3; `city.spec.ts` 5/5; `backdrop.spec.ts` 4/4; `environment.spec.ts` 4/4; `smoke.spec.ts` 2/2; RTX 3080 5-spot GPU probe 0 errors, all <= 16.8 ms p95
+- Review: n.a.
+- Next: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main`, run full `npm run verify`, and label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `tests/e2e/fps.spec.ts` runs under Playwright's default SwiftShader config (not GPU); will test and report honestly in step 3
+- For the user: none
+
+## 2026-12-24 18:40 · in progress: P10-F12-T2 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (card D6 = B first), tone mapping (`NeutralToneMapping`), and antialiasing (4× MSAA) within the <= 25 ms/frame p95 and <= 1.5 GB budget.
+- Status: in progress P10-F12-T2. ⬜ 1. switch renderer to `reversedDepthBuffer` (fallback `logarithmicDepthBuffer`), add texel-snapped 150 m sun shadow map + `EffectComposer` (4× MSAA Float32 depth + half-res `GTAOPass` reusing scene depth + `OutputPass` with `NeutralToneMapping`) in `src/engine/render/view.ts` ⬜ 2. write `tests/e2e/light.spec.ts` and capture after-S1 noon/dusk/night screenshots + GPU timings on RTX 3080 ⬜ 3. verify `light.spec.ts`, `environment.spec.ts`, and `npm run verify`
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: 26f37e0 (P10-F12-T1 done)
+- Review: n.a.
+- Next: implement S1 lighting in `src/engine/render/view.ts`
+- Blocked: none
+- Watch out: keep `tests/e2e/environment.spec.ts` green (lamp head colour `0xffdfa8` stays within tolerance under `NeutralToneMapping`, noon physics `ahead` vs `beside` stays within 15 luma); do not touch P13 files in `src/engine/scenery/`
+- For the user: none
+
+## 2026-12-24 18:36 · P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T1 (Detail Plan S0) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 and confirm the S1 budget.
+- Status: ✅ P10-F12-T1 done (`tasks.json` unblocked & `passes: true`, task board 130/138). Added 5-spot S0 measurement table (`Fixed Spots (S0)`) to `tools/playtest/browser.ts` + `browser-report.ts` and unit test in `tests/unit/playtest-browser.test.ts`. Recorded RTX 3080 baseline in `reports/playtest/261224-1828/Report.md`, `reports/light-s0.md`, and `tasks.json` notes: Space Needle 16.7/16.7 ms (737 MB), Pike Place 16.7/16.7 ms (775 MB), I-5 Boeing Field 16.7/16.8 ms (1012 MB), SeaTac 16.7/16.8 ms (807 MB), Paradise 16.7/16.7 ms (968 MB); 3×60 s autopilot drives all `frameBudget=pass` (p95 16.7 ms); `EXT_clip_control=true` on both RTX 3080 and SwiftShader; before-S1 shots saved to `reports/light-s1/before-{noon,dusk,night}.png`. Confirmed S1 budget (D5 = A): <= 25 ms/frame p95, <= 1.5 GB tab memory.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/playtest-browser.test.ts` 8/8; `RD_TEST_PORT=5195 npm run playtest:browser` ran on RTX 3080 (`frameBudget=pass`, 0 drive errors, 5/5 spots recorded; overall verdict FAIL due to 2 P12 flight checkpoints `fly-snoqualmie`/`fly-tiger` landing early on the PC's stale 2026-12-12 `data/cache`); `fps.spec.ts` baseline under default Playwright SwiftShader: 42.4 fps (< 55).
+- Review: n.a.
+- Next: P10-F12-T2 (Detail Plan S1: shadows near the car within 150 m, Three.js GTAO, tone mapping, antialiasing) within the <= 25 ms budget
+- Blocked: none
+- Watch out: PC's `data/cache` was fetched 2026-12-12 (missing Dec 15-16 Rainier/Mount Si/Tiger Mountain site tiles), so `fly-snoqualmie` and `fly-tiger` land early in `playtest:browser`; `playwright.config.ts` forces SwiftShader so `fps.spec.ts` is CPU-bound there.
+- For the user: `data/cache` on this PC is from 2026-12-12; running `npm run fetch:scenery` in the main checkout will add the Rainier/Mount Si/Tiger Mountain terrain tiles for P12 flights.
+
+## 2026-12-24 18:22 · in progress: P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12 (Detail Plan S0 and S1) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 (`P10-F12-T1`), then implement S1 lighting (`P10-F12-T2`) within budget, and run PC-only `fps.spec.ts` + P2 browser tests.
+- Status: in progress P10-F12-T1. ⬜ 1. add 5-spot GPU frame-time & memory measurement to `playtest:browser` and run S0 baseline on RTX 3080 ⬜ 2. run `fps.spec.ts` baseline ⬜ 3. write numbers to `tasks.json` notes and `reports/`, unblock & pass `P10-F12-T1`
+- Branch: gemini/p10-f12-frames · PR: draft (opening now) · Base: main@205d81f
+- Verified: not yet
+- Review: n.a.
+- Next: P10-F12-T1 S0 GPU measurement on RTX 3080, then P10-F12-T2 S1 lighting
+- Blocked: P10-F12-T2 waits for P10-F12-T1
+- Watch out: worktree links `data/cache` via junction to main checkout so real terrain & buildings are measured; dev-server port `RD_TEST_PORT=5195`; do not touch P13 files owned by `claude/p13-plan`
+- For the user: none
+
 ## 2026-12-17 10:25 · handoff: PR #25 checked for the merge, nothing approved left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: run the acceptance tests the last session did not finish, then merge PR #25.

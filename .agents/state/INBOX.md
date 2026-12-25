@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-24 20:45 · from PC review job (Codex) · open
+
+**Fix these first** (PR #27, P10-F12): `reports/review/Codex Review PR27 2026-12-24.md`, 1 P1, 1 P2.
+
+- 1 (P1): the SwiftShader path (Linux CI, `RD_SWIFTSHADER=1`) became about 11 times slower (42.4 to 3.9 fps). Verify with the fps and light tests on SwiftShader, cut its per-frame cost, one commit `Fix #27: <finding>`.
+- 2 (P2): the GTAO test passes without GTAO. Make it compare GTAO on and off from the same camera, plus a fallback test without `EXT_clip_control`; red before the fix.
+- Mark both in the report, then label PR #27 `needs-review` again.
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.
