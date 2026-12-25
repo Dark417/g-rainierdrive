@@ -105,7 +105,7 @@ const TYRE_GRIP = 5;
 const AIR_DAMPING = 3;
 
 /**
- * A car on the ground that touches an NPC box, or touched one in the last ROLL_HOLD ticks, rolls (about its length)
+ * A car on the ground that touches an NPC box while rolling fast, or did in the last ROLL_HOLD ticks, rolls (about its length)
  * freely up to ROLL_FREE rad/s; above it the extra is damped at ROLL_DAMPING 1/s. Pinched between two NPC boxes
  * (kinematic, they never give way) on Aurora Avenue at 7 m/s, the push from both sides set the car rolling at 1.7 rad/s,
  * and it went on over onto its side after the boxes had let go (P7 Bellingham drive with 1 km road squares,
@@ -229,16 +229,22 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     });
     return touch;
   }
-  /** See ROLL_FREE: damps the part of a car's roll rate above ROLL_FREE, on the ground and near an NPC box's touch. */
+  /**
+   * See ROLL_FREE: damps the part of a car's roll rate above ROLL_FREE, on the ground and near an NPC box's touch. The
+   * contacts are only asked for while the car rolls that fast (a query every tick made long drives 5 % slower).
+   */
   function limitRoll(): void {
-    if (touchesNpc()) pinched = ROLL_HOLD;
-    else if (pinched > 0) pinched--;
-    if (pinched === 0 || !st.onGround) return;
     const q = body.rotation(), w = body.angvel();
     const bx = 2 * (q.x * q.z + q.w * q.y), by = 2 * (q.y * q.z - q.w * q.x), bz = 1 - 2 * (q.x * q.x + q.y * q.y); // its back (+z)
     const roll = w.x * bx + w.y * by + w.z * bz;
     const excess = Math.abs(roll) - ROLL_FREE;
-    if (!(excess > 0)) return;
+    if (!(excess > 0)) {
+      if (pinched > 0) pinched--;
+      return;
+    }
+    if (touchesNpc()) pinched = ROLL_HOLD;
+    else if (pinched > 0) pinched--;
+    if (pinched === 0 || !st.onGround) return;
     const cut = -Math.sign(roll) * excess * Math.min(1, ROLL_DAMPING * SIM_DT);
     body.setAngvel({ x: w.x + cut * bx, y: w.y + cut * by, z: w.z + cut * bz }, true);
   }

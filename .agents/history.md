@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55 UTC) · claude/p13-plan
+- Done: P13-F0-T1 finished: the red P7 drive was a pinch between two NPC boxes that rolled the car over (chaos chose it with 1 km squares); a car beside an NPC box now has a fast roll damped (`car.ts`, `car-roll.test.ts`). P13-F1-T1 road paint (cross-section rule, centre, lane and parking lines; 2 meshes round the car). P13-F1-T2 crosswalks and stop lines at town junctions. Unit 631/632 (one load timeout), acceptance headless 88/88 (before the last small change), e2e 73/74 (`fps.spec`, PC-only).
+- Decisions: roll damping only beside NPC boxes (ungated it slowed the sidewalk test less); paint drawn per 3 x 3 squares (2 draw calls); dashes 3 on 9 off. See `docs/decisions.md`.
+- Next: P13-F2-T1 street trees.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 00:14 UTC) · claude/p13-plan
 - Done: P13 tasks written (12, section 16 of `docs/Tasks.md`). P13-F0-T1 built but not done: road squares of 1 km (start 7.4 → 6.1 s), unit and e2e green, the locked P7 drive to Bellingham red (the car tips over on Aurora Avenue at tick 25,711).
 - Decisions: the load window stays 2 squares (2 km of road ahead instead of 4 km), because the locked P6 and P7 tests want fewer than 40 loaded squares; `buildCorridor` takes an optional `regionSize` (tests only). See `docs/decisions.md`.
