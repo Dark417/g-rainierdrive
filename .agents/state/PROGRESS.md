@@ -27,6 +27,17 @@
 - Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
 - Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit, inbox entry of 03:08; paint flicker at 5, 50 and 200 m is not checked in pictures (PC GPU)
 - For the user: nothing to decide. Roads load 2 km ahead instead of 4 km; the yellow line breaks for about 9 m at driveway and alley nodes. Say so if either looks wrong when you drive
+## 2026-12-25 03:47 · in progress P13-F2-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees after F1 paint.
+- Status: in progress P13-F2-T1: ⬜ three city tree kinds in `trees.ts` (add only) ⬜ `street-furniture.ts` places them behind the sidewalk wall every 12 m ⬜ `tests/unit/street-furniture.test.ts` ⬜ `trees.test.ts` unchanged and green. The 02:55 run's own copy of F0-T1 and F1-T1 was dropped (the 01:55 run had them in 8c78ac7 and b811324)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 853fe27 by the 01:55 run (see its entry); full acceptance headless of 853fe27 was started by that run at 03:35, result not seen here
+- Review: n.a.
+- Next: P13-F2-T1 street trees, then P13-F2-T2 furniture
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit (two runs on this lane at once today)
+- For the user: nothing to decide
 
 ## 2026-12-25 03:40 · handoff: P13-F0-T1, F1-T1, F1-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
