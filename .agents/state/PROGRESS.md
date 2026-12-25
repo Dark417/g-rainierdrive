@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 04:46 · handoff: P13-F2-T1 and F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F0 to F2 done; F3 parked cars next.
+- Status: ✅ P13-F2-T1 street trees (5b42bc6) ✅ P13-F2-T2 street furniture (ab5b446); task board 134/150. Run stopped at its 2-hour limit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: ab5b446 · `npm run verify:logic` 642/642 · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · `npx playwright test tests/e2e/city.spec.ts` 5/5 · full e2e and browser acceptance not run (last full e2e by the 01:55 run: 73/74, `fps.spec` PC-only)
+- Review: n.a.
+- Next: P13-F3-T1 parked cars (tier hard): `src/engine/traffic/parked.ts`, places from `crossSection` in `road-paint.ts` (6.5 m each, 10 m clear at both ends, about 60 % taken by seed), drawn with `traffic-mesh.ts`, a pool of 12 boxes; check `npx vitest run tests/unit/parked.test.ts`
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene (street trees know only the landmarks); the full unit run takes about 17 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide. City streets now have trees, benches, bins, hydrants and bus stops (simple boxes for now); say so if they look wrong
+
 ## 2026-12-25 04:15 · P13-F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees and furniture done; F3 parked cars next.

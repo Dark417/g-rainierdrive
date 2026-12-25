@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55 UTC) · claude/p13-plan
+- Done: its own copy of P13-F0-T1 (a faster `ROLL_FREE`) and F1-T1 dropped: the 01:55 run had pushed both while this one ran its checks. P13-F2-T1 street trees (maple, oak, cherry behind the sidewalks of town streets, `street-furniture.ts`, `trees.ts` add only). P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; 4 draw calls, not solid).
+- Decisions: trees keep 15 m from every sign on all sides; the 1 m building rule is a hook that knows only the landmarks until footprints are queryable. See `docs/decisions.md`.
+- Next: P13-F3-T1 parked cars.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55 UTC) · claude/p13-plan
 - Done: P13-F0-T1 finished: the red P7 drive was a pinch between two NPC boxes that rolled the car over (chaos chose it with 1 km squares); a car beside an NPC box now has a fast roll damped (`car.ts`, `car-roll.test.ts`). P13-F1-T1 road paint (cross-section rule, centre, lane and parking lines; 2 meshes round the car). P13-F1-T2 crosswalks and stop lines at town junctions. Unit 631/632 (one load timeout), acceptance headless 88/88 (before the last small change), e2e 73/74 (`fps.spec`, PC-only).
 - Decisions: roll damping only beside NPC boxes (ungated it slowed the sidewalk test less); paint drawn per 3 x 3 squares (2 draw calls); dashes 3 on 9 off. See `docs/decisions.md`.
