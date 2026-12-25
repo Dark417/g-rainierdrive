@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 08:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26, label `needs-fixes`): `reports/review/Codex Review PR26 2026-12-25.md`, 0 P1, 1 P2, 0 P3.
+
+- P2: parked-car display and collider slots (`city-scene.ts:484-485`) are chosen by horizontal distance only; a second road level can take all 12 collider slots. Filter by height first, add a two-level collision test.
+- Verify, fix, mark the finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
+
 ## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · done (read by the 02:55 run, its checks of 711fdaf dropped)
 
 - For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
