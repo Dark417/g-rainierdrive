@@ -13,10 +13,12 @@ export interface LandmarkLocation {
   fixedBaseY?: number;
   rotationY?: number;
   excludeRadius: number;
+  /** One mesh per colour (P13-F5: the Space Needle has a few hundred parts). */
+  mergeByColor?: boolean;
 }
 
 export const LANDMARK_LOCATIONS: readonly LandmarkLocation[] = [
-  { id: 'space-needle', name: 'Space Needle', latLon: ORIGIN, excludeRadius: 32 },
+  { id: 'space-needle', name: 'Space Needle', latLon: ORIGIN, excludeRadius: 32, mergeByColor: true },
   { id: 'great-wheel', name: 'Seattle Great Wheel', latLon: { lat: 47.6062, lon: -122.3425 }, fixedBaseY: 2, rotationY: -0.35, excludeRadius: 34 },
   { id: 'seatac-tower', name: 'SeaTac Control Tower', latLon: { lat: 47.449, lon: -122.305 }, excludeRadius: 24 },
 ];
@@ -52,36 +54,77 @@ function strut(
 export function spaceNeedleParts(): PartSpec[] {
   const parts: PartSpec[] = [
     // Base pavilion
-    { kind: 'cylinder', rTop: 17, rBottom: 19, height: 8, segments: 24, pos: [0, 4, 0], color: 0xdcdad4 },
+    { kind: 'cylinder', rTop: 17, rBottom: 19, height: 8, segments: 32, pos: [0, 4, 0], color: 0xdcdad4 },
     // Central elevator core
-    { kind: 'cylinder', rTop: 4.5, rBottom: 5.5, height: 152, segments: 18, pos: [0, 76, 0], color: 0xe6e4de },
+    { kind: 'cylinder', rTop: 4.5, rBottom: 5.5, height: 152, segments: 24, pos: [0, 76, 0], color: 0xe6e4de },
     // Mid-height waist collar
-    { kind: 'cylinder', rTop: 7.5, rBottom: 7.5, height: 4, segments: 18, pos: [0, 105, 0], color: 0xd4d1ca },
+    { kind: 'cylinder', rTop: 7.5, rBottom: 7.5, height: 4, segments: 24, pos: [0, 105, 0], color: 0xd4d1ca },
     // Lower saucer cone
-    { kind: 'cylinder', rTop: 21, rBottom: 11, height: 4, segments: 28, pos: [0, 154, 0], color: 0xf4f3ef },
+    { kind: 'cylinder', rTop: 21, rBottom: 11, height: 4, segments: 48, pos: [0, 154, 0], color: 0xf4f3ef },
     // Observation deck glass ring
-    { kind: 'cylinder', rTop: 20.5, rBottom: 20.5, height: 4.5, segments: 28, pos: [0, 158.25, 0], color: 0x567b96 },
+    { kind: 'cylinder', rTop: 20.5, rBottom: 20.5, height: 4.5, segments: 48, pos: [0, 158.25, 0], color: 0x567b96 },
     // Galaxy-gold / cream saucer roof
-    { kind: 'cylinder', rTop: 13, rBottom: 21.5, height: 3.5, segments: 28, pos: [0, 162.25, 0], color: 0xe6c373 },
+    { kind: 'cylinder', rTop: 13, rBottom: 21.5, height: 3.5, segments: 48, pos: [0, 162.25, 0], color: 0xe6c373 },
     // Upper crown
-    { kind: 'cylinder', rTop: 5, rBottom: 8, height: 3.5, segments: 20, pos: [0, 165.75, 0], color: 0xf2f0eb },
+    { kind: 'cylinder', rTop: 5, rBottom: 8, height: 3.5, segments: 24, pos: [0, 165.75, 0], color: 0xf2f0eb },
     // Spire (top at exactly y = 184 m)
     { kind: 'cylinder', rTop: 0.25, rBottom: 1.6, height: 16.5, segments: 12, pos: [0, 175.75, 0], color: 0xfafafa },
+    // Halo: the ring where the upper legs meet the saucer (P13-F5)
+    { kind: 'torus', radius: 14.5, tube: 0.55, radialSegments: 6, tubularSegments: 48, pos: [0, 152.2, 0], rot: [Math.PI / 2, 0, 0], color: 0xf2f0eb },
   ];
 
-  // Three paired tripod legs converging to the waist (y = 105) then flaring out to support the saucer (y = 152)
+  // Window ring: white mullions round the observation deck glass (P13-F5)
+  for (let i = 0; i < 56; i++) {
+    const a = (i / 56) * Math.PI * 2;
+    parts.push({ kind: 'box', size: [0.35, 4.5, 0.35], pos: [20.6 * Math.cos(a), 158.25, 20.6 * Math.sin(a)], rot: [0, -a, 0], color: 0xf2f0eb });
+  }
+
+  // Three paired legs, curved: in from the ground to the waist (y = 105), then out to the halo under the saucer (y = 152).
+  // Each half is a quadratic curve in (radius, height) drawn as 8 struts; the two legs of a pair are tied every 12 m.
   const legColor = 0xf2f0eb;
+  const curve = (p0: number[], c: number[], p1: number[], t: number): number[] => [
+    (1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0],
+    (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1],
+  ];
+  const halves = [
+    { p0: [18, 0], c: [8.5, 52], p1: [5.8, 105], r0: 1.5, r1: 1.1, steps: 8 },
+    { p0: [5.8, 105], c: [7.2, 134], p1: [14.5, 152], r0: 1.1, r1: 1.3, steps: 8 },
+  ];
   for (let i = 0; i < 3; i++) {
     const baseAngle = (i * 2 * Math.PI) / 3;
+    const at = (side: number, rh: number[]): [number, number, number] => {
+      // The pair is 0.18 rad apart at the ground and the saucer, half that at the waist.
+      const a = baseAngle + side * (0.5 + 0.5 * Math.abs(rh[1] - 105) / 105);
+      return [rh[0] * Math.cos(a), rh[1], rh[0] * Math.sin(a)];
+    };
     for (const side of [-0.09, 0.09]) {
-      const a0 = baseAngle + side;
-      const a1 = baseAngle + side * 0.5;
-      const basePt: [number, number, number] = [18 * Math.cos(a0), 0, 18 * Math.sin(a0)];
-      const waistPt: [number, number, number] = [5.8 * Math.cos(a1), 105, 5.8 * Math.sin(a1)];
-      const topPt: [number, number, number] = [14.5 * Math.cos(a0), 152, 14.5 * Math.sin(a0)];
-      parts.push(strut(basePt, waistPt, 1.5, 1.1, legColor, 8));
-      parts.push(strut(waistPt, topPt, 1.1, 1.3, legColor, 8));
+      for (const h of halves) {
+        for (let k = 0; k < h.steps; k++) {
+          const t0 = k / h.steps, t1 = (k + 1) / h.steps;
+          const a = at(side, curve(h.p0, h.c, h.p1, t0));
+          const b = at(side, curve(h.p0, h.c, h.p1, t1));
+          const rA = h.r0 + (h.r1 - h.r0) * t0, rB = h.r0 + (h.r1 - h.r0) * t1;
+          // A little longer at both ends, so the joints have no gap.
+          const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]), e = Math.min(rA, rB) * 0.5 / L;
+          parts.push(strut([a[0] - d[0] * e, a[1] - d[1] * e, a[2] - d[2] * e], [b[0] + d[0] * e, b[1] + d[1] * e, b[2] + d[2] * e], rA, rB, legColor, 8));
+        }
+      }
     }
+    // Ties between the two legs of the pair
+    for (const h of halves) {
+      for (let k = 1; k < h.steps; k += 2) {
+        const rh = curve(h.p0, h.c, h.p1, k / h.steps);
+        parts.push(strut(at(-0.09, rh), at(0.09, rh), 0.45, 0.45, legColor, 6));
+      }
+    }
+  }
+
+  // Lifts: three gold cabins on rails up the core, between the leg pairs (P13-F5)
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3 + Math.PI / 3;
+    const c = Math.cos(a), sn = Math.sin(a);
+    parts.push({ kind: 'box', size: [0.5, 146, 0.5], pos: [6.1 * c, 77, 6.1 * sn], rot: [0, -a, 0], color: 0x9a9890 });
+    parts.push({ kind: 'box', size: [1.8, 3.2, 2.4], pos: [7.1 * c, [34, 92, 128][i], 7.1 * sn], rot: [0, -a, 0], color: 0xd8a94a });
   }
   return parts;
 }
@@ -179,6 +222,7 @@ export function createLandmarks(enu: Enu, corridor?: Corridor, spawnY = 1): Comp
       rotationY: loc.rotationY,
       excludeRadius: loc.excludeRadius,
       parts: partsForId(loc.id),
+      ...(loc.mergeByColor ? { mergeByColor: true } : {}),
     };
   });
 }

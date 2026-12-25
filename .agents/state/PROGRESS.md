@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:36 · P13-F5-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): every cloud task of P13 done; F4-T3 pictures and the F5-T2 review need the PC.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs (eb626df) ✅ P13-F5-T1 Space Needle: curved legs, halo, window mullions, lifts; 6,008 triangles (was 1,088), 10 draw calls (was 20), same height and place; task board 139/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/landmarks.test.ts` 5/5 (unchanged) · `tests/unit/space-needle.test.ts` 4/4 · landmark, parts and boundary tests 56/56 · `npx tsc --noEmit` clean · `npm run verify:logic` 661/661 at da2edce
+- Review: n.a.
+- Next: on the PC: P13-F4-T3 facade pictures from 3 places (`npm run playtest:browser`), the Space Needle pictures at noon, dusk and night (before = main, after = this branch), then P13-F5-T2 playtest and phase review by another vendor; in the cloud: full `npm run verify` and acceptance once more, then label PR #26 `needs-review`
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC (scenery cache: buildings and landmarks are not drawn with `tiles=off`); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: landmarks are a layer of the open-data scenery, so headless cloud pictures show no Needle; fetch before every commit
+- For the user: nothing to decide. P13 waits for the PC: facade and Space Needle pictures, then the review
+
 ## 2026-12-25 07:31 · in progress P13-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F5 Space Needle that also looks right from its foot.

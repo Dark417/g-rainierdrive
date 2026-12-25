@@ -2155,7 +2155,7 @@
       "id": "P13-F5-T1",
       "phase": "P13",
       "title": "Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F4-T2"
       ],
@@ -2163,8 +2163,8 @@
       "group": "P13-F5",
       "spec": "docs/Tasks.md#p13-f5-t1",
       "check": "npx vitest run tests/unit/landmarks.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `spaceNeedleParts` 20 -> 191 parts, 1,088 -> 6,008 triangles: legs as quadratic curves in (radius, height), 8 struts a half (in to r 5.8 at the waist, out to the halo at 152 m; half way up r about 9.6 instead of 11.9 straight), the pair 0.18 rad apart at ground and saucer and half that at the waist, tied every 12 m; halo torus at 152.2 m; 56 mullions round the deck glass; three lift rails and gold cabins between the leg pairs; finer saucer (48 sides). Same top (184 m), place and radius (21.5 m). `CompoundModelSpec.mergeByColor` (add only, `parts.ts`): one mesh per colour, so the Needle is 10 draw calls instead of 20. space-needle.test.ts 4/4 (height and place, at most 15,000 triangles and one mesh per colour, merged meshes have the bounds of the single parts, legs curved); landmarks.test.ts unchanged 5/5; landmark/parts/boundary tests 56/56. NOT done here: the before/after pictures at noon, dusk and night: with `tiles=off` the landmarks are not drawn (they are a layer of the open-data scenery), so they need the PC's scenery cache; moved to P13-F5-T2 (the review on the PC)."
     },
     {
       "id": "P13-F5-T2",

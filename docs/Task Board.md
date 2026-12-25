@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 138 / 150**
+**Done 139 / 150**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -178,7 +178,7 @@
     - [ ] `P12-F5-T1` Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5) · blocked
   - [x] **P12-F6** (1/1)
     - [x] `P12-F6-T1` Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation
-- [ ] **P13** (9/12)
+- [ ] **P13** (10/12)
   - [x] **P13-F0** (1/1)
     - [x] `P13-F0-T1` Faster city start: road squares of 1 km instead of 2 km (card S8 = A)
   - [x] **P13-F1** (2/2)
@@ -194,6 +194,6 @@
     - [x] `P13-F4-T1` Facades: 4 styles within 600 m, shop fronts and doors, floors, roof edge
     - [x] `P13-F4-T2` Gable roofs on 4-corner buildings up to 12 m (rules only, card S5 = A)
     - [ ] `P13-F4-T3` Facade pictures from 3 places for the user (needs PC: building data)
-  - [ ] **P13-F5** (0/2)
-    - [ ] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
+  - [ ] **P13-F5** (1/2)
+    - [x] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
     - [ ] `P13-F5-T2` Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop
