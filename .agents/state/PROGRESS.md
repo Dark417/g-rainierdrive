@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 02:15 · WIP P13-F0-T1: roll limiter for the P7 tip-over · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (9060b91) ✅ cause of the red P7 drive: a pinch between NPC boxes 423 (stopped pickup) and 425 (turning SUV) at x 362, z -7888 set the car rolling at 1.7 rad/s; taking either box away, or a roll limiter switched on at tick 25,600, keeps it upright (0.86) ✅ `ROLL_FREE` 0.5 rad/s, `ROLL_DAMPING` 20/s in `car.ts`, new `tests/unit/car-roll.test.ts` (red without the fix) ✅ `npx vitest run tests/acceptance/P7` 3/3 ⬜ full unit run ⬜ acceptance headless P0 to P9 ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: tsc green; `tests/unit/car-roll.test.ts` green; P7 acceptance 3/3; full runs not yet
+- Review: n.a.
+- Next: full unit run, acceptance headless, e2e; then P13-F0-T1 done (tick the board), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the roll limiter changes car physics wherever a car on the ground rolls faster than 0.5 rad/s (kerb hits, landings); recordings that depend on exact physics may replay differently; the full unit run takes about 20 minutes here
+- For the user: nothing to decide
+
 ## 2026-12-24 19:50 · handoff: P13-F0-T1 built, one locked drive red · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
 
 - Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.

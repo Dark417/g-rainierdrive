@@ -104,6 +104,15 @@ const TYRE_GRIP = 5;
  */
 const AIR_DAMPING = 3;
 
+/**
+ * A car on the ground rolls (about its length) freely up to ROLL_FREE rad/s; above it the extra is damped at ROLL_DAMPING
+ * 1/s. Pinched between two NPC boxes (kinematic, they never give way) on Aurora Avenue at 7 m/s, the push from both sides
+ * set the car rolling at 1.7 rad/s and it went on over onto its side with no contact left (P7 Bellingham drive with 1 km
+ * road squares, P13-F0-T1). Kerbs, ramps and turns roll a car more slowly than that.
+ */
+const ROLL_FREE = 0.5;
+const ROLL_DAMPING = 20;
+
 /** A motorcycle comes upright at this rate, 1/s, and its lean follows its turn at this one. */
 const BIKE_UPRIGHT = 10;
 const BIKE_LEAN = 6;
@@ -207,6 +216,17 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     body.setAngvel({ x: w.x + add * bx + calm * rx, y: w.y + add * by + calm * ry, z: w.z + add * bz + calm * rz }, true);
   }
 
+  /** See ROLL_FREE: damps the part of a car's roll rate above ROLL_FREE while a wheel touches the ground. */
+  function limitRoll(): void {
+    const q = body.rotation(), w = body.angvel();
+    const bx = 2 * (q.x * q.z + q.w * q.y), by = 2 * (q.y * q.z - q.w * q.x), bz = 1 - 2 * (q.x * q.x + q.y * q.y); // its back (+z)
+    const roll = w.x * bx + w.y * by + w.z * bz;
+    const excess = Math.abs(roll) - ROLL_FREE;
+    if (!(excess > 0)) return;
+    const cut = -Math.sign(roll) * excess * Math.min(1, ROLL_DAMPING * SIM_DT);
+    body.setAngvel({ x: w.x + cut * bx, y: w.y + cut * by, z: w.z + cut * bz }, true);
+  }
+
   return {
     kind: 'car',
     topSpeed: spec.topSpeed,
@@ -288,6 +308,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         ctrl.updateVehicle(SIM_DT, undefined, undefined, (c) => !hidden.includes(c.handle));
       }
       if (spec.bike) holdUpright();
+      else if (st.onGround) limitRoll();
     },
     postStep() {
       if (spec.bike) {
