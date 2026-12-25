@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 18:36 · P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T1 (Detail Plan S0) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 and confirm the S1 budget.
+- Status: ✅ P10-F12-T1 done (`tasks.json` unblocked & `passes: true`, task board 130/138). Added 5-spot S0 measurement table (`Fixed Spots (S0)`) to `tools/playtest/browser.ts` + `browser-report.ts` and unit test in `tests/unit/playtest-browser.test.ts`. Recorded RTX 3080 baseline in `reports/playtest/261224-1828/Report.md`, `reports/light-s0.md`, and `tasks.json` notes: Space Needle 16.7/16.7 ms (737 MB), Pike Place 16.7/16.7 ms (775 MB), I-5 Boeing Field 16.7/16.8 ms (1012 MB), SeaTac 16.7/16.8 ms (807 MB), Paradise 16.7/16.7 ms (968 MB); 3×60 s autopilot drives all `frameBudget=pass` (p95 16.7 ms); `EXT_clip_control=true` on both RTX 3080 and SwiftShader; before-S1 shots saved to `reports/light-s1/before-{noon,dusk,night}.png`. Confirmed S1 budget (D5 = A): <= 25 ms/frame p95, <= 1.5 GB tab memory.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/playtest-browser.test.ts` 8/8; `RD_TEST_PORT=5195 npm run playtest:browser` ran on RTX 3080 (`frameBudget=pass`, 0 drive errors, 5/5 spots recorded; overall verdict FAIL due to 2 P12 flight checkpoints `fly-snoqualmie`/`fly-tiger` landing early on the PC's stale 2026-12-12 `data/cache`); `fps.spec.ts` baseline under default Playwright SwiftShader: 42.4 fps (< 55).
+- Review: n.a.
+- Next: P10-F12-T2 (Detail Plan S1: shadows near the car within 150 m, Three.js GTAO, tone mapping, antialiasing) within the <= 25 ms budget
+- Blocked: none
+- Watch out: PC's `data/cache` was fetched 2026-12-12 (missing Dec 15-16 Rainier/Mount Si/Tiger Mountain site tiles), so `fly-snoqualmie` and `fly-tiger` land early in `playtest:browser`; `playwright.config.ts` forces SwiftShader so `fps.spec.ts` is CPU-bound there.
+- For the user: `data/cache` on this PC is from 2026-12-12; running `npm run fetch:scenery` in the main checkout will add the Rainier/Mount Si/Tiger Mountain terrain tiles for P12 flights.
+
 ## 2026-12-24 18:22 · in progress: P10-F12-T1 · Gemini on PC (RTX 3080)
 
 - Goal: P10-F12 (Detail Plan S0 and S1) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 (`P10-F12-T1`), then implement S1 lighting (`P10-F12-T2`) within budget, and run PC-only `fps.spec.ts` + P2 browser tests.

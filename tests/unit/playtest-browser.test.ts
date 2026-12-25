@@ -152,4 +152,21 @@ describe('browser playtest report & helpers (P2-14)', () => {
     expect(md).toContain('| T menu: did not open on T |');
     expect(md).toContain('| NONE |');
   });
+
+  it('writes the Fixed Spots (S0) table into Report.md when spot metrics are present', () => {
+    const withSpots = cleanBrowser({
+      renderer: 'NVIDIA GeForce RTX 3080',
+      softwareRenderer: false,
+      frameBudgetStatus: 'pass',
+      drives: [
+        { start: 'spaceNeedle', durationS: 60, frames: 3600, frameMsP50: 16.7, frameMsP95: 18.2, frameBudgetStatus: 'pass', distanceM: 950, consoleErrors: [] },
+      ],
+      spots: [
+        { id: 'space-needle', label: 'Space Needle', frames: 120, frameMsP50: 16.6, frameMsP95: 17.5, heapUsedMB: 142.3, tiles: 24, buildings: 410 },
+      ],
+    });
+    const md = mergeBrowserIntoReport(null, withSpots, meta);
+    expect(md).toContain('### Fixed Spots (S0)');
+    expect(md).toContain('| Space Needle | 120 | 16.6 | 17.5 | 142.3 | 24 | 410 |');
+  });
 });
