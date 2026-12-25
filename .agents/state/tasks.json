@@ -1760,15 +1760,15 @@
       "id": "P10-F12-T2",
       "phase": "P10",
       "title": "Light step S1 of the Detail Plan: shadows near the car, ambient occlusion (GTAO of three.js), tone mapping, antialiasing",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F12-T1"
       ],
       "tier": "hard",
       "group": "P10-F12",
       "check": "npx playwright test tests/e2e/light.spec.ts",
-      "passes": false,
-      "notes": "2026-12-15: from the user (inbox 17:15)."
+      "passes": true,
+      "notes": "2026-12-15: from the user (inbox 17:15). | 2026-12-24 PC (RTX 3080): implemented in src/engine/render/view.ts + src/shell.ts (reversedDepthBuffer + Float32 depth, 150m texel-snapped 2048x2048 PCFSoftShadowMap, half-res Three.js GTAOPass reusing scene depth with 100-180m fadeout, NeutralToneMapping exposure 1.12, 4x MSAA; lighter buffers on software GL with all passes active). RTX 3080 5-spot after-S1 metrics (reports/light-s1.md): Space Needle 16.7/16.8ms (1066.9MB), Pike Place 16.7/16.7ms (745.9MB), I-5 Boeing Field 16.7/16.8ms (969.2MB), SeaTac 16.7/16.8ms (1075.9MB), Paradise 16.7/16.8ms (1114.4MB), 0 errors — all within <=25ms p95 and <=1.5GB D5 budget. Before/after shots at noon, dusk (16:00), night (22:00) in reports/light-s1/. Check: npx playwright test tests/e2e/light.spec.ts 3/3 green; city.spec.ts 5/5, backdrop.spec.ts 4/4, environment.spec.ts 4/4, smoke.spec.ts 2/2 green."
     },
     {
       "id": "P11-F1-T1",

@@ -197,6 +197,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   let lastRender = performance.now();
 
   let initialLoaded = scene.scenery.ready();
+  let renderedOnce = false;
   if (initialLoaded) loading.hide();
   else loading.show(scene.scenery.progress?.() ?? 0);
 
@@ -258,7 +259,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       if (look.streetLights && !streetLights) scene.streetLightsOn?.();
       streetLights = look.streetLights;
     }
-    view.render();
+    // Skip redundant 3D passes behind the initial #loading overlay so scenery tiles stream in without stalling on software GL.
+    if (initialLoaded || !renderedOnce) {
+      renderedOnce = true;
+      view.render();
+    }
     hud.update(s.speed, scene.roadName?.(), currentTimeScale(), scene.flight?.());
     map?.update(s);
     ui?.update?.(s);

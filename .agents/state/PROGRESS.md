@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 19:05 · P10-F12-T2 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (D6 = B first), tone mapping (`NeutralToneMapping`), and 4× MSAA antialiasing within the <= 25 ms/frame p95 and <= 1.5 GB budget.
+- Status: ✅ P10-F12-T2 done (`tasks.json` `passes: true`, task board 131/138). Implemented in `src/engine/render/view.ts` (`reversedDepthBuffer` + Float32 depth, texel-snapped 150 m `PCFSoftShadowMap`, half-res `GTAOPass` reusing scene depth with 100–180 m fadeout, `NeutralToneMapping` at 1.12 exposure, 4× WebGL2 MSAA; lighter buffer sizes on software GL with all passes active) and `src/shell.ts` (skip redundant renders behind initial `#loading` overlay). Logged in `docs/decisions.md` and `reports/light-s1.md`; before/after shots at Space Needle (noon, dusk `16:00`, night `22:00`) in `reports/light-s1/`. RTX 3080 5-spot after-S1 metrics: all 5 spots p50=16.7 ms, p95=16.7–16.8 ms (<= 25 ms budget), JS heap 746–1114 MB (<= 1.5 GB budget), 0 console errors.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx playwright test tests/e2e/light.spec.ts` 3/3; `city.spec.ts` 5/5; `backdrop.spec.ts` 4/4; `environment.spec.ts` 4/4; `smoke.spec.ts` 2/2; RTX 3080 5-spot GPU probe 0 errors, all <= 16.8 ms p95
+- Review: n.a.
+- Next: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main`, run full `npm run verify`, and label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `tests/e2e/fps.spec.ts` runs under Playwright's default SwiftShader config (not GPU); will test and report honestly in step 3
+- For the user: none
+
 ## 2026-12-24 18:40 · in progress: P10-F12-T2 · Gemini on PC (RTX 3080)
 
 - Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (card D6 = B first), tone mapping (`NeutralToneMapping`), and antialiasing (4× MSAA) within the <= 25 ms/frame p95 and <= 1.5 GB budget.
