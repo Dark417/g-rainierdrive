@@ -57,6 +57,8 @@ export { createLampFinder, createStreetLampLayer } from './street-lamps';
 export { createBarrierFinder, createBarrierLayer } from './guard-rails';
 export type { BarrierFinder, BarrierKind, BarrierLayer, BarrierPiece, BarrierRule } from './guard-rails';
 export { MAX_TREES, createTreeFinder, createTreeLayer } from './trees';
+export { BUILDING_CLEAR, SIGN_CLEAR, STREET_TREE_KINDS, STREET_TREE_M, STREET_TREE_STEP, createStreetTreeFinder } from './street-furniture';
+export type { StreetTreeOptions } from './street-furniture';
 export { ROAD_CLEAR_M, createWideForestFinder } from './wide-forest';
 export type { WideForestOptions } from './wide-forest';
 export { HAZE_HEIGHTS, createValleyHaze } from './valley-haze';

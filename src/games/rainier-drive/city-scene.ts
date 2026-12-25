@@ -14,6 +14,7 @@ import {
   createBarrierFinder,
   createBarrierLayer,
   createTreeFinder,
+  createStreetTreeFinder,
   createTreeLayer,
   createValleyHaze,
   createWideForestFinder,
@@ -563,7 +564,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize, (e) => curbed(e) && !SIDEWALK.hard!(e));
       view.attach(paintLayer.group);
       paintLayer.update(start.position);
-      treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
+      // P13-F2-T1: the forest, and rows of city trees behind the sidewalks of town streets (of the buildings only the landmarks are known here)
+      const woods = createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken));
+      const streetTrees = createStreetTreeFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), signs: roadSigns, building: (x, z) => taken(x, z) });
+      treeLayer = createTreeLayer({ near: (p, r) => [...woods.near(p, r), ...streetTrees.near(p, r)] }, (t) => {
         const S = chunkIndex.chunkSize;
         const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
         return ground ?? t.roadY - GROUND_DROP;

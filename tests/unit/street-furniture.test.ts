@@ -1,0 +1,113 @@
+// P13-F2-T1: street trees behind the sidewalk's wall of town streets, every 12 m, three city kinds: the same each run,
+// none in front of a road sign, none by a building, none on any road or sidewalk; drawn one mesh per kind.
+import type { InstancedMesh } from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  SIGN_CLEAR,
+  STREET_TREE_KINDS,
+  STREET_TREE_M,
+  createStreetTreeFinder,
+  createTreeLayer,
+  type StreetTreeOptions,
+} from '../../src/engine/scenery';
+import { TELEPORTS, cityWorld } from '../../src/games/rainier-drive';
+import { SIDEWALK, SIDEWALK_M, createCurbed } from '../../src/games/rainier-drive/sidewalk';
+import { extractRoadSigns } from '../../src/games/rainier-drive/signs';
+
+const { graph, corridor, enu } = cityWorld();
+const needle = enu.toLocal(TELEPORTS.spaceNeedle);
+const SLICE = 500;
+const signs = extractRoadSigns(graph);
+const curbed = createCurbed(graph, enu);
+/** A town street with a sidewalk and its curb (the rule that gives sidewalks). */
+const opts: StreetTreeOptions = { street: (e) => !SIDEWALK.hard!(e) && curbed(e), signs };
+const finder = () => createStreetTreeFinder(graph, opts);
+
+/** Plan distance from (x, z) to the edge of the nearest road. */
+const toRoad = (x: number, z: number): number => {
+  let best = Infinity;
+  for (const e of graph.edgesNear(x - 60, z - 60, x + 60, z + 60)) {
+    for (let k = 1; k < e.points.length; k++) {
+      const a = e.points[k - 1], b = e.points[k], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+      const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+      best = Math.min(best, Math.hypot(x - a.x - s * dx, z - a.z - s * dz) - e.width / 2);
+    }
+  }
+  return best;
+};
+
+describe('street trees (P13-F2-T1)', () => {
+  it('the same place grows the same trees, whatever was asked before', () => {
+    const a = finder().near(needle, SLICE);
+    const f = finder();
+    f.near({ x: needle.x + 700, z: needle.z - 300 }, 300);
+    f.near(enu.toLocal(TELEPORTS.pikePlace), 400);
+    expect(a.length).toBeGreaterThan(200);
+    expect(f.near(needle, SLICE)).toEqual(a);
+  });
+
+  it('stand behind the sidewalk wall, off every road and sidewalk, at most about 1,700 in the slice, of the three city kinds', () => {
+    const trees = finder().near(needle, SLICE);
+    expect(trees.length).toBeLessThan(1700);
+    const kinds = new Set(trees.map((t) => t.kind));
+    expect([...kinds].sort()).toEqual([...STREET_TREE_KINDS].sort());
+    for (const t of trees) {
+      const d = toRoad(t.x, t.z);
+      expect(d).toBeGreaterThan(SIDEWALK_M); // behind the wall: no car reaches a trunk
+      expect(d).toBeGreaterThan(STREET_TREE_M - 0.02);
+      expect(corridor.onRoad!({ x: t.x, y: t.roadY, z: t.z })).toBe(false);
+      expect(t.height).toBeGreaterThan(4);
+      expect(t.height).toBeLessThan(14);
+    }
+  });
+
+  it('a row has a tree every 12 m', () => {
+    const trees = finder().near(needle, SLICE);
+    // the nearest other tree of most trees is one step along the row (or across the street)
+    let step = 0;
+    for (const t of trees.slice(0, 300)) {
+      let best = Infinity;
+      for (const o of trees) if (o !== t) best = Math.min(best, Math.hypot(o.x - t.x, o.z - t.z));
+      if (Math.abs(best - 12) < 1.5) step++;
+    }
+    expect(step / Math.min(300, trees.length)).toBeGreaterThan(0.5);
+  });
+
+  it('no tree within 15 m of a road sign', () => {
+    const near = signs.filter((s) => Math.hypot(s.x - needle.x, s.z - needle.z) < SLICE);
+    expect(near.length).toBeGreaterThan(10);
+    for (const t of finder().near(needle, SLICE)) {
+      for (const s of near) expect(Math.hypot(s.x - t.x, s.z - t.z)).toBeGreaterThanOrEqual(SIGN_CLEAR);
+    }
+    // and the signs take trees away: without them there are more
+    const free = createStreetTreeFinder(graph, { street: opts.street }).near(needle, SLICE);
+    expect(free.length).toBeGreaterThan(finder().near(needle, SLICE).length);
+  });
+
+  it('no tree within 1 m of a building', () => {
+    // a block of buildings: every footprint is a 20 m square on a 40 m grid
+    const inBlock = (x: number, z: number, r: number): boolean => {
+      const u = ((x % 40) + 40) % 40, v = ((z % 40) + 40) % 40;
+      return u > 10 - r && u < 30 + r && v > 10 - r && v < 30 + r;
+    };
+    const all = createStreetTreeFinder(graph, opts).near(needle, SLICE);
+    const trees = createStreetTreeFinder(graph, { ...opts, building: inBlock }).near(needle, SLICE);
+    expect(trees.length).toBeGreaterThan(0);
+    expect(trees.length).toBeLessThan(all.length);
+    for (const t of trees) expect(inBlock(t.x, t.z, 1)).toBe(false);
+  });
+
+  it('a mountain road gets no street trees', () => {
+    expect(finder().near(enu.toLocal(TELEPORTS.paradise), 300)).toEqual([]);
+  });
+
+  it('the tree layer draws them in one mesh per city kind', () => {
+    const layer = createTreeLayer(finder(), (t) => t.roadY);
+    layer.update({ ...needle, y: 0 });
+    const meshes = layer.group.children as InstancedMesh[];
+    expect(meshes.map((m) => m.name)).toEqual(['fir', 'cedar', ...STREET_TREE_KINDS]); // forest kinds first, as before
+    expect(meshes.filter((m) => m.count > 0).map((m) => m.name).sort()).toEqual([...STREET_TREE_KINDS].sort());
+    expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(layer.count());
+    layer.dispose();
+  });
+});

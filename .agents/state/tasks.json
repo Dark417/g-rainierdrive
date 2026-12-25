@@ -2050,7 +2050,7 @@
       "id": "P13-F2-T1",
       "phase": "P13",
       "title": "Street trees: 3 city kinds behind the sidewalk wall, every 12 m, none 15 m before a sign or within 1 m of a building",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F1-T2"
       ],
@@ -2058,8 +2058,8 @@
       "group": "P13-F2",
       "spec": "docs/Tasks.md#p13-f2-t1",
       "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (02:55 run): `src/engine/scenery/street-furniture.ts` `createStreetTreeFinder`: town streets (curbed and soft, the sidewalk rule), both sides, 3.2 m from the road edge, every 12 m from a seed per edge; none within 15 m of any road sign (all sides, stronger than 'in front'), none where the `building` hook says a building is within 1 m (city-scene passes the landmarks; real footprints only with the PC's scenery cache), none within the widest road + 6 m of a junction, none nearer than 3.2 m to any road's edge. trees.ts (add only): kinds maple, oak, cherry; the layer makes a city kind's mesh once one is near, fir and cedar first as before, children kept in kind order (city-land.test read children[0]). Slice (500 m round the Space Needle): under 1,700 trees. Checks: street-furniture + trees + city-land + forest-above + high-up 24/24; unit 638/639 before the order fix (the one red was city-land, fixed); e2e city.spec 5/5."
     },
     {
       "id": "P13-F2-T2",

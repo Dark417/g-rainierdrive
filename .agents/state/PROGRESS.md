@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 04:10 · P13-F2-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees after F1 paint.
+- Status: ✅ P13-F2-T1: `street-furniture.ts` (new) puts rows of maple, oak and cherry 3.2 m behind the road edge of town streets, every 12 m, none within 15 m of a road sign or by a landmark; `trees.ts` (add only) draws the three kinds, one mesh each; city-scene feeds forest and street trees to the one tree layer; task board 133/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts` 11/11 · tree-layer tests (city-land, forest-above, high-up) 24/24 · unit 638/639 before the mesh-order fix (red: city-land, fixed and rerun) · `npx playwright test tests/e2e/city.spec.ts` 5/5
+- Review: n.a.
+- Next: P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; `street-furniture.ts`); full unit run and acceptance headless of this tree not yet run
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene; the 1 m building rule only knows the landmarks until they are (decisions.md); two runs on this lane at once today: fetch before every commit
+- For the user: nothing to decide. City streets now have rows of trees; say so if they look too dense
+
 ## 2026-12-25 03:47 · handoff: acceptance of the final tree green · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): faster start, then F1 paint.
