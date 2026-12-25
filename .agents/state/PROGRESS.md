@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 19:26 · handoff: P10-F12-T1 & T2 done, PC-only tests & verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: finish lane `gemini/p10-f12-frames` (Detail Plan S0 `P10-F12-T1`, S1 `P10-F12-T2`, PC-only `fps.spec.ts` + P2 browser acceptance tests, full verify, label PR #27 `needs-review`).
+- Status: ✅ `P10-F12-T1` (26f37e0) & `P10-F12-T2` (6461cd7) done (`tasks.json` both `passes: true`, `docs/Task Board.md` 131/138); ✅ PC-only tests green (`tests/e2e/fps.spec.ts` 1/1, `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3); ✅ full verify green on RTX 3080 (`origin/main@205d81f`, no new commits on main); PR #27 labelled `needs-review` (2026-12-25 01:26 UTC).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: 61d1032 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 77/77 green (includes `fps.spec.ts` 1/1 and `light.spec.ts` 3/3); `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 green; RTX 3080 5-spot S0 & S1 measurements in `reports/light-s0.md`, `reports/light-s1.md`, `reports/light-s1/{before,after}-{noon,dusk,night}.png` (all 5 spots p50=16.7 ms, p95=16.7–16.8 ms <= 25 ms budget, JS heap 746–1114 MB <= 1.5 GB budget, 0 console errors)
+- Review: needs-review (PR #27, labelled 2026-12-25 01:26 UTC)
+- Next: PC review job (Codex, skill `review-code`) reviews PR #27, then merge into `main`
+- Blocked: none
+- Watch out: this PC's `data/cache` (junctioned from main checkout into this worktree) is from 2026-12-12 (missing Dec 15–16 Rainier/Mount Si/Tiger Mountain site tiles), so `playtest:browser`'s 2 P12 flight checkpoints (`fly-snoqualmie`, `fly-tiger`) land early until `npm run fetch:scenery` is refreshed in the main checkout; `vitest run tests/unit` with unbounded workers can hit 5 s timeouts when parallel PC lanes compete for CPU (`--maxWorkers=4` passes 625/625 cleanly)
+- For the user: PR #27 is ready for review (`needs-review`); optionally run `npm run fetch:scenery` in the main checkout so `data/cache` includes the Dec 15–16 Rainier / Mount Si / Tiger Mountain terrain tiles
+
 ## 2026-12-24 19:09 · P10-F12: PC-only fps.spec and P2 browser tests green · Gemini on PC (RTX 3080)
 
 - Goal: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main` and run full `npm run verify`.
