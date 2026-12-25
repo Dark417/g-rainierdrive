@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55 UTC) · claude/p13-plan
+- Done: redid Fix #26 round 2 in parallel with the 14:55 run (which had made no commit for an hour); dropped its own copy when the other run pushed. New fact for finding 2: the lane fix also turns `median.test.ts` red (1st Avenue South), not only the hero drive. Docs only.
+- Decisions: none; the card in Progress now names both tests.
+- Next: the user's answer on the card (recommended B: driving tests without NPC traffic), then finding 2.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55 UTC) · claude/p13-plan
 - Done: Fix #26 round 2 finding 1 (P2): parked cars come back when an old replay ends (`Scene.endReplay`); unit 675/675, e2e 73/74 (`fps.spec`, PC-only). Finding 2 (P2) confirmed in part and fixed in a patch kept in `reports/review/`, since it turns the hero drive red: traced to a crest at 5th Avenue and University Street that throws the unslowed bot 2.57 m up (no NPC involved); the old traffic only happened to slow it.
 - Decisions: `endReplay` in a `finally`; see `docs/decisions.md`.

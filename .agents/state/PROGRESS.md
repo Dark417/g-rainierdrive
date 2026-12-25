@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-25 16:35 · Fix #26 round 2: second look at finding 2 (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1 (cb00a94, by the 14:55 run; this run did the same fix in parallel and dropped its copy). ⬜ finding 2 still blocked on the crest card, with one more fact: the lane fix (the patch, and an independent version of it from this run) also turns `tests/unit/median.test.ts` red ("1st Avenue South, gap 3.4 m ... never across"); without it the test is green (3/3). So two tests that drive the player through live NPC traffic pass or fail with where NPCs ride; card option B (the bot slows before crests) would fix only the hero drive. An independent check of the fix itself: 6,223 NPC places in 3 minutes round the Needle, old lanes 3,303 off a painted lane middle (Denny Way, 5th Avenue North: 3.36 m), new lanes 0
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 9a4480e · `npm run verify` not rerun (docs only); `npx vitest run tests/unit/median.test.ts` → green without the patch, red with it
+- Review: needs-fixes (finding 2 open)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2 waits for the card; P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: two scheduled runs worked on the same fix at once (14:55 and 15:55; the 14:55 run made no commit for 80 minutes): checkpoint every 20 minutes. `npm run verify` takes over 15 minutes for unit alone here: run it in the background. `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC; fixes the crest, not the median test); B = make the two driving tests independent of traffic: run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines; they test the road and the car, not traffic); C = keep NPCs where they are and answer the reviewer "rejected: lane middles change two driving tests" (no code). Recommendation: B, then A with the next PC road run
+
 ## 2026-12-25 16:30 · Fix #26 round 2: handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
 
 - Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
