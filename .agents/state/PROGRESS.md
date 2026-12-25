@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 18:22 · in progress: P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12 (Detail Plan S0 and S1) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 (`P10-F12-T1`), then implement S1 lighting (`P10-F12-T2`) within budget, and run PC-only `fps.spec.ts` + P2 browser tests.
+- Status: in progress P10-F12-T1. ⬜ 1. add 5-spot GPU frame-time & memory measurement to `playtest:browser` and run S0 baseline on RTX 3080 ⬜ 2. run `fps.spec.ts` baseline ⬜ 3. write numbers to `tasks.json` notes and `reports/`, unblock & pass `P10-F12-T1`
+- Branch: gemini/p10-f12-frames · PR: draft (opening now) · Base: main@205d81f
+- Verified: not yet
+- Review: n.a.
+- Next: P10-F12-T1 S0 GPU measurement on RTX 3080, then P10-F12-T2 S1 lighting
+- Blocked: P10-F12-T2 waits for P10-F12-T1
+- Watch out: worktree links `data/cache` via junction to main checkout so real terrain & buildings are measured; dev-server port `RD_TEST_PORT=5195`; do not touch P13 files owned by `claude/p13-plan`
+- For the user: none
+
 ## 2026-12-17 10:25 · handoff: PR #25 checked for the merge, nothing approved left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: run the acceptance tests the last session did not finish, then merge PR #25.
