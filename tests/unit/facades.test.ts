@@ -1,10 +1,11 @@
 // P13-F4-T1: facades on 8 hand-made footprints: no gap between parts (every open edge lies on the wall), every face
 // looks outwards, no part deeper than 0.3 m; four styles; a cell's build time; no frame waits long for a crowded square.
+// P13-F4-T2: gable roofs only on convex 4-corner buildings up to 12 m; the roof covers the whole footprint, no gaps.
 import { describe, expect, it } from 'vitest';
 import { Group, MeshLambertMaterial } from 'three';
 import {
   FACADE_MAX_DEPTH, FACADE_STYLES, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
-  facadeStyle, indexFacadeTiles, type BuildingInput, type ExtrudedGeometryData, type FacadeTile,
+  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, type BuildingInput, type ExtrudedGeometryData, type FacadeTile,
 } from '../../src/engine/scenery';
 
 const rect = (x: number, z: number, w: number, d: number): number[] => [x, z, x + w, z, x + w, z + d, x, z + d];
@@ -116,7 +117,53 @@ describe('facades (P13-F4-T1)', () => {
       let minY = Infinity, maxY = -Infinity;
       for (let i = 1; i < g.positions.length; i += 3) { minY = Math.min(minY, g.positions[i]); maxY = Math.max(maxY, g.positions[i]); }
       expect(minY).toBeCloseTo(3 + (b.minH ?? 0), 5);
-      expect(maxY).toBeCloseTo(3 + (b.h ?? 0), 5);
+      if (gableRing(b)) {
+        expect(maxY).toBeGreaterThan(3 + (b.h ?? 0) + 0.1);
+        expect(maxY).toBeLessThanOrEqual(3 + (b.h ?? 0) + 4 + 1e-4);
+      } else expect(maxY).toBeCloseTo(3 + (b.h ?? 0), 5);
+    });
+  }
+
+  // P13-F4-T2: gable roofs.
+  const GABLES: { name: string; b: BuildingInput; gable: boolean }[] = [
+    { name: 'house 10 x 8', b: { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) }, gable: true },
+    { name: 'trapezoid, clockwise, 12 m', b: { id: 21, h: 12, kind: 'yes', ring: [0, 0, 2, 9, 12, 10, 14, -1] }, gable: true },
+    { name: 'rotated square, 9 m', b: { id: 22, kind: 'yes', ring: [0, -6, 6, 0, 0, 6, -6, 0] }, gable: true },
+    { name: '4 corners but 15 m', b: { id: 23, h: 15, kind: 'house', ring: rect(0, 0, 10, 8) }, gable: false },
+    { name: '4 corners, concave (dart)', b: { id: 24, h: 7, kind: 'house', ring: [0, 0, 10, 0, 3, 3, 0, 10] }, gable: false },
+    { name: '5 corners', b: { id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8] }, gable: false },
+    { name: 'a square with a hole', b: { id: 26, h: 7, kind: 'house', ring: rect(0, 0, 20, 20), holes: [rect(8, 8, 4, 4)] }, gable: false },
+    { name: '4 corners and a straight one (5 points)', b: { id: 27, h: 7, kind: 'house', ring: [0, 0, 5, 0, 10, 0, 10, 8, 0, 8] }, gable: true },
+  ];
+  const ringArea = (r: number[]): number => {
+    let a = 0;
+    const n = r.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i++) a += r[j * 2] * r[i * 2 + 1] - r[i * 2] * r[j * 2 + 1];
+    return Math.abs(a / 2);
+  };
+  for (const { name, b, gable } of GABLES) {
+    it(`gable roof: ${name} ${gable ? 'gets one' : 'stays flat'}; parts closed and facing out`, () => {
+      expect(gableRing(b) !== null).toBe(gable);
+      const top = 3 + (b.h ?? 9);
+      const g = buildFacadeData([b], () => 3);
+      const r = check(b, g);
+      expect(r).toEqual({ ...r, openOffWall: 0, sameWay: 0, oddEdges: 0, inward: 0, tooDeep: 0, normalMismatch: 0 });
+      // The slopes: triangles above the roof that do not stand upright. Their plan covers the footprint exactly.
+      let slopeArea = 0, above = 0;
+      for (let t = 0; t < g.indices.length; t += 3) {
+        const p = [0, 1, 2].map((k) => vtx(g, g.indices[t + k])) as [V, V, V];
+        if (p.some((q) => q[1] > top + 1e-4)) above++;
+        if (!p.every((q) => q[1] >= top - 1e-4)) continue;
+        const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+        const len = Math.hypot(...n);
+        if (len < 1e-6 || Math.abs(n[1]) / len < 0.1 || !p.some((q) => q[1] > top + 1e-4)) continue;
+        expect(n[1], 'slope faces up').toBeGreaterThan(0);
+        slopeArea += Math.abs(n[1]) / 2;
+      }
+      if (gable) {
+        expect(slopeArea).toBeCloseTo(ringArea(b.ring), 3);
+        expect(b.h ?? 9).toBeLessThanOrEqual(GABLE_MAX_H);
+      } else expect(above).toBe(0);
     });
   }
 

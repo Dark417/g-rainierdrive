@@ -242,6 +242,7 @@ export function appendFacade(b: BuildingInput, baseY: number, B: Buffers): void 
     band(B, r, nrm, S.skinD, ySkin, yEdge, S.skin, (a0, a1) => [[a0 / S.bay, v0], [a1 / S.bay, v0], [a1 / S.bay, v1], [a0 / S.bay, v1]]);
   }
   band(B, r, nrm, S.edgeD, yEdge, yTop, S.edge);
+  if (gableRing(b)) appendGable(B, r, yTop);
 
   // One door on the longest wall, standing a little proud of whatever band it is set in.
   if (onGround) {
@@ -256,6 +257,76 @@ export function appendFacade(b: BuildingInput, baseY: number, B: Buffers): void 
     const inBand = shop ? S.shopD : S.skinD;
     const d = Math.min(FACADE_MAX_DEPTH, inBand + DOOR_PROUD);
     if (best >= 0 && doorH > 1.8) wallBox(B, r, nrm, best, S.doorW, d, yBase, yBase + doorH, S.door);
+  }
+}
+
+/** Gable roofs (P13-F4-T2, card S5 = A): only on footprints with 4 corners (convex) and at most this high (m). */
+export const GABLE_MAX_H = 12;
+/** Roof pitch of a gable (rise over half the width) and its highest rise (m). */
+const GABLE_PITCH = Math.tan((30 * Math.PI) / 180);
+const GABLE_MAX_RISE = 4;
+const ROOF_TINT = [0.42, 0.3, 0.26];
+
+/** The cleaned outer ring when the building gets a gable roof (4 corners, convex, at most 12 m), else null. */
+export function gableRing(b: BuildingInput): number[] | null {
+  if (b.ring.length < 8) return null;
+  if (resolveBuildingHeight(b) > GABLE_MAX_H) return null;
+  if ((b.holes ?? []).some((h) => h.length >= 6)) return null;
+  const r = cleanRing(orientRing(b.ring, true));
+  if (r.length !== 8) return null;
+  for (let i = 0; i < 4; i++) {
+    const a = i * 2, p = ((i + 1) % 4) * 2, c = ((i + 2) % 4) * 2;
+    const turn = (r[p] - r[a]) * (r[c + 1] - r[p + 1]) - (r[p + 1] - r[a + 1]) * (r[c] - r[p]);
+    // With the ring oriented as `buildings.ts` extrudes it, every corner of a convex footprint turns this way.
+    if (turn <= 0) return null;
+  }
+  return r;
+}
+
+/**
+ * A gable on top of the flat roof at yTop: the ridge joins the middles of the two shorter opposite walls, two slopes
+ * fall to the longer walls and two upright gable ends stand on the shorter ones. Together they cover the footprint.
+ */
+function appendGable(B: Buffers, r: number[], yTop: number): void {
+  const P = (i: number): number[] => [r[(i % 4) * 2], r[(i % 4) * 2 + 1]];
+  const len = (i: number): number => Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[1] - P(i)[1]);
+  // Ends on edges s and s + 2 (the shorter pair), slopes on s + 1 and s + 3.
+  const s = len(0) + len(2) <= len(1) + len(3) ? 0 : 1;
+  const mid = (i: number): number[] => [(P(i)[0] + P(i + 1)[0]) / 2, (P(i)[1] + P(i + 1)[1]) / 2];
+  const m0 = mid(s), m1 = mid(s + 2);
+  // Half the width: distance from the ridge line to the farthest corner.
+  const rx = m1[0] - m0[0], rz = m1[1] - m0[1], rl = Math.hypot(rx, rz) || 1;
+  let half = 0;
+  for (let i = 0; i < 4; i++) half = Math.max(half, Math.abs(((P(i)[0] - m0[0]) * rz - (P(i)[1] - m0[1]) * rx) / rl));
+  const rise = Math.min(GABLE_MAX_RISE, half * GABLE_PITCH);
+  if (rise < 0.2) return;
+  const yR = yTop + rise;
+  const at = (p: number[], y: number): number[] => [p[0], y, p[1]];
+  const ra = at(m0, yR), rb = at(m1, yR);
+  const tri = (a: number[], b: number[], c: number[], up: boolean): void => {
+    // Normal of the plane through a, b, c, turned to face outwards (up for slopes).
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(n[0], n[1], n[2]);
+    if (l < 1e-9) return;
+    n = n.map((v) => v / l);
+    if (up ? n[1] < 0 : false) n = n.map((v) => -v);
+    quad(B, [a, b, c, c], n, ROOF_TINT);
+  };
+  // Gable ends: upright triangles over the end walls, facing out like the wall.
+  const nrm = edgeNormals(r);
+  for (const e of [s, s + 2]) {
+    const a = at(P(e), yTop), b = at(P(e + 1), yTop), top = e === s ? ra : rb;
+    const n = [nrm[e % 4][0], 0, nrm[e % 4][1]];
+    quad(B, [a, b, top, top], n, ROOF_TINT);
+  }
+  // Slopes: the side wall's corners at the eaves up to the ridge.
+  for (const e of [s + 1, s + 3]) {
+    const a = at(P(e), yTop), b = at(P(e + 1), yTop);
+    // Edge e runs from the end wall s (or s + 2) to the other one.
+    const [first, second] = e === s + 1 ? [ra, rb] : [rb, ra];
+    tri(a, b, second, true);
+    tri(a, second, first, true);
   }
 }
 

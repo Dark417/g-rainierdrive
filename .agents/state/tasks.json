@@ -2125,7 +2125,7 @@
       "id": "P13-F4-T2",
       "phase": "P13",
       "title": "Gable roofs on 4-corner buildings up to 12 m (rules only, card S5 = A)",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F4-T1"
       ],
@@ -2133,8 +2133,8 @@
       "group": "P13-F4",
       "spec": "docs/Tasks.md#p13-f4-t2",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `gableRing` / `appendGable` in `facades.ts`: the cleaned outer ring has exactly 4 corners (straight-through and repeated corners dropped first), turns the same way at every corner (convex), no courtyard, height at most GABLE_MAX_H 12 m. The ridge joins the middles of the shorter pair of opposite walls, 30 degrees over half the width, at most 4 m, rise under 0.2 m = no gable; two upright gable ends over the end walls, two slopes of two triangles each to the side walls; drawn on top of the box's flat roof (y = height), within 600 m like the facades. facades.test.ts 21/21: 8 more footprints (house, clockwise trapezoid 12 m, rotated square, 15 m, concave dart, 5 corners, with a hole, 4 corners + a straight one): only the right ones get a gable; slopes face up and their plan area equals the footprint's (3 decimals); the closed-parts check of T1 holds with the roof; mutations (one slope triangle gone, slopes facing down) turn it red. Scenery and boundary unit tests 163/163."
     },
     {
       "id": "P13-F4-T3",

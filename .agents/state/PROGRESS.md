@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:29 · P13-F4-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 done in the cloud (F4-T3 pictures need the PC); F5 Space Needle next.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m, within 600 m (`facades.ts`); task board 138/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` 21/21 · scenery and boundary unit tests (25 files) 163/163 · `npm run verify:logic` 661/661 at da2edce · `npx tsc --noEmit` clean
+- Review: n.a.
+- Next: P13-F5-T1 Space Needle: more and finer parts in `src/games/rainier-drive/landmarks.ts` (curved legs, window ring, lifts), same height and place, at most 15,000 triangles; check `npx vitest run tests/unit/landmarks.test.ts`
+- Blocked: P13-F4-T3 needs the PC (facade pictures, building data); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: every landmark part is its own mesh (one draw call each): more Needle parts means more draw calls unless parts of one colour are merged; fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 07:44 · in progress P13-F4-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F4 gable roofs.
