@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-24 | Road squares are 1 km (`REGION_M`, `DEFAULT_CHUNK_SIZE`); the load window stays 2 squares round the car and unloading at 3, so roads now load 2 km ahead instead of 4 km. `MAX_CUTS` stays 49. | Card S8 = A (user, 2026-12-24). The locked P6 and P7 tests want fewer than 40 loaded squares; a window of 3 or 4 squares of 1 km would break them. In the city the far terrain and its pictures show the land beyond. | agent |
 | 2026-12-16 | A tick equal to the number of inputs in `jumps`, `onFoot.changes` and `flight.changes` of an F9 recording means "after the last input": what was done while paused. No new field; older recordings have no such tick. | Review PR #23, round 4: a vehicle picked while paused was not in the report. | agent |
 | 2026-12-16 | `Scenery.coarseHeightAt` answers wherever the coarse terrain is drawn, also over fine tiles; the floor of a flight is the higher of the two (it was: the fine one alone where there is one). | Review PR #23, round 4: while a site loads both are drawn, and the wing went through the one on top. | agent |
 | 2026-12-16 | A site's coarse terrain goes as soon as every tile it wants is built or known to have no land at any zoom. In the place of such a tile nothing is drawn: it has no coarse terrain either. Corrects the row below on missing elevation tiles ("the coarse terrain stays"). | Review PR #23, round 3: one missing tile kept the coarse terrain drawn through the whole site. | agent |

@@ -117,24 +117,32 @@ describe('shoulder', () => {
   // Review PR #16 finding 4: I-5 had no visible shoulder.
   it('I-5 has a strip of asphalt between the white line and the wall; a city street has none, and the walls stay', () => {
     const { enu, graph, corridor } = cityWorld(), chunks = partitionCorridorChunks(corridor), S = chunks.chunkSize;
-    const chunkAt = (lat: number, lon: number) => { const p = enu.toLocal({ lat, lon }); return chunks.chunks.get(`${Math.floor(p.x / S)},${Math.floor(p.z / S)}`)!; };
-    const i5 = chunkAt(47.53, -122.2705), before = i5.lines.slice(), t0 = performance.now();
-    const s = motorwayShoulders(graph, i5.lines)!;
-    const ms = performance.now() - t0;
-    expect(i5.lines).toEqual(before);
-    expect(s.lines.length).toBe(before.length);
-    let long = 0, area = 0, mouths = 0;
-    const P = s.positions;
-    for (let t = 0; t < P.length; t += 12) { // outer, inner, outer, inner
-      const len = Math.hypot(P[t + 6] - P[t], P[t + 8] - P[t + 2]);
-      long += len;
-      expect(Math.hypot(P[t + 3] - P[t], P[t + 5] - P[t + 2])).toBeCloseTo(MOTORWAY_SHOULDER_M, 1);
-      const mid = { x: (P[t + 3] + P[t + 9]) / 2, y: P[t + 4], z: (P[t + 5] + P[t + 11]) / 2 }; // under the white line: on the road
-      if (corridor.onRoad!(mid)) area += len;
-      const out = { x: P[t] + (P[t] - P[t + 3]) * 0.6, y: P[t + 1], z: P[t + 2] + (P[t + 2] - P[t + 5]) * 0.6 };
-      if (corridor.onRoad!(out)) mouths += len;
+    // the chunks of the 2 km square round this point of I-5 (chunks were 2 km before P13-F0-T1)
+    const p5 = enu.toLocal({ lat: 47.53, lon: -122.2705 }), n = 2_000 / S, i0 = Math.floor(p5.x / 2_000) * n, j0 = Math.floor(p5.z / 2_000) * n;
+    let long = 0, area = 0, mouths = 0, ms = 0;
+    for (let i = i0; i < i0 + n; i++) {
+      for (let j = j0; j < j0 + n; j++) {
+        const i5 = chunks.chunks.get(`${i},${j}`);
+        if (!i5) continue;
+        const before = i5.lines.slice(), t0 = performance.now();
+        const s = motorwayShoulders(graph, i5.lines);
+        ms = Math.max(ms, performance.now() - t0);
+        expect(i5.lines).toEqual(before);
+        if (!s) continue;
+        expect(s.lines.length).toBe(before.length);
+        const P = s.positions;
+        for (let t = 0; t < P.length; t += 12) { // outer, inner, outer, inner
+          const len = Math.hypot(P[t + 6] - P[t], P[t + 8] - P[t + 2]);
+          long += len;
+          expect(Math.hypot(P[t + 3] - P[t], P[t + 5] - P[t + 2])).toBeCloseTo(MOTORWAY_SHOULDER_M, 1);
+          const mid = { x: (P[t + 3] + P[t + 9]) / 2, y: P[t + 4], z: (P[t + 5] + P[t + 11]) / 2 }; // under the white line: on the road
+          if (corridor.onRoad!(mid)) area += len;
+          const out = { x: P[t] + (P[t] - P[t + 3]) * 0.6, y: P[t + 1], z: P[t + 2] + (P[t + 2] - P[t + 5]) * 0.6 };
+          if (corridor.onRoad!(out)) mouths += len;
+        }
+      }
     }
-    console.log(`I-5 chunk: ${(long / 1000).toFixed(1)} km of shoulder in ${ms.toFixed(0)} ms`);
+    console.log(`I-5 square: ${(long / 1000).toFixed(1)} km of shoulder, slowest chunk ${ms.toFixed(0)} ms`);
     expect(long).toBeGreaterThan(3000);
     expect(area / long).toBeGreaterThan(0.98);
     expect(mouths / long).toBeLessThan(0.03);

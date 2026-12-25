@@ -7,6 +7,7 @@ import { createCharacter, DEFAULT_CHARACTER, type Vehicle } from '../../src/engi
 import type { Corridor, RoadEdge } from '../../src/engine/world';
 import { cityWorld } from '../../src/games/rainier-drive';
 import { CURB_M, SIDEWALK, SIDEWALK_M } from '../../src/games/rainier-drive/sidewalk';
+import { regionSquare } from './region-square';
 
 const IDLE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 const CENTRE = DEFAULT_CHARACTER.height / 2 + 0.02; // of the body over the ground
@@ -20,7 +21,7 @@ async function person(...at: Vec3[]): Promise<{ who: Vehicle; go(ticks: number, 
   const world = (physics = await createPhysicsWorld());
   if (at.length === 0) world.addStaticTrimesh(new Float32Array([-200, 0, -200, 200, 0, -200, -200, 0, 200, 200, 0, 200]), new Uint32Array([0, 2, 1, 1, 2, 3]));
   for (const key of new Set(at.map((p) => `${Math.floor(p.x / 2000)},${Math.floor(p.z / 2000)}`))) {
-    const [ci, cj] = key.split(',').map(Number), r = cityWorld().corridor.region!(ci, cj)!;
+    const [ci, cj] = key.split(',').map(Number), r = regionSquare(cityWorld().corridor, ci * 2000, cj * 2000, (ci + 1) * 2000, (cj + 1) * 2000);
     world.addStaticTrimesh(r.positions, r.indices);
     world.addStaticBoxes(r.boxes, { friction: 0 });
   }
@@ -137,7 +138,7 @@ describe('a person on foot', () => {
   it('100 runs into the walls of downtown: never outside the corridor', async () => {
     const corridor: Corridor = cityWorld().corridor;
     const { who, go } = await person({ x: 1, y: 0, z: 1 });
-    const r = corridor.region!(0, 0)!, W = r.walls, rng = createRng(5);
+    const r = regionSquare(corridor), W = r.walls, rng = createRng(5);
     let hits = 0, stopped = 0;
     while (hits < 100) {
       const q = Math.floor((rng() * W.length) / 4), k = q * 4;

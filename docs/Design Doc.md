@@ -576,7 +576,7 @@ interface RdDebug {
   setVehicle(id: string, color?: string): void;   // P5-4：选车（未知 id 或坏颜色抛错）
   signs(): { street: string[]; landmarks: string[] }; // P3-4/P3-5：附近可读路牌与地标名
   trafficStats(): { vehicles: number; pedestrians: number }; // P4-4：活跃 NPC 车与行人数
-  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：2 km 分块与 floating origin 状态
+  chunks(): { loaded: number; total: number; originShifts: number; origin: Vec3 }; // P6-3：1 km 分块（P13-F0-T1 起）与 floating origin 状态
   timeScale(): number; // P6-5：当前时间倍率（正常 1，按住 Shift 为 4）
   environment(): { time: string; weather: string; sunElevation: number; lamps: boolean } | null; // P10-F3：西雅图时刻、天气、太阳高度、车灯路灯是否亮
   audio(): { running: boolean; muted: boolean; volume: number; mix: object | null }; // P10-F4：声音是否真的在放、静音、主音量、上一次混音
@@ -969,7 +969,7 @@ shots/*.png      检查点和出问题时的截图
 
 ### P6 起
 
-- 路网切成 2 km 小块，按需加载和卸载（`tools/build-chunks.ts`，用 tsx 跑；具体的库到 P6 拆任务时定）。
+- 路网切成 1 km 小块（P13-F0-T1 起；之前 2 km），按需加载和卸载，车周围 2 块以内加载、3 块以外卸载（`tools/build-chunks.ts`，用 tsx 跑；具体的库到 P6 拆任务时定）。
 - Floating origin：每开出约 5 km，把世界原点挪到车的位置。画面和物理一起挪（D6）：刚体平移，碰撞体按块用新原点重建；挪动发生在固定的 tick，回放仍然可重放。
 - 之后见 Roadmap。
 

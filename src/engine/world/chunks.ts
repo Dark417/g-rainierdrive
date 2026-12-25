@@ -1,11 +1,11 @@
-// Tasks P6-2: Spatial 2 km road chunking & on-demand load/unload manager (Design Doc 11 P6, D6).
+// Tasks P6-2: Spatial road chunking (1 km since P13-F0-T1, 2 km before) & on-demand load/unload manager (Design Doc 11 P6, D6).
 // Pure world/sim module (no three.js): partitions a layered Corridor's surface triangles, wall collider boxes,
 // and edge lines into 2,000 m x 2,000 m cells, and loads/unloads Rapier colliders (and optional render callbacks)
 // relative to a floating origin so memory and f32 precision stay bounded over 150+ km drives.
 import type { ColliderHandle, PhysicsWorld, StaticBox, Vec3 } from '../sim';
 import type { Corridor } from './corridor';
 
-export const DEFAULT_CHUNK_SIZE = 2_000;
+export const DEFAULT_CHUNK_SIZE = 1_000;
 
 export interface RoadChunkData {
   readonly key: string;
@@ -238,7 +238,7 @@ function shiftBoxes(boxes: readonly StaticBox[], origin: Vec3): StaticBox[] {
   }));
 }
 
-/** Manages on-demand loading/unloading of 2 km road chunks into Rapier + optional render hooks relative to `origin`. */
+/** Manages on-demand loading/unloading of road chunks into Rapier + optional render hooks relative to `origin`. */
 export function createRoadChunkManager(
   index: RoadChunkIndex,
   physics: PhysicsWorld,
