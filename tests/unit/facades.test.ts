@@ -1,0 +1,253 @@
+// P13-F4-T1: facades on 8 hand-made footprints: no gap between parts (every open edge lies on the wall), every face
+// looks outwards, no part deeper than 0.3 m; four styles; a cell's build time; no frame waits long for a crowded square.
+// P13-F4-T2: gable roofs only on convex 4-corner buildings up to 12 m; the roof covers the whole footprint, no gaps.
+import { describe, expect, it } from 'vitest';
+import { Group, MeshLambertMaterial } from 'three';
+import {
+  FACADE_MAX_DEPTH, FACADE_STYLES, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
+  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, type BuildingInput, type ExtrudedGeometryData, type FacadeTile,
+} from '../../src/engine/scenery';
+
+const rect = (x: number, z: number, w: number, d: number): number[] => [x, z, x + w, z, x + w, z + d, x, z + d];
+
+/** 8 footprints: plain, with a hole, concave (L, U, saw teeth), 3 corners, very thin, round tower, odd input. */
+const FOOTPRINTS: { name: string; b: BuildingInput }[] = [
+  { name: 'shop block', b: { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) } },
+  { name: 'L with a courtyard', b: { id: 2, h: 15, kind: 'office', ring: [0, 0, 20, 0, 20, 10, 10, 10, 10, 20, 0, 20], holes: [[2, 2, 6, 2, 6, 6, 2, 6]] } },
+  { name: 'U, deep notch', b: { id: 3, h: 10, kind: 'apartments', ring: [0, 0, 30, 0, 30, 20, 21, 20, 21, 4, 9, 4, 9, 20, 0, 20] } },
+  { name: '3 corners', b: { id: 4, h: 7, kind: 'house', ring: [0, 0, 12, 0, 4, 9] } },
+  { name: 'very thin', b: { id: 5, h: 6, kind: 'yes', ring: rect(0, 0, 30, 0.8) } },
+  // Saw teeth and a slot 0.3 m wide: the 0.2 m roof edge from both sides would turn the short edges round.
+  { name: 'saw teeth and a narrow slot, short edges at concave corners', b: { id: 7, h: 12, kind: 'warehouse', ring: [0, 0, 8, 0, 8, 3, 8.3, 3, 8.3, 0, 20, 0, 20, 10, 18, 10, 17.8, 9.5, 16, 10, 15.9, 9.7, 14, 10, 0, 10] } },
+  {
+    name: 'round glass tower',
+    b: { id: 8, h: 64, kind: 'office', ring: Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * Math.PI * 2) * 15, Math.sin((i / 16) * Math.PI * 2) * 15]).flat() },
+  },
+  // Clockwise, closing corner repeated, two corners on a straight wall, a part that starts at 6 m.
+  { name: 'clockwise, repeated and straight corners, raised part', b: { id: 9, h: 20, minH: 6, kind: 'retail', ring: [0, 0, 0, 10, 5, 10, 10, 10, 10, 0, 5, 0, 0, 0] } },
+];
+
+type V = [number, number, number];
+const vtx = (g: ExtrudedGeometryData, i: number): V => [g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]];
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+function rings(b: BuildingInput): number[][] { return [b.ring, ...(b.holes ?? [])]; }
+
+/** Horizontal distance from (x, z) to the nearest wall of the footprint. */
+function wallDist(b: BuildingInput, x: number, z: number): number {
+  let best = Infinity;
+  for (const r of rings(b)) {
+    const n = r.length / 2;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ax = r[i * 2], az = r[i * 2 + 1], dx = r[j * 2] - ax, dz = r[j * 2 + 1] - az;
+      const L2 = dx * dx + dz * dz;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+      best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+    }
+  }
+  return best;
+}
+
+function inRing(r: number[], x: number, z: number): boolean {
+  let inside = false;
+  const n = r.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = r[i * 2], zi = r[i * 2 + 1], xj = r[j * 2], zj = r[j * 2 + 1];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const inFootprint = (b: BuildingInput, x: number, z: number): boolean =>
+  inRing(b.ring, x, z) && !(b.holes ?? []).some((h) => inRing(h, x, z));
+
+const key = (p: V): string => p.map((c) => Math.round(c * 1000)).join(',');
+
+interface Check { tris: number; openOffWall: number; sameWay: number; oddEdges: number; inward: number; tooDeep: number; normalMismatch: number }
+
+function check(b: BuildingInput, g: ExtrudedGeometryData): Check {
+  const res: Check = { tris: 0, openOffWall: 0, sameWay: 0, oddEdges: 0, inward: 0, tooDeep: 0, normalMismatch: 0 };
+  const edges = new Map<string, { a: V; b: V; dirs: number[] }>();
+  for (let t = 0; t < g.indices.length; t += 3) {
+    const ids = [g.indices[t], g.indices[t + 1], g.indices[t + 2]];
+    const p = ids.map((i) => vtx(g, i)) as [V, V, V];
+    const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    const len = Math.hypot(...n);
+    if (len < 1e-6) continue;
+    res.tris++;
+    const nu: V = [n[0] / len, n[1] / len, n[2] / len];
+    const sn = [g.normals[ids[0] * 3], g.normals[ids[0] * 3 + 1], g.normals[ids[0] * 3 + 2]];
+    if (nu[0] * sn[0] + nu[1] * sn[1] + nu[2] * sn[2] < 0.99) res.normalMismatch++;
+    const c: V = [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3, (p[0][2] + p[1][2] + p[2][2]) / 3];
+    if (Math.abs(nu[1]) < 0.1) {
+      // A wall-like face: just in front of it is outside the building, and it stands at most 0.3 m off the wall.
+      if (inFootprint(b, c[0] + nu[0] * 0.01, c[2] + nu[2] * 0.01)) res.inward++;
+      if (wallDist(b, c[0], c[2]) > FACADE_MAX_DEPTH + 1e-3) res.tooDeep++;
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = p[k], e = p[(k + 1) % 3];
+      if (Math.hypot(...sub(a, e)) < 1e-4) continue;
+      const ka = key(a), ke = key(e);
+      const id = ka < ke ? `${ka}|${ke}` : `${ke}|${ka}`;
+      const rec = edges.get(id) ?? { a, b: e, dirs: [] };
+      rec.dirs.push(ka < ke ? 1 : -1);
+      edges.set(id, rec);
+    }
+  }
+  for (const { a, b: e, dirs } of edges.values()) {
+    const mid: V = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2, (a[2] + e[2]) / 2];
+    const onWall = [a, e, mid].every((q) => wallDist(b, q[0], q[2]) < 2e-3);
+    if (onWall) continue; // the open side of a part, flat on the wall
+    if (dirs.length === 1) { res.openOffWall++; continue; }
+    if (dirs.length !== 2) { res.oddEdges++; continue; }
+    if (dirs[0] === dirs[1]) res.sameWay++; // neighbours wound the same way: one of them faces in
+  }
+  return res;
+}
+
+describe('facades (P13-F4-T1)', () => {
+  for (const { name, b } of FOOTPRINTS) {
+    it(`${name}: closed parts flat on the wall, every face outwards, at most 0.3 m deep`, () => {
+      const g = buildFacadeData([b], () => 3);
+      const r = check(b, g);
+      expect(r.tris, 'has parts').toBeGreaterThan(0);
+      expect(r).toEqual({ ...r, openOffWall: 0, sameWay: 0, oddEdges: 0, inward: 0, tooDeep: 0, normalMismatch: 0 });
+      // Ground of the parts: the building's base (3 m) or its lowest level; nothing above the roof.
+      let minY = Infinity, maxY = -Infinity;
+      for (let i = 1; i < g.positions.length; i += 3) { minY = Math.min(minY, g.positions[i]); maxY = Math.max(maxY, g.positions[i]); }
+      expect(minY).toBeCloseTo(3 + (b.minH ?? 0), 5);
+      if (gableRing(b)) {
+        expect(maxY).toBeGreaterThan(3 + (b.h ?? 0) + 0.1);
+        expect(maxY).toBeLessThanOrEqual(3 + (b.h ?? 0) + 4 + 1e-4);
+      } else expect(maxY).toBeCloseTo(3 + (b.h ?? 0), 5);
+    });
+  }
+
+  // P13-F4-T2: gable roofs.
+  const GABLES: { name: string; b: BuildingInput; gable: boolean }[] = [
+    { name: 'house 10 x 8', b: { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) }, gable: true },
+    { name: 'trapezoid, clockwise, 12 m', b: { id: 21, h: 12, kind: 'yes', ring: [0, 0, 2, 9, 12, 10, 14, -1] }, gable: true },
+    { name: 'rotated square, 9 m', b: { id: 22, kind: 'yes', ring: [0, -6, 6, 0, 0, 6, -6, 0] }, gable: true },
+    { name: '4 corners but 15 m', b: { id: 23, h: 15, kind: 'house', ring: rect(0, 0, 10, 8) }, gable: false },
+    { name: '4 corners, concave (dart)', b: { id: 24, h: 7, kind: 'house', ring: [0, 0, 10, 0, 3, 3, 0, 10] }, gable: false },
+    { name: '5 corners', b: { id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8] }, gable: false },
+    { name: 'a square with a hole', b: { id: 26, h: 7, kind: 'house', ring: rect(0, 0, 20, 20), holes: [rect(8, 8, 4, 4)] }, gable: false },
+    { name: '4 corners and a straight one (5 points)', b: { id: 27, h: 7, kind: 'house', ring: [0, 0, 5, 0, 10, 0, 10, 8, 0, 8] }, gable: true },
+  ];
+  const ringArea = (r: number[]): number => {
+    let a = 0;
+    const n = r.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i++) a += r[j * 2] * r[i * 2 + 1] - r[i * 2] * r[j * 2 + 1];
+    return Math.abs(a / 2);
+  };
+  for (const { name, b, gable } of GABLES) {
+    it(`gable roof: ${name} ${gable ? 'gets one' : 'stays flat'}; parts closed and facing out`, () => {
+      expect(gableRing(b) !== null).toBe(gable);
+      const top = 3 + (b.h ?? 9);
+      const g = buildFacadeData([b], () => 3);
+      const r = check(b, g);
+      expect(r).toEqual({ ...r, openOffWall: 0, sameWay: 0, oddEdges: 0, inward: 0, tooDeep: 0, normalMismatch: 0 });
+      // The slopes: triangles above the roof that do not stand upright. Their plan covers the footprint exactly.
+      let slopeArea = 0, above = 0;
+      for (let t = 0; t < g.indices.length; t += 3) {
+        const p = [0, 1, 2].map((k) => vtx(g, g.indices[t + k])) as [V, V, V];
+        if (p.some((q) => q[1] > top + 1e-4)) above++;
+        if (!p.every((q) => q[1] >= top - 1e-4)) continue;
+        const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+        const len = Math.hypot(...n);
+        if (len < 1e-6 || Math.abs(n[1]) / len < 0.1 || !p.some((q) => q[1] > top + 1e-4)) continue;
+        expect(n[1], 'slope faces up').toBeGreaterThan(0);
+        slopeArea += Math.abs(n[1]) / 2;
+      }
+      if (gable) {
+        expect(slopeArea).toBeCloseTo(ringArea(b.ring), 3);
+        expect(b.h ?? 9).toBeLessThanOrEqual(GABLE_MAX_H);
+      } else expect(above).toBe(0);
+    });
+  }
+
+  it('4 styles, chosen by kind, height and id', () => {
+    expect(facadeStyle({ id: 1, h: 60, kind: 'office' })).toBe('glass');
+    expect(facadeStyle({ id: 1, h: 14, kind: 'commercial' })).toBe('brick');
+    expect(facadeStyle({ id: 1, h: 7, kind: 'house' })).toBe('wood');
+    expect(facadeStyle({ id: 1, kind: 'warehouse' })).toBe('warehouse');
+    expect(facadeStyle({ id: 2, h: 7, kind: 'yes' })).toBe('wood');
+    expect(facadeStyle({ id: 3, h: 7, kind: 'yes' })).toBe('brick');
+    const seen = new Set(FOOTPRINTS.map(({ b }) => facadeStyle(b)));
+    expect([...seen].sort()).toEqual([...FACADE_STYLES].sort());
+  });
+
+  it('shop fronts on the ground floor of shop kinds, a door on the longest wall', () => {
+    const shop = buildFacadeData([FOOTPRINTS[0].b], () => 0);
+    const house = buildFacadeData([FOOTPRINTS[3].b], () => 0);
+    // The shop band ends at one floor (3.2 m): vertices there on the shop; none on the house, whose skin starts at the ground.
+    const at = (g: ExtrudedGeometryData, y: number) => { let n = 0; for (let i = 1; i < g.positions.length; i += 3) if (Math.abs(g.positions[i] - y) < 1e-4) n++; return n; };
+    expect(at(shop, 3.2)).toBeGreaterThan(0);
+    expect(at(house, 3.2)).toBe(0);
+    // Door of the shop: 1.4 m wide on the north wall (24 m, z = 0), 0.22 m out (0.16 band + 0.06).
+    let doorFront = 0;
+    for (let i = 0; i < shop.positions.length; i += 3) if (Math.abs(shop.positions[i + 2] + 0.22) < 1e-4 && Math.abs(shop.positions[i] - 12) <= 0.7 + 1e-4) doorFront++;
+    expect(doorFront).toBeGreaterThanOrEqual(4);
+  });
+
+  // A map cell of 2,500 buildings in 1 km by 1 km, the kinds and sizes mixed like downtown.
+  const cell: BuildingInput[] = [];
+  const kinds = ['commercial', 'house', 'apartments', 'yes', 'office', 'warehouse', 'retail'];
+  for (let i = 0; i < 2500; i++) {
+    const x = (i % 50) * 20, z = Math.floor(i / 50) * 20;
+    const kind = kinds[i % kinds.length];
+    const ring = i % 3 === 0 ? [x, z, x + 15, z, x + 15, z + 6, x + 7, z + 6, x + 7, z + 15, x, z + 15] : rect(x, z, 8 + (i % 7), 9 + (i % 5));
+    cell.push({ id: i, h: 5 + (i * 37) % 40, kind, ring });
+  }
+  const groundOf = (b: BuildingInput): number => b.ring[0] * 0.01;
+
+  it("a map cell: building it takes at most twice today's time (the facades are built later, in squares)", () => {
+    const time = (f: () => void): number => {
+      const ts: number[] = [];
+      for (let k = 0; k < 7; k++) { const t0 = performance.now(); f(); ts.push(performance.now() - t0); }
+      return ts.sort((a, b) => a - b)[3];
+    };
+    const today = time(() => { buildBuildingChunkData(cell, groundOf); });
+    const now = time(() => {
+      buildBuildingChunkData(cell, groundOf);
+      indexFacadeTiles(cell, groundOf, new Map<string, FacadeTile>());
+    });
+    expect(now).toBeLessThanOrEqual(2 * today);
+  });
+
+  it('no frame waits longer than 50 ms: the crowded square is built in slices', () => {
+    const tiles = new Map<string, FacadeTile>();
+    indexFacadeTiles(cell, groundOf, tiles);
+    const biggest = [...tiles.values()].sort((a, b) => b.items.length - a.items.length)[0];
+    // All 2,500 buildings in one builder, the worst case: every slice stays short.
+    const builder = createFacadeBuilder(cell, groundOf);
+    let worst = 0, slices = 0;
+    while (!builder.done()) {
+      const t0 = performance.now();
+      builder.step(4);
+      worst = Math.max(worst, performance.now() - t0);
+      slices++;
+    }
+    expect(slices).toBeGreaterThan(1);
+    expect(worst).toBeLessThan(50);
+    expect(builder.data().indices.length).toBe(buildFacadeData(cell, groundOf).indices.length);
+    expect(biggest.items.length).toBeGreaterThan(50);
+  });
+
+  it('the layer builds the squares within 600 m, one slice a frame, and drops them when the player leaves', () => {
+    const parent = new Group();
+    // A stand-in material: the real one needs a canvas.
+    const layer = createFacadeLayer(parent, undefined, () => new MeshLambertMaterial());
+    layer.add(cell, groundOf);
+    let frames = 0;
+    while (layer.stats().tiles < 25 && frames < 2000) { layer.update(500, 500); frames++; }
+    // 1 km cell: 5 x 5 squares of 200 m, all within 600 m of its middle.
+    expect(layer.stats().tiles).toBe(25);
+    expect(parent.children.length).toBe(25);
+    layer.update(5000, 5000);
+    expect(layer.stats().tiles).toBe(0);
+    expect(parent.children.length).toBe(0);
+    layer.dispose();
+  });
+});

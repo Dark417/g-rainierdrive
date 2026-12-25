@@ -20,3 +20,4 @@
 | [P11 Plan (proposal)](proposals/P11%20Plan.md) | Planning the on-foot phase: what is ready, features F1 to F4 with acceptance checks, cards W1 to W6 (open) |
 | [P12 Plan (proposal)](proposals/P12%20Plan.md) | Planning the paraglider phase: computed flight times per mountain, real terrain at Rainier, features F1 to F5, cards G1 to G6 (open) |
 | [P13 Plan (proposal)](proposals/P13%20Plan.md) | Planning the street detail phase (Detail Plan S2, S3): what fits on the streets by the road data, features F1 to F5 with checks, cards S1 to S8 (open) |
+| [P14 Plan (proposal)](proposals/P14%20Plan.md) | After looking at the P13 pictures: more hero zones (Downtown + Pike Place, SeaTac, Paradise) or stop; features F1 to F4, cards Z0 to Z5 (open) |

@@ -84,7 +84,7 @@ const JUNCTION_TURN = 0.1;
 const OVERRUN = 0.5;
 const TILE = 100;
 /** Layered: the corridor is built in squares this size (m), each on first use; equals the road chunk size (P6-2). */
-export const REGION_M = 2_000;
+export const REGION_M = 1_000;
 const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
@@ -539,9 +539,10 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
  * `softStrip` (layered only, P10-F6-T1): the corridor also holds a strip beside every soft edge, at the height the road's
  * surface has there; the walls stand on its outer side. The road surface and its heights are the same with and without it.
  */
-export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean; softStrip?: SoftStrip } = {}): Corridor {
+export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean; softStrip?: SoftStrip; regionSize?: number } = {}): Corridor {
   const spawnY = opts.spawnY ?? 1;
   const layered = opts.layered ?? false;
+  const regionM = opts.regionSize ?? REGION_M; // layered: the size of a square (tests of one 2 km square give 2,000)
   // surface group of each edge (flat: all 0); unions, walls and heights are per group
   const groupOf = layered ? surfaceGroups(graph, SURFACE_PAD) : graph.edges.map(() => 0);
   const layerOfGroup = (g: number): number => Math.floor((g + GROUP_STRIDE / 2) / GROUP_STRIDE);
@@ -586,11 +587,11 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
   });
   for (const ls of nodeLayers.values()) ls.sort((a, b) => a - b);
   const pieces = new Map<number, Polygon[]>();
-  // Layered (City start time, card A): each piece is filed under every REGION_M square its box touches; a square's
+  // Layered (City start time, card A): each piece is filed under every regionM square its box touches; a square's
   // rings are the union of its pieces clipped to the square, built on first use (see `regionAt`).
   const regionPieces = new Map<number, Map<number, Polygon[]>>();
   const regionCells = new Map<number, [number, number]>();
-  const cellOf = (v: number): number => Math.floor(v / REGION_M);
+  const cellOf = (v: number): number => Math.floor(v / regionM);
   /** Soft edges: which edge or node a road piece belongs to. */
   const pieceOf = new Map<Polygon, { edge?: number; node?: number }>();
   const addPiece = (l: number, p: Polygon, of: { edge?: number; node?: number }): void => {
@@ -729,7 +730,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     }
     // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
     // cell lists its segments in the same order as a grid filled all at once
-    const RC = REGION_M / CELL;
+    const RC = regionM / CELL;
     const grid = new Map<number, number[]>();
     let edgesByRegion: Map<number, number[]> | null = null;
     const filled = new Set<number>();
@@ -1252,8 +1253,8 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       regions.set(key, e);
       return e;
     }
-    const sx0 = ci * REGION_M, sz0 = cj * REGION_M;
-    const x0 = sx0 - SEAM_GROW, z0 = sz0 - SEAM_GROW, x1 = sx0 + REGION_M + SEAM_GROW, z1 = sz0 + REGION_M + SEAM_GROW;
+    const sx0 = ci * regionM, sz0 = cj * regionM;
+    const x0 = sx0 - SEAM_GROW, z0 = sz0 - SEAM_GROW, x1 = sx0 + regionM + SEAM_GROW, z1 = sz0 + regionM + SEAM_GROW;
     const box: Polygon = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]]];
     const onSide = (a: number, b: number, c: number): boolean => Math.abs(a - c) < SEAM_EPS && Math.abs(b - c) < SEAM_EPS;
     const seam = (ax: number, az: number, bx: number, bz: number): boolean =>
@@ -1307,7 +1308,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     let w: { walls: Float32Array; wallLayer: number[]; wallY: Float32Array; wallIdx: SegIndex } | null = null;
     const wallStage = (): NonNullable<typeof w> => {
       if (w) return w;
-      const { segs, ls } = buildWalls(groups, full, edge, [sx0, sz0, sx0 + REGION_M, sz0 + REGION_M]);
+      const { segs, ls } = buildWalls(groups, full, edge, [sx0, sz0, sx0 + regionM, sz0 + regionM]);
       const walls = new Float32Array(segs);
       const wallY = new Float32Array(walls.length / 2);
       for (let k = 0; k < walls.length / 4; k++) {
@@ -1360,7 +1361,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     }
     // pieces of one wall that a seam cut (same group, meeting on the seam, in a straight line and a straight slope)
     // are joined again, so the list reads as if built in one piece
-    const onSeam = (v: number): boolean => v % REGION_M === 0;
+    const onSeam = (v: number): boolean => v % regionM === 0;
     const ends = new Map<string, number[]>();
     const key = (x: number, z: number): string => `${Math.round(x * 20)},${Math.round(z * 20)}`;
     for (let k = 0; k < wl.length; k++) {
@@ -1726,7 +1727,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     if (reg.mesh) return reg.mesh;
     if (!regionEdges) fileEdgesAndNodes();
     const key = cellKey(reg.ci, reg.cj);
-    const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M, x1 = x0 + REGION_M, z1 = z0 + REGION_M;
+    const x0 = reg.ci * regionM, z0 = reg.cj * regionM, x1 = x0 + regionM, z1 = z0 + regionM;
     const pos: number[] = [], idx: number[] = [], grp: number[] = [];
     const sIdx: number[] = [], sGrp: number[] = []; // the soft strips, put after the road
     // triangles filed in a neighbour square that still overlap this one (review PR12 round 3: the plain ground needs
@@ -1784,12 +1785,12 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (!onRoad!({ x: x + nx, y, z: z + nz }) && !onRoad!({ x: x - nx, y, z: z - nz })) continue;
       out.push(w[k * 4], wy[k * 2], w[k * 4 + 1], w[k * 4 + 2], wy[k * 2 + 1], w[k * 4 + 3]);
     }
-    const x0 = reg.ci * REGION_M, z0 = reg.cj * REGION_M;
+    const x0 = reg.ci * regionM, z0 = reg.cj * regionM;
     for (const i of regionEdges!.get(cellKey(reg.ci, reg.cj)) ?? []) {
       const c = soft!.curb(i);
       for (let k = 0; k < c.length; k += 4) {
         const mx = (c[k] + c[k + 2]) / 2, mz = (c[k + 1] + c[k + 3]) / 2;
-        if (mx < x0 || mx >= x0 + REGION_M || mz < z0 || mz >= z0 + REGION_M) continue;
+        if (mx < x0 || mx >= x0 + regionM || mz < z0 || mz >= z0 + regionM) continue;
         const y1 = heightAt(groupOf[i], c[k], c[k + 1]), y2 = heightAt(groupOf[i], c[k + 2], c[k + 3]);
         if (Number.isFinite(y1 + y2)) out.push(c[k], y1, c[k + 1], c[k + 2], y2, c[k + 3]);
       }
@@ -1835,7 +1836,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     get wallY() { return wallYOf(); },
     surface,
     wallBoxes: layered ? layeredWallBoxes : undefined,
-    regionSize: layered ? REGION_M : undefined,
+    regionSize: layered ? regionM : undefined,
     region: layered
       ? (ci: number, cj: number) => {
         if (!regionPieces.has(cellKey(ci, cj))) return null;

@@ -8,6 +8,7 @@ import { createCar } from '../../src/engine/vehicle';
 import { buildCorridor } from '../../src/engine/world';
 import { cityWorld, game } from '../../src/games/rainier-drive';
 import { carPhysics } from '../../src/games/rainier-drive/car-physics';
+import { regionSquare } from './region-square';
 
 let physics: PhysicsWorld | null = null;
 afterEach(() => { physics?.dispose(); physics = null; });
@@ -15,7 +16,7 @@ afterEach(() => { physics?.dispose(); physics = null; });
 it('5th Avenue downhill over its crossings, 21 runs from slightly different places and speeds: never near rolling over', async () => {
   const { enu, graph } = cityWorld();
   const corridor = buildCorridor(graph, { spawnY: 0.6, layered: true }); // the road alone
-  const r = corridor.region!(0, 0)!;
+  const r = regionSquare(corridor);
   physics = await createPhysicsWorld();
   physics.addStaticTrimesh(r.positions, r.indices);
   physics.addStaticBoxes(r.boxes, { friction: 0 });

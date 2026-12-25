@@ -9,6 +9,47 @@
 > - Next: <next task>
 
 
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55 UTC) · claude/p13-plan
+- Done: redid Fix #26 round 2 in parallel with the 14:55 run (which had made no commit for an hour); dropped its own copy when the other run pushed. New fact for finding 2: the lane fix also turns `median.test.ts` red (1st Avenue South), not only the hero drive. Docs only.
+- Decisions: none; the card in Progress now names both tests.
+- Next: the user's answer on the card (recommended B: driving tests without NPC traffic), then finding 2.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55 UTC) · claude/p13-plan
+- Done: Fix #26 round 2 finding 1 (P2): parked cars come back when an old replay ends (`Scene.endReplay`); unit 675/675, e2e 73/74 (`fps.spec`, PC-only). Finding 2 (P2) confirmed in part and fixed in a patch kept in `reports/review/`, since it turns the hero drive red: traced to a crest at 5th Avenue and University Street that throws the unslowed bot 2.57 m up (no NPC involved); the old traffic only happened to slow it.
+- Decisions: `endReplay` in a `finally`; see `docs/decisions.md`.
+- Next: the user's crest card (A road data, B bot slows on crests, C slower hero drive), then apply the finding 2 patch, PR #26 back to `needs-review`.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
+- Done: full check on cc71b6c (unit 673/673, e2e 73/74, acceptance 88/88 and 21/23; red only PC-only tests). Fix #26 finding 1 (P2): parked cars on another road level no longer take the collider slots (`onLevel`, `drawOrder`), two-level test `parked-levels.test.ts`; unit 675/675, e2e 73/74. PR #26 back to `needs-review`.
+- Decisions: 4 m height band for parked-car colliders; see `docs/decisions.md`.
+- Next: PC re-review of PR #26, P13-F4-T3, P13-F5-T2; the user's answer on P14.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:55 UTC) · claude/p13-plan
+- Done: P13-F4-T1 facades (`scenery/facades.ts`: 4 styles; closed bands for shop fronts, window skin and roof edge at most 0.3 m in front of the wall, a door box; 200 m squares within 600 m built in 4 ms slices in `open-data.ts`). P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m. P13-F5-T1 Space Needle (curved legs, halo, mullions, lifts; 6,008 triangles, 10 draw calls via `mergeByColor`). P14 plan proposal (cards Z0 to Z5). Unit 673/673, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only). PR #26 labelled `needs-review`.
+- Decisions: facades in squares, not per building cell (cells are about 5 km); gable on top of the flat roof; landmark parts merged by colour only for the Needle. See `docs/decisions.md`.
+- Next: PC review of PR #26 and the P13 pictures (F4-T3, Needle), then P13-F5-T2; the user answers card Z0.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55 UTC) · claude/p13-plan
+- Done: P13-F3-T1 parked cars (`traffic/parked.ts`: places every 6.5 m in the parking strips of `crossSection`, 60 % taken by seed; drawn by the traffic mesh, a second pool of 12 boxes; 100 hits at 25 m/s, 0 flips, 0 through). P13-F3-T2 NPCs beside them (`TrafficAround.kerb`: pull over only to 0.4 m of a parked car, stop before one in the lane; a recording without `parked` replays with none). Unit 648/648, acceptance headless 88/88, e2e city 5/5.
+- Decisions: parked cars on town streets only; snapshot field `parked`; NPC clearance from boxes, not the 3.2 m `parked` list. See `docs/decisions.md`.
+- Next: P13-F4-T1 facades.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55 UTC) · claude/p13-plan
+- Done: its own copy of P13-F0-T1 (a faster `ROLL_FREE`) and F1-T1 dropped: the 01:55 run had pushed both while this one ran its checks. P13-F2-T1 street trees (maple, oak, cherry behind the sidewalks of town streets, `street-furniture.ts`, `trees.ts` add only). P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; 4 draw calls, not solid).
+- Decisions: trees keep 15 m from every sign on all sides; the 1 m building rule is a hook that knows only the landmarks until footprints are queryable. See `docs/decisions.md`.
+- Next: P13-F3-T1 parked cars.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55 UTC) · claude/p13-plan
+- Done: P13-F0-T1 finished: the red P7 drive was a pinch between two NPC boxes that rolled the car over (chaos chose it with 1 km squares); a car beside an NPC box now has a fast roll damped (`car.ts`, `car-roll.test.ts`). P13-F1-T1 road paint (cross-section rule, centre, lane and parking lines; 2 meshes round the car). P13-F1-T2 crosswalks and stop lines at town junctions. Unit 631/632 (one load timeout), acceptance headless 88/88 (before the last small change), e2e 73/74 (`fps.spec`, PC-only).
+- Decisions: roll damping only beside NPC boxes (ungated it slowed the sidewalk test less); paint drawn per 3 x 3 squares (2 draw calls); dashes 3 on 9 off. See `docs/decisions.md`.
+- Next: P13-F2-T1 street trees.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 00:14 UTC) · claude/p13-plan
+- Done: P13 tasks written (12, section 16 of `docs/Tasks.md`). P13-F0-T1 built but not done: road squares of 1 km (start 7.4 → 6.1 s), unit and e2e green, the locked P7 drive to Bellingham red (the car tips over on Aurora Avenue at tick 25,711).
+- Decisions: the load window stays 2 squares (2 km of road ahead instead of 4 km), because the locked P6 and P7 tests want fewer than 40 loaded squares; `buildCorridor` takes an optional `regionSize` (tests only). See `docs/decisions.md`.
+- Next: find why the P7 drive tips over with 1 km squares, fix it without touching the test, then P13-F1-T1.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p12-review-pr24
 - Done: the acceptance tests run to the end (88/88 headless, 21/23 in the browser, red: the two PC-only ones); PR #25 merged (label `reviewed`). No code changed.
 - Decisions: none.

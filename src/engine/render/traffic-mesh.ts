@@ -12,6 +12,8 @@ export interface TrafficRenderItem {
   body?: 'sedan' | 'suv' | 'wagon' | 'pickup' | 'motorcycle';
   /** Cars only: the pose to draw when it differs from `position` / `heading` (NPC junction easing, Fix #12). */
   drawPose?: { position: Vec3; heading: number };
+  /** Cars only: false = no head and tail lamps (a parked car, P13-F3); absent = lamps. */
+  lamps?: boolean;
 }
 
 export interface TrafficMeshHandle {
@@ -174,7 +176,7 @@ export function createTrafficMesh(maxVehicles = 44, maxPedestrians = 56): Traffi
           dummy.scale.set(bike ? 0.16 : w, 1, 1); // (on a motorcycle the two run into one)
           dummy.position.set(pos.x - Math.sin(heading) * z, pos.y + 0.2 + bodyH * 0.62, pos.z + Math.cos(heading) * z);
           dummy.updateMatrix();
-          m.setMatrixAt(i, dummy.matrix);
+          m.setMatrixAt(i, v.lamps === false ? zero : dummy.matrix);
         }
 
         if (v.body === 'pickup') {

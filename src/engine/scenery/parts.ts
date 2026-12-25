@@ -2,12 +2,14 @@
 // Pure bounds math (`partsBounds`) works in Node; `buildCompoundModel` / `buildLandmarksGroup` build Three.js meshes.
 import {
   BoxGeometry,
+  BufferAttribute,
   BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   Group,
   Mesh,
   MeshLambertMaterial,
+  Object3D,
   TorusGeometry,
 } from 'three';
 import type { Vec3 } from '../sim';
@@ -58,6 +60,8 @@ export interface CompoundModelSpec {
   /** Horizontal exclusion radius (m) for suppressing overlapping OSM buildings and checking corridor clearance. */
   excludeRadius: number;
   parts: PartSpec[];
+  /** Parts of one colour become one mesh (one draw call per colour); for models of many parts (P13-F5). */
+  mergeByColor?: boolean;
 }
 
 export interface ModelBounds {
@@ -149,6 +153,30 @@ function makePartGeometry(p: PartSpec): BufferGeometry {
   }
 }
 
+/** One indexed geometry from several (position, normal, uv), already placed. */
+function mergeIndexed(list: BufferGeometry[]): BufferGeometry {
+  let verts = 0, ids = 0;
+  for (const g of list) { verts += g.getAttribute('position').count; ids += g.index ? g.index.count : g.getAttribute('position').count; }
+  const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3), uv = new Float32Array(verts * 2);
+  const idx = new Uint32Array(ids);
+  let v = 0, k = 0;
+  for (const g of list) {
+    const P = g.getAttribute('position'), N = g.getAttribute('normal'), U = g.getAttribute('uv');
+    pos.set(P.array as Float32Array, v * 3);
+    nor.set(N.array as Float32Array, v * 3);
+    if (U) uv.set(U.array as Float32Array, v * 2);
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx[k++] = g.index.getX(i) + v;
+    else for (let i = 0; i < P.count; i++) idx[k++] = i + v;
+    v += P.count;
+  }
+  const out = new BufferGeometry();
+  out.setAttribute('position', new BufferAttribute(pos, 3));
+  out.setAttribute('normal', new BufferAttribute(nor, 3));
+  out.setAttribute('uv', new BufferAttribute(uv, 2));
+  out.setIndex(new BufferAttribute(idx, 1));
+  return out;
+}
+
 /** Builds a Three.js Group for a single compound model spec. */
 export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dispose(): void } {
   const group = new Group();
@@ -166,6 +194,34 @@ export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dis
     }
     return m;
   };
+
+  if (spec.mergeByColor) {
+    const byColor = new Map<number, BufferGeometry[]>();
+    const place = new Object3D();
+    for (const p of spec.parts) {
+      const geo = makePartGeometry(p);
+      place.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      place.rotation.set(p.rot?.[0] ?? 0, p.rot?.[1] ?? 0, p.rot?.[2] ?? 0);
+      place.updateMatrix();
+      geo.applyMatrix4(place.matrix);
+      const list = byColor.get(p.color) ?? [];
+      list.push(geo);
+      byColor.set(p.color, list);
+    }
+    for (const [color, list] of byColor) {
+      const geo = mergeIndexed(list);
+      for (const g of list) g.dispose();
+      geos.push(geo);
+      group.add(new Mesh(geo, getMat(color)));
+    }
+    return {
+      group,
+      dispose() {
+        for (const g of geos) g.dispose();
+        for (const m of mats.values()) m.dispose();
+      },
+    };
+  }
 
   for (const p of spec.parts) {
     const geo = makePartGeometry(p);

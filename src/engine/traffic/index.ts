@@ -11,6 +11,8 @@ export type { NpcVehicle, TrafficAround, TrafficModel, VehicleTrafficHandle, Veh
 export { createTrafficColliders } from './colliders';
 export type { TrafficColliderPool, TrafficColliderSnapshot } from './colliders';
 export { createPedestrianTraffic } from './pedestrians';
+export { END_CLEAR_M, PARKED_ID0, PARKED_LEVEL_M, PLACE_M, TAKEN, carCorners, createParkedCarFinder, drawOrder, onLevel } from './parked';
+export type { ParkedCarFinder, ParkedCarOptions } from './parked';
 export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle, PedestrianTrafficSnapshot } from './pedestrians';
 
 export interface TrafficOptions extends VehicleTrafficOptions, Pick<PedestrianOptions, 'maxPedestrians'> {}
@@ -37,6 +39,8 @@ export interface TrafficSnapshot {
   pedestrians: PedestrianTrafficSnapshot;
   /** The collider pool's jump history, added by the scene that owns the pool (review PR12 round 6 finding 4). */
   colliders?: TrafficColliderSnapshot;
+  /** P13-F3: parked cars are on, with their own collider pool's history; absent (recordings before P13) = no parked cars. */
+  parked?: { colliders: TrafficColliderSnapshot };
 }
 
 /**
@@ -75,7 +79,8 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
     if (t.network !== network()) {
       return `traffic was recorded on another road network (${t.network ?? 'no version'}, this one is ${network()}); remove \`traffic\` from the recording to replay it without the recorded cars`;
     }
-    return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders);
+    return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders)
+      ?? (t.parked === undefined ? null : !t.parked || typeof t.parked !== 'object' ? 'parked must be an object with colliders' : checkColliderSnapshot(t.parked.colliders ?? null));
   };
   return {
     step(dt, playerPos, playerHeading, playerSpeed, around) {

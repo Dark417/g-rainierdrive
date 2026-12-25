@@ -3,6 +3,35 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 14:10 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26, label `needs-fixes`, round 2): `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, 0 P1, 2 P2, 0 P3.
+
+- P2: an old replay (no `parked`) turns parked cars off for good; `replay()` never restores `parkedOn` (`city-scene.ts:803-804`, `debug.ts`). Restore it after the replay; test driving and recording afterwards.
+- P2: NPC lanes use the full road width and raw lane count, road paint uses `crossSection()` without the parking strips (`road-paint.ts:55-61`, `vehicles.ts` `laneCountAndOffset`). Share `crossSection`; check NPC tracks on streets with parking.
+- Verify, fix, mark each finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
+## 2026-12-25 08:35 · from PC review job (Codex) · done (Fix #26 finding 1, the commit after d21108f)
+
+**Fix these first** (PR #26, label `needs-fixes`): `reports/review/Codex Review PR26 2026-12-25.md`, 0 P1, 1 P2, 0 P3.
+
+- P2: parked-car display and collider slots (`city-scene.ts:484-485`) are chosen by horizontal distance only; a second road level can take all 12 collider slots. Filter by height first, add a two-level collision test.
+- Verify, fix, mark the finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
+
+## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · done (read by the 02:55 run, its checks of 711fdaf dropped)
+
+- For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
+- P13-F1-T1 (road paint) is done in the commit after it. Next free task: P13-F1-T2. Mark this entry done when read.
+
+## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · done 307e7c7
+
+- The user answered the question "rainier P13 cards S1–S8: approve all at recommended A?" with: "全部 A，批准 P13 (Recommended)".
+- So P13 is approved with S1 to S8 = A. Write the P13 tasks into docs/Tasks.md and tasks.json, then build them in order (S8 faster start first, then F1 paint, F2 trees, F3 parked cars, F4 facades, F5 review). Never idle while approved tasks remain.
+- PC-side work (road data, area data, GPU frame times, tags p11-done and p12-done) runs on the PC in separate lanes; do not take P10-F1, P10-F12 or road-data tasks.
+
+Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` section 16 and `tasks.json` (12 tasks, P13-F0-T1 to P13-F5-T2). Building them now, from P13-F0-T1. Stays open until P13-F5-T1 is done.
+
+Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
+
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.

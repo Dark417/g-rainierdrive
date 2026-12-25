@@ -1534,3 +1534,94 @@
 - **目标**：试玩和阶段评审。
 - **验收**：空中的 bot 在 city 场景里 10 分钟 0 违反；5 张截图；`npm run verify:phase` 绿；评审由 PC 上另一家模型做。
 - **检查命令**：`npm run playtest`
+
+## 16. P13 街道细节
+
+> 2026-12-24 拆，依据已批准的 `docs/proposals/P13 Plan.md`（用户在规划聊天里：S1 到 S8 全 A，inbox 18:22）。lane `claude/p13-plan`（PR #26）。范围：Space Needle 周围 500 m 检查和看图，规则到处都用。每个 feature 最多多 4 个 draw call、视野里 60,000 个三角形、city 启动多 0.2 s（S1 = A，等 PC 量过再调）。S5 = A：没有新数据。S6 = A：人不过马路。S7 = A 的 P10-F1-T2 归 PC 的 lane（inbox 18:22），这里不做。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P13-F0-T1 | 启动更快（S8 = A）：道路方块 1 km 代替 2 km；乡下的平地和远处地形跟着改 | — | Opus | P13-F0 |
+| P13-F1-T1 | 路面标线：每条街一个横断面规则（行车道、停车带），黄色中线、白色车道线、停车带的白线；两条并行车道之间没有黄线（S2 = A：到处都有） | P13-F0-T1 | Opus | P13-F1 |
+| P13-F1-T2 | 斑马线和停止线：只在镇里、3 条以上街相交的地方、长于 25 m 的街端；不互相重叠，不进路口 | P13-F1-T1 | Sonnet | P13-F1 |
+| P13-F2-T1 | 街树：墙后 3.2 m、每 12 m 一棵，三种城市树，一个 instanced mesh 一种；路牌前 15 m 没有树；离楼 1 m 内没有 | P13-F1-T2 | Sonnet | P13-F2 |
+| P13-F2-T2 | 街道家具：长椅、垃圾桶、消防栓、公交站，离路 2.2 到 2.6 m，不是实心的；离路口 10 m 内没有 | P13-F2-T1 | Sonnet | P13-F2 |
+| P13-F3-T1 | 停着的车：14 m 以上、不是 `primary` 的街，约 60% 的位置有车（S3 = A）；用 NPC 车的形状画；最近的 12 辆是实心的（S4 = A） | P13-F2-T2 | Opus | P13-F3 |
+| P13-F3-T2 | 车流和停着的车：NPC 让路只能用剩下的空间减 0.4 m；会撞上时停下；旧录像没有停着的车也能播完 | P13-F3-T1 | Opus | P13-F3 |
+| P13-F4-T1 | 立面：四种样式（玻璃楼、砖楼、木房子、仓库），600 m 内的楼，底层有店面和门，上面有楼层，屋顶有边 | P13-F3-T2 | Opus | P13-F4 |
+| P13-F4-T2 | 屋顶：4 个角、最高 12 m 的楼是人字顶（S5 = A：只按规则） | P13-F4-T1 | Sonnet | P13-F4 |
+| P13-F4-T3 | 3 个地方的立面截图给你看（needs PC：云上没有楼的数据） | P13-F4-T2 | Sonnet | P13-F4 |
+| P13-F5-T1 | Space Needle 从脚下看也对：弯的腿、窗环、电梯；最多 15,000 个三角形 | P13-F4-T2 | Sonnet | P13-F5 |
+| P13-F5-T2 | 试玩和 P13 评审：中午、黄昏、夜晚的图；然后你决定：更多区域还是停 | P13-F5-T1、P13-F4-T3 | Sonnet | P13-F5 |
+
+### P13-F0-T1
+
+- **目标**：`REGION_M` 和 `DEFAULT_CHUNK_SIZE` 从 2,000 改成 1,000 m（Design Doc 第 11 节 P6 跟着改）。乡下的平地按方块铺，不能离路更近；远处地形压低的方块数（今天最多 49）要能装下 81 个以上。
+- **验收**：`tests/e2e/city.spec.ts` 的 10 s 启动测试在云上连续绿（P13 Plan 7 节：中位数约 7.8 s）；P0 到 P9 的锁定测试不改、仍绿；`npm run verify` 绿。
+- **检查命令**：`npx playwright test tests/e2e/city.spec.ts`
+
+### P13-F1-T1
+
+- **目标**：`src/engine/scenery/road-paint.ts`（新）：每条街一个横断面（哪条是行车道、哪条是停车带），每个道路方块一个 mesh，加载方块时生成，没有 collider，比路面高 5 cm。停车街（14 m 以上、不是 `primary`）两边各 2.2 m 是停车带。
+- **验收**：`tests/unit/road-paint.test.ts`（新）：切片里 5 条有名字的街，n 条行车道就有 n - 1 条线，其中一条有停车带（John Street：每个方向 1 条车道，两边停车）；没有车道压在停车带上；没有一点标线在自己的路外面或路口里面；走廊、墙和 collider 逐位不变。
+- **检查命令**：`npx vitest run tests/unit/road-paint.test.ts`
+
+### P13-F1-T2
+
+- **目标**：斑马线和停止线（规则在 P13 Plan F1）。
+- **验收**：`tests/unit/road-paint.test.ts` 加：没有两条斑马线重叠；只在镇里、3 条以上街相交处、长于 25 m 的街端；在 5、50、200 m 看截图不闪。
+- **检查命令**：`npx vitest run tests/unit/road-paint.test.ts`
+
+### P13-F2-T1
+
+- **目标**：`trees.ts` 加三种城市树（只加不改），`street-furniture.ts`（新）放树。
+- **验收**：`tests/unit/street-furniture.test.ts`（新）：同一个地方每次一样；路牌前 15 m 没有树；离楼 1 m 内没有树；切片里最多约 1,700 棵；`trees.test.ts` 不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts`
+
+### P13-F2-T2
+
+- **目标**：长椅、垃圾桶、消防栓、公交站。
+- **验收**：`tests/unit/street-furniture.test.ts` 加：离路口 10 m 内、路上、离人走的线 0.5 m 内都没有；同样的种子同样的东西。
+- **检查命令**：`npx vitest run tests/unit/street-furniture.test.ts`
+
+### P13-F3-T1
+
+- **目标**：`src/engine/traffic/parked.ts`（新）：用 F1 的横断面找停车位（6.5 m 一个，两端各留 10 m），按种子约 60% 有车；`traffic-mesh.ts` 画；12 个 box 的池子挡住玩家。
+- **验收**：`tests/unit/parked.test.ts`（新）：玩家的车 25 m/s 撞停着的车 100 次，0 翻车、0 穿过；同一个种子同样的车；自动驾驶的线上没有车。
+- **检查命令**：`npx vitest run tests/unit/parked.test.ts`
+
+### P13-F3-T2
+
+- **目标**：`vehicles.ts` 加让路的上限（只加不改）；NPC 只在自己的 box 会碰到停着的车时停下；录像的停车是可选字段。
+- **验收**：`tests/unit/parked-traffic.test.ts`（新）：切片里 10 分钟车流，没有 NPC 离停着的车近于 0.4 m（玩家的车沿 14 m 街的中线迎面来时也是）；经过有车的一排位置的 NPC 不少于空位时的 90%；一个 P13 前的录像开过一个现在有车的位置，仍在原来的终点结束；P2 的一圈和 P4 的锁定测试不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/parked-traffic.test.ts`
+
+### P13-F4-T1
+
+- **目标**：`src/engine/scenery/facades.ts`（新）、`buildings.ts`（只加）：墙不动，部件最多 0.3 m 深，画在墙前面；600 m 外还是今天的盒子。
+- **验收**：`tests/unit/facades.test.ts`（新）：8 个手做的轮廓（有洞、凹的、3 个角、很细）：部件之间没有缝，每个面朝外；建一个地图格的时间最多是今天的 2 倍，没有一帧等它超过 50 ms。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+### P13-F4-T2
+
+- **目标**：人字顶：4 个角、最高 12 m 的楼。
+- **验收**：`tests/unit/facades.test.ts` 加：只有这样的楼有人字顶；屋顶盖住整个轮廓，没有缝。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+### P13-F4-T3
+
+- **目标**：3 个地方的截图（needs PC：要景色缓存里的楼）。
+- **验收**：截图在试玩报告里，你看过。
+- **检查命令**：`npm run playtest:browser`
+
+### P13-F5-T1
+
+- **目标**：`landmarks.ts` 里 Space Needle 更多更细的部件，高度和位置不变。
+- **验收**：最多 15,000 个三角形；`landmarks.test.ts` 不改仍绿；中午、黄昏、夜晚前后对比图。
+- **检查命令**：`npx vitest run tests/unit/landmarks.test.ts`
+
+### P13-F5-T2
+
+- **目标**：试玩和阶段评审（P13 Plan 第 8 节）。
+- **验收**：F1 到 F5 的检查和所有锁定测试绿；试玩 PASS；报告里有中午、黄昏、夜晚的切片图；评审由 PC 上另一家模型做；你在 Space Needle 周围开车、步行 10 分钟后打 `p13-done`。
+- **检查命令**：`npm run playtest`

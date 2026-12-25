@@ -4,7 +4,8 @@ import { createRng } from '../core';
 import type { Vec3 } from '../sim';
 import { createStreetMetres, type RoadEdge, type RoadGraph } from '../world';
 
-export type TreeKind = 'fir' | 'cedar';
+/** `maple`, `oak`, `cherry`: city street trees (P13-F2-T1, street-furniture.ts). */
+export type TreeKind = 'fir' | 'cedar' | 'maple' | 'oak' | 'cherry';
 
 export interface Tree {
   kind: TreeKind;
@@ -146,8 +147,15 @@ function treeGeometry(tiers: Tier[], trunkR: number, sides: number): BufferGeome
 const GEOMETRY: Record<TreeKind, () => BufferGeometry> = {
   fir: () => treeGeometry([[0.2, 0.52, 1], [0.38, 0.7, 0.82], [0.56, 0.86, 0.58], [0.74, 1, 0.34]], 0.16, 8),
   cedar: () => treeGeometry([[0.05, 0.5, 1], [0.3, 0.76, 0.74], [0.56, 1, 0.46]], 0.2, 8),
+  // round crowns on a bare trunk: wide tiers stacked close
+  maple: () => treeGeometry([[0.32, 0.72, 0.95], [0.46, 0.9, 1], [0.66, 1, 0.7]], 0.09, 9),
+  oak: () => treeGeometry([[0.28, 0.6, 1], [0.42, 0.82, 0.96], [0.6, 1, 0.74]], 0.11, 9),
+  cherry: () => treeGeometry([[0.3, 0.66, 1], [0.45, 0.86, 0.9], [0.62, 1, 0.6]], 0.08, 8),
 };
-const TINT: Record<TreeKind, [number, number]> = { fir: [0x2a4d36, 0x426b48], cedar: [0x40632f, 0x5b7d45] };
+const TINT: Record<TreeKind, [number, number]> = {
+  fir: [0x2a4d36, 0x426b48], cedar: [0x40632f, 0x5b7d45],
+  maple: [0x4f7a2e, 0x6f9a3c], oak: [0x3f6326, 0x5a7f34], cherry: [0x6a7a3a, 0x8f9c50],
+};
 
 /** Ceiling of drawn trees; the nearest are kept. */
 export const MAX_TREES = 20_000;
@@ -166,8 +174,8 @@ export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => numbe
   const group = new Group();
   group.name = 'trees';
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const kinds: TreeKind[] = ['fir', 'cedar'];
-  const geos = { fir: GEOMETRY.fir(), cedar: GEOMETRY.cedar() };
+  const kinds = Object.keys(GEOMETRY) as TreeKind[];
+  const geos = Object.fromEntries(kinds.map((k) => [k, GEOMETRY[k]()])) as Record<TreeKind, BufferGeometry>;
   const meshes = new Map<TreeKind, InstancedMesh>();
   const room = (kind: TreeKind, n: number): InstancedMesh => {
     const old = meshes.get(kind);
@@ -178,6 +186,7 @@ export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => numbe
     m.frustumCulled = false;
     meshes.set(kind, m);
     group.add(m);
+    group.children.sort((a, b) => kinds.indexOf(a.name as TreeKind) - kinds.indexOf(b.name as TreeKind)); // a bigger mesh keeps its kind's place
     return m;
   };
   let last: Vec3 | null = null, drawn = 0;
@@ -197,6 +206,8 @@ export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => numbe
       group.position.set(focus.x, focus.y, focus.z); // instances stay near 0: 32-bit matrices lose centimetres far out
       for (const kind of kinds) {
         const own = trees.filter((t) => t.kind === kind);
+        // fir and cedar first, always (as before P13); a city kind gets its mesh (and draw call) once one of it is near
+        if (!own.length && !meshes.has(kind) && kind !== 'fir' && kind !== 'cedar') continue;
         const m = room(kind, own.length);
         dark.set(TINT[kind][0]);
         light.set(TINT[kind][1]);

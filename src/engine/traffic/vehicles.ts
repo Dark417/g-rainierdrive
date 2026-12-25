@@ -97,6 +97,10 @@ const WALKER_JAM_SEC = 8; // a person needs longer to cross, and sees the car cl
 const PARKED_CLEAR_M = 16; // no NPC appears this near a parked car
 const MAX_LOOK = 8; // edges after its own at most: short ones at a junction would branch on and on
 const PASSED_M = 6; // m behind the NPC at which the player has passed it
+/** P13-F3: an NPC keeps this far (m) from a car parked at the side (pulling over it keeps 1 cm more); it looks for them this far (m) ahead. */
+const KERB_CLEAR_M = 0.4;
+const KERB_ROOM_M = KERB_CLEAR_M + 0.01;
+const KERB_AHEAD_M = 25;
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
 function baseCruiseSpeed(highway: string): number {
@@ -223,6 +227,11 @@ export interface TrafficAround {
   parked?: readonly Vec3[];
   /** The player walks: an NPC brakes only for somebody in its own path, not for one on the sidewalk beside it. */
   onFoot?: boolean;
+  /**
+   * P13-F3: cars parked at the side of the street (their boxes: middle, heading, width x height x length). An NPC pulls
+   * over for the player only as far as it stays KERB_CLEAR_M from them, and stops where its own box would touch one.
+   */
+  kerb?: readonly Pick<NpcVehicle, 'position' | 'heading' | 'visualSize'>[];
 }
 
 export interface VehicleTrafficHandle {
@@ -502,6 +511,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   return {
     step(dt, playerPos, playerHeading, around) {
       const parked = around?.parked ?? [];
+      const kerb = around?.kerb ?? [];
       const pfx = Math.sin(playerHeading), pfz = -Math.cos(playerHeading);
       // 1. Despawn vehicles outside despawnRadius
       for (let i = list.length - 1; i >= 0; i--) {
@@ -574,12 +584,42 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             jam ||= dx * dx + dz * dz < JAM_M * JAM_M;
           }
 
+          // P13-F3: the parked cars ahead: how much farther right it may go (room), and how far its own box is from one in its path
+          let room = Infinity;
+          const asideNow = c.aside ?? 0;
+          if (kerb.length > 0) {
+            const hw = c.visualSize[0] / 2, hl = c.visualSize[2] / 2;
+            for (const k of kerb) {
+              const dx = k.position.x - c.position.x, dz = k.position.z - c.position.z;
+              if (dx * dx + dz * dz > (KERB_AHEAD_M + 5) ** 2 || Math.abs(k.position.y - c.position.y) >= 3) continue;
+              // the parked box in this car's frame: along its heading (fwd) and to its right (lat)
+              const kf = Math.sin(k.heading), kz = -Math.cos(k.heading), khw = k.visualSize[0] / 2, khl = k.visualSize[2] / 2;
+              let f0 = Infinity, f1 = -Infinity, l0 = Infinity, l1 = -Infinity;
+              for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) {
+                const x = dx + kf * khl * a - kz * khw * b, z = dz + kz * khl * a + kf * khw * b;
+                const f = x * fx + z * fz, l = x * -fz + z * fx;
+                f0 = Math.min(f0, f); f1 = Math.max(f1, f); l0 = Math.min(l0, l); l1 = Math.max(l1, l);
+              }
+              if (f1 < -hl - KERB_CLEAR_M || f0 > KERB_AHEAD_M) continue;
+              // on its right and clear of its own lane line: it limits pulling over (negative = back towards the lane line)
+              if (l0 > 0 && l0 + asideNow >= hw + KERB_CLEAR_M) room = Math.min(room, l0 - hw - KERB_ROOM_M);
+              else if (l1 > -hw - KERB_CLEAR_M && l0 + asideNow < hw + KERB_CLEAR_M && f0 > hl) {
+                // in its path: stop short of it, as behind a car in its lane
+                const gap = f0 - hl - KERB_CLEAR_M;
+                targetSpeed = Math.min(targetSpeed, c.cruise * Math.max(0, gap / CAR_BRAKE_ZONE));
+                if (gap < 1) c.speed = 0;
+                jam ||= gap < JAM_M;
+              }
+            }
+          }
+
           // Pull over for an oncoming player in this car's path: the player on a two-lane road's centre line overlaps
           // both lanes, and a car stopped there is a wall it hits head-on (P6 drive, PR #12).
           const near = pdx * pdx + pdz * pdz < PULL_OVER_M * PULL_OVER_M;
           const aside = c.aside ?? 0;
           if (near || aside > 0) {
-            const want = near ? pullOver(c, playerPos, pfx, pfz) : 0;
+            let want = near ? pullOver(c, playerPos, pfx, pfz) : 0;
+            if (room !== Infinity) want = Math.max(0, Math.min(want, aside + room));
             const next = aside + Math.max(-PULL_OVER_RATE * dt, Math.min(PULL_OVER_RATE * dt, want - aside));
             c.aside = next > 0 ? next : undefined;
           }

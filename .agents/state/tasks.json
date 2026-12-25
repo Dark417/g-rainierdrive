@@ -2002,8 +2002,187 @@
       "check": "npm run playtest",
       "passes": true,
       "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: no longer waits for the wingsuit (blocked on the user). | 2026-12-16 cloud: the bot is written (scenario soar-camp-muir in npm run playtest: 36,000 ticks, 0 violations, 17 s). Left: pictures, P12 evaluation. | 2026-12-16 cloud: npm run playtest PASS (soar-camp-muir 36,000 ticks, 0 violations); playtest:browser PASS, 25 pictures, five of them in the air, looked at: towns are pale patches in the aerial picture, ridges clear, forest near. Left to see: dark shards of terrain 25 to 30 km off where the sheet comes up through it. Evaluation as a self-check: no P1; 3 P2 and 5 P3. Fixed: the play-test's HUD rule in the air, landing under the floor, hanging in the air, traffic of a replay at 300 m, missing decision rows. Not confirmed: the hitch; measured in the cloud the forest is placed again in 20 to 28 ms every 120 m, under one frame of 33 ms, once 40 to 78 ms at the take-off. Open for the PC: frame time in the air. | 2026-12-16 cloud: full check on d100b37: unit 566/566, acceptance 88/88, browser 92/95 (the three PC-only). READY (self-check). | 2026-12-16 cloud: one more defect from the pictures: a terrain tile of a finer level that replaces a coarse one under the wing (up to 45 m higher at Mount Si) ended the flight; the wing now keeps its height over new land, up to 30 m. Full check on ee10516: unit 569/569, acceptance 88/88, playtest PASS, browser 91/95 (three PC-only, and the P1 load test, unsteady here and on main)."
+    },
+    {
+      "id": "P13-F0-T1",
+      "phase": "P13",
+      "title": "Faster city start: road squares of 1 km instead of 2 km (card S8 = A)",
+      "status": "done",
+      "depends": [],
+      "tier": "hard",
+      "group": "P13-F0",
+      "spec": "docs/Tasks.md#p13-f0-t1",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud: built (9060b91 and the handoff): REGION_M and DEFAULT_CHUNK_SIZE 1,000, load radius 2 and unload 3 squares as before (the locked P6/P7 tests want < 40 loaded), MAX_CUTS stays 49. Start median 7.4 -> 6.1 s (6 warm starts each, this machine); a 6,000-tick headless city drive 13.4 -> 9.4 s. Unit 624/624, e2e 73/74 (fps.spec, PC-only). RED: tests/acceptance/P7/wa.acceptance.test.ts 'Seattle -> Bellingham': upright 0.29 at tick 25,711, at x 361.6, z -7893.6 on Aurora Avenue North (edge 6737), speed 6.6 m/s, 16 squares loaded; the car slows from 12.5 m/s over 200 ticks and then rolls over slowly. Not at a square seam (nearest z -8000). Next: compare with 2 km (git stash the two constants) where the car is at that tick; check NPC cars near it (scene.trafficSnapshot()) and the median of Aurora (regionMedian is per square). Other headless acceptance 87/88 green. | 2026-12-25 cloud (run 01:55): the tip-over was a pinch between NPC boxes 423 (stopped pickup, x 365) and 425 (turning SUV, x 360.6) at x 362, z -7888: contacts on both sides (impulses 2.8 and 3.9 kN s) set the car rolling at 1.7 rad/s, and it rolled on after they let go. Without either box no tip; with 2 km squares the same pinch only stuck the car (chaos chose). Fix in car.ts: while touching a kinematic body and 60 ticks after, roll faster than 0.5 rad/s is damped at 20/s (ungated it broke sidewalk.test.ts: 78 % instead of <= 75 %). Switched on at tick 25,600 of the same drive: min upright 0.86. Checks: unit 631/631 (playtest-scenarios timed out once under load, green alone), acceptance headless 88/88, e2e 73/74 (fps.spec, PC-only)."
+    },
+    {
+      "id": "P13-F1-T1",
+      "phase": "P13",
+      "title": "Road paint: one cross-section rule per street (driving lanes, parking strips), yellow centre line, white lane lines, parking lines",
+      "status": "done",
+      "depends": [
+        "P13-F0-T1"
+      ],
+      "tier": "hard",
+      "group": "P13-F1",
+      "spec": "docs/Tasks.md#p13-f1-t1",
+      "check": "npx vitest run tests/unit/road-paint.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud, plan for the implementer (not built yet): the cross-section rule as a pure function of a RoadEdge (engine/world, so F3 can use it): parking street = width >= 14, not primary, motorway, trunk, *_link, bridge or tunnel; 2.2 m parking each side; two-way: lanes per side = max(1, min(floor(lanes / 2), floor(drive / 6))), one-way: max(1, min(lanes, floor(drive / 3))) (John Street 14 m, 4 lanes: 1 each way). Lines run along the edge's polyline at fixed offsets, trimmed at nodes with 3 or more edges by the widest half width there plus 1 m; a strip belongs to the chunk that holds its segment's middle. Draw calls: 25 chunks are loaded (1 km), so one mesh per chunk would be 25; merge the paint of the 3 x 3 chunks round the car into one mesh with vertex colours, rebuilt when the car changes chunk (the 4 draw-call limit of S1). Height: road y + 0.05 m; check `corridor.surfaceHeight(p, group)` against the edge's own y first. | 2026-12-25 cloud (run 01:55): built as planned: crossSection/paintLines/edgeStrips/stripsIn/paintMesh in src/engine/scenery/road-paint.ts (pure), createRoadPaintLayer in road-paint-layer.ts (3 x 3 squares round the car, 2 meshes: yellow and white, rebuilt on entering a square; cached squares farther than 2 are dropped). Lines 0.15 m, 5 cm above the middle line's height plus polygonOffset; lane lines dashed 3 on 9 off. Slice test: 5 named streets (John 14 m parking, Denny Way, Broad Street, Mercer one-way, 2nd Avenue one-way). Screenshot at the start (noon): yellow line on John Street, dashes on the cross streets; the yellow line breaks for about 9 m where a driveway or alley makes a 3-way node (junction trim). Not measured: draw time and start time on the PC GPU (card S1 limits)."
+    },
+    {
+      "id": "P13-F1-T2",
+      "phase": "P13",
+      "title": "Crosswalks and stop lines in towns, where 3 or more streets meet, on street ends over 25 m",
+      "status": "done",
+      "depends": [
+        "P13-F1-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F1",
+      "spec": "docs/Tasks.md#p13-f1-t2",
+      "check": "npx vitest run tests/unit/road-paint.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (run 01:55): crossingsIn/crossingAt in road-paint.ts: towns = curbed(e) and not SIDEWALK.hard; junction = 3 or more edges; street end longer than 25 m. Band 3 m deep starting 0.5 m past the widest half width at the node, bars 0.5 m wide with 0.5 m gaps (continental), stop line 0.4 m deep 0.5 m behind it over the incoming lanes (none where a one-way street leaves); lane paint starts 0.5 m behind the stop line. Overlap: candidates of junctions up to 60 m outside the square, sorted by node and edge, greedy; a band that bends back into the junction is left out. Slice: more than 20 crossings, none overlapping. Screenshot at the start shows them. Not checked: flicker at 5, 50, 200 m in pictures (headless swiftshader only). Checks: unit 631/632 (playtest-scenarios timeout under 2-worker load; 78 s alone), e2e 73/74 (fps.spec, PC-only)."
+    },
+    {
+      "id": "P13-F2-T1",
+      "phase": "P13",
+      "title": "Street trees: 3 city kinds behind the sidewalk wall, every 12 m, none 15 m before a sign or within 1 m of a building",
+      "status": "done",
+      "depends": [
+        "P13-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F2",
+      "spec": "docs/Tasks.md#p13-f2-t1",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (02:55 run): `src/engine/scenery/street-furniture.ts` `createStreetTreeFinder`: town streets (curbed and soft, the sidewalk rule), both sides, 3.2 m from the road edge, every 12 m from a seed per edge; none within 15 m of any road sign (all sides, stronger than 'in front'), none where the `building` hook says a building is within 1 m (city-scene passes the landmarks; real footprints only with the PC's scenery cache), none within the widest road + 6 m of a junction, none nearer than 3.2 m to any road's edge. trees.ts (add only): kinds maple, oak, cherry; the layer makes a city kind's mesh once one is near, fir and cedar first as before, children kept in kind order (city-land.test read children[0]). Slice (500 m round the Space Needle): under 1,700 trees. Checks: street-furniture + trees + city-land + forest-above + high-up 24/24; unit 638/639 before the order fix (the one red was city-land, fixed); e2e city.spec 5/5."
+    },
+    {
+      "id": "P13-F2-T2",
+      "phase": "P13",
+      "title": "Street furniture: benches, bins, hydrants, bus stops, 2.2 to 2.6 m from the road, not solid",
+      "status": "done",
+      "depends": [
+        "P13-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F2",
+      "spec": "docs/Tasks.md#p13-f2-t2",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (02:55 run): `createFurnitureFinder` / `createFurnitureLayer` in `street-furniture.ts`: on town streets (the sidewalk rule), both sides, a place every 24 m half way between trees, 2.2 to 2.6 m from the road edge (people walk at 1.4 m); a seed per edge and `seed`: 30 % hydrant, 25 % bin, 20 % bench, rest empty; on primary, secondary and tertiary blocks the second place on the right is a bus stop. None within the widest road + 10 m of a junction, none nearer than 3.2 m to another road's edge. Not solid (no collider). 4 instanced meshes (boxes), 220 m round the player, rebuilt after 20 m; not while flying. Checks: street-furniture.test.ts 10/10; city-land, forest-above, high-up, city-scene 19/19; e2e city.spec 5/5. Full unit and acceptance of this tree not run."
+    },
+    {
+      "id": "P13-F3-T1",
+      "phase": "P13",
+      "title": "Parked cars on streets of 14 m or more, not primary, about 60 % taken; drawn as NPC cars; nearest 12 solid",
+      "status": "done",
+      "depends": [
+        "P13-F2-T2"
+      ],
+      "tier": "hard",
+      "group": "P13-F3",
+      "spec": "docs/Tasks.md#p13-f3-t1",
+      "check": "npx vitest run tests/unit/parked.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (04:55 run): `src/engine/traffic/parked.ts` `createParkedCarFinder`: places every 6.5 m in both parking strips of `crossSection`, from 10 m past the junction trim at each end, 60 % taken (3 numbers per place from a seed per edge), whole car inside its strip (bends) and 0.5 m off every other road on its layer; models from TRAFFIC_MODELS without motorcycles; cells of 100 m kept. City scene: town streets only (curbed and soft); nearest 40 within 120 m drawn by the traffic mesh (capacity 44 + 40, `lamps: false`), a second `createTrafficColliders` pool of 12; list looked up again after 15 m. Traffic snapshot: optional `parked: { colliders }`; restore without it = no parked cars (pre-P13 recordings). Slice: 153 cars on 26 edges (Mercer, 1st, 3rd, 5th Ave N ...). parked.test.ts 4/4: 100 hits at 25 m/s (rear at -40..40 deg, side at 70..110 deg, all aimed at a car): 0 flips, 0 through, every one a sudden stop; loop and bellingham routes 2.5 m clear of every corner within 2.5 km. Checks: unit 645/646 then the boundaries fix (import via scenery/index) green; scene, on-foot, replay, flight, traffic tests 71/71; e2e city.spec 5/5."
+    },
+    {
+      "id": "P13-F3-T2",
+      "phase": "P13",
+      "title": "Traffic beside parked cars: pull-over limit, stop before touching, old recordings replay unchanged",
+      "status": "done",
+      "depends": [
+        "P13-F3-T1"
+      ],
+      "tier": "hard",
+      "group": "P13-F3",
+      "spec": "docs/Tasks.md#p13-f3-t2",
+      "check": "npx vitest run tests/unit/parked-traffic.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (04:55 run): `TrafficAround.kerb` (add only) in `vehicles.ts`: per NPC, the parked boxes within 25 m ahead (and beside it) in its own frame; one on its right and clear of its lane line limits `aside` to what leaves KERB_CLEAR_M 0.4 m (+1 cm, float) and may pull it back; one in its path (overlapping its lane line band, ahead) slows it like a leader and stops it 1 m short, counting as a jam. The city scene passes the parked cars round the player (`findParked` before `traffic.step`); no kerb when parked cars are off (pre-P13 recording), so that path is unchanged. parked-traffic.test.ts 2/2: busiest two-way 14 m street of the slice, player standing on its middle line: closest 0.50 m, NPCs leaving streets with parked cars 254 vs 255 without; player 2 m into the oncoming lane: closest 0.41 m (first try without the beside-car limit: 0.00, an SUV pulled over beside a parked car); a recording made with parked cars off drives 10 m past a taken place and replays to the same end (< 1 cm) in a fresh scene, the same drive with them stops before the car. Note: with the player on the middle line pullOver() wants 0 m on a 14 m street (offset 3.36 > 2.4), so only the wrong-side case tests the limit."
+    },
+    {
+      "id": "P13-F4-T1",
+      "phase": "P13",
+      "title": "Facades: 4 styles within 600 m, shop fronts and doors, floors, roof edge",
+      "status": "done",
+      "depends": [
+        "P13-F3-T2"
+      ],
+      "tier": "hard",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t1",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `src/engine/scenery/facades.ts`: `facadeStyle` (sheds -> warehouse, over 30 m or offices over 18 m -> glass, houses up to 12 m -> wood, untagged up to 9 m wood or brick by id, else brick); parts are closed bands round the cleaned outer ring (shop front one floor high on shop kinds, window skin with bays of 1.6 / 3 / 4 m and one texture repeat per floor, roof edge 0.16 to 0.3 m deep) and a door box on the longest wall; corners mitred (at most 2.5 x depth), mitres squeezed where a short edge at a concave corner would turn round; courtyards stay plain. `createFacadeLayer` in open-data.ts: a cell's buildings go into 200 m squares (by first corner, no height lookup), the nearest unbuilt square within 600 m (300 m on coarse) is built in slices of 4 ms a frame, one mesh and one shared material per square, dropped beyond 800 m; the ground height of each building is kept from the box build so both stand on the same ground. facades.test.ts 13/13: 8 footprints (plain, courtyard, U, 3 corners, 0.8 m thin, saw teeth + 0.3 m slot, round tower, clockwise with repeated and straight corners and minH 6): every open edge on the wall, neighbours wound opposite ways, wall faces outwards, at most 0.3 m off the wall; mutations (one winding, no squeeze, cap 1 cm off the wall) turn it red. Cell of 2,500 buildings: box build + indexing <= 2 x box build; every 4 ms slice < 50 ms. Unit 661/661, e2e city.spec 5/5 (no building data in the cloud: the look is unseen until P13-F4-T3 on the PC)."
+    },
+    {
+      "id": "P13-F4-T2",
+      "phase": "P13",
+      "title": "Gable roofs on 4-corner buildings up to 12 m (rules only, card S5 = A)",
+      "status": "done",
+      "depends": [
+        "P13-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t2",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `gableRing` / `appendGable` in `facades.ts`: the cleaned outer ring has exactly 4 corners (straight-through and repeated corners dropped first), turns the same way at every corner (convex), no courtyard, height at most GABLE_MAX_H 12 m. The ridge joins the middles of the shorter pair of opposite walls, 30 degrees over half the width, at most 4 m, rise under 0.2 m = no gable; two upright gable ends over the end walls, two slopes of two triangles each to the side walls; drawn on top of the box's flat roof (y = height), within 600 m like the facades. facades.test.ts 21/21: 8 more footprints (house, clockwise trapezoid 12 m, rotated square, 15 m, concave dart, 5 corners, with a hole, 4 corners + a straight one): only the right ones get a gable; slopes face up and their plan area equals the footprint's (3 decimals); the closed-parts check of T1 holds with the roof; mutations (one slope triangle gone, slopes facing down) turn it red. Scenery and boundary unit tests 163/163."
+    },
+    {
+      "id": "P13-F4-T3",
+      "phase": "P13",
+      "title": "Facade pictures from 3 places for the user (needs PC: building data)",
+      "status": "todo",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t3",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). Needs the PC."
+    },
+    {
+      "id": "P13-F5-T1",
+      "phase": "P13",
+      "title": "Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles",
+      "status": "done",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F5",
+      "spec": "docs/Tasks.md#p13-f5-t1",
+      "check": "npx vitest run tests/unit/landmarks.test.ts",
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (06:55 run): `spaceNeedleParts` 20 -> 191 parts, 1,088 -> 6,008 triangles: legs as quadratic curves in (radius, height), 8 struts a half (in to r 5.8 at the waist, out to the halo at 152 m; half way up r about 9.6 instead of 11.9 straight), the pair 0.18 rad apart at ground and saucer and half that at the waist, tied every 12 m; halo torus at 152.2 m; 56 mullions round the deck glass; three lift rails and gold cabins between the leg pairs; finer saucer (48 sides). Same top (184 m), place and radius (21.5 m). `CompoundModelSpec.mergeByColor` (add only, `parts.ts`): one mesh per colour, so the Needle is 10 draw calls instead of 20. space-needle.test.ts 4/4 (height and place, at most 15,000 triangles and one mesh per colour, merged meshes have the bounds of the single parts, legs curved); landmarks.test.ts unchanged 5/5; landmark/parts/boundary tests 56/56. NOT done here: the before/after pictures at noon, dusk and night: with `tiles=off` the landmarks are not drawn (they are a layer of the open-data scenery), so they need the PC's scenery cache; moved to P13-F5-T2 (the review on the PC)."
+    },
+    {
+      "id": "P13-F5-T2",
+      "phase": "P13",
+      "title": "Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop",
+      "status": "todo",
+      "depends": [
+        "P13-F5-T1",
+        "P13-F4-T3"
+      ],
+      "tier": "normal",
+      "group": "P13-F5",
+      "spec": "docs/Tasks.md#p13-f5-t2",
+      "check": "npm run playtest",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
     }
   ],
-  "done": 127,
-  "total": 138
+  "done": 129,
+  "total": 150
 }

@@ -515,32 +515,36 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         if (walk.motion) person!.setMotion?.(walk.motion);
         scene.possess(person!);
       } else scene.active.spawn(rec.spawn, rec.speed ?? 0);
-      if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
-      const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
-      const flights = new Map(air?.changes.map((c) => [c.tick, c.to]));
-      const jumps = new Map(rec.jumps?.map((j) => [j.tick, j]));
-      /** What was done between two steps, before input `tick`. */
-      const between = (tick: number): void => {
-        const jump = jumps.get(tick), to = changes.get(tick), flight = flights.get(tick);
-        // in the order of the game: out of everything into the car, the car to its place, then out of it
-        if (jump?.vehicle) scene.setVehicleAppearance?.(jump.vehicle);
-        if (flight === null) scene.restoreFlight!(null);
-        if (to === null) scene.possess(car!);
-        if (jump?.car) (car ?? scene.active).spawn(jump.car.pose, jump.car.speed);
-        if (to) {
-          person!.spawn(to);
-          scene.possess(person!);
-        } else if (jump?.person) person!.spawn(jump.person, 0);
-        if (jump?.car || jump?.person) scene.refresh?.();
-        if (flight) scene.restoreFlight!(flight);
-      };
-      rec.inputs.forEach((input, tick) => {
-        between(tick);
-        scene.step(input);
-        const w = air?.track?.[tick];
-        if (w) scene.trackFlight?.({ position: { x: w[0], y: w[1], z: w[2] }, heading: w[3], bank: w[4], speed: w[5], climb: w[6], landed: w[7] > 0 }, w[7]);
-      });
-      if (rec.inputs.length > 0) between(rec.inputs.length);
+      try {
+        if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
+        const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
+        const flights = new Map(air?.changes.map((c) => [c.tick, c.to]));
+        const jumps = new Map(rec.jumps?.map((j) => [j.tick, j]));
+        /** What was done between two steps, before input `tick`. */
+        const between = (tick: number): void => {
+          const jump = jumps.get(tick), to = changes.get(tick), flight = flights.get(tick);
+          // in the order of the game: out of everything into the car, the car to its place, then out of it
+          if (jump?.vehicle) scene.setVehicleAppearance?.(jump.vehicle);
+          if (flight === null) scene.restoreFlight!(null);
+          if (to === null) scene.possess(car!);
+          if (jump?.car) (car ?? scene.active).spawn(jump.car.pose, jump.car.speed);
+          if (to) {
+            person!.spawn(to);
+            scene.possess(person!);
+          } else if (jump?.person) person!.spawn(jump.person, 0);
+          if (jump?.car || jump?.person) scene.refresh?.();
+          if (flight) scene.restoreFlight!(flight);
+        };
+        rec.inputs.forEach((input, tick) => {
+          between(tick);
+          scene.step(input);
+          const w = air?.track?.[tick];
+          if (w) scene.trackFlight?.({ position: { x: w[0], y: w[1], z: w[2] }, heading: w[3], bank: w[4], speed: w[5], climb: w[6], landed: w[7] > 0 }, w[7]);
+        });
+        if (rec.inputs.length > 0) between(rec.inputs.length);
+      } finally {
+        scene.endReplay?.(); // review PR26 round 2 finding 1: an old recording switches parked cars off only while it plays
+      }
       scene.refresh?.(); // no step follows: draw the player where the replay ends
     },
     async report(note = '') {

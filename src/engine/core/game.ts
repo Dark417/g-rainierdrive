@@ -100,6 +100,8 @@ export interface Scene {
   restoreTraffic?(s: unknown): void;
   /** The first problem that would stop `restoreTraffic(s)`, or null; checked before a replay moves anything. */
   checkTraffic?(s: unknown): string | null;
+  /** A replay ended (or failed): what `restoreTraffic` switched off for an old recording comes back (parked cars, P13). */
+  endReplay?(): void;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;
