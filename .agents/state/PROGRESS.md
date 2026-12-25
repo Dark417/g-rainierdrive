@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-25 03:35 · P13-F1-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: ✅ P13-F1-T2: crosswalks (bars 0.5 m, band 3 m deep) and stop lines at town junctions of 3 or more streets on street ends over 25 m, none overlapping, none in a junction, no lane paint on them; in the white mesh (still 2 draw calls) · next: P13-F2-T1 street trees
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 1449b2b + this commit's tests · `npx vitest run tests/unit/road-paint.test.ts` 7/7 · `npx vitest run tests/unit` 631/632 (red: `playtest-scenarios.test.ts` "missing bridge" timed out at 120 s under 2 workers; 78 s alone, green) · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only)
+- Review: n.a.
+- Next: P13-F2-T1 street trees (3 city kinds behind the sidewalk wall, every 12 m)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: flicker of the paint at 5, 50 and 200 m is not checked in pictures (needs the PC GPU); two scheduled runs were on this lane at once (01:55 and 02:55 UTC), see inbox 03:08
+- For the user: nothing to decide
+
 ## 2026-12-25 03:10 · WIP P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
 
 - Goal: P13 street detail, F1 paint: crosswalks and stop lines.

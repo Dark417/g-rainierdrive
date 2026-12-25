@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 131 / 150**
+**Done 132 / 150**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -178,12 +178,12 @@
     - [ ] `P12-F5-T1` Wingsuit: the same object with other numbers, start in the air 1,000 m above the launch (card G5) · blocked
   - [x] **P12-F6** (1/1)
     - [x] `P12-F6-T1` Play-test in the air: soaring bot in the city scene, pictures from 5 places, docs, P12 evaluation
-- [ ] **P13** (2/12)
+- [ ] **P13** (3/12)
   - [x] **P13-F0** (1/1)
     - [x] `P13-F0-T1` Faster city start: road squares of 1 km instead of 2 km (card S8 = A)
-  - [ ] **P13-F1** (1/2)
+  - [x] **P13-F1** (2/2)
     - [x] `P13-F1-T1` Road paint: one cross-section rule per street (driving lanes, parking strips), yellow centre line, white lane lines, parking lines
-    - [ ] `P13-F1-T2` Crosswalks and stop lines in towns, where 3 or more streets meet, on street ends over 25 m
+    - [x] `P13-F1-T2` Crosswalks and stop lines in towns, where 3 or more streets meet, on street ends over 25 m
   - [ ] **P13-F2** (0/2)
     - [ ] `P13-F2-T1` Street trees: 3 city kinds behind the sidewalk wall, every 12 m, none 15 m before a sign or within 1 m of a building
     - [ ] `P13-F2-T2` Street furniture: benches, bins, hydrants, bus stops, 2.2 to 2.6 m from the road, not solid

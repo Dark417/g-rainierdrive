@@ -2035,7 +2035,7 @@
       "id": "P13-F1-T2",
       "phase": "P13",
       "title": "Crosswalks and stop lines in towns, where 3 or more streets meet, on street ends over 25 m",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F1-T1"
       ],
@@ -2043,8 +2043,8 @@
       "group": "P13-F1",
       "spec": "docs/Tasks.md#p13-f1-t2",
       "check": "npx vitest run tests/unit/road-paint.test.ts",
-      "passes": false,
-      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+      "passes": true,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). | 2026-12-25 cloud (run 01:55): crossingsIn/crossingAt in road-paint.ts: towns = curbed(e) and not SIDEWALK.hard; junction = 3 or more edges; street end longer than 25 m. Band 3 m deep starting 0.5 m past the widest half width at the node, bars 0.5 m wide with 0.5 m gaps (continental), stop line 0.4 m deep 0.5 m behind it over the incoming lanes (none where a one-way street leaves); lane paint starts 0.5 m behind the stop line. Overlap: candidates of junctions up to 60 m outside the square, sorted by node and edge, greedy; a band that bends back into the junction is left out. Slice: more than 20 crossings, none overlapping. Screenshot at the start shows them. Not checked: flicker at 5, 50, 200 m in pictures (headless swiftshader only). Checks: unit 631/632 (playtest-scenarios timeout under 2-worker load; 78 s alone), e2e 73/74 (fps.spec, PC-only)."
     },
     {
       "id": "P13-F2-T1",
