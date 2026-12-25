@@ -9,6 +9,8 @@
 - So P13 is approved with S1 to S8 = A. Write the P13 tasks into docs/Tasks.md and tasks.json, then build them in order (S8 faster start first, then F1 paint, F2 trees, F3 parked cars, F4 facades, F5 review). Never idle while approved tasks remain.
 - PC-side work (road data, area data, GPU frame times, tags p11-done and p12-done) runs on the PC in separate lanes; do not take P10-F1, P10-F12 or road-data tasks.
 
+Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` section 16 and `tasks.json` (12 tasks, P13-F0-T1 to P13-F5-T2). Building them now, from P13-F0-T1. Stays open until P13-F5-T1 is done.
+
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.

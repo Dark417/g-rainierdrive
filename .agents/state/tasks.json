@@ -2002,8 +2002,187 @@
       "check": "npm run playtest",
       "passes": true,
       "notes": "2026-12-16: from the approved P12 plan (G1, G3, G4, G6 = A, G2 = B, G5 = A if F3 feels good). | 2026-12-16 cloud: no longer waits for the wingsuit (blocked on the user). | 2026-12-16 cloud: the bot is written (scenario soar-camp-muir in npm run playtest: 36,000 ticks, 0 violations, 17 s). Left: pictures, P12 evaluation. | 2026-12-16 cloud: npm run playtest PASS (soar-camp-muir 36,000 ticks, 0 violations); playtest:browser PASS, 25 pictures, five of them in the air, looked at: towns are pale patches in the aerial picture, ridges clear, forest near. Left to see: dark shards of terrain 25 to 30 km off where the sheet comes up through it. Evaluation as a self-check: no P1; 3 P2 and 5 P3. Fixed: the play-test's HUD rule in the air, landing under the floor, hanging in the air, traffic of a replay at 300 m, missing decision rows. Not confirmed: the hitch; measured in the cloud the forest is placed again in 20 to 28 ms every 120 m, under one frame of 33 ms, once 40 to 78 ms at the take-off. Open for the PC: frame time in the air. | 2026-12-16 cloud: full check on d100b37: unit 566/566, acceptance 88/88, browser 92/95 (the three PC-only). READY (self-check). | 2026-12-16 cloud: one more defect from the pictures: a terrain tile of a finer level that replaces a coarse one under the wing (up to 45 m higher at Mount Si) ended the flight; the wing now keeps its height over new land, up to 30 m. Full check on ee10516: unit 569/569, acceptance 88/88, playtest PASS, browser 91/95 (three PC-only, and the P1 load test, unsteady here and on main)."
+    },
+    {
+      "id": "P13-F0-T1",
+      "phase": "P13",
+      "title": "Faster city start: road squares of 1 km instead of 2 km (card S8 = A)",
+      "status": "todo",
+      "depends": [],
+      "tier": "hard",
+      "group": "P13-F0",
+      "spec": "docs/Tasks.md#p13-f0-t1",
+      "check": "npx playwright test tests/e2e/city.spec.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F1-T1",
+      "phase": "P13",
+      "title": "Road paint: one cross-section rule per street (driving lanes, parking strips), yellow centre line, white lane lines, parking lines",
+      "status": "todo",
+      "depends": [
+        "P13-F0-T1"
+      ],
+      "tier": "hard",
+      "group": "P13-F1",
+      "spec": "docs/Tasks.md#p13-f1-t1",
+      "check": "npx vitest run tests/unit/road-paint.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F1-T2",
+      "phase": "P13",
+      "title": "Crosswalks and stop lines in towns, where 3 or more streets meet, on street ends over 25 m",
+      "status": "todo",
+      "depends": [
+        "P13-F1-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F1",
+      "spec": "docs/Tasks.md#p13-f1-t2",
+      "check": "npx vitest run tests/unit/road-paint.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F2-T1",
+      "phase": "P13",
+      "title": "Street trees: 3 city kinds behind the sidewalk wall, every 12 m, none 15 m before a sign or within 1 m of a building",
+      "status": "todo",
+      "depends": [
+        "P13-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F2",
+      "spec": "docs/Tasks.md#p13-f2-t1",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F2-T2",
+      "phase": "P13",
+      "title": "Street furniture: benches, bins, hydrants, bus stops, 2.2 to 2.6 m from the road, not solid",
+      "status": "todo",
+      "depends": [
+        "P13-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F2",
+      "spec": "docs/Tasks.md#p13-f2-t2",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F3-T1",
+      "phase": "P13",
+      "title": "Parked cars on streets of 14 m or more, not primary, about 60 % taken; drawn as NPC cars; nearest 12 solid",
+      "status": "todo",
+      "depends": [
+        "P13-F2-T2"
+      ],
+      "tier": "hard",
+      "group": "P13-F3",
+      "spec": "docs/Tasks.md#p13-f3-t1",
+      "check": "npx vitest run tests/unit/parked.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F3-T2",
+      "phase": "P13",
+      "title": "Traffic beside parked cars: pull-over limit, stop before touching, old recordings replay unchanged",
+      "status": "todo",
+      "depends": [
+        "P13-F3-T1"
+      ],
+      "tier": "hard",
+      "group": "P13-F3",
+      "spec": "docs/Tasks.md#p13-f3-t2",
+      "check": "npx vitest run tests/unit/parked-traffic.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F4-T1",
+      "phase": "P13",
+      "title": "Facades: 4 styles within 600 m, shop fronts and doors, floors, roof edge",
+      "status": "todo",
+      "depends": [
+        "P13-F3-T2"
+      ],
+      "tier": "hard",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t1",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F4-T2",
+      "phase": "P13",
+      "title": "Gable roofs on 4-corner buildings up to 12 m (rules only, card S5 = A)",
+      "status": "todo",
+      "depends": [
+        "P13-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t2",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F4-T3",
+      "phase": "P13",
+      "title": "Facade pictures from 3 places for the user (needs PC: building data)",
+      "status": "todo",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F4",
+      "spec": "docs/Tasks.md#p13-f4-t3",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22). Needs the PC."
+    },
+    {
+      "id": "P13-F5-T1",
+      "phase": "P13",
+      "title": "Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles",
+      "status": "todo",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "normal",
+      "group": "P13-F5",
+      "spec": "docs/Tasks.md#p13-f5-t1",
+      "check": "npx vitest run tests/unit/landmarks.test.ts",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P13-F5-T2",
+      "phase": "P13",
+      "title": "Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop",
+      "status": "todo",
+      "depends": [
+        "P13-F5-T1",
+        "P13-F4-T3"
+      ],
+      "tier": "normal",
+      "group": "P13-F5",
+      "spec": "docs/Tasks.md#p13-f5-t2",
+      "check": "npm run playtest",
+      "passes": false,
+      "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
     }
   ],
-  "done": 127,
-  "total": 138
+  "done": 129,
+  "total": 150
 }

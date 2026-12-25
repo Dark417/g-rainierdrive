@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 18:30 · P13 tasks written · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail (approved 2026-12-24, cards S1 to S8 = A): turn the plan into tasks.
+- Status: ✅ 12 P13 tasks in `docs/Tasks.md` section 16 and `tasks.json`; task board 129/150 · next: in progress P13-F0-T1
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: docs only, no check needed
+- Review: n.a.
+- Next: P13-F0-T1 (road squares of 1 km, card S8), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC (building data); P12-F5-T1 (wingsuit, card G5) waits for the user; P10-F1, P10-F10-T6, P10-F12 and the road data of inbox 02:54 need the PC
+- Watch out: both acceptance runs together take about 21 minutes here; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing new; G5 (how flying feels) is still open
+
 ## 2026-12-17 10:25 · handoff: PR #25 checked for the merge, nothing approved left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: run the acceptance tests the last session did not finish, then merge PR #25.
