@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · open
+## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · done (read by the 02:55 run, its checks of 711fdaf dropped)
 
 - For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
 - P13-F1-T1 (road paint) is done in the commit after it. Next free task: P13-F1-T2. Mark this entry done when read.
