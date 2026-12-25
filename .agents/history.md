@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55 UTC) · claude/p13-plan
+- Done: P13-F3-T1 parked cars (`traffic/parked.ts`: places every 6.5 m in the parking strips of `crossSection`, 60 % taken by seed; drawn by the traffic mesh, a second pool of 12 boxes; 100 hits at 25 m/s, 0 flips, 0 through). P13-F3-T2 NPCs beside them (`TrafficAround.kerb`: pull over only to 0.4 m of a parked car, stop before one in the lane; a recording without `parked` replays with none). Unit 648/648, acceptance headless 88/88, e2e city 5/5.
+- Decisions: parked cars on town streets only; snapshot field `parked`; NPC clearance from boxes, not the 3.2 m `parked` list. See `docs/decisions.md`.
+- Next: P13-F4-T1 facades.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55 UTC) · claude/p13-plan
 - Done: its own copy of P13-F0-T1 (a faster `ROLL_FREE`) and F1-T1 dropped: the 01:55 run had pushed both while this one ran its checks. P13-F2-T1 street trees (maple, oak, cherry behind the sidewalks of town streets, `street-furniture.ts`, `trees.ts` add only). P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; 4 draw calls, not solid).
 - Decisions: trees keep 15 m from every sign on all sides; the 1 m building rule is a hook that knows only the landmarks until footprints are queryable. See `docs/decisions.md`.

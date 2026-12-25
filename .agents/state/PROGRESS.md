@@ -20,6 +20,19 @@
 
 
 
+
+## 2026-12-25 06:33 · handoff: P13-F3-T1 and F3-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F0 to F3 done; F4 facades next.
+- Status: ✅ P13-F3-T1 parked cars (d93645a) ✅ P13-F3-T2 NPCs keep 0.4 m from parked cars, pull over only as far as that allows, stop before one in their lane; old recordings without `parked` replay with none (`TrafficAround.kerb` in `vehicles.ts`, city scene); task board 136/150. Run stopped near its 2-hour limit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npm run verify:logic` 648/648 · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 (P2 lap, P4 unchanged) · `npx playwright test tests/e2e/city.spec.ts` 5/5 · `tests/unit/parked.test.ts` 4/4, `parked-traffic.test.ts` 2/2 · full e2e and browser acceptance not run
+- Review: n.a.
+- Next: P13-F4-T1 facades (tier hard): `src/engine/scenery/facades.ts` (new), `buildings.ts` add only (`appendBuilding`, `FLOOR_H` 3.2): 4 styles by kind, height and id within 600 m, parts at most 0.3 m in front of the wall; check `npx vitest run tests/unit/facades.test.ts` (8 hand-made footprints: hole, concave, 3 corners, thin; no gaps, faces outwards; cell build time at most 2x today)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: with the player on the middle line of a 14 m street NPCs do not pull over at all (offset 3.36 m > 2.4 m), so only a player in the oncoming lane tests the limit; the full unit run takes about 20 min and acceptance headless about 12 to 15 min here; fetch before every commit
+- For the user: nothing to decide. Town streets of 14 m or more now have parked cars that stop your car; NPCs keep clear of them. Say so if there are too many or too few (now about 60 % of the places)
+
 ## 2026-12-25 05:56 · WIP P13-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F3 traffic beside parked cars.
