@@ -21,6 +21,18 @@
 
 
 
+## 2026-12-25 07:00 · in progress P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.
+- Status: in progress P13-F4-T1. Steps: [ ] `src/engine/scenery/facades.ts` (pure): 4 styles by kind, height, id; bands round the outer ring (shop front, window skin, roof edge) at most 0.3 m deep, a door box [ ] `buildings.ts` add only (export `FLOOR_H`, `orientRing`) [ ] `open-data.ts`: facades of buildings in 200 m tiles within 600 m, built in slices of a few ms per frame [ ] `tests/unit/facades.test.ts` (8 footprints, no gaps, faces outwards, cell time, slice time) [ ] unit, e2e city
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 2fcceca · `npm run verify:logic` 648/648 (previous run)
+- Review: n.a.
+- Next: P13-F4-T1 as above, then P13-F4-T2 gable roofs
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data (scenery cache is on the PC): facades are tested on hand-made footprints only; fetch before every commit
+- For the user: nothing to decide
+
 ## 2026-12-25 06:33 · handoff: P13-F3-T1 and F3-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
 
 - Goal: P13 street detail (approved, S1 to S8 = A): F0 to F3 done; F4 facades next.
