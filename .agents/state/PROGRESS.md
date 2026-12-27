@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-27 08:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Every open task is blocked: Fix #26 finding 2 waits for the user's card; P13-F4-T3 needs the PC, P13-F5-T2 depends on it; P10-F1-T1 (area data) needs the PC, and P10-F1-T2, F2-T1, F2-T2, F3-T3 depend on it; P10-F12-T1/T2 are claimed by PR #27 (gemini, needs-fixes); P12-F5-T1 and P10-F10-T6 blocked as before. No user answer in INBOX or on PR #26 since 2026-12-25
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
 ## 2026-12-25 16:35 · Fix #26 round 2: second look at finding 2 (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26

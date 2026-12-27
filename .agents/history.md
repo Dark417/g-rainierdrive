@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-27 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
+- Done: session start only; every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (recommended B), or P14 approval, or a PC run.
+
 ## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55 UTC) · claude/p13-plan
 - Done: redid Fix #26 round 2 in parallel with the 14:55 run (which had made no commit for an hour); dropped its own copy when the other run pushed. New fact for finding 2: the lane fix also turns `median.test.ts` red (1st Avenue South), not only the hero drive. Docs only.
 - Decisions: none; the card in Progress now names both tests.
