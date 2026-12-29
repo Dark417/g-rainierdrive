@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 17:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #27, P10-F12, round 2): `reports/review/Codex Review PR27 2026-12-29.md`, 1 P1, 1 P2.
+
+- 1 (P1): no fallback when the GPU cannot render to a half-float target (`EXT_color_buffer_float` / `EXT_color_buffer_half_float` both missing): the scene stays blank. Check support before the composer; use the direct render path otherwise. One commit `Fix #27: <finding>`.
+- 2 (P2): `light.spec.ts:196-200` assumes hardware GL and `EXT_clip_control` from `--use-angle=d3d11`. Assert from the real renderer and extensions; run the GTAO on/off test only where reversed depth exists.
+- Mark both in the report, then label PR #27 `needs-review` again.
 ## 2026-12-24 20:45 · from PC review job (Codex) · done a3a8c45, 7d120bf
 
 **Fix these first** (PR #27, P10-F12): `reports/review/Codex Review PR27 2026-12-24.md`, 1 P1, 1 P2.
