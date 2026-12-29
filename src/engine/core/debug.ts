@@ -117,6 +117,8 @@ export interface DebugApi {
     gtaoEnabled: boolean;
     msaaSamples: number;
   } | null;
+  /** Toggle GTAO pass on/off and redraw the current frame (no-op when GTAO is not active). */
+  setGtao?(on: boolean): void;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -324,6 +326,7 @@ export interface DebugDeps {
     gtaoEnabled: boolean;
     msaaSamples: number;
   } | null;
+  setGtao?: (on: boolean) => void;
 }
 
 /**
@@ -462,6 +465,10 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       return ok;
     },
     renderInfo: () => deps.renderInfo?.() ?? null,
+    setGtao(on) {
+      deps.setGtao?.(on);
+      deps.drawFrame?.();
+    },
     setSeed() {
       throw notYet('setSeed');
     },

@@ -329,6 +329,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
       teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,
       renderInfo: view.renderInfo ? () => view.renderInfo!() : undefined,
+      setGtao: view.setGtao ? (on) => view.setGtao!(on) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

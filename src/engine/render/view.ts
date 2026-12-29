@@ -174,6 +174,8 @@ export interface View extends SceneView {
   project(worldPos: Vec3): { x: number; y: number; visible: boolean };
   /** Active renderer capabilities and S1 lighting passes (diagnostics and tests). */
   renderInfo?(): ViewRenderInfo;
+  /** Toggle GTAO ambient occlusion pass on/off without moving the camera (tests and diagnostics). */
+  setGtao?(on: boolean): void;
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -678,6 +680,9 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         gtaoEnabled: gtaoPass?.enabled ?? false,
         msaaSamples,
       };
+    },
+    setGtao(on) {
+      if (gtaoPass) gtaoPass.enabled = on;
     },
     render() {
       if (composer) {

@@ -62,15 +62,78 @@ test('shadows: the car casts a shadow to the shaded side at noon, and the shadow
   expect(errors).toEqual([]);
 });
 
-test('GTAO: contact occlusion darkens the road symmetrically beside the car even when overcast disables sun shadows', async ({ page }) => {
+test('GTAO: toggling GTAO on vs off from the same camera darkens contact areas beside the car', async ({ page }) => {
   test.setTimeout(120_000);
-  // Overcast rain turns off directional sun shadows (sun.castShadow = false), isolating GTAO contact darkening on flat asphalt.
-  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon&weather=rain${LIGHT_FULL}`, 'city');
-  const openRoad = await meanLuma(page, [0.40, 0.86, 0.425, 0.93]);
-  const besideLeft = await meanLuma(page, [0.452, 0.86, 0.465, 0.93]);
-  const besideRight = await meanLuma(page, [0.535, 0.86, 0.548, 0.93]);
-  expect(openRoad - besideLeft, `GTAO left contact darkening: open=${openRoad.toFixed(1)}, left=${besideLeft.toFixed(1)}`).toBeGreaterThan(1.5);
-  expect(openRoad - besideRight, `GTAO right contact darkening: open=${openRoad.toFixed(1)}, right=${besideRight.toFixed(1)}`).toBeGreaterThan(1.0);
+  // Overcast fog turns off directional sun shadows (sun.castShadow = false) without moving rain particles,
+  // so toggling GTAO on the paused scene compares identical geometry, lighting and camera.
+  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon&weather=fog${LIGHT_FULL}`, 'city');
+  const infoOn = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+  expect(infoOn, 'GTAO pass must be active on supporting contexts').toMatchObject({ reversedDepth: true, gtao: true, gtaoEnabled: true });
+
+  const leftBox: Box = [0.452, 0.86, 0.465, 0.93];
+  const rightBox: Box = [0.535, 0.86, 0.548, 0.93];
+  const openBox: Box = [0.35, 0.86, 0.39, 0.93];
+
+  const onLeft = await meanLuma(page, leftBox);
+  const onRight = await meanLuma(page, rightBox);
+  const onOpen = await meanLuma(page, openBox);
+
+  await page.evaluate(() => window.__rd.setGtao?.(false));
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const infoOff = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+  expect(infoOff).toMatchObject({ gtao: true, gtaoEnabled: false });
+
+  const offLeft = await meanLuma(page, leftBox);
+  const offRight = await meanLuma(page, rightBox);
+  const offOpen = await meanLuma(page, openBox);
+
+  const deltaLeft = offLeft - onLeft;
+  const deltaRight = offRight - onRight;
+  const deltaOpen = offOpen - onOpen;
+  expect(deltaLeft, `GTAO left same-camera darkening: on=${onLeft.toFixed(2)}, off=${offLeft.toFixed(2)}`).toBeGreaterThan(1.5);
+  expect(deltaRight, `GTAO right same-camera darkening: on=${onRight.toFixed(2)}, off=${offRight.toFixed(2)}`).toBeGreaterThan(1.5);
+  expect(deltaLeft, `contact darkening (${deltaLeft.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
+  expect(deltaRight, `contact darkening (${deltaRight.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
+
+  // Turning GTAO back on restores the original contact darkening from the same camera.
+  await page.evaluate(() => window.__rd.setGtao?.(true));
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const restoredLeft = await meanLuma(page, leftBox);
+  expect(Math.abs(restoredLeft - onLeft), `restored=${restoredLeft.toFixed(2)} vs on=${onLeft.toFixed(2)}`).toBeLessThan(0.5);
+  expect(errors).toEqual([]);
+});
+
+test('EXT_clip_control fallback: falls back to logarithmic depth without GTAO and renders cleanly with 0 errors', async ({ page }) => {
+  test.setTimeout(120_000);
+  // Hide EXT_clip_control before WebGL context creation to exercise the non-reversed-depth fallback path.
+  await page.addInitScript(() => {
+    const patch = (proto: { getExtension?: (name: string) => unknown } | undefined) => {
+      if (!proto?.getExtension) return;
+      const orig = proto.getExtension;
+      proto.getExtension = function (name: string) {
+        if (name === 'EXT_clip_control') return null;
+        return orig.call(this, name);
+      };
+    };
+    patch(window.WebGL2RenderingContext?.prototype);
+    patch(window.WebGLRenderingContext?.prototype);
+  });
+
+  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city');
+  const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+  expect(info).toMatchObject({ reversedDepth: false, logarithmicDepth: true, gtao: false, gtaoEnabled: false });
+
+  // Scene still renders with noon sky and directional shadow on the fallback path.
+  const sky = await meanLuma(page, [0.35, 0.04, 0.65, 0.14]);
+  expect(sky, 'fallback noon sky brightness').toBeGreaterThan(150);
+
+  // Toggling GTAO is a true no-op on the fallback path (no GTAOPass created).
+  const box: Box = [0.452, 0.86, 0.465, 0.93];
+  const before = await meanLuma(page, box);
+  await page.evaluate(() => window.__rd.setGtao?.(false));
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const after = await meanLuma(page, box);
+  expect(Math.abs(after - before), `fallback GTAO toggle delta: before=${before.toFixed(2)}, after=${after.toFixed(2)}`).toBeLessThan(0.01);
   expect(errors).toEqual([]);
 });
 

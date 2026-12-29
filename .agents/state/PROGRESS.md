@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 16:54 · Fix #27 (P2): same-camera GTAO on/off and EXT_clip_control fallback tests · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review finding P2 (`reports/review/Codex Review PR27 2026-12-24.md`) — compare GTAO on vs off from the same camera, add an `EXT_clip_control` fallback test, prove red with GTAO removed then green.
+- Status: ✅ P2 fixed: added add-only `setGtao(on)` on `View` + `DebugApi`, rewrote the GTAO test in `tests/e2e/light.spec.ts` to compare GTAO on vs off on identical pixels from the same paused camera (`weather=fog`, overcast with no moving rain, checking both left/right contact darkening > 1.5 luma and stronger than open-road delta, plus restore), and added a dedicated `EXT_clip_control` fallback test (`reversedDepth: false, logarithmicDepth: true, gtao: false`, 0 errors, bright sky, no-op toggle). Verified RED with `composer.addPass(gtaoPass)` commented out (`on=51.04, off=51.04, delta=0`, expected `> 1.5`), then GREEN on both D3D11 (5/5) and SwiftShader (5/5). ⬜ Next: update review report + inbox, run full verify, label PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check without `composer.addPass(gtaoPass)` failed with `on=51.04, off=51.04, delta=0`; restored: D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green (50.0 s); SwiftShader `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green (1.2 m)
+- Review: needs-fixes (PR #27, both P1 & P2 fixed; full verify next before `needs-review`)
+- Next: mark both findings in `reports/review/Codex Review PR27 2026-12-24.md`, mark inbox entry done, run full `npm run verify` (vitest `--maxWorkers=4`), push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` while other jobs run on this PC
+- For the user: none
+
 ## 2026-12-29 16:50 · Fix #27 (P1): cut per-frame render cost on software WebGL · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #27 review findings (`reports/review/Codex Review PR27 2026-12-24.md`: P1 software-GL fps regression, P2 GTAO test + `EXT_clip_control` fallback test), run full verify, and relabel PR #27 `needs-review`.
