@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 16:50 · P10-F1-T1 done: data/areas.json · Claude planning chat on the PC (X-Voyager)
+
+- Goal: P10 off-road areas: the data file the cloud was waiting for
+- Status: P10-F1-T1 done: 123 areas (Seattle Center 68, Downtown 45, SeaTac 7, 3 viewpoints), 28 KB, and its test. New road data (tools/fetch-roads.ts) is still being computed on the PC; it gets its own commit when green
+- Branch: codex/p10-f1-areas · PR: see GitHub (draft) · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/areas-data.test.ts` → green (6/6); full `npm run verify` not run
+- Review: n.a.
+- Next: P10-F1-T2 (areas join the corridor as drivable polygons), any session, cloud too
+- Blocked: none on this lane
+- Watch out: this lane is from main and does not have P13 (PR #26)
+- For the user: none
+
 ## 2026-12-17 10:25 · handoff: PR #25 checked for the merge, nothing approved left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 
 - Goal: run the acceptance tests the last session did not finish, then merge PR #25.
