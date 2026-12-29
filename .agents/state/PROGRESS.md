@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 17:53 · Fix #27 (round 2 P2): derive light.spec expectations from actual WebGL capabilities · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 2 finding 2 (P2) in `reports/review/Codex Review PR27 2026-12-29.md` — stop inferring hardware GL or `EXT_clip_control` from `process.platform` / `--use-angle=d3d11`; derive expectations from the real WebGL2 renderer and extensions, and run the GTAO on/off comparison only where reversed depth is supported.
+- Status: ✅ Round 2 P2 fixed: removed `IS_SWIFTSHADER`/`LIGHT_FULL` environment guessing from `tests/e2e/light.spec.ts`, added `probeWebGlCaps(page)` + `expectedRenderInfo(caps, forceFullLight)` to inspect the actual WebGL2 renderer string, `EXT_clip_control`, `EXT_color_buffer_float`, `EXT_color_buffer_half_float`, and `MAX_SAMPLES`; gated the GTAO on/off pixel comparison on `expected.reversedDepth` (and AA transition check on `expected.msaaSamples > 0`), passed `&light=full` explicitly on S1 feature tests, and added a regression test simulating an unexpected software WebGL fallback on Windows without `RD_SWIFTSHADER=1`. Verified RED before the fix (old `IS_SWIFTSHADER` branch expected `softwareGl: false, fullLight: true, reversedDepth: true, gtao: true` while app fell back to software direct render), then GREEN on both D3D11 (7/7) and SwiftShader (7/7). ⬜ Next: run full `npm run verify`, mark report and inbox, push, relabel PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check before fix failed on `unexpected software WebGL fallback`; after fix: D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green (1.0 m); SwiftShader `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green (1.4 m)
+- Review: needs-fixes (PR #27 round 2: both P1 and P2 fixed; full verify next)
+- Next: mark findings in `reports/review/Codex Review PR27 2026-12-29.md` and `.agents/state/INBOX.md`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2026-12-29 17:49 · Fix #27 (round 2 P1): fall back to direct render without renderable half-float target · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #27 review round 2 finding 1 (P1) in `reports/review/Codex Review PR27 2026-12-29.md` — check half-float colour-attachment support (`EXT_color_buffer_float` / `EXT_color_buffer_half_float`) before enabling `EffectComposer` and fall back to the direct render path otherwise.

@@ -1,12 +1,60 @@
 // P10-F12-T2 (Detail Plan S1): shadows within 150 m following the car, GTAO ambient occlusion, tone mapping, and antialiasing.
 import { expect, test, type Page } from '@playwright/test';
 
-// On software WebGL (Linux CI or RD_SWIFTSHADER=1), the default path skips shadows/GTAO/MSAA for speed;
-// pass light=full only there so the S1 pass tests still exercise real shadows, GTAO and MSAA instead of skipping.
-const IS_SWIFTSHADER = process.platform !== 'win32' || process.env.RD_SWIFTSHADER === '1';
-const LIGHT_FULL = IS_SWIFTSHADER ? '&light=full' : '';
-
 type Box = [number, number, number, number];
+
+interface WebGlCaps {
+  renderer: string;
+  softwareGl: boolean;
+  hasClipControl: boolean;
+  hasColorBufferFloat: boolean;
+  hasHalfFloatTarget: boolean;
+  maxSamples: number;
+}
+
+async function probeWebGlCaps(page: Page): Promise<WebGlCaps> {
+  return page.evaluate(() => {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    if (!gl) {
+      return {
+        renderer: '',
+        softwareGl: false,
+        hasClipControl: false,
+        hasColorBufferFloat: false,
+        hasHalfFloatTarget: false,
+        maxSamples: 0,
+      };
+    }
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null) ?? gl.getParameter(gl.RENDERER) ?? '');
+    const softwareGl = /swiftshader|llvmpipe|softpipe|basic render driver|software/i.test(renderer);
+    const hasClipControl = Boolean(gl.getExtension('EXT_clip_control'));
+    const hasColorBufferFloat = Boolean(gl.getExtension('EXT_color_buffer_float'));
+    const hasHalfFloatTarget = hasColorBufferFloat || Boolean(gl.getExtension('EXT_color_buffer_half_float'));
+    const maxSamples = Number(gl.getParameter(gl.MAX_SAMPLES) ?? 0);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { renderer, softwareGl, hasClipControl, hasColorBufferFloat, hasHalfFloatTarget, maxSamples };
+  });
+}
+
+function expectedRenderInfo(caps: WebGlCaps, forceFullLight = false) {
+  const fullLight = !caps.softwareGl || forceFullLight;
+  const composer = fullLight && caps.hasHalfFloatTarget;
+  const reversedDepth = composer && caps.hasClipControl;
+  const msaaSamples = composer && caps.hasColorBufferFloat ? Math.min(caps.softwareGl ? 2 : 4, caps.maxSamples) : 0;
+  return {
+    softwareGl: caps.softwareGl,
+    fullLight,
+    composer,
+    reversedDepth,
+    logarithmicDepth: !reversedDepth,
+    shadows: fullLight,
+    gtao: reversedDepth,
+    gtaoEnabled: reversedDepth,
+    msaaSamples,
+  };
+}
 
 async function meanLuma(page: Page, [x0, y0, x1, y1]: Box): Promise<number> {
   return page.evaluate(([a, b, c, d]) => {
@@ -40,7 +88,7 @@ async function openScene(page: Page, url: string, expected: string): Promise<str
 test('shadows: the car casts a shadow to the shaded side at noon, and the shadow follows the car past 150 m', async ({ page }) => {
   test.setTimeout(120_000);
   // At noon (azimuth 121 deg ESE, car facing north -z), the car's shadow falls onto the ground just to its left (-x).
-  const errors = await openScene(page, `/?scene=physics&tiles=off&time=noon${LIGHT_FULL}`, 'physics');
+  const errors = await openScene(page, '/?scene=physics&tiles=off&time=noon&light=full', 'physics');
   // Sample symmetric ground strips right beside the car (car spans x = 0.47..0.53 at y = 0.85..0.95).
   const leftShadow = await meanLuma(page, [0.445, 0.85, 0.465, 0.94]);
   const rightSunlit = await meanLuma(page, [0.535, 0.85, 0.555, 0.94]);
@@ -48,7 +96,7 @@ test('shadows: the car casts a shadow to the shaded side at noon, and the shadow
 
   // Teleport > 8 km south in city scene (well beyond the 150 m shadow frustum and past a floating-origin shift):
   // the shadow frustum must follow the car so a shadow is still cast beside it.
-  errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city')));
+  errors.push(...(await openScene(page, '/?scene=city&tiles=off&time=noon&light=full', 'city')));
   await page.evaluate(() => {
     window.__rd.teleport('i5');
     window.__rd.pause();
@@ -66,40 +114,44 @@ test('GTAO: toggling GTAO on vs off from the same camera darkens contact areas b
   test.setTimeout(120_000);
   // Overcast fog turns off directional sun shadows (sun.castShadow = false) without moving rain particles,
   // so toggling GTAO on the paused scene compares identical geometry, lighting and camera.
-  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon&weather=fog${LIGHT_FULL}`, 'city');
+  const errors = await openScene(page, '/?scene=city&tiles=off&time=noon&weather=fog&light=full', 'city');
+  const caps = await probeWebGlCaps(page);
+  const expected = expectedRenderInfo(caps, true);
   const infoOn = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
-  expect(infoOn, 'GTAO pass must be active on supporting contexts').toMatchObject({ reversedDepth: true, gtao: true, gtaoEnabled: true });
+  expect(infoOn, 'renderInfo must match actual WebGL capabilities').toMatchObject(expected);
 
-  const leftBox: Box = [0.452, 0.86, 0.465, 0.93];
-  const rightBox: Box = [0.535, 0.86, 0.548, 0.93];
-  const openBox: Box = [0.35, 0.86, 0.39, 0.93];
+  if (expected.reversedDepth) {
+    const leftBox: Box = [0.452, 0.86, 0.465, 0.93];
+    const rightBox: Box = [0.535, 0.86, 0.548, 0.93];
+    const openBox: Box = [0.35, 0.86, 0.39, 0.93];
 
-  const onLeft = await meanLuma(page, leftBox);
-  const onRight = await meanLuma(page, rightBox);
-  const onOpen = await meanLuma(page, openBox);
+    const onLeft = await meanLuma(page, leftBox);
+    const onRight = await meanLuma(page, rightBox);
+    const onOpen = await meanLuma(page, openBox);
 
-  await page.evaluate(() => window.__rd.setGtao?.(false));
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  const infoOff = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
-  expect(infoOff).toMatchObject({ gtao: true, gtaoEnabled: false });
+    await page.evaluate(() => window.__rd.setGtao?.(false));
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const infoOff = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+    expect(infoOff).toMatchObject({ gtao: true, gtaoEnabled: false });
 
-  const offLeft = await meanLuma(page, leftBox);
-  const offRight = await meanLuma(page, rightBox);
-  const offOpen = await meanLuma(page, openBox);
+    const offLeft = await meanLuma(page, leftBox);
+    const offRight = await meanLuma(page, rightBox);
+    const offOpen = await meanLuma(page, openBox);
 
-  const deltaLeft = offLeft - onLeft;
-  const deltaRight = offRight - onRight;
-  const deltaOpen = offOpen - onOpen;
-  expect(deltaLeft, `GTAO left same-camera darkening: on=${onLeft.toFixed(2)}, off=${offLeft.toFixed(2)}`).toBeGreaterThan(1.5);
-  expect(deltaRight, `GTAO right same-camera darkening: on=${onRight.toFixed(2)}, off=${offRight.toFixed(2)}`).toBeGreaterThan(1.5);
-  expect(deltaLeft, `contact darkening (${deltaLeft.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
-  expect(deltaRight, `contact darkening (${deltaRight.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
+    const deltaLeft = offLeft - onLeft;
+    const deltaRight = offRight - onRight;
+    const deltaOpen = offOpen - onOpen;
+    expect(deltaLeft, `GTAO left same-camera darkening: on=${onLeft.toFixed(2)}, off=${offLeft.toFixed(2)}`).toBeGreaterThan(1.5);
+    expect(deltaRight, `GTAO right same-camera darkening: on=${onRight.toFixed(2)}, off=${offRight.toFixed(2)}`).toBeGreaterThan(1.5);
+    expect(deltaLeft, `contact darkening (${deltaLeft.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
+    expect(deltaRight, `contact darkening (${deltaRight.toFixed(2)}) > open road delta (${deltaOpen.toFixed(2)})`).toBeGreaterThan(deltaOpen + 1.0);
 
-  // Turning GTAO back on restores the original contact darkening from the same camera.
-  await page.evaluate(() => window.__rd.setGtao?.(true));
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  const restoredLeft = await meanLuma(page, leftBox);
-  expect(Math.abs(restoredLeft - onLeft), `restored=${restoredLeft.toFixed(2)} vs on=${onLeft.toFixed(2)}`).toBeLessThan(0.5);
+    // Turning GTAO back on restores the original contact darkening from the same camera.
+    await page.evaluate(() => window.__rd.setGtao?.(true));
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const restoredLeft = await meanLuma(page, leftBox);
+    expect(Math.abs(restoredLeft - onLeft), `restored=${restoredLeft.toFixed(2)} vs on=${onLeft.toFixed(2)}`).toBeLessThan(0.5);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -119,7 +171,7 @@ test('EXT_clip_control fallback: falls back to logarithmic depth without GTAO an
     patch(window.WebGLRenderingContext?.prototype);
   });
 
-  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city');
+  const errors = await openScene(page, '/?scene=city&tiles=off&time=noon&light=full', 'city');
   const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
   expect(info).toMatchObject({ reversedDepth: false, logarithmicDepth: true, gtao: false, gtaoEnabled: false });
 
@@ -153,7 +205,7 @@ test('half-float target fallback: falls back to direct render without composer w
     patch(window.WebGLRenderingContext?.prototype);
   });
 
-  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city');
+  const errors = await openScene(page, '/?scene=city&tiles=off&time=noon&light=full', 'city');
   const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
   expect(info).toMatchObject({
     composer: false,
@@ -178,9 +230,11 @@ test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without c
   const skyBox: Box = [0.35, 0.04, 0.65, 0.14];
   const skies: number[] = [];
   for (const time of ['noon', '16:00', '22:00']) {
-    errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=${time}${LIGHT_FULL}`, 'city')));
+    errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=${time}&light=full`, 'city')));
     skies.push(await meanLuma(page, skyBox));
     if (time === 'noon') {
+      const caps = await probeWebGlCaps(page);
+      const expected = expectedRenderInfo(caps, true);
       // Check antialiasing: scan across the diagonal white road edge lines in the lower half of the viewport
       // and confirm smooth intermediate luma transition pixels exist between dark asphalt and bright white line.
       const aa = await page.evaluate(() => {
@@ -215,7 +269,9 @@ test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without c
         return { smoothTransitions, clippedSky };
       });
       expect(aa.clippedSky, 'noon sky should not hard-clip to pure white under NeutralToneMapping').toBe(0);
-      expect(aa.smoothTransitions, 'diagonal road edge lines should have anti-aliased intermediate pixels').toBeGreaterThan(20);
+      if (expected.msaaSamples > 0) {
+        expect(aa.smoothTransitions, 'diagonal road edge lines should have anti-aliased intermediate pixels').toBeGreaterThan(20);
+      }
     }
   }
   expect(skies[0], `noon sky ${skies[0].toFixed(1)} > dusk ${skies[1].toFixed(1)}`).toBeGreaterThan(skies[1] + 10);
@@ -224,18 +280,35 @@ test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without c
   expect(errors).toEqual([]);
 });
 
-test('default renderer path matches hardware vs software WebGL capability', async ({ page }) => {
-  test.setTimeout(120_000);
+async function assertDefaultPath(page: Page): Promise<void> {
   const errors = await openScene(page, '/?scene=physics&tiles=off&time=noon', 'physics');
+  const caps = await probeWebGlCaps(page);
   const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
   expect(info).not.toBeNull();
-  if (IS_SWIFTSHADER) {
-    expect(info).toMatchObject({ softwareGl: true, fullLight: false, shadows: false, gtao: false, msaaSamples: 0, logarithmicDepth: true });
-  } else {
-    expect(info).toMatchObject({ softwareGl: false, fullLight: true, shadows: true, reversedDepth: true, gtao: true });
-    expect(info!.msaaSamples).toBeGreaterThanOrEqual(4);
-  }
+  expect(info, `default path for renderer="${caps.renderer}"`).toMatchObject(expectedRenderInfo(caps, false));
   const sky = await meanLuma(page, [0.35, 0.04, 0.65, 0.14]);
   expect(sky, 'noon sky rendered cleanly on default path').toBeGreaterThan(150);
   expect(errors).toEqual([]);
+}
+
+test('default renderer path matches actual WebGL renderer and extensions', async ({ page }) => {
+  test.setTimeout(120_000);
+  await assertDefaultPath(page);
+});
+
+test('default renderer path handles unexpected software WebGL fallback without RD_SWIFTSHADER', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const patch = (proto: { getParameter?: (pname: number) => unknown } | undefined) => {
+      if (!proto?.getParameter) return;
+      const orig = proto.getParameter;
+      proto.getParameter = function (pname: number) {
+        if (pname === 0x9246 || pname === 0x1f01) return 'Google SwiftShader';
+        return orig.call(this, pname);
+      };
+    };
+    patch(window.WebGL2RenderingContext?.prototype);
+    patch(window.WebGLRenderingContext?.prototype);
+  });
+  await assertDefaultPath(page);
 });
