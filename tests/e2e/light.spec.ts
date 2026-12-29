@@ -137,6 +137,41 @@ test('EXT_clip_control fallback: falls back to logarithmic depth without GTAO an
   expect(errors).toEqual([]);
 });
 
+test('half-float target fallback: falls back to direct render without composer when half-float colour targets are unsupported', async ({ page }) => {
+  test.setTimeout(120_000);
+  // Hide both EXT_color_buffer_float and EXT_color_buffer_half_float before WebGL context creation so RGBA16F is not color-renderable.
+  await page.addInitScript(() => {
+    const patch = (proto: { getExtension?: (name: string) => unknown } | undefined) => {
+      if (!proto?.getExtension) return;
+      const orig = proto.getExtension;
+      proto.getExtension = function (name: string) {
+        if (name === 'EXT_color_buffer_float' || name === 'EXT_color_buffer_half_float') return null;
+        return orig.call(this, name);
+      };
+    };
+    patch(window.WebGL2RenderingContext?.prototype);
+    patch(window.WebGLRenderingContext?.prototype);
+  });
+
+  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city');
+  const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+  expect(info).toMatchObject({
+    composer: false,
+    reversedDepth: false,
+    logarithmicDepth: true,
+    gtao: false,
+    gtaoEnabled: false,
+    msaaSamples: 0,
+  });
+
+  // Scene renders directly with visible noon sky and ground instead of a blank incomplete framebuffer.
+  const sky = await meanLuma(page, [0.35, 0.04, 0.65, 0.14]);
+  expect(sky, 'half-float fallback noon sky brightness').toBeGreaterThan(150);
+  const road = await meanLuma(page, [0.35, 0.85, 0.45, 0.94]);
+  expect(road, 'half-float fallback road brightness').toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});
+
 test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without clipping and diagonal road lines are smoothed', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];

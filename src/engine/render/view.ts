@@ -62,6 +62,11 @@ function isSoftwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext): boole
   return /swiftshader|llvmpipe|softpipe|basic render driver|software/i.test(name);
 }
 
+/** Checks whether WebGL2 can render into an RGBA16F (HalfFloatType) colour attachment. */
+function hasRenderableHalfFloat(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  return Boolean(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+}
+
 export interface ViewOptions {
   /** Force the full S1 pipeline (shadows, GTAO, MSAA) even on software WebGL (used by lighting tests under SwiftShader). */
   fullLight?: boolean;
@@ -70,6 +75,7 @@ export interface ViewOptions {
 export interface ViewRenderInfo {
   softwareGl: boolean;
   fullLight: boolean;
+  composer: boolean;
   reversedDepth: boolean;
   logarithmicDepth: boolean;
   shadows: boolean;
@@ -202,24 +208,30 @@ export function createRoadMaterial(color: number): MeshLambertMaterial {
 }
 
 export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig, opts?: ViewOptions): View {
-  // Probe the WebGL2 renderer string before constructing WebGLRenderer so software rasterisers (SwiftShader, llvmpipe)
-  // can skip EffectComposer/MSAA/GTAO/shadows and keep logarithmicDepthBuffer on the 24-bit default depth buffer.
+  // Probe the WebGL2 renderer string and half-float colour target support before constructing WebGLRenderer so
+  // software rasterisers (SwiftShader, llvmpipe) or contexts without renderable RGBA16F fall back to the direct
+  // render path with logarithmicDepthBuffer on the 24-bit default depth buffer.
   const probedGl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, alpha: false, stencil: false });
   const probedSw = probedGl ? isSoftwareGl(probedGl) : false;
-  const fullLight = !probedSw || opts?.fullLight === true;
+  const probedHalfFloat = probedGl ? hasRenderableHalfFloat(probedGl) : false;
+  const wantFullLight = !probedSw || opts?.fullLight === true;
+  const wantComposer = wantFullLight && probedHalfFloat;
   // preserveDrawingBuffer: the F9 report reads the canvas back.
   // reversedDepthBuffer keeps early-Z tests and full precision across 0.2 m..220 km when paired with Float32 composer
-  // depth and EXT_clip_control, falling back to logarithmicDepthBuffer otherwise (and on the direct software-GL path).
+  // depth and EXT_clip_control, falling back to logarithmicDepthBuffer otherwise (and on the direct render path).
   const renderer = new WebGLRenderer({
     canvas,
     context: probedGl ?? undefined,
     antialias: false,
     preserveDrawingBuffer: true,
-    reversedDepthBuffer: fullLight,
+    reversedDepthBuffer: wantComposer,
     logarithmicDepthBuffer: true,
   });
-  const sw = probedGl ? probedSw : isSoftwareGl(renderer.getContext());
+  const gl = renderer.getContext();
+  const sw = probedGl ? probedSw : isSoftwareGl(gl);
+  const halfFloatTarget = probedGl ? probedHalfFloat : hasRenderableHalfFloat(gl);
   const useFullLight = !sw || opts?.fullLight === true;
+  const useComposer = useFullLight && halfFloatTarget;
   const shadowMapSize = sw ? 512 : 2048;
   const gtaoScale = sw ? 0.25 : 0.5;
   renderer.shadowMap.enabled = useFullLight;
@@ -281,12 +293,13 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   updateSunShadow(0, 0, 0);
 
   // Post-processing pipeline (Detail Plan S1): MSAA with Float32 reversed depth -> GTAO (reusing scene depth) -> OutputPass (NeutralToneMapping).
-  // Skipped on software WebGL by default so Linux CI / SwiftShader stays fast (direct renderer.render with NeutralToneMapping).
-  const msaaSamples = useFullLight ? Math.min(sw ? 2 : 4, renderer.capabilities.maxSamples || 0) : 0;
+  // Skipped on software WebGL by default or when RGBA16F colour targets are unsupported (direct renderer.render with NeutralToneMapping).
+  const hasFloatMsaa = Boolean(gl.getExtension('EXT_color_buffer_float'));
+  const msaaSamples = useComposer && hasFloatMsaa ? Math.min(sw ? 2 : 4, renderer.capabilities.maxSamples || 0) : 0;
   let composer: EffectComposer | null = null;
   let gtaoPass: GTAOPass | null = null;
   let outputPass: OutputPass | null = null;
-  if (useFullLight) {
+  if (useComposer) {
     const makeComposerTarget = (): WebGLRenderTarget => {
       const depth = new DepthTexture(1, 1);
       depth.format = DepthFormat;
@@ -673,6 +686,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       return {
         softwareGl: sw,
         fullLight: useFullLight,
+        composer: composer !== null,
         reversedDepth: renderer.capabilities.reversedDepthBuffer,
         logarithmicDepth: renderer.capabilities.logarithmicDepthBuffer,
         shadows: renderer.shadowMap.enabled,
@@ -685,8 +699,8 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       if (gtaoPass) gtaoPass.enabled = on;
     },
     render() {
+      if (renderer.shadowMap.enabled) syncShadows(scene);
       if (composer) {
-        syncShadows(scene);
         composer.render();
       } else {
         renderer.render(scene, camera);

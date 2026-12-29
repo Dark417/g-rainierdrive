@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 17:49 · Fix #27 (round 2 P1): fall back to direct render without renderable half-float target · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 2 finding 1 (P1) in `reports/review/Codex Review PR27 2026-12-29.md` — check half-float colour-attachment support (`EXT_color_buffer_float` / `EXT_color_buffer_half_float`) before enabling `EffectComposer` and fall back to the direct render path otherwise.
+- Status: ✅ Round 2 P1 fixed: `createView` now probes `EXT_color_buffer_float || EXT_color_buffer_half_float` before creating `WebGLRenderer`/`EffectComposer`, skips the composer (keeping `logarithmicDepthBuffer: true`, `reversedDepthBuffer: false`, `msaaSamples: 0`, `gtao: false`, and running `syncShadows` before direct `renderer.render` when shadows are on) when neither extension is available, and limits MSAA on `RGBA16F` targets to contexts with `EXT_color_buffer_float`; added add-only `composer: boolean` to `ViewRenderInfo`. Added regression test in `tests/e2e/light.spec.ts` hiding both extensions: verified RED before the fix (`reversedDepth: true, gtao: true, msaaSamples: 4`), then GREEN after the fix (`composer: false, reversedDepth: false, logarithmicDepth: true, gtao: false, msaaSamples: 0`, noon sky > 150, road > 20, 0 errors). ⬜ Next: round 2 P2 (`light.spec.ts` expectations from real WebGL renderer and extensions).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check before fix failed on `half-float target fallback`; after fix: `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts -g "half-float target fallback"` 1/1 green (12.0 s)
+- Review: needs-fixes (PR #27 round 2: P1 fixed, P2 next)
+- Next: Fix #27 round 2 P2 — derive `light.spec.ts` default-path and GTAO expectations from actual WebGL renderer and extensions
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2026-12-29 17:08 · handoff: Fix #27 P1 & P2 done, full verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: fix both findings of `reports/review/Codex Review PR27 2026-12-24.md` (P1 software-GL fps regression, P2 GTAO on/off + `EXT_clip_control` fallback tests), run full verify, and relabel PR #27 `needs-review`.
