@@ -16,6 +16,19 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 23:58 · P10-F1-T2 done: areas join the corridor · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F1: parking lots and viewpoints drivable, with walls
+- Status: P10-F1-T2 done. `buildCorridor` add-only option `areas` (layered only) and field `areaGroups`; `createCityWorld(data, h, areas?)` in `roads.ts` loads `data/areas.json` (not `city-scene.ts`). 9 of 123 areas join: only where a soft street or its sidewalk reaches the outline; no SeaTac lot (ramps only), not Kerry Park (no road reaches it), not Vista House (bridge)
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/off-road-areas.test.ts` → green (4/4); unit 634/634, acceptance P0-P9 88/88, `npm run health-check` 200/200, e2e 73/74 (`fps.spec.ts` red: PC GPU only)
+- Review: n.a.
+- Next: P10-F2-T1 building collision (static boxes for footprints touching a drivable area, per road chunk, capped)
+- Blocked: none on this lane
+- Watch out: the PC pushes new road data (`data/*-roads.json`, `data/*-heights.json`) to this branch in its own commit: do not edit those files, pull before every push; with new road data recheck which areas join (test names 3 lots by id). Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable, because the road data has no alleys or driveways; adding `service` roads to the road tool would open most lots (a P10 F1 follow-up, your call)
+
+
 ## 2026-12-29 22:55 · start mark P10-F1-T2 · Claude Code (cloud, scheduled run)
 
 - Goal: P10 F1/F2: off-road areas drivable, then building collision

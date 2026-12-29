@@ -1401,15 +1401,15 @@
       "id": "P10-F1-T2",
       "phase": "P10",
       "title": "Areas join the corridor as drivable polygons with walls; headless drive into 3 areas and back",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F1-T1"
       ],
       "tier": "hard",
       "group": "P10-F1",
       "check": "npx vitest run tests/unit/off-road-areas.test.ts",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. | 2026-12-29 cloud: done. 9 of 123 areas join (6 Seattle Center lots, 2 Downtown lots, Crater Lake Rim Village): an area joins where its outline overlaps a soft road or its 2.8 m sidewalk strip, and is left out where a hard road (motorway, ramp, bridge, tunnel, other layer) or another surface group comes within 2 m. No SeaTac lot joins (only ramps reach them); Kerry Park and 102 lots are out: no road in the data reaches them (alleys, driveways missing). Height: 1/d^2-weighted mean of the overlapped roads' centre-line heights, equal to the road on the road. Mesh: 2 m cells after the strip (road mesh unchanged to the bit), drawn in sidewalk colour. Check 4/4: drives into Diamond Parking 243503391, U-Park #001 240457611, U-Park #090 239699013 and back, 0 violations of INVARIANTS_P2. Unit 634/634, acceptance P0-P9 88/88, health-check 200/200, e2e 73/74 (fps.spec.ts red, PC only). City start +0.3 s (6.6 -> 6.9 s in this container)."
     },
     {
       "id": "P10-F2-T1",
