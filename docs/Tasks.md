@@ -1625,3 +1625,73 @@
 - **目标**：试玩和阶段评审（P13 Plan 第 8 节）。
 - **验收**：F1 到 F5 的检查和所有锁定测试绿；试玩 PASS；报告里有中午、黄昏、夜晚的切片图；评审由 PC 上另一家模型做；你在 Space Needle 周围开车、步行 10 分钟后打 `p13-done`。
 - **检查命令**：`npm run playtest`
+
+## 17. P14 更多区域
+
+> 2026-12-29 拆，依据已批准的 `docs/proposals/P14 Plan.md`（用户：Z0 = A 更多区域，Z1 = A 顺序 Downtown、SeaTac、Paradise，Z2 = A 大道上不停车，Z3 = B PC 重新拿楼的 tag，Z4 = A 自己的朴素字，Z5 = B 灯光并行；inbox 2026-12-29 16:55）。lane `claude/p14-f1-zones`，叠在 `claude/p13-plan` 上。风格和 P13 一样：低多边形、纯色、运行时生成。每个地标最多 15,000 个三角形，按颜色合并（`mergeByColor`）。云上看不到地标（它们是景色缓存的一层），所以图都在 PC 上拍。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P14-F1-T1 | Pike Place Market 的街角：沿 Pike Place 的拱廊，Pike Street 尽头屋顶上的市场招牌（自己的朴素字，没有 logo）和钟 | P13-F5-T1 | Sonnet | P14-F1 |
+| P14-F1-T2 | Great Wheel：42 个吊舱、成对的辐条、灯环，按颜色合并 | P14-F1-T1 | Sonnet | P14-F1 |
+| P14-F1-T3 | Downtown 和 Pike Place 中午、黄昏、夜晚的图（needs PC） | P14-F1-T2 | Sonnet | P14-F1 |
+| P14-F2-T1 | SeaTac 航站楼：玻璃正面、停车楼、送客路的雨棚（离路面至少 5 m）；下面的 OSM 盒子不画 | P14-F1-T2 | Sonnet | P14-F2 |
+| P14-F2-T2 | SeaTac 中午、黄昏、夜晚的图（needs PC） | P14-F2-T1 | Sonnet | P14-F2 |
+| P14-F3-T1 | Paradise：Paradise Inn 和游客中心在真实的位置，屋顶有雪；没有模型在路上 | P14-F2-T1 | Sonnet | P14-F3 |
+| P14-F3-T2 | Paradise 中午、黄昏、夜晚的图（needs PC） | P14-F3-T1 | Sonnet | P14-F3 |
+| P14-F4-T1 | 楼的 tag（Z3 = B）：PC 重新拿楼，带 `roof:shape`、`building:material`、`building:colour`（缓存多 3 个可选字段）；立面和屋顶有就用 | P13-F4-T2 | Opus | P14-F4 |
+| P14-F4-T2 | 区域检查和 P14 评审：PC 上每个区域的帧时间和内存（25 ms、1.5 GB）、试玩 PASS、另一家模型评审；你每个区域开 5 分钟 | P14-F1-T3、P14-F2-T2、P14-F3-T2、P14-F4-T1 | Sonnet | P14-F4 |
+
+### P14-F1-T1
+
+- **目标**：`landmarks.ts` 加 P14 的地标（只加）：Pike Street 和 Pike Place 交叉口西边的街角楼，屋顶上招牌和钟面朝 Pike Street；沿 Pike Place 西南边的拱廊（店面、柱子、雨棚）。今天的 `pike-place` 模型不动。
+- **验收**：`tests/unit/pike-place.test.ts`（新）：最多 15,000 个三角形，一种颜色一个 mesh；没有一个部件在路面上；招牌面朝从 Pike Street 来的车（夹角 20° 内），离路口 10 到 40 m；招牌上的字是自己画的（canvas，没有图片文件）。`landmarks.test.ts`、`landmark-clear.test.ts` 不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts`
+
+### P14-F1-T2
+
+- **目标**：`greatWheelParts()` 更细：42 个吊舱、成对的辐条、轮缘上的灯环；`mergeByColor`。
+- **验收**：`tests/unit/great-wheel.test.ts`（新）：42 个吊舱都在轮缘上、都在底座之上；最多 15,000 个三角形；`landmarks.test.ts` 不改仍绿（高 53 到 62 m，半径 26 到 32 m）。
+- **检查命令**：`npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts`
+
+### P14-F1-T3
+
+- **目标**：Downtown 和 Pike Place 的试玩截图（needs PC：要景色缓存）。
+- **验收**：中午、黄昏、夜晚的图在试玩报告里，你看过，再开始 F2 的图。
+- **检查命令**：`npm run playtest:browser`
+
+### P14-F2-T1
+
+- **目标**：SeaTac 航站楼（真实的轮廓位置，像 Needle 一样把下面的 OSM 盒子去掉）：玻璃正面、停车楼、送客路上的雨棚，画在路墙高度之上，车从下面过。
+- **验收**：`tests/unit/seatac-terminal.test.ts`（新）：雨棚处处离路面至少 5 m；墙、柱子不在路上；最多 15,000 个三角形；P2 的一圈和 SeaTac 传送开车的锁定测试不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts`
+
+### P14-F2-T2
+
+- **目标**：SeaTac 的截图（needs PC）。
+- **验收**：中午、黄昏、夜晚的图在试玩报告里，你看过。
+- **检查命令**：`npm run playtest:browser`
+
+### P14-F3-T1
+
+- **目标**：Paradise Inn 和 Henry M. Jackson 游客中心，在真实的位置，屋顶有雪（颜色是那里地面的雪色）。
+- **验收**：`tests/unit/paradise.test.ts`（新）：hero 路线的终点离 inn 50 到 150 m；没有一个部件在路面上；最多 15,000 个三角形。
+- **检查命令**：`npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts`
+
+### P14-F3-T2
+
+- **目标**：Paradise 的截图（needs PC）。
+- **验收**：中午、黄昏、夜晚的图在试玩报告里，你看过。
+- **检查命令**：`npm run playtest:browser`
+
+### P14-F4-T1
+
+- **目标**：楼的缓存多 3 个可选字段（`roofShape`、`material`、`colour`），PC 跑 `npm run fetch:scenery` 重新拿；`facades.ts` 和人字顶有 tag 就用 tag，没有就用今天的规则。
+- **验收**：`tests/unit/facades.test.ts` 加：旧缓存（没有字段）画出来逐位不变；有 `roof:shape=flat` 的小楼没有人字顶；有 `building:colour` 的楼用那个颜色。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+### P14-F4-T2
+
+- **目标**：区域检查和阶段评审（P14 Plan 第 7 节）。
+- **验收**：F1 到 F3 的检查和所有锁定测试绿；PC 量过每个区域最多 25 ms、1.5 GB；试玩 PASS；另一家模型在 PC 上评审；你每个区域开 5 分钟后打 `p14-done`。
+- **检查命令**：`npm run playtest`

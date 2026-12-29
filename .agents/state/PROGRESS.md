@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 23:05 · P14 tasks + start mark P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29, Z0 = A ... Z5 = B): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: in progress P14-F1-T1. Steps: ✅ P14 tasks in `docs/Tasks.md` section 17 and `tasks.json`; ⬜ `pikePlaceCornerParts` (corner block, sign with canvas lettering, clock, arcade) in `landmarks.ts`; ⬜ `tests/unit/pike-place.test.ts`; ⬜ wire into `city-scene.ts`; ⬜ checks green, commit
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: 09073a1 · `npm run verify` not run (docs only so far)
+- Review: n.a.
+- Next: P14-F1-T1, then P14-F1-T2 (Great Wheel), P14-F2-T1 (SeaTac terminal), P14-F3-T1 (Paradise)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (Fix #26 finding 2) is fixed by another session on claude/p13-plan: this lane does not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): the cloud checks counts and bounds, pictures come from the PC
+- For the user: none
+
 ## 2026-12-29 22:50 · Fix #26 finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26, then P14 (approved 2026-12-29)

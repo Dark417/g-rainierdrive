@@ -2181,8 +2181,146 @@
       "check": "npm run playtest",
       "passes": false,
       "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P14-F1-T1",
+      "phase": "P14",
+      "title": "Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles",
+      "status": "todo",
+      "depends": [
+        "P13-F5-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t1",
+      "check": "npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F1-T2",
+      "phase": "P14",
+      "title": "Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t2",
+      "check": "npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F1-T3",
+      "phase": "P14",
+      "title": "Downtown and Pike Place pictures at noon, dusk and night (needs PC: landmarks are a layer of the scenery cache)",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t3",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F2-T1",
+      "phase": "P14",
+      "title": "SeaTac terminal: glass front, parking garage, drop-off road canopy at least 5 m above the road; OSM boxes under it left out",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P14-F2",
+      "spec": "docs/Tasks.md#p14-f2-t1",
+      "check": "npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F2-T2",
+      "phase": "P14",
+      "title": "SeaTac pictures at noon, dusk and night (needs PC)",
+      "status": "todo",
+      "depends": [
+        "P14-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F2",
+      "spec": "docs/Tasks.md#p14-f2-t2",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F3-T1",
+      "phase": "P14",
+      "title": "Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road",
+      "status": "todo",
+      "depends": [
+        "P14-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F3",
+      "spec": "docs/Tasks.md#p14-f3-t1",
+      "check": "npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F3-T2",
+      "phase": "P14",
+      "title": "Paradise pictures at noon, dusk and night (needs PC)",
+      "status": "todo",
+      "depends": [
+        "P14-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F3",
+      "spec": "docs/Tasks.md#p14-f3-t2",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F4-T1",
+      "phase": "P14",
+      "title": "Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present",
+      "status": "todo",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "hard",
+      "group": "P14-F4",
+      "spec": "docs/Tasks.md#p14-f4-t1",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F4-T2",
+      "phase": "P14",
+      "title": "Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T3",
+        "P14-F2-T2",
+        "P14-F3-T2",
+        "P14-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F4",
+      "spec": "docs/Tasks.md#p14-f4-t2",
+      "check": "npm run playtest",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
     }
   ],
-  "done": 129,
-  "total": 150
+  "done": 139,
+  "total": 159
 }

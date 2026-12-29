@@ -1,6 +1,8 @@
 # P14 Plan (proposal)
 
-> **Waits for the user**: first card Z0 (more zones, or stop), after you have looked at the P13 pictures and driven round the Space Needle. Then cards Z1 to Z5 in section 6. Written 2026-12-25 by a cloud run, when every cloud task of P13 was done. Planning only: no code and no tasks until the cards are answered.
+> **Approved 2026-12-29** (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B). Tasks: `docs/Tasks.md` section 17. Lane `claude/p14-f1-zones`, stacked on `claude/p13-plan` (not from `main` as section 4 says: the user asked not to wait for PR #26).
+>
+> Was: **Waits for the user**: first card Z0 (more zones, or stop), after you have looked at the P13 pictures and driven round the Space Needle. Then cards Z1 to Z5 in section 6. Written 2026-12-25 by a cloud run, when every cloud task of P13 was done. Planning only: no code and no tasks until the cards are answered.
 >
 > The Detail Plan ends with "after S3 the user looks and decides: more zones, or stop" (card D2 = A: Space Needle slice first, then Downtown + Pike Place, SeaTac, Paradise). This page says what "more zones" would be, so that you can answer both in one go.
 

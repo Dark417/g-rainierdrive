@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 139 / 150**
+**Done 139 / 159**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -197,3 +197,17 @@
   - [ ] **P13-F5** (1/2)
     - [x] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
     - [ ] `P13-F5-T2` Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop
+- [ ] **P14** (0/9)
+  - [ ] **P14-F1** (0/3)
+    - [ ] `P14-F1-T1` Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles
+    - [ ] `P14-F1-T2` Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles
+    - [ ] `P14-F1-T3` Downtown and Pike Place pictures at noon, dusk and night (needs PC: landmarks are a layer of the scenery cache)
+  - [ ] **P14-F2** (0/2)
+    - [ ] `P14-F2-T1` SeaTac terminal: glass front, parking garage, drop-off road canopy at least 5 m above the road; OSM boxes under it left out
+    - [ ] `P14-F2-T2` SeaTac pictures at noon, dusk and night (needs PC)
+  - [ ] **P14-F3** (0/2)
+    - [ ] `P14-F3-T1` Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road
+    - [ ] `P14-F3-T2` Paradise pictures at noon, dusk and night (needs PC)
+  - [ ] **P14-F4** (0/2)
+    - [ ] `P14-F4-T1` Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present
+    - [ ] `P14-F4-T2` Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone
