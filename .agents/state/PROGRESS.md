@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 22:50 · Fix #26 finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26, then P14 (approved 2026-12-29)
+- Status: in progress Fix #26 finding 2 (card = B). Steps: ⬜ apply the WIP patch (NPC lanes from `crossSection`); ⬜ `trafficOff` in the scene context for `hero-drive.test.ts` and `median.test.ts`; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`; ⬜ P14 tasks, lane `claude/p14-f1-zones`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun yet
+- Review: needs-fixes (finding 2 in progress; finding 1 fixed)
+- Next: Fix #26 finding 2, then write the P14 tasks
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: none
+
 ## 2026-12-29 21:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 20:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
