@@ -3,6 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open
+
+**The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.
+
+- Measured: raw heights of 5th Avenue before University Street climb evenly (47.6, 48.6, 49.8, 50.1 m), but the built road is at 49.11 m 11 m before the junction and 50.10 m in it: 0.7 m up within 3 m. The car hits that step at 21.9 m/s, drops to 18 and flies.
+- Cause: `src/engine/world/profile.ts` step 4. The +-30 m smoothing window is cut at the ends of the edge on one side only (30 m back, 11 m ahead), so on every slope the points next to a junction are pulled down (or up) and the road jumps back at the node.
+- Tried: a window as long on both sides (`half = min(30, a[k], a[n] - a[k])`). With it and card B the hero drive is green, 168 km with 0 violations. **Not ready**: 14 other unit tests go red that are green on the branch: `corridor-real` (every node passable), `motorcycle` (whole loop), `on-foot-exit` (2), `on-foot-scene` (3), `replay-jumps` (3), `replay-on-foot` (2), `replay-traffic`, `median` (one of 24 crossings, 1st Avenue South at 1128, 2411: upright 0.943, wanted 0.95; the same spot alone gives 0.992 or more).
+- Patch, card B + NPC lanes + the window: `reports/review/Fix 26 Round 2 Finding 2 WIP 2.patch` (replaces the first WIP patch).
+- To do: start with `corridor-real` (which nodes, what height now), find why the start at the Space Needle changes, and make the fix hold for all of them (for example change only the points next to a node, or limit the change where edges meet). No threshold changes, no locked tests. A row in `docs/decisions.md`. Then the full `npm run verify`, all locked acceptance tests, mark finding 2, label PR #26 `needs-review`.
+- If it cannot be made green within one session: write down what is left and a card; do not push it red.
+
 ## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
 
 - **Card "NPC lanes vs tests that drive through traffic" = B.** The user picked "B 这两个测试关掉车流 (Recommended)": `hero-drive.test.ts` and the median test run with NPC traffic off (unit tests only, no locked test). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, finish finding 2, `npm run verify`, mark the report, label PR #26 `needs-review`.
