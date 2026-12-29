@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 23:25 · Fix #26 finding 2: card B rechecked, still blocked · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26; P14 (approved 2026-12-29) goes on in the stacked lane `claude/p14-f1-zones`
+- Status: ⬜ Fix #26 finding 2 blocked again. Rechecked (manual run 23:15 UTC): without the lanes patch, with traffic off only, `hero-drive.test.ts` fails the same way at the same tick (2.57 m, tick 5956), so the red is the road crest, not finding 2; PR #26 not labelled `needs-review` (verify cannot be green). Card B applied (patch updated, kept out of the branch): `median.test.ts` and `npc-lanes.test.ts` green, `hero-drive.test.ts` red with traffic off too ("ride height 2.57 m ... for 30 ticks", tick 5956, 47.60866 -122.33373, 5th Avenue and University Street). The crest in the road heights throws the bot whatever the NPC lanes; on `main` it passes only because NPCs slow the bot first
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change on the branch); with the patch: `npx vitest run tests/unit/npc-lanes.test.ts tests/unit/median.test.ts tests/unit/hero-drive.test.ts tests/unit/boundaries.test.ts` → 7/8, hero drive red
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on card "hero drive crest" below; with D: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, the bot eases off before a crest it reads from the route heights ahead (`src/engine/testkit/bots.ts`), `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: card "hero drive crest" (card B did not make it green): A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (PC; real fix, finding 2 waits for the next PC road run); D = the bot reads the route's heights ahead and eases off before a crest, as it already does on steep climbs (cloud, about 10 lines in `bots.ts`, every bot drive changes a little: rerun all playtests and acceptance); C = reject finding 2, NPC lanes stay as they are. Recommendation: A if the PC road run is within a week, else D now and A later. Answer in `.agents/state/INBOX.md` or on PR #26
+
 ## 2026-12-29 23:00 · Fix #26 finding 2: card B tried, hero drive still red · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26; P14 (approved 2026-12-29) goes on in the stacked lane `claude/p14-f1-zones`
