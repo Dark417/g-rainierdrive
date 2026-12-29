@@ -55,12 +55,27 @@ const SHADOW_DIST = 400;
 const GTAO_FADE_START_M = 100;
 const GTAO_FADE_END_M = 180;
 
-/** Detects software WebGL rasterisers (SwiftShader, llvmpipe) to use lighter buffer sizes while keeping every lighting pass active. */
-function isSoftwareGl(renderer: WebGLRenderer): boolean {
-  const gl = renderer.getContext();
+/** Detects software WebGL rasterisers (SwiftShader, llvmpipe) to skip heavy post-processing/shadow passes by default. */
+function isSoftwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String((ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null) ?? gl.getParameter(gl.RENDERER) ?? '');
   return /swiftshader|llvmpipe|softpipe|basic render driver|software/i.test(name);
+}
+
+export interface ViewOptions {
+  /** Force the full S1 pipeline (shadows, GTAO, MSAA) even on software WebGL (used by lighting tests under SwiftShader). */
+  fullLight?: boolean;
+}
+
+export interface ViewRenderInfo {
+  softwareGl: boolean;
+  fullLight: boolean;
+  reversedDepth: boolean;
+  logarithmicDepth: boolean;
+  shadows: boolean;
+  gtao: boolean;
+  gtaoEnabled: boolean;
+  msaaSamples: number;
 }
 
 export interface BoxSpec {
@@ -157,6 +172,8 @@ export interface View extends SceneView {
   cameraPos(): Vec3;
   /** Projects a world-space point (m) to CSS canvas pixels; `visible` = in front of camera and inside viewport. */
   project(worldPos: Vec3): { x: number; y: number; visible: boolean };
+  /** Active renderer capabilities and S1 lighting passes (diagnostics and tests). */
+  renderInfo?(): ViewRenderInfo;
   render(): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -182,22 +199,29 @@ export function createRoadMaterial(color: number): MeshLambertMaterial {
   return new MeshLambertMaterial({ color, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1 });
 }
 
-export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig): View {
+export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraConfig, opts?: ViewOptions): View {
+  // Probe the WebGL2 renderer string before constructing WebGLRenderer so software rasterisers (SwiftShader, llvmpipe)
+  // can skip EffectComposer/MSAA/GTAO/shadows and keep logarithmicDepthBuffer on the 24-bit default depth buffer.
+  const probedGl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, alpha: false, stencil: false });
+  const probedSw = probedGl ? isSoftwareGl(probedGl) : false;
+  const fullLight = !probedSw || opts?.fullLight === true;
   // preserveDrawingBuffer: the F9 report reads the canvas back.
-  // reversedDepthBuffer keeps early-Z tests and full precision across 0.2 m..220 km when EXT_clip_control exists,
-  // falling back to logarithmicDepthBuffer only where it does not.
+  // reversedDepthBuffer keeps early-Z tests and full precision across 0.2 m..220 km when paired with Float32 composer
+  // depth and EXT_clip_control, falling back to logarithmicDepthBuffer otherwise (and on the direct software-GL path).
   const renderer = new WebGLRenderer({
     canvas,
+    context: probedGl ?? undefined,
     antialias: false,
     preserveDrawingBuffer: true,
-    reversedDepthBuffer: true,
+    reversedDepthBuffer: fullLight,
     logarithmicDepthBuffer: true,
   });
-  const sw = isSoftwareGl(renderer);
+  const sw = probedGl ? probedSw : isSoftwareGl(renderer.getContext());
+  const useFullLight = !sw || opts?.fullLight === true;
   const shadowMapSize = sw ? 512 : 2048;
   const gtaoScale = sw ? 0.25 : 0.5;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = sw ? PCFShadowMap : PCFSoftShadowMap;
+  renderer.shadowMap.enabled = useFullLight;
+  if (useFullLight) renderer.shadowMap.type = sw ? PCFShadowMap : PCFSoftShadowMap;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.12;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -209,16 +233,18 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   scene.add(ambient);
   const sunDir = new Vector3(50, 100, 30).normalize();
   const sun = new DirectionalLight(0xffffff, 1.2);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-  sun.shadow.camera.left = -SHADOW_RANGE;
-  sun.shadow.camera.right = SHADOW_RANGE;
-  sun.shadow.camera.top = SHADOW_RANGE;
-  sun.shadow.camera.bottom = -SHADOW_RANGE;
-  sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = SHADOW_DIST * 2 + 100;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.08;
+  sun.castShadow = useFullLight;
+  if (useFullLight) {
+    sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    sun.shadow.camera.left = -SHADOW_RANGE;
+    sun.shadow.camera.right = SHADOW_RANGE;
+    sun.shadow.camera.top = SHADOW_RANGE;
+    sun.shadow.camera.bottom = -SHADOW_RANGE;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = SHADOW_DIST * 2 + 100;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.08;
+  }
   sun.position.copy(sunDir).multiplyScalar(SHADOW_DIST);
   scene.add(sun, sun.target);
   const chase = createChaseCamera(cameraConfig);
@@ -233,6 +259,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   const worldUp = new Vector3(0, 1, 0);
   const updateSunShadow = (fx: number, fy: number, fz: number): void => {
     lastFocus.set(fx, fy, fz);
+    if (!useFullLight) return;
     shadowRight.crossVectors(worldUp, sunDir);
     if (shadowRight.lengthSq() < 1e-6) shadowRight.set(1, 0, 0);
     else shadowRight.normalize();
@@ -252,75 +279,81 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
   updateSunShadow(0, 0, 0);
 
   // Post-processing pipeline (Detail Plan S1): MSAA with Float32 reversed depth -> GTAO (reusing scene depth) -> OutputPass (NeutralToneMapping).
-  const msaaSamples = Math.min(sw ? 2 : 4, renderer.capabilities.maxSamples || 0);
-  const makeComposerTarget = (): WebGLRenderTarget => {
-    const depth = new DepthTexture(1, 1);
-    depth.format = DepthFormat;
-    depth.type = FloatType;
-    return new WebGLRenderTarget(1, 1, {
-      type: HalfFloatType,
-      samples: msaaSamples,
-      stencilBuffer: false,
-      depthTexture: depth,
-      resolveDepthBuffer: true,
-      storeMultisampledDepthBuffer: true,
-    });
-  };
-  const composer = new EffectComposer(renderer, makeComposerTarget());
-  composer.renderTarget2.dispose();
-  composer.renderTarget2 = makeComposerTarget();
-  composer.readBuffer = composer.renderTarget2;
-  composer.addPass(new RenderPass(scene, camera));
-
-  const useGtao = renderer.capabilities.reversedDepthBuffer;
-  const gtaoPass = useGtao ? new GTAOPass(scene, camera, 1, 1) : null;
-  if (gtaoPass && composer.renderTarget1.depthTexture) {
-    gtaoPass.output = GTAOPass.OUTPUT.Default;
-    gtaoPass.blendIntensity = 0.65;
-    // Fade GTAO smoothly to 1.0 past GTAO_FADE_START_M..GTAO_FADE_END_M and skip distant pixels (> GTAO_FADE_END_M),
-    // keeping distant fog and far mountains untouched while saving GPU work.
-    gtaoPass.gtaoMaterial.fragmentShader = gtaoPass.gtaoMaterial.fragmentShader
-      .replace(
-        'vec3 viewPos = getViewPosition(vUv, depth);',
-        `vec3 viewPos = getViewPosition(vUv, depth);\n\t\t\tif (-viewPos.z > ${GTAO_FADE_END_M}.0) { discard; return; }`,
-      )
-      .replace(
-        'gl_FragColor = FRAGMENT_OUTPUT;',
-        `ao = mix(ao, 1.0, smoothstep(${GTAO_FADE_START_M}.0, ${GTAO_FADE_END_M}.0, -viewPos.z));\n\t\t\tgl_FragColor = FRAGMENT_OUTPUT;`,
-      );
-    gtaoPass.updateGtaoMaterial({
-      radius: 1.8,
-      distanceExponent: 1.6,
-      thickness: 2.0,
-      distanceFallOff: 1.0,
-      scale: 1.1,
-      samples: sw ? 8 : 12,
-      screenSpaceRadius: false,
-    });
-    gtaoPass.updatePdMaterial({
-      lumaPhi: 10,
-      depthPhi: 2,
-      normalPhi: 3,
-      radius: sw ? 3 : 5,
-      rings: 2,
-      samples: sw ? 4 : 8,
-    });
-    gtaoPass.setGBuffer(composer.renderTarget1.depthTexture);
-    const gt = gtaoPass as unknown as { normalRenderTarget?: WebGLRenderTarget };
-    gt.normalRenderTarget?.dispose();
-    gt.normalRenderTarget = undefined;
-    const origGtaoRender = gtaoPass.render.bind(gtaoPass);
-    gtaoPass.render = (r, wb, rb, dt, mask) => {
-      if (rb.depthTexture) {
-        gtaoPass.gtaoMaterial.uniforms.tDepth.value = rb.depthTexture;
-        gtaoPass.pdMaterial.uniforms.tDepth.value = rb.depthTexture;
-      }
-      origGtaoRender(r, wb, rb, dt, mask);
+  // Skipped on software WebGL by default so Linux CI / SwiftShader stays fast (direct renderer.render with NeutralToneMapping).
+  const msaaSamples = useFullLight ? Math.min(sw ? 2 : 4, renderer.capabilities.maxSamples || 0) : 0;
+  let composer: EffectComposer | null = null;
+  let gtaoPass: GTAOPass | null = null;
+  let outputPass: OutputPass | null = null;
+  if (useFullLight) {
+    const makeComposerTarget = (): WebGLRenderTarget => {
+      const depth = new DepthTexture(1, 1);
+      depth.format = DepthFormat;
+      depth.type = FloatType;
+      return new WebGLRenderTarget(1, 1, {
+        type: HalfFloatType,
+        samples: msaaSamples,
+        stencilBuffer: false,
+        depthTexture: depth,
+        resolveDepthBuffer: true,
+        storeMultisampledDepthBuffer: true,
+      });
     };
-    composer.addPass(gtaoPass);
+    composer = new EffectComposer(renderer, makeComposerTarget());
+    composer.renderTarget2.dispose();
+    composer.renderTarget2 = makeComposerTarget();
+    composer.readBuffer = composer.renderTarget2;
+    composer.addPass(new RenderPass(scene, camera));
+
+    const useGtao = renderer.capabilities.reversedDepthBuffer;
+    gtaoPass = useGtao ? new GTAOPass(scene, camera, 1, 1) : null;
+    if (gtaoPass && composer.renderTarget1.depthTexture) {
+      gtaoPass.output = GTAOPass.OUTPUT.Default;
+      gtaoPass.blendIntensity = 0.65;
+      // Fade GTAO smoothly to 1.0 past GTAO_FADE_START_M..GTAO_FADE_END_M and skip distant pixels (> GTAO_FADE_END_M),
+      // keeping distant fog and far mountains untouched while saving GPU work.
+      gtaoPass.gtaoMaterial.fragmentShader = gtaoPass.gtaoMaterial.fragmentShader
+        .replace(
+          'vec3 viewPos = getViewPosition(vUv, depth);',
+          `vec3 viewPos = getViewPosition(vUv, depth);\n\t\t\tif (-viewPos.z > ${GTAO_FADE_END_M}.0) { discard; return; }`,
+        )
+        .replace(
+          'gl_FragColor = FRAGMENT_OUTPUT;',
+          `ao = mix(ao, 1.0, smoothstep(${GTAO_FADE_START_M}.0, ${GTAO_FADE_END_M}.0, -viewPos.z));\n\t\t\tgl_FragColor = FRAGMENT_OUTPUT;`,
+        );
+      gtaoPass.updateGtaoMaterial({
+        radius: 1.8,
+        distanceExponent: 1.6,
+        thickness: 2.0,
+        distanceFallOff: 1.0,
+        scale: 1.1,
+        samples: sw ? 8 : 12,
+        screenSpaceRadius: false,
+      });
+      gtaoPass.updatePdMaterial({
+        lumaPhi: 10,
+        depthPhi: 2,
+        normalPhi: 3,
+        radius: sw ? 3 : 5,
+        rings: 2,
+        samples: sw ? 4 : 8,
+      });
+      gtaoPass.setGBuffer(composer.renderTarget1.depthTexture);
+      const gt = gtaoPass as unknown as { normalRenderTarget?: WebGLRenderTarget };
+      gt.normalRenderTarget?.dispose();
+      gt.normalRenderTarget = undefined;
+      const origGtaoRender = gtaoPass.render.bind(gtaoPass);
+      gtaoPass.render = (r, wb, rb, dt, mask) => {
+        if (rb.depthTexture) {
+          gtaoPass!.gtaoMaterial.uniforms.tDepth.value = rb.depthTexture;
+          gtaoPass!.pdMaterial.uniforms.tDepth.value = rb.depthTexture;
+        }
+        origGtaoRender(r, wb, rb, dt, mask);
+      };
+      composer.addPass(gtaoPass);
+    }
+    outputPass = new OutputPass();
+    composer.addPass(outputPass);
   }
-  const outputPass = new OutputPass();
-  composer.addPass(outputPass);
 
   /** Tags newly added opaque lit meshes for shadows (terrain & flat road chunks receive only; objects cast and receive). */
   const syncShadows = (obj: Object3D): void => {
@@ -408,8 +441,9 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       sun.color.setRGB(...e.sun.color);
       sun.intensity = e.sun.intensity;
       sunDir.set(e.sun.direction.x, e.sun.direction.y, e.sun.direction.z).normalize();
-      sun.castShadow = e.sun.intensity > 0.2 && e.overcast === null;
-      updateSunShadow(lastFocus.x, lastFocus.y, lastFocus.z);
+      sun.castShadow = useFullLight && e.sun.intensity > 0.2 && e.overcast === null;
+      if (useFullLight) updateSunShadow(lastFocus.x, lastFocus.y, lastFocus.z);
+      else sun.position.copy(sunDir).multiplyScalar(SHADOW_DIST);
       for (const [mat, base] of lineMats) mat.color.copy(base).multiplyScalar(e.unlit);
       headlight.visible = e.lamps;
       headlight.intensity = HEADLIGHT.candela * (1 - 0.8 * e.unlit); // by day (rain, fog) hardly more than the daylight
@@ -633,9 +667,25 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       const visible = v.z >= -1 && v.z <= 1 && x >= 0 && x <= w && y >= 0 && y <= h;
       return { x, y, visible };
     },
+    renderInfo() {
+      return {
+        softwareGl: sw,
+        fullLight: useFullLight,
+        reversedDepth: renderer.capabilities.reversedDepthBuffer,
+        logarithmicDepth: renderer.capabilities.logarithmicDepthBuffer,
+        shadows: renderer.shadowMap.enabled,
+        gtao: gtaoPass !== null,
+        gtaoEnabled: gtaoPass?.enabled ?? false,
+        msaaSamples,
+      };
+    },
     render() {
-      syncShadows(scene);
-      composer.render();
+      if (composer) {
+        syncShadows(scene);
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
     },
     resize(width, height) {
       const pr = pixelRatio();
@@ -643,18 +693,20 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      composer.setPixelRatio(pr);
-      composer.setSize(width, height);
+      if (composer) {
+        composer.setPixelRatio(pr);
+        composer.setSize(width, height);
+      }
       if (gtaoPass) {
         gtaoPass.setSize(Math.max(1, Math.round(width * pr * gtaoScale)), Math.max(1, Math.round(height * pr * gtaoScale)));
       }
     },
     dispose() {
       gtaoPass?.dispose();
-      outputPass.dispose();
-      composer.renderTarget1.depthTexture?.dispose();
-      composer.renderTarget2.depthTexture?.dispose();
-      composer.dispose();
+      outputPass?.dispose();
+      composer?.renderTarget1.depthTexture?.dispose();
+      composer?.renderTarget2.depthTexture?.dispose();
+      composer?.dispose();
       renderer.dispose();
     },
   };

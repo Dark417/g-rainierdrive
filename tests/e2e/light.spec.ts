@@ -1,6 +1,11 @@
 // P10-F12-T2 (Detail Plan S1): shadows within 150 m following the car, GTAO ambient occlusion, tone mapping, and antialiasing.
 import { expect, test, type Page } from '@playwright/test';
 
+// On software WebGL (Linux CI or RD_SWIFTSHADER=1), the default path skips shadows/GTAO/MSAA for speed;
+// pass light=full only there so the S1 pass tests still exercise real shadows, GTAO and MSAA instead of skipping.
+const IS_SWIFTSHADER = process.platform !== 'win32' || process.env.RD_SWIFTSHADER === '1';
+const LIGHT_FULL = IS_SWIFTSHADER ? '&light=full' : '';
+
 type Box = [number, number, number, number];
 
 async function meanLuma(page: Page, [x0, y0, x1, y1]: Box): Promise<number> {
@@ -35,7 +40,7 @@ async function openScene(page: Page, url: string, expected: string): Promise<str
 test('shadows: the car casts a shadow to the shaded side at noon, and the shadow follows the car past 150 m', async ({ page }) => {
   test.setTimeout(120_000);
   // At noon (azimuth 121 deg ESE, car facing north -z), the car's shadow falls onto the ground just to its left (-x).
-  const errors = await openScene(page, '/?scene=physics&tiles=off&time=noon', 'physics');
+  const errors = await openScene(page, `/?scene=physics&tiles=off&time=noon${LIGHT_FULL}`, 'physics');
   // Sample symmetric ground strips right beside the car (car spans x = 0.47..0.53 at y = 0.85..0.95).
   const leftShadow = await meanLuma(page, [0.445, 0.85, 0.465, 0.94]);
   const rightSunlit = await meanLuma(page, [0.535, 0.85, 0.555, 0.94]);
@@ -43,7 +48,7 @@ test('shadows: the car casts a shadow to the shaded side at noon, and the shadow
 
   // Teleport > 8 km south in city scene (well beyond the 150 m shadow frustum and past a floating-origin shift):
   // the shadow frustum must follow the car so a shadow is still cast beside it.
-  errors.push(...(await openScene(page, '/?scene=city&tiles=off&time=noon', 'city')));
+  errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=noon${LIGHT_FULL}`, 'city')));
   await page.evaluate(() => {
     window.__rd.teleport('i5');
     window.__rd.pause();
@@ -60,7 +65,7 @@ test('shadows: the car casts a shadow to the shaded side at noon, and the shadow
 test('GTAO: contact occlusion darkens the road symmetrically beside the car even when overcast disables sun shadows', async ({ page }) => {
   test.setTimeout(120_000);
   // Overcast rain turns off directional sun shadows (sun.castShadow = false), isolating GTAO contact darkening on flat asphalt.
-  const errors = await openScene(page, '/?scene=city&tiles=off&time=noon&weather=rain', 'city');
+  const errors = await openScene(page, `/?scene=city&tiles=off&time=noon&weather=rain${LIGHT_FULL}`, 'city');
   const openRoad = await meanLuma(page, [0.40, 0.86, 0.425, 0.93]);
   const besideLeft = await meanLuma(page, [0.452, 0.86, 0.465, 0.93]);
   const besideRight = await meanLuma(page, [0.535, 0.86, 0.548, 0.93]);
@@ -75,7 +80,7 @@ test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without c
   const skyBox: Box = [0.35, 0.04, 0.65, 0.14];
   const skies: number[] = [];
   for (const time of ['noon', '16:00', '22:00']) {
-    errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=${time}`, 'city')));
+    errors.push(...(await openScene(page, `/?scene=city&tiles=off&time=${time}${LIGHT_FULL}`, 'city')));
     skies.push(await meanLuma(page, skyBox));
     if (time === 'noon') {
       // Check antialiasing: scan across the diagonal white road edge lines in the lower half of the viewport
@@ -118,5 +123,21 @@ test('tone mapping and antialiasing: noon/dusk/night stay well-exposed without c
   expect(skies[0], `noon sky ${skies[0].toFixed(1)} > dusk ${skies[1].toFixed(1)}`).toBeGreaterThan(skies[1] + 10);
   expect(skies[1], `dusk sky ${skies[1].toFixed(1)} > night ${skies[2].toFixed(1)}`).toBeGreaterThan(skies[2] + 20);
   expect(skies[2], `night sky ${skies[2].toFixed(1)}`).toBeLessThan(50);
+  expect(errors).toEqual([]);
+});
+
+test('default renderer path matches hardware vs software WebGL capability', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await openScene(page, '/?scene=physics&tiles=off&time=noon', 'physics');
+  const info = await page.evaluate(() => window.__rd.renderInfo?.() ?? null);
+  expect(info).not.toBeNull();
+  if (IS_SWIFTSHADER) {
+    expect(info).toMatchObject({ softwareGl: true, fullLight: false, shadows: false, gtao: false, msaaSamples: 0, logarithmicDepth: true });
+  } else {
+    expect(info).toMatchObject({ softwareGl: false, fullLight: true, shadows: true, reversedDepth: true, gtao: true });
+    expect(info!.msaaSamples).toBeGreaterThanOrEqual(4);
+  }
+  const sky = await meanLuma(page, [0.35, 0.04, 0.65, 0.14]);
+  expect(sky, 'noon sky rendered cleanly on default path').toBeGreaterThan(150);
   expect(errors).toEqual([]);
 });

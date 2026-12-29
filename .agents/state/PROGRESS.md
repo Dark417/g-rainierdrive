@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 16:50 · Fix #27 (P1): cut per-frame render cost on software WebGL · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review findings (`reports/review/Codex Review PR27 2026-12-24.md`: P1 software-GL fps regression, P2 GTAO test + `EXT_clip_control` fallback test), run full verify, and relabel PR #27 `needs-review`.
+- Status: ✅ P1 fixed: `createView` now probes WebGL2 renderer string before constructing `WebGLRenderer`; on software WebGL (SwiftShader/llvmpipe) it skips `EffectComposer`, `GTAOPass`, MSAA, and the shadow map by default and renders directly with `logarithmicDepthBuffer` + `NeutralToneMapping`. Added `?light=full` (`ViewOptions.fullLight`) and add-only `renderInfo()` so `light.spec.ts` still exercises shadows/GTAO/AA under SwiftShader while verifying the default software path. SwiftShader `fps.spec.ts` uncapped rate improved from 4.04 fps (before) to 40.10 fps (after, ~10× faster, back to pre-S1 baseline). ⬜ P2 next (GTAO on/off from same camera + `EXT_clip_control` fallback test).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts`: 4.04 fps before -> 40.10 fps after (PC-only 55 fps target); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 4/4 green; D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts tests/e2e/light.spec.ts` 5/5 green
+- Review: needs-fixes (PR #27, fixing P1 first, then P2)
+- Next: Fix #27 P2 — compare GTAO on vs off from the same camera, add `EXT_clip_control` fallback test, prove red without GTAO then green
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` while other jobs run on this PC
+- For the user: none
+
 ## 2026-12-24 19:26 · handoff: P10-F12-T1 & T2 done, PC-only tests & verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: finish lane `gemini/p10-f12-frames` (Detail Plan S0 `P10-F12-T1`, S1 `P10-F12-T2`, PC-only `fps.spec.ts` + P2 browser acceptance tests, full verify, label PR #27 `needs-review`).
