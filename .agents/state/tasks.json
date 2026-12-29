@@ -2231,7 +2231,7 @@
       "id": "P14-F2-T1",
       "phase": "P14",
       "title": "SeaTac terminal: glass front, parking garage, drop-off road canopy at least 5 m above the road; OSM boxes under it left out",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F1-T2"
       ],
@@ -2239,8 +2239,8 @@
       "group": "P14-F2",
       "spec": "docs/Tasks.md#p14-f2-t1",
       "check": "npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts",
-      "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `createSeatacTerminal` (add only, `landmarks.ts`; drawn in `city-scene.ts`). From the road data: Air Cargo Road runs along the front, Departures Drive (the drop-off) 12 to 16 m east of it, both bend round the garage. `seatac-terminal`: 11 segments along Air Cargo Road (12 points, 47.4448 to 47.4423): glass front 17 m high 6.5 m from the road's middle, door head, hall 44 m deep, overhanging roof, mullions; canopy from the glass over Air Cargo Road and Departures Drive to 2 m past its far edge, its underside 6.5 m (`SEATAC_CANOPY_CLEAR_M`) over the highest road under it (Arrivals Drive next to it is 2 m higher, so the height is sampled, not taken from the front road), a blue edge band. 88 parts. `seatac-garage`: 190 x 150 m, 8 levels of concrete bands and dark openings, inside the bend (47.4435, -122.299). Exclusion discs 70 and 85 m. seatac-terminal.test.ts 5/5 (canopy: 534 of 891 samples over a road, least clearance 6.50 m; no other part within 5 m over a road); landmarks, pike-place unchanged. Road walls are at most 3 m (corridor.ts), so the car passes under. NOT seen: whether the OSM terminal polygon's centroid falls in the 70 m disc (no building data in the cloud): the PC pictures (P14-F2-T2) will show a doubled terminal if not; the real terminal's piers and the curved roof are not modelled."
     },
     {
       "id": "P14-F2-T2",
@@ -2321,6 +2321,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
     }
   ],
-  "done": 141,
+  "done": 142,
   "total": 159
 }

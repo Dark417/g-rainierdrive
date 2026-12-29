@@ -20,6 +20,8 @@ export {
   createLandmarks,
   createP3Landmarks,
   createP14Landmarks,
+  createSeatacTerminal,
+  SEATAC_CANOPY_CLEAR_M,
   PIKE_CORNER,
   pikePlaceArcadeParts,
   pikePlaceCornerParts,

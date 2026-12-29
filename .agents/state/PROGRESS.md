@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 00:05 · P14-F2-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F2-T1 done: SeaTac terminal (glass front, hall, canopy 6.5 m over the drop-off) and garage, `createSeatacTerminal`
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts tests/unit/pike-place.test.ts` → green 16/16; `tsc --noEmit` green; `npm run verify` of c628043 still running
+- Review: n.a.
+- Next: P14-F3-T1 Paradise Inn and the visitor centre
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC
+- For the user: none
+
 ## 2026-12-29 23:40 · P14-F1-T2 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks

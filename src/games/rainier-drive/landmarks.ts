@@ -418,3 +418,85 @@ export function createP14Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): C
     },
   ];
 }
+
+// P14-F2-T1: SeaTac terminal. From the road data (2026-12-29): Air Cargo Road runs along the terminal's front, Departures
+// Drive (the drop-off) just east of it; both bend round the parking garage, which stands inside the bend.
+const SEATAC_FRONT: readonly [number, number][] = [
+  [47.444792, -122.300512], [47.444559, -122.300888], [47.444341, -122.30122], [47.444152, -122.30151], [47.443989, -122.301755], [47.443729, -122.301942],
+  [47.443441, -122.301933], [47.443188, -122.30173], [47.442954, -122.301376], [47.442721, -122.301021], [47.442487, -122.300667], [47.442254, -122.300313],
+];
+const SEATAC_DROPOFF: readonly [number, number][] = [
+  [47.444684, -122.300486], [47.44444, -122.300855], [47.444248, -122.301146], [47.444086, -122.301394], [47.443906, -122.301633], [47.443646, -122.30175],
+  [47.443372, -122.301672], [47.443126, -122.301383], [47.442926, -122.301097], [47.442761, -122.300859], [47.442545, -122.300547], [47.442438, -122.300392],
+];
+const SEATAC_GARAGE: LatLon = { lat: 47.4435, lon: -122.299 }; // the middle of the garage, inside the bend
+/** Height of the canopy's underside over the road below it (m); the plan asks for at least 5. */
+export const SEATAC_CANOPY_CLEAR_M = 6.5;
+const SEATAC_FRONT_OFF_M = 6.5; // glass front, from the middle of Air Cargo Road (half width 3.5 + 3 m of curb)
+
+/** The SeaTac terminal (glass front, hall, canopy over the drop-off) and its parking garage, as `createP3Landmarks`. */
+export function createSeatacTerminal(enu: Enu, corridor?: Corridor, spawnY = 1): CompoundModelSpec[] {
+  const front = SEATAC_FRONT.map(([lat, lon]) => enu.toLocal({ lat, lon }));
+  const drop = SEATAC_DROPOFF.map(([lat, lon]) => enu.toLocal({ lat, lon }));
+  const garage = enu.toLocal(SEATAC_GARAGE);
+  const ground = (x: number, z: number): number => (corridor ? corridor.nearestValidPose({ x, y: 0, z }).position.y - spawnY : 0);
+  const mid = front[Math.floor(front.length / 2)];
+  const baseY = ground(mid.x, mid.z);
+  const toDrop = (x: number, z: number): number => Math.min(...drop.slice(1).map((b, k) => {
+    const a = drop[k], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
+  }));
+  // the terminal model's origin: 30 m behind the middle of its front
+  const segs = front.slice(1).map((b, k) => {
+    const a = front[k], L = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
+    let nx = dz, nz = -dx; // away from the garage
+    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    if (nx * (mx - garage.x) + nz * (mz - garage.z) < 0) { nx = -nx; nz = -nz; }
+    return { mx, mz, L, nx, nz, yaw: Math.atan2(-dz, dx), y: (a.y + b.y) / 2 };
+  });
+  const s0 = segs[Math.floor(segs.length / 2)];
+  const origin = { x: s0.mx + s0.nx * 36, z: s0.mz + s0.nz * 36 };
+  const parts: PartSpec[] = [];
+  const at = (s: (typeof segs)[number], off: number): [number, number] => [s.mx + s.nx * off - origin.x, s.mz + s.nz * off - origin.z];
+  for (const s of segs) {
+    const L = s.L + 1.2;
+    const road = ground(s.mx, s.mz) - baseY; // the road at the front, relative to the base
+    const [gx, gz] = at(s, SEATAC_FRONT_OFF_M + 0.6);
+    parts.push({ kind: 'box', size: [L, 17, 1.2], pos: [gx, road + 8.5, gz], rot: [0, s.yaw, 0], color: 0x5f7f96 }); // glass front
+    parts.push({ kind: 'box', size: [L, 0.5, 1.6], pos: [gx, road + 3.2, gz], rot: [0, s.yaw, 0], color: 0xdfe3e8 }); // door head
+    const [hx, hz] = at(s, SEATAC_FRONT_OFF_M + 1.2 + 22);
+    parts.push({ kind: 'box', size: [L, 16, 44], pos: [hx, road + 7, hz], rot: [0, s.yaw, 0], color: 0xd9dde2 }); // hall, 1 m into the ground
+    const [rx, rz] = at(s, SEATAC_FRONT_OFF_M + 1.2 + 20);
+    parts.push({ kind: 'box', size: [L + 0.4, 1.2, 50], pos: [rx, road + 17.6, rz], rot: [0, s.yaw, 0], color: 0xf0f2f4 }); // roof, overhanging the glass
+    // the canopy: from the glass front over Air Cargo Road and the drop-off lanes, SEATAC_CANOPY_CLEAR_M over the road
+    const reach = toDrop(s.mx, s.mz) + 5.5; // past the far edge of Departures Drive (half width 3.5, 2 m more)
+    const w = SEATAC_FRONT_OFF_M + reach;
+    // the highest road under the canopy (Arrivals Drive next to it lies 2 m higher)
+    let top = road;
+    if (corridor) {
+      for (let off = SEATAC_FRONT_OFF_M + 1; off >= SEATAC_FRONT_OFF_M - w - 2; off -= 1) for (const along of [-0.6, 0, 0.6]) {
+        const x = s.mx + s.nx * off + Math.cos(s.yaw) * along * L, z = s.mz + s.nz * off - Math.sin(s.yaw) * along * L;
+        const h = corridor.surfaceHeight({ x, y: baseY + road + 40, z });
+        if (h !== null) top = Math.max(top, h - baseY);
+      }
+    }
+    const [cx, cz] = at(s, SEATAC_FRONT_OFF_M - w / 2);
+    parts.push({ kind: 'box', size: [L, 0.7, w], pos: [cx, top + SEATAC_CANOPY_CLEAR_M + 0.35, cz], rot: [0, s.yaw, 0], color: 0xe8ecef });
+    const [ex, ez] = at(s, SEATAC_FRONT_OFF_M - w + 0.3);
+    parts.push({ kind: 'box', size: [L, 1.2, 0.6], pos: [ex, top + SEATAC_CANOPY_CLEAR_M + 0.6, ez], rot: [0, s.yaw, 0], color: 0x3f6f9a }); // edge band
+    for (let i = -1; i <= 1; i += 2) { // mullions of the glass front
+      const [mx, mz] = [gx + Math.cos(s.yaw) * i * (s.L / 4) + s.nx * -0.7, gz - Math.sin(s.yaw) * i * (s.L / 4) + s.nz * -0.7];
+      parts.push({ kind: 'box', size: [0.3, 17, 0.3], pos: [mx, road + 8.5, mz], rot: [0, s.yaw, 0], color: 0xdfe3e8 });
+    }
+  }
+  // garage: 8 levels inside the bend, bands of concrete and dark openings
+  const gParts: PartSpec[] = [{ kind: 'box', size: [190, 1, 150], pos: [0, 24.5, 0], color: 0xb9bcbf }];
+  for (let lv = 0; lv < 8; lv++) {
+    gParts.push({ kind: 'box', size: [190, 1.6, 150], pos: [0, lv * 3 + 0.8 - 1, 0], color: 0xc4c7ca });
+    gParts.push({ kind: 'box', size: [189, 1.4, 149], pos: [0, lv * 3 + 2.3 - 1, 0], color: 0x3a3d40 });
+  }
+  return [
+    { id: 'seatac-terminal', name: 'SeaTac Airport', position: { x: origin.x, y: baseY, z: origin.z }, excludeRadius: 70, parts, mergeByColor: true },
+    { id: 'seatac-garage', name: 'SeaTac Airport', position: { x: garage.x, y: ground(garage.x, garage.z), z: garage.z }, excludeRadius: 85, parts: gParts, mergeByColor: true },
+  ];
+}
