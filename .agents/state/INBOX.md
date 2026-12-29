@@ -7,6 +7,7 @@
 
 - **Card "NPC lanes vs tests that drive through traffic" = B.** The user picked "B 这两个测试关掉车流 (Recommended)": `hero-drive.test.ts` and the median test run with NPC traffic off (unit tests only, no locked test). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, finish finding 2, `npm run verify`, mark the report, label PR #26 `needs-review`.
 - **P14 is approved.** The user picked "批准，Z0–Z5 按推荐 (Recommended)", with Z0 = A (more zones), Z1 = A (Downtown, SeaTac, Paradise), Z2 = A (no parked cars on the avenues), Z3 = B (the PC fetches the building tags), Z4 = A (own plain lettering), Z5 = B (light in parallel). After PR #26 is labelled, write the P14 tasks and start F1 in a lane stacked on this one (`claude/p14-f1-zones`). Never wait for the review.
+- Status 2026-12-29 23:00 (cloud): card B applied, `median.test.ts` green, `hero-drive.test.ts` still red with traffic off (a crest in the road heights at 5th Avenue and University Street, not the NPCs); new card in Progress, finding 2 not labelled. P14 tasks written and F1 started in `claude/p14-f1-zones` (stacked on this lane).
 - On the PC right now: road data and area data (lane `codex/p10-f1-areas`), the fixes of PR #27 and the P13-F4-T3 pictures (Gemini). Do not take those; when `data/areas.json` lands, P10-F1-T2 is free for the cloud.
 
 ## 2026-12-25 14:10 · from PC review job (Codex) · open
