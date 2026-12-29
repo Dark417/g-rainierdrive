@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 18:00 · Road data regenerated (rainier, wa, or, local) · Claude planning chat on the PC (X-Voyager)
+
+- Goal: P10 off-road areas and road data; P10-F1-T2 is being built by a cloud session on this branch
+- Status: `npx tsx tools/fetch-roads.ts` run on the PC, the 8 state files replaced. P10-F1-T2 still in progress (its start mark is the entry below)
+- Branch: codex/p10-f1-areas · PR: #28 (draft) · Base: main@205d81f
+- Verified: with the new data on 66e7b7c · `tsc --noEmit` green; unit 630/630; `tests/acceptance` (vitest) 88/88; `npm run health-check` 200/200; playwright 93 of 97. The 4 red ones (P2 browser "shows terrain" and "Downtown has its buildings", `fps.spec.ts`, `start-on-foot.spec.ts:21`) are red with the old data too, so they do not come from this commit
+- Review: n.a.
+- Next: P10-F1-T2, then P10-F2-T1 and T2; the lane needs the 4 red browser tests explained before `needs-review`: `start-on-foot.spec.ts:21` times out waiting for the city on the PC
+- Blocked: none
+- Watch out: pull before pushing: these files changed under the running session
+- For the user: none
+
 ## 2026-12-29 22:55 · start mark P10-F1-T2 · Claude Code (cloud, scheduled run)
 
 - Goal: P10 F1/F2: off-road areas drivable, then building collision
