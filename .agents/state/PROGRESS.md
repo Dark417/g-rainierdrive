@@ -16,6 +16,19 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 23:58 · start mark P10-F2-T1 · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F2: the car stops at buildings where the drivable area reaches them
+- Status: in progress P10-F2-T1. Steps: ⬜ `buildings.ts` exports footprints; ⬜ static boxes for footprints touching a drivable area (roads + F1 areas), per road chunk, capped (`chunks.ts` add-only); ⬜ `tests/unit/building-collision.test.ts` (15 m/s stops within 1 m, no tunnelling at 40 m/s, cap); ⬜ `npm run verify`
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: 7ee3232 · `npx vitest run tests/unit/off-road-areas.test.ts` → green (4/4, also on the new road data 6093d41)
+- Review: n.a.
+- Next: P10-F2-T1 building collision
+- Blocked: none on this lane
+- Watch out: do not edit `data/*-roads.json`, `data/*-heights.json` (PC); pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable (no alleys or driveways in the road data); adding `service` roads would open most lots (your call)
+
+
 ## 2026-12-29 23:58 · P10-F1-T2 done: areas join the corridor · Claude Code (cloud, scheduled run)
 
 - Goal: P10 F1: parking lots and viewpoints drivable, with walls
