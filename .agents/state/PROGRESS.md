@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 00:35 · handoff (run limit) · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14 tasks written; P14-F1-T1 (Pike Place corner, sign, arcade), P14-F1-T2 (Great Wheel), P14-F2-T1 (SeaTac terminal, garage) done. ⬜ P14-F3-T1 Paradise not started. Merged origin/claude/p13-plan (9af8634, docs only) in
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@9af8634
+- Verified: c7f3310 · task checks green (pike-place, great-wheel, seatac-terminal, landmarks, landmark-clear, space-needle); `tsc --noEmit` green. `npm run verify` of c628043 not finished in the run (unit suite still going at the limit); one red so far: `playtest-scenarios.test.ts` "a missing bridge surface strip is caught" (124 s) under the full run; alone it is green on c7f3310 and on the base 09073a1, so it looks like load, not this lane. Rerun `npm run verify` first
+- Review: n.a. (lane not done)
+- Next: (1) `npm run verify` on this branch. (2) P14-F3-T1 Paradise: the hero route ends at 46.786000, -121.736037, on the upper lot's service loop (edges 5317, 5540); the places of the inn and the Jackson visitor centre are NOT known yet: the web pages read give no building coordinates and a guess (46.7860, -121.7350) for the inn lies on service road 5351. Take the places from OSM building data (the PC cache, `data/cache/`) or a source with coordinates before placing; then models with snow roofs, `tests/unit/paradise.test.ts` (route end 50 to 150 m from the inn, nothing on the road)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (claude/p13-plan, needs-fixes) is another session's: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. `createSeatacTerminal` is kept out of `createP14Landmarks` (its canopy hangs over roads, which `pike-place.test.ts` forbids for that list)
+- For the user: none new (P14 pictures need the PC: P14-F1-T3 and P14-F2-T2)
+
 ## 2026-12-30 00:05 · P14-F2-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks

@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud · claude/p14-f1-zones
+- Done: P14 tasks (Tasks.md section 17, 9 tasks); P14-F1-T1 Pike Place corner block with the market sign (own canvas lettering, `BoxPart.text`) and clock, arcade along Pike Place; P14-F1-T2 Great Wheel (42 gondolas, paired spokes, light rings, 8,484 triangles); P14-F2-T1 SeaTac terminal (glass front along Air Cargo Road, canopy 6.5 m over the drop-off) and garage. Draft PR #29 on claude/p13-plan
+- Decisions: see docs/decisions.md (2026-12-29 rows: P14 approval, new P14 models, SeaTac canopy height)
+- Next: `npm run verify`, then P14-F3-T1 Paradise (needs the real places of the inn and the visitor centre)
+
 ## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled 19:55 UTC) · claude/p13-plan
 - Done: nothing runnable; rechecked branches, main (205d81f), PR #26 and #27 (no comment, review or label change), INBOX (no new entry); no code change
 - Decisions: none
