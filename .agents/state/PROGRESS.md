@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 23:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the cause is the one-sided smoothing window in `profile.ts`)
+- Status: in progress Fix #26 finding 2. Steps: ⬜ apply WIP 2 patch; ⬜ replace the symmetric window with a local linear fit over the old window (no bias on a slope, same smoothing); ⬜ hero-drive + the 14 tests the inbox lists; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: f27e82c · not run yet
+- Review: needs-fixes (finding 2 open)
+- Next: Fix #26 finding 2, steps above
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes over 15 minutes here; uncommitted patch in the working tree until the WIP commit
+- For the user: none
+
 ## 2026-12-29 23:25 · Fix #26 finding 2: card B rechecked, still blocked · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26; P14 (approved 2026-12-29) goes on in the stacked lane `claude/p14-f1-zones`
