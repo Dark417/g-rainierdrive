@@ -1,3 +1,16 @@
+diff --git a/src/engine/core/game.ts b/src/engine/core/game.ts
+index acd0476..702b857 100644
+--- a/src/engine/core/game.ts
++++ b/src/engine/core/game.ts
+@@ -16,6 +16,8 @@ export interface EngineContext {
+   tilesOff?: boolean;
+   /** Height of the land (world metres) where the caller knows it: headless flights (P12). Before the scenery's own height. */
+   landHeight?(x: number, z: number): number | null;
++  /** No moving NPC cars or pedestrians (parked cars stay): tests that drive a route through traffic-free streets. */
++  trafficOff?: boolean;
+ }
+ 
+ /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */
 diff --git a/src/engine/traffic/vehicles.ts b/src/engine/traffic/vehicles.ts
 index c2d224d..de9bc82 100644
 --- a/src/engine/traffic/vehicles.ts
@@ -65,6 +78,54 @@ index c2d224d..de9bc82 100644
  
    /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
    const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {
+diff --git a/src/games/rainier-drive/city-scene.ts b/src/games/rainier-drive/city-scene.ts
+index 5863d52..726b550 100644
+--- a/src/games/rainier-drive/city-scene.ts
++++ b/src/games/rainier-drive/city-scene.ts
+@@ -180,7 +180,7 @@ function getChunkIndex(corridor: Corridor): RoadChunkIndex {
+  * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
+  */
+ export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
+-  return async ({ physics, view, tilesOff, landHeight }) => {
++  return async ({ physics, view, tilesOff, landHeight, trafficOff }) => {
+     const { enu, graph, corridor } = world;
+     const fo = createFloatingOrigin();
+     const chunkIndex = getChunkIndex(corridor);
+@@ -458,7 +458,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
+     const roadSigns = extractRoadSigns(graph);
+     const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
+     const hasTraffic = graph.edges.length >= 10;
+-    const traffic = hasTraffic ? createTrafficSystem(graph, {
++    const traffic = hasTraffic && !trafficOff ? createTrafficSystem(graph, {
+           maxVehicles: 36,
+           maxPedestrians: 44,
+           models: TRAFFIC_MODELS,
+diff --git a/tests/unit/hero-drive.test.ts b/tests/unit/hero-drive.test.ts
+index db2cf7a..0c68f20 100644
+--- a/tests/unit/hero-drive.test.ts
++++ b/tests/unit/hero-drive.test.ts
+@@ -10,7 +10,7 @@ afterEach(() => { world?.dispose(); world = null; });
+ describe('hero drive (P10-F10-T5)', () => {
+   it('168 km, every metre, 0 violations', async () => {
+     world = await createPhysicsWorld();
+-    const scene = await game.scenes.city({ physics: world, view: null });
++    const scene = await game.scenes.city({ physics: world, view: null, trafficOff: true }); // card B (2026-12-29): the route is the road, not the traffic
+     const { enu } = cityWorld();
+     const bot = followRoute(game.routes.hero.map((p) => enu.toLocal(p)));
+     scene.active.spawn(scene.safePoses!.spaceNeedle, 0);
+diff --git a/tests/unit/median.test.ts b/tests/unit/median.test.ts
+index a00bb33..56da82e 100644
+--- a/tests/unit/median.test.ts
++++ b/tests/unit/median.test.ts
+@@ -52,7 +52,7 @@ const pairsOf = (pick: (e: RoadEdge) => boolean, min: number, max: number, y = 1
+ describe('medians', () => {
+   it('Mercer Street and 1st Avenue South at 15 m/s: on the other carriageway within 3 s, upright, always on the surface', async () => {
+     physics = await createPhysicsWorld();
+-    const scene = await game.scenes.city({ physics, view: null } as never);
++    const scene = await game.scenes.city({ physics, view: null, trafficOff: true } as never); // card B (2026-12-29): crossing the median, not NPCs
+     const { corridor, graph } = cityWorld();
+     // the strips of two roads 5.6 m apart or less met before this task
+     const plain = buildCorridor(graph, { spawnY: 0.6, layered: true, softStrip: { ...SIDEWALK, medians: false } });
 diff --git a/tests/unit/npc-lanes.test.ts b/tests/unit/npc-lanes.test.ts
 new file mode 100644
 index 0000000..cfa081d
