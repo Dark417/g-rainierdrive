@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 23:40 · P14-F1-T2 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F1-T2 done: Great Wheel with 42 gondolas, paired spokes, light rings (8,484 triangles, 10 meshes)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts` → green 8/8; `tsc --noEmit` green; `npm run verify` started after this commit (background)
+- Review: n.a.
+- Next: P14-F2-T1 SeaTac terminal (glass front, garage, drop-off canopy at least 5 m above the road)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. The wheel's light rings are a colour, not a light (P10-F12)
+- For the user: none
+
 ## 2026-12-29 23:30 · P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks

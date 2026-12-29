@@ -2201,7 +2201,7 @@
       "id": "P14-F1-T2",
       "phase": "P14",
       "title": "Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F1-T1"
       ],
@@ -2209,8 +2209,8 @@
       "group": "P14-F1",
       "spec": "docs/Tasks.md#p14-f1-t2",
       "check": "npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts",
-      "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `greatWheelParts` 25 -> 227 parts, 8,484 triangles, 10 meshes (`mergeByColor` on the great-wheel location): two rims 1.8 m apart tied across at every spoke, an inner ring, 42 paired spokes (from each hub end, z +-3 m, to its own rim), 42 glass gondolas with white roofs 26 m from the hub (inside the 26.5 m rim, lowest one above the deck), a light ring just outside each rim (pale blue; plain Lambert colour, it does not glow at night: light is P10-F12), boarding platform and roof, cross braces on the A-frames. Same hub (30.5 m), rim, place and rotation. great-wheel.test.ts 3/3, landmarks.test.ts unchanged 5/5."
     },
     {
       "id": "P14-F1-T3",
@@ -2321,6 +2321,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
     }
   ],
-  "done": 140,
+  "done": 141,
   "total": 159
 }

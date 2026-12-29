@@ -19,7 +19,7 @@ export interface LandmarkLocation {
 
 export const LANDMARK_LOCATIONS: readonly LandmarkLocation[] = [
   { id: 'space-needle', name: 'Space Needle', latLon: ORIGIN, excludeRadius: 32, mergeByColor: true },
-  { id: 'great-wheel', name: 'Seattle Great Wheel', latLon: { lat: 47.6062, lon: -122.3425 }, fixedBaseY: 2, rotationY: -0.35, excludeRadius: 34 },
+  { id: 'great-wheel', name: 'Seattle Great Wheel', latLon: { lat: 47.6062, lon: -122.3425 }, fixedBaseY: 2, rotationY: -0.35, excludeRadius: 34, mergeByColor: true },
   { id: 'seatac-tower', name: 'SeaTac Control Tower', latLon: { lat: 47.449, lon: -122.305 }, excludeRadius: 24 },
 ];
 
@@ -129,51 +129,54 @@ export function spaceNeedleParts(): PartSpec[] {
   return parts;
 }
 
-/** Seattle Great Wheel: 53 m diameter rim, spokes, gondolas, and A-frame supports on Pier 57. */
+/** Gondolas on the Great Wheel (the real wheel has 42). */
+export const GREAT_WHEEL_GONDOLAS = 42;
+export const GREAT_WHEEL_HUB_Y = 30.5;
+export const GREAT_WHEEL_GONDOLA_R = 26; // m from the hub to a gondola's middle: they hang just inside the rim
+
+/** Seattle Great Wheel on Pier 57 (P14-F1-T2): a double rim tied across, 42 paired spokes from the two hub ends, 42
+ *  gondolas, a ring of lights on each face of the rim, A-frame legs. Merged by colour. */
 export function greatWheelParts(): PartSpec[] {
-  const radius = 26.5; // 53 m diameter
-  const hubY = 30.5;
+  const radius = 26.5; // rim, 53 m across
+  const hubY = GREAT_WHEEL_HUB_Y, n = GREAT_WHEEL_GONDOLAS;
+  const RIM_Z = 0.9, HUB_Z = 3.0;
   const parts: PartSpec[] = [
     // Pier 57 deck platform
     { kind: 'box', size: [34, 3, 24], pos: [0, 1.5, 0], color: 0x8a7a6a },
-    // Outer & inner structural wheel rims
-    { kind: 'torus', radius, tube: 1.1, radialSegments: 10, tubularSegments: 36, pos: [0, hubY, 0], color: 0xf2f4f7 },
-    { kind: 'torus', radius: 21.5, tube: 0.6, radialSegments: 8, tubularSegments: 36, pos: [0, hubY, 0], color: 0xd5dce3 },
-    // Central hub axle
-    { kind: 'cylinder', rTop: 2.3, rBottom: 2.3, height: 6.5, segments: 16, pos: [0, hubY, 0], rot: [Math.PI / 2, 0, 0], color: 0xe0e4e8 },
+    // boarding platform and its roof at the foot of the wheel
+    { kind: 'box', size: [10, 0.4, 6], pos: [0, 3.2, 0], color: 0x6f6458 },
+    { kind: 'box', size: [11, 0.3, 7], pos: [0, 7.6, 4.6], color: 0xd5dce3 },
+    // the two rims, one on each face, and an inner ring
+    { kind: 'torus', radius, tube: 0.55, radialSegments: 8, tubularSegments: 84, pos: [0, hubY, -RIM_Z], color: 0xf2f4f7 },
+    { kind: 'torus', radius, tube: 0.55, radialSegments: 8, tubularSegments: 84, pos: [0, hubY, RIM_Z], color: 0xf2f4f7 },
+    { kind: 'torus', radius: 23.2, tube: 0.35, radialSegments: 6, tubularSegments: 84, pos: [0, hubY, 0], color: 0xd5dce3 },
+    // lights: a thin ring just outside each rim
+    { kind: 'torus', radius: radius + 0.75, tube: 0.12, radialSegments: 4, tubularSegments: 84, pos: [0, hubY, -RIM_Z], color: 0x8fd8ff },
+    { kind: 'torus', radius: radius + 0.75, tube: 0.12, radialSegments: 4, tubularSegments: 84, pos: [0, hubY, RIM_Z], color: 0x8fd8ff },
+    // hub axle and its two end discs
+    { kind: 'cylinder', rTop: 1.6, rBottom: 1.6, height: HUB_Z * 2 + 0.6, segments: 16, pos: [0, hubY, 0], rot: [Math.PI / 2, 0, 0], color: 0xe0e4e8 },
+    { kind: 'cylinder', rTop: 2.6, rBottom: 2.6, height: 0.5, segments: 16, pos: [0, hubY, -HUB_Z], rot: [Math.PI / 2, 0, 0], color: 0xe0e4e8 },
+    { kind: 'cylinder', rTop: 2.6, rBottom: 2.6, height: 0.5, segments: 16, pos: [0, hubY, HUB_Z], rot: [Math.PI / 2, 0, 0], color: 0xe0e4e8 },
   ];
-
-  // 6 diameter spokes (12 radii)
-  for (let i = 0; i < 6; i++) {
-    const angle = (i * Math.PI) / 6;
-    parts.push({
-      kind: 'cylinder',
-      rTop: 0.35,
-      rBottom: 0.35,
-      height: radius * 2 - 1,
-      segments: 8,
-      pos: [0, hubY, 0],
-      rot: [0, 0, angle],
-      color: 0xe4e8ec,
-    });
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2 * Math.PI) / n, c = Math.cos(a), sn = Math.sin(a);
+    const rim = (z: number): [number, number, number] => [radius * c, hubY + radius * sn, z];
+    // paired spokes: from each hub end to the rim on the same face
+    parts.push(strut([2.4 * c, hubY + 2.4 * sn, -HUB_Z], rim(-RIM_Z), 0.12, 0.12, 0xe4e8ec, 4));
+    parts.push(strut([2.4 * c, hubY + 2.4 * sn, HUB_Z], rim(RIM_Z), 0.12, 0.12, 0xe4e8ec, 4));
+    // a tie across the two rims
+    parts.push(strut(rim(-RIM_Z), rim(RIM_Z), 0.18, 0.18, 0xf2f4f7, 4));
+    // the gondola: a glass cabin with a white roof, hanging upright inside the rim
+    const gx = GREAT_WHEEL_GONDOLA_R * c, gy = hubY + GREAT_WHEEL_GONDOLA_R * sn;
+    parts.push({ kind: 'box', size: [1.9, 1.9, 2.6], pos: [gx, gy - 0.25, 0], color: 0x9cc3dd });
+    parts.push({ kind: 'box', size: [2.1, 0.35, 2.8], pos: [gx, gy + 0.85, 0], color: 0xf7f8fa });
   }
-
-  // 12 passenger gondolas spaced around the 53 m rim
-  for (let i = 0; i < 12; i++) {
-    const angle = (i * 2 * Math.PI) / 12;
-    parts.push({
-      kind: 'box',
-      size: [2.2, 2.4, 2.2],
-      pos: [radius * Math.cos(angle), hubY + radius * Math.sin(angle), 0],
-      color: 0xd8e8f5,
-    });
-  }
-
   // A-frame support legs on both sides of the wheel
   for (const zSide of [-1, 1]) {
-    const hubPt: [number, number, number] = [0, hubY, zSide * 3.0];
-    parts.push(strut([-12, 3, zSide * 5.2], hubPt, 1.1, 0.85, 0xb0b8c0, 8));
-    parts.push(strut([12, 3, zSide * 5.2], hubPt, 1.1, 0.85, 0xb0b8c0, 8));
+    const hubPt: [number, number, number] = [0, hubY, zSide * (HUB_Z + 0.6)];
+    parts.push(strut([-12, 3, zSide * 6.2], hubPt, 1.1, 0.85, 0xb0b8c0, 8));
+    parts.push(strut([12, 3, zSide * 6.2], hubPt, 1.1, 0.85, 0xb0b8c0, 8));
+    parts.push(strut([-6.5, 16, zSide * 4.8], [6.5, 16, zSide * 4.8], 0.45, 0.45, 0xb0b8c0, 8)); // cross brace
   }
   return parts;
 }
