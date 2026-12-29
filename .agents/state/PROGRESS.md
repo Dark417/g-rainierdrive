@@ -16,6 +16,19 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 22:55 · start mark P10-F1-T2 · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F1/F2: off-road areas drivable, then building collision
+- Status: in progress P10-F1-T2. Steps: ⬜ `corridor.ts` add-only extra polygons with walls; ⬜ `city-scene.ts` loads `data/areas.json`; ⬜ `tests/unit/off-road-areas.test.ts` (drive into 3 areas and back, 0 violations); ⬜ `npm run verify`; then P10-F2-T1, P10-F2-T2
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: 66e7b7c · `npx vitest run tests/unit/areas-data.test.ts` → green (6/6, PC); this run: not run yet
+- Review: n.a.
+- Next: P10-F1-T2 areas join the corridor as drivable polygons with walls
+- Blocked: none on this lane
+- Watch out: the PC pushes new road data (`data/*-roads.json`, `data/*-heights.json`) to this branch in its own commit: do not edit those files, pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: none
+
+
 ## 2026-12-29 16:50 · P10-F1-T1 done: data/areas.json · Claude planning chat on the PC (X-Voyager)
 
 - Goal: P10 off-road areas: the data file the cloud was waiting for
