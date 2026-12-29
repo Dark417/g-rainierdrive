@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-29 · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed both PR #27 Codex review findings: P1 (`a3a8c45`, skipped `EffectComposer`/MSAA/`GTAOPass`/shadows by default on software WebGL while keeping `logarithmicDepthBuffer` + `NeutralToneMapping`, restoring SwiftShader `fps.spec.ts` from 4.04 to 40.10 fps, plus `?light=full` and add-only `renderInfo()`), P2 (`7d120bf`, added add-only `setGtao(on)`, rewrote GTAO test to compare on vs off from the same paused camera, added standalone `EXT_clip_control` fallback test; proved RED with `GTAOPass` removed, then GREEN on D3D11 and SwiftShader). Marked findings fixed in `reports/review/Codex Review PR27 2026-12-24.md`, marked inbox done, passed full verify (`typecheck`, `vitest` 625/625, `e2e` 79/79), and relabelled PR #27 `needs-review`.
+- Decisions: see `docs/decisions.md` (2026-12-29 rows: software-GL direct rendering path, `?light=full`, add-only `renderInfo()` and `setGtao(on)`).
+- Next: Codex re-review of PR #27 and merge into `main`.
+
 ## 2026-12-24 · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
 - Done: completed `P10-F12-T1` (Detail Plan S0: added 5-spot frame-time & JS heap measurements to `tools/playtest/browser.ts` + `browser-report.ts` and ran RTX 3080 baseline, confirming <= 25 ms p95 / <= 1.5 GB budget) and `P10-F12-T2` (Detail Plan S1 in `src/engine/render/view.ts` + `src/shell.ts`: `reversedDepthBuffer` + Float32 depth, texel-snapped 150 m sun shadow map, half-res Three.js `GTAOPass` reusing scene depth with 100–180 m fadeout, `NeutralToneMapping`, 4× MSAA, and `tests/e2e/light.spec.ts`). Enabled hardware WebGL on Windows in `playwright.config.ts` (unless `RD_SWIFTSHADER=1`). Verified all 5 spots stay <= 16.8 ms p95 / <= 1114 MB heap on RTX 3080, `tests/e2e/fps.spec.ts` 1/1, `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3, `vitest` 625/625, and `playwright test tests/e2e` 77/77. Opened PR #27 and labelled `needs-review`.
 - Decisions: see `docs/decisions.md` (2026-12-24 rows: S1 rendering pipeline and Playwright hardware WebGL on Windows).

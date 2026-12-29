@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 17:08 · handoff: Fix #27 P1 & P2 done, full verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: fix both findings of `reports/review/Codex Review PR27 2026-12-24.md` (P1 software-GL fps regression, P2 GTAO on/off + `EXT_clip_control` fallback tests), run full verify, and relabel PR #27 `needs-review`.
+- Status: ✅ P1 fixed (`a3a8c45`): software WebGL (SwiftShader/llvmpipe) skips `EffectComposer`, `GTAOPass`, MSAA, and sun shadow map by default, rendering directly with `logarithmicDepthBuffer` + `NeutralToneMapping`; SwiftShader `fps.spec.ts` uncapped rate improved 4.04 → 40.10 fps (~10× faster, matching pre-S1 42.4 fps baseline). ✅ P2 fixed (`7d120bf`): added add-only `setGtao(on)`, rewrote GTAO test to compare GTAO on vs off on identical pixels from the same paused camera (`weather=fog`), and added `EXT_clip_control` fallback test (`reversedDepth: false, logarithmicDepth: true, gtao: false`, 0 errors); verified RED without `composer.addPass(gtaoPass)` (`on=51.04, off=51.04, delta=0`), then GREEN on both D3D11 and SwiftShader. ✅ Report & inbox marked done; ✅ full verify green; PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: 7d120bf (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 79/79 green on D3D11 (includes `fps.spec.ts` 1/1, `light.spec.ts` 5/5); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green; `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts` 4.04 → 40.10 fps
+- Review: needs-review (PR #27, both findings marked fixed in `reports/review/Codex Review PR27 2026-12-24.md`, inbox entry marked `done a3a8c45, 7d120bf`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` when parallel lanes run on this PC
+- For the user: PR #27 P1 and P2 fixes are verified and labelled `needs-review`
+
 ## 2026-12-29 16:54 · Fix #27 (P2): same-camera GTAO on/off and EXT_clip_control fallback tests · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #27 review finding P2 (`reports/review/Codex Review PR27 2026-12-24.md`) — compare GTAO on vs off from the same camera, add an `EXT_clip_control` fallback test, prove red with GTAO removed then green.
