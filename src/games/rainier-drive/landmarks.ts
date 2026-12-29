@@ -336,3 +336,82 @@ export function createP3Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): Co
     };
   });
 }
+
+// P14-F1-T1: the corner of Pike Place and Pike Street. Places and angles from the road data (2026-12-29): Pike Street
+// ends at PIKE_CORNER and comes in from yaw PIKE_STREET_YAW; Pike Place leaves it at yaw PIKE_PLACE_YAW (straight 130 m).
+export const PIKE_CORNER: LatLon = { lat: 47.6086732, lon: -122.3405392 };
+const PIKE_STREET_YAW = 2.0132; // from the corner up Pike Street (east-north-east)
+const PIKE_PLACE_YAW = -2.2966; // from the corner along Pike Place (north-west)
+const SIGN_BACK_M = 12; // the corner block's front stands this far beyond the end of Pike Street
+const ARCADE_FROM_M = 18; // the arcade runs along Pike Place from here...
+const ARCADE_TO_M = 84; // ...to here
+const ARCADE_FRONT_M = 6.2; // its shop fronts, from the middle of Pike Place (the sidewalk ends at about 5.5 m)
+
+/** The market's corner block: shop fronts and the market sign with its clock on the roof, facing +z (P14-F1-T1, card Z4 = A). */
+export function pikePlaceCornerParts(): PartSpec[] {
+  const W = 22, D = 14, H = 9;
+  const parts: PartSpec[] = [
+    { kind: 'box', size: [W, H + 1.5, D], pos: [0, (H - 1.5) / 2, -D / 2], color: 0xc9b79c }, // brick-cream walls, 1.5 m into the slope
+    { kind: 'box', size: [W + 0.6, 0.6, D + 0.6], pos: [0, H + 0.3, -D / 2], color: 0x8c4a3a }, // roof edge
+    { kind: 'box', size: [W - 1, 3.2, 0.3], pos: [0, 1.7, 0.15], color: 0x2d3436 }, // open shop front
+    { kind: 'box', size: [W + 1, 0.25, 2.4], pos: [0, 3.7, 1.2], color: 0x7a2a22 }, // awning
+  ];
+  for (let i = 0; i < 6; i++) parts.push({ kind: 'box', size: [1.6, 2.2, 0.12], pos: [-W / 2 + 2 + i * 3.6, 6.2, 0.06], color: 0x55606a }); // upper windows
+  for (const x of [-6.5, 6.5]) parts.push({ kind: 'box', size: [0.35, 3.6, 0.35], pos: [x, H + 1.8, -1.2], color: 0x3b3b3b }); // sign posts
+  // the sign: own plain lettering of the words (no logo), red on cream, a dark frame; the clock stands on it
+  parts.push({ kind: 'box', size: [15.4, 3.8, 0.5], pos: [0, H + 3.9, -1.2], color: 0x2b2b2b });
+  parts.push({ kind: 'box', size: [14.6, 3.2, 0.3], pos: [0, H + 3.9, -0.9], color: 0xf3ead8, text: { lines: ['PUBLIC MARKET', 'CENTER'], color: 0xc0262d } });
+  parts.push({ kind: 'box', size: [0.4, 1.4, 0.4], pos: [0, H + 6.5, -1.2], color: 0x3b3b3b });
+  parts.push({ kind: 'cylinder', rTop: 1.5, rBottom: 1.5, height: 0.5, segments: 24, pos: [0, H + 8.6, -1.2], rot: [Math.PI / 2, 0, 0], color: 0xf5f5f0 });
+  parts.push({ kind: 'torus', radius: 1.55, tube: 0.14, radialSegments: 6, tubularSegments: 24, pos: [0, H + 8.6, -0.95], color: 0xc0262d });
+  parts.push({ kind: 'box', size: [0.12, 1.0, 0.06], pos: [0, H + 8.95, -0.9], color: 0x1e1e1e }); // hands at about ten to two
+  parts.push({ kind: 'box', size: [0.12, 0.75, 0.06], pos: [-0.3, H + 8.4, -0.9], rot: [0, 0, -0.9], color: 0x1e1e1e });
+  return parts;
+}
+
+/** The arcade along Pike Place: a long low hall, open shop fronts under an awning held by posts; front at z = 0; only the awning (3.5 m up) reaches over the sidewalk (P14-F1-T1). */
+export function pikePlaceArcadeParts(length = ARCADE_TO_M - ARCADE_FROM_M): PartSpec[] {
+  const D = 9, H = 7.5;
+  const parts: PartSpec[] = [
+    { kind: 'box', size: [length, H + 1.5, D], pos: [0, (H - 1.5) / 2, -D / 2], color: 0xc9b79c }, // 1.5 m into the slope of Pike Place
+    { kind: 'box', size: [length + 0.4, 0.5, D + 0.4], pos: [0, H + 0.25, -D / 2], color: 0x8c4a3a },
+    { kind: 'box', size: [length - 0.6, 3.0, 0.3], pos: [0, 1.6, 0.15], color: 0x2d3436 },
+    { kind: 'box', size: [length, 0.25, 2.2], pos: [0, 3.5, 1.1], color: 0x2f5d3a }, // green awning
+    { kind: 'box', size: [length, 0.9, 0.12], pos: [0, 4.9, 0.06], color: 0x3a6b46 }, // name band
+  ];
+  const posts = Math.round(length / 6);
+  for (let i = 0; i <= posts; i++) {
+    const x = -length / 2 + (i * length) / posts;
+    parts.push({ kind: 'box', size: [0.22, 3.4, 0.22], pos: [x, 1.7, 0.5], color: 0x2f5d3a });
+    if (i < posts) parts.push({ kind: 'box', size: [2.4, 1.6, 0.1], pos: [x + length / posts / 2, 6.1, 0.05], color: 0x55606a }); // upper windows
+  }
+  // produce stalls in the open front: crates of colour (off the sidewalk, which is drivable)
+  for (let i = 0; i < posts; i++) {
+    const x = -length / 2 + ((i + 0.5) * length) / posts;
+    parts.push({ kind: 'box', size: [3.6, 0.9, 0.6], pos: [x, 0.45, 0.35], color: [0xc0392b, 0xe67e22, 0x27ae60, 0xf1c40f][i % 4] });
+  }
+  return parts;
+}
+
+/** P14 landmarks (Downtown and Pike Place first), as `createP3Landmarks`: base on the nearest road. */
+export function createP14Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): CompoundModelSpec[] {
+  const j = enu.toLocal(PIKE_CORNER);
+  const at = (yaw: number, m: number, side = 0): { x: number; z: number } => ({
+    x: j.x + Math.sin(yaw) * m + Math.sin(yaw + Math.PI / 2) * side,
+    z: j.z + Math.cos(yaw) * m + Math.cos(yaw + Math.PI / 2) * side,
+  });
+  const base = (p: { x: number; z: number }): number => (corridor ? corridor.nearestValidPose({ x: p.x, y: 0, z: p.z }).position.y - spawnY : 0);
+  const corner = at(PIKE_STREET_YAW, -SIGN_BACK_M);
+  // the arcade on the south-west side of Pike Place, its front towards the street (local +z = yaw PIKE_PLACE_YAW - 90 deg)
+  const arcade = at(PIKE_PLACE_YAW, (ARCADE_FROM_M + ARCADE_TO_M) / 2, ARCADE_FRONT_M);
+  return [
+    {
+      id: 'pike-place-corner', name: 'Pike Place Market', position: { x: corner.x, y: base(j), z: corner.z },
+      rotationY: PIKE_STREET_YAW, excludeRadius: 12, parts: pikePlaceCornerParts(), mergeByColor: true,
+    },
+    {
+      id: 'pike-place-arcade', name: 'Pike Place Market', position: { x: arcade.x, y: base(arcade), z: arcade.z },
+      rotationY: PIKE_PLACE_YAW - Math.PI / 2, excludeRadius: 0, parts: pikePlaceArcadeParts(), mergeByColor: true,
+    },
+  ];
+}

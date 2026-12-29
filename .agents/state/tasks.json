@@ -2186,7 +2186,7 @@
       "id": "P14-F1-T1",
       "phase": "P14",
       "title": "Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F5-T1"
       ],
@@ -2194,8 +2194,8 @@
       "group": "P14-F1",
       "spec": "docs/Tasks.md#p14-f1-t1",
       "check": "npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts",
-      "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `createP14Landmarks` (add only, `landmarks.ts`; drawn with the other landmarks in `city-scene.ts`): `pike-place-corner` 12 m beyond the end of Pike Street (corner 47.60867, -122.34054 from the road data), facing up Pike Street (yaw 2.013): a 22 x 14 x 9 m block, shop front and awning, the sign 'PUBLIC MARKET / CENTER' (red on cream, canvas lettering, no logo) on two posts, the clock on top; `pike-place-arcade` 66 m along the south-west side of Pike Place (18 to 84 m from the corner), front 6.2 m from the middle (the drivable sidewalk ends at about 5.5 m), green awning 3.5 m up over the sidewalk, posts and crates off it. `BoxPart.text` (optional, add only, `parts.ts`): words on the +z face, a canvas texture, own mesh; nothing in Node. Both models `mergeByColor`. pike-place.test.ts 6/6; landmarks, landmark-clear, space-needle unchanged and green (16/16 with it). NOT seen: no picture in the cloud (P14-F1-T3); real OSM boxes of the market may stand in front of the arcade (it excludes none), the PC pictures will show."
     },
     {
       "id": "P14-F1-T2",
@@ -2321,6 +2321,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
     }
   ],
-  "done": 139,
+  "done": 140,
   "total": 159
 }

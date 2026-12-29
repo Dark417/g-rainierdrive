@@ -4,6 +4,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   ConeGeometry,
   CylinderGeometry,
   Group,
@@ -23,6 +24,8 @@ export interface PartBase {
 export interface BoxPart extends PartBase {
   kind: 'box';
   size: [number, number, number];
+  /** Words painted on the +z face (canvas, only where a document exists); the box keeps its own mesh (P14-F1). */
+  text?: { lines: string[]; color: number };
 }
 
 export interface CylinderPart extends PartBase {
@@ -153,6 +156,31 @@ function makePartGeometry(p: PartSpec): BufferGeometry {
   }
 }
 
+const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+
+/** Canvas texture of `text` on a board of `color`, in the box's +z face proportions; null without a document (Node). */
+function textTexture(p: BoxPart): CanvasTexture | null {
+  if (!p.text || typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = Math.max(64, Math.round((1024 * p.size[1]) / p.size[0]));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = hex(p.color);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = hex(p.text.color);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const n = p.text.lines.length, row = canvas.height / n;
+  p.text.lines.forEach((line, i) => {
+    let px = Math.floor(row * 0.72);
+    ctx.font = `bold ${px}px sans-serif`;
+    while (px > 12 && ctx.measureText(line).width > canvas.width * 0.92) ctx.font = `bold ${(px -= 4)}px sans-serif`;
+    ctx.fillText(line, canvas.width / 2, row * (i + 0.5));
+  });
+  return new CanvasTexture(canvas);
+}
+
 /** One indexed geometry from several (position, normal, uv), already placed. */
 function mergeIndexed(list: BufferGeometry[]): BufferGeometry {
   let verts = 0, ids = 0;
@@ -199,6 +227,7 @@ export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dis
     const byColor = new Map<number, BufferGeometry[]>();
     const place = new Object3D();
     for (const p of spec.parts) {
+      if (p.kind === 'box' && p.text) continue; // own mesh below
       const geo = makePartGeometry(p);
       place.position.set(p.pos[0], p.pos[1], p.pos[2]);
       place.rotation.set(p.rot?.[0] ?? 0, p.rot?.[1] ?? 0, p.rot?.[2] ?? 0);
@@ -214,19 +243,21 @@ export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dis
       geos.push(geo);
       group.add(new Mesh(geo, getMat(color)));
     }
-    return {
-      group,
-      dispose() {
-        for (const g of geos) g.dispose();
-        for (const m of mats.values()) m.dispose();
-      },
-    };
   }
 
+  const extra: { dispose(): void }[] = [];
   for (const p of spec.parts) {
+    if (spec.mergeByColor && !(p.kind === 'box' && p.text)) continue;
     const geo = makePartGeometry(p);
     geos.push(geo);
-    const mesh = new Mesh(geo, getMat(p.color));
+    const tex = p.kind === 'box' ? textTexture(p) : null;
+    let mat: MeshLambertMaterial | MeshLambertMaterial[] = getMat(p.color);
+    if (tex) {
+      const face = new MeshLambertMaterial({ map: tex });
+      extra.push(tex, face);
+      mat = [mat, mat, mat, mat, face, mat]; // BoxGeometry groups: +x, -x, +y, -y, +z, -z
+    }
+    const mesh = new Mesh(geo, mat);
     mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
     if (p.rot) mesh.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
     group.add(mesh);
@@ -237,6 +268,7 @@ export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dis
     dispose() {
       for (const g of geos) g.dispose();
       for (const m of mats.values()) m.dispose();
+      for (const x of extra) x.dispose();
     },
   };
 }

@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-29 23:30 · P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F1-T1 done: Pike Place corner (sign with own lettering, clock) and arcade, `createP14Landmarks`
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts tests/unit/space-needle.test.ts` → green 16/16; `tsc --noEmit` green; `npm run verify` not run yet (over 15 min; run once after F1-T2)
+- Review: n.a.
+- Next: P14-F1-T2 Great Wheel (42 gondolas, paired spokes, light rings, merged by colour)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. `BoxPart.text` makes a canvas only where `document` exists
+- For the user: none
+
 ## 2026-12-29 23:05 · P14 tasks + start mark P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29, Z0 = A ... Z5 = B): Downtown + Pike Place, SeaTac, Paradise landmarks
