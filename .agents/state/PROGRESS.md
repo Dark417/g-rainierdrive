@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 14:15 · handoff (Fix #26 finding 2 waits for the card) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): PR #26 current with main and green
+- Status: ✅ merged origin/main@09539f3 (PR #28) in (2c23361); ✅ `Fix #26`: parked cars keep 2 m off joined off-road areas (8e5eeaf; `off-road-areas` seattleCenter was red after the merge); ✅ `npm run verify` green except `fps.spec.ts`. ⬜ finding 2 still waits for the card: with the WIP 4 patch (still applies) on the new road data, `corridor-real` 1388977292 is still the only red
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: 8e5eeaf · `npm run verify` → green except `fps.spec.ts` (unit 127 files / 689 tests, e2e 73 passed, 1 failed)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: after the card: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"`; A: add 1388977292 to `KNOWN` in `tests/unit/corridor-real.test.ts` with the reason, decision rows, locked acceptance tests (`--testTimeout=600000 --maxWorkers=2`), `npm run verify`, commit `Fix #26: finding 2`, label PR #26 `needs-review`; then merge this branch into `claude/p14-f1-zones`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: `claude/p14-f1-zones` (PR #29) is stacked here and already holds 8e5eeaf
+- For the user: card "corridor-real 1388977292" (I-5 northbound gore of ramp e10, Seattle): A (recommended) add the node to KNOWN in `corridor-real.test.ts`; B keep the old mean at small-angle gores (special case in `profile.ts`); C a corridor change (no ramp wall in the first 30 m), about one session
+
 ## 2026-12-30 13:45 · Fix #26: parked cars keep off-road areas clear (merge of PR #28) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P13 street detail (approved): PR #26 green again on top of main (PR #28)
