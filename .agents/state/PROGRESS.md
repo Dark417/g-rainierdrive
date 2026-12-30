@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 14:25 · Fix #28: building box cap keeps the largest over every cell · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P10 close-out: the PC review of merged PR #28 (inbox 14:12 on `claude/p14-f1-zones`), 1 P2
+- Status: ✅ finding 1 confirmed in the code (`city-scene.ts` appended a cell's boxes and cut at 400 without sorting); `mergeChunkBoxes` in `building-boxes.ts` merges, sorts by plan area, keeps 400; failing test first (`tests/unit/building-boxes-merge.test.ts`, 3 red, then green). ⬜ P10-F3-T3 stays `todo` (needs PC)
+- Branch: claude/p10-f3-eval · PR: #30 draft · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/building-boxes-merge.test.ts tests/unit/building-collision.test.ts` → green (7), `tsc` green; `npm run verify` running
+- Review: PR #28 review-pending → reviewed by the PC (Codex, 1 P2, fixed here); PR #30 n.a. (lane not done)
+- Next: `npm run verify`; mark the finding fixed in `reports/review/Codex Review PR28 2026-12-30 Merged.md` and the inbox entry done (both on `claude/p14-f1-zones`); on the PC: `npm run playtest:browser` (GPU, light shots)
+- Blocked: P10-F3-T3 rest: the PC and the open P10 tasks; PR #26 finding 2: the user's card "corridor-real 1388977292"; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: `claude/p13-plan` and `claude/p14-f1-zones` already hold main@09539f3; they get this fix when PR #30 merges
+- For the user: (1) card "corridor-real 1388977292" on PR #26 (A recommended); (2) P10 close: move P10-F10-T6 and P10-F12-T1/T2 out of P10 (recommended) or wait; (3) PR #28's two calls (service roads to the lots; the P9 heap test without GC)
+
 ## 2026-12-30 12:07 · WIP P10-F3-T3: cloud part done, needs PC; handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
 
 - Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`

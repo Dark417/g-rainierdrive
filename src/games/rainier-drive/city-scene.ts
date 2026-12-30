@@ -28,11 +28,11 @@ import {
 import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
-  MAX_BUILDING_BOXES_PER_CHUNK,
   buildingBoxesByChunk,
   createAboveGround,
   createFloatingOrigin,
   createRoadChunkManager,
+  mergeChunkBoxes,
   partitionCorridorChunks,
   type Corridor,
   type RoadChunkData,
@@ -516,7 +516,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           onBuildings: (footprints) => {
             const drivable = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 5_000, z }) !== null;
             for (const [key, boxes] of buildingBoxesByChunk(footprints, drivable, chunkIndex.chunkSize)) {
-              buildingBoxes.set(key, [...(buildingBoxes.get(key) ?? []), ...boxes].slice(0, MAX_BUILDING_BOXES_PER_CHUNK));
+              buildingBoxes.set(key, mergeChunkBoxes(buildingBoxes.get(key), boxes)); // largest first over every cell (review PR28 finding 1)
             }
             chunks.reloadExtras();
           },
