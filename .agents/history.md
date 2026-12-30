@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-30 10:55 to 12:07 · cloud scheduled run, lane claude/p10-f3-eval
+
+- Done: PR #28 merged without a PC review (needs-review 72 min; `verify:logic` 638/638 on its head, main unchanged), labelled `review-pending`. New lane `claude/p10-f3-eval` (PR #30): P10-F3-T3 cloud part (light shots noon, dusk, night, rain in `playtest:browser`, `PHASE='P10'`, unit test, docs sync); `npm run verify` green except `fps.spec.ts`.
+- Decisions: light shots row in `docs/decisions.md` (dusk -3°, night -15° from `sunAt` on the run's date).
+- Next: the PC: `playtest:browser` with the GPU, review of PR #28 and #30; the user: card "corridor-real 1388977292" (PR #26) and whether P10-F10-T6 / F12 stay in P10 before the P10 evaluation.
+
 ## 2026-12-30 08:55 to 09:50 · cloud scheduled run, lane codex/p10-f1-areas
 
 - Done: P10-F2-T2 (P9 endurance green, the one heap red is GC timing with the same end heap as before F2-T1; health-check 200/200; city start 7-9 s, unchanged). PR #28 labelled `needs-review`. Lane `claude/p13-plan` and its stack: still waiting for the user's card, not touched.

@@ -1483,7 +1483,7 @@
       "group": "P10-F3",
       "check": "npm run verify",
       "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. 2026-12-30 (cloud, scheduled run 10:55 UTC): cloud part done on claude/p10-f3-eval (PR #30): PHASE='P10' and four light shots in tools/playtest/browser.ts (noon, dusk = first minute after noon with sun <= -3 deg, night <= -15 deg, rain; on 2026-12-30 dusk 16:43, night 18:01), tests/unit/playtest-light.test.ts, docs synced (AGENTS.md, Developer Guide, README, decisions). Cloud run of playtest:browser (drives 10 s): PASS, 29 shots, frame budget skipped (software renderer). npm run verify: unit 120 files / 641 tests, e2e 73 passed, 1 failed fps.spec.ts (PC only). Left: (1) npm run playtest:browser on the PC GPU (frame budget), (2) verify:phase and reports/eval/P10.md once P10-F10-T6 and P10-F12-T1/T2 are done or moved out of P10 (the user's call): needs PC."
     },
     {
       "id": "P10-F6-T1",
