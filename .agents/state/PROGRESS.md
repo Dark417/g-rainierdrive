@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 11:40 · WIP P10-F3-T3: light shots in the browser play-test · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`
+- Status: in progress P10-F3-T3. ✅ 1 `tools/playtest/browser.ts`: `PHASE='P10'`, four light checkpoints at the start (reload with `start=car`, `time=`, `weather=`; dusk = first minute after noon with the sun at -3°, night at -15°, from `sunAt` on the run's date), drives reload noon first; `tests/unit/playtest-light.test.ts` (winter and summer); AGENTS.md and Developer Guide rows. ✅ 3 `npm run playtest:browser` in the cloud (drives 10 s): PASS, 29 shots, light-dusk 16:43 sun -3.1° lamps on, light-night 18:01 sun -15.0°, rain lamps on; frame budget skipped (software renderer). ⬜ 2 `npm run verify` (running next). ⬜ 4 docs sync and `reports/eval/P10.md` (READY self-check)
+- Branch: claude/p10-f3-eval · PR: none yet · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/playtest-light.test.ts tests/unit/playtest-browser.test.ts` → green (10); `tsc --noEmit` → green; full verify not yet
+- Review: n.a.; PR #28 review-pending (first task of this lane: "review pending for PR #28", the PC job)
+- Next: P10-F3-T3 step 2: `npm run verify`; then the docs sync and the eval; the PC run of `npm run playtest:browser` (GPU frame budget) closes the task's acceptance
+- Blocked: PR #26 finding 2: the user's card "corridor-real 1388977292"; P14 pictures, building tags, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: PR #26 and #29 are behind main now (road data of #28): merge `origin/main` into `claude/p13-plan` before its verify, never rebase. `playtest:browser` in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: card "corridor-real 1388977292" on PR #26 is still open; PR #28's two calls (service roads to the lots; the P9 heap test without GC) are still open
+
 ## 2026-12-30 11:50 · Start mark: P10-F3-T3 (P10 light shots, regression, eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
 
 - Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`

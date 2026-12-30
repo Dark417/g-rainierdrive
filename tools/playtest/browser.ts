@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import { seattleInstant, sunAt } from '../../src/games/rainier-drive/environment';
 import type { Summary } from './report';
 import {
   FRAME_BUDGET_MS,
@@ -19,7 +20,7 @@ import {
   type CheckpointShot,
 } from './browser-report';
 
-const PHASE = 'P9';
+const PHASE = 'P10';
 const PORT = Number(process.env.RD_BROWSER_PORT ?? process.env.RD_TEST_PORT ?? 5185);
 const DRIVE_SECONDS = Number(process.env.RD_BROWSER_DRIVE_S ?? 60);
 
@@ -35,6 +36,8 @@ interface CheckpointDef {
   foot?: 'start' | 'car';
   /** In the air (P12): this launch place, and how many ticks to fly straight on from there (0 = the pilot waits on the ground). */
   launch?: { id: string; ticks: number };
+  /** Light (P10-F3): reload the page at the start, in the car, with this `?time=` and `?weather=` (`dusk` and `night` are worked out for the run's date). */
+  light?: { time: 'noon' | 'dusk' | 'night'; weather: 'clear' | 'rain' };
 }
 
 /** Physics ticks run after each checkpoint teleport and before its screenshot (3 s), so traffic has spawned and moved. */
@@ -68,7 +71,28 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
   { id: 'fly-mount-si', label: 'Mount Si, before the take-off (P12)', target: 'mountSi', launch: { id: 'mountSi', ticks: 0 } },
   { id: 'fly-snoqualmie', label: 'Four minutes from Mount Si (P12)', target: 'mountSi', launch: { id: 'mountSi', ticks: 14_400 } },
   { id: 'fly-tiger', label: 'One minute from Tiger Mountain (P12)', target: 'tigerMountain', launch: { id: 'tigerMountain', ticks: 3600 } },
+  // the light of P10-F3 at the start: the same place at noon, at dusk, at night and in the rain (last: each one reloads the page)
+  { id: 'light-noon', label: 'Light: noon, clear (P10)', target: 'spaceNeedle', expectTraffic: true, light: { time: 'noon', weather: 'clear' } },
+  { id: 'light-dusk', label: 'Light: dusk, clear (P10)', target: 'spaceNeedle', expectTraffic: true, light: { time: 'dusk', weather: 'clear' } },
+  { id: 'light-night', label: 'Light: night, clear (P10)', target: 'spaceNeedle', expectTraffic: true, light: { time: 'night', weather: 'clear' } },
+  { id: 'light-rain', label: 'Light: noon, rain (P10)', target: 'spaceNeedle', expectTraffic: true, light: { time: 'noon', weather: 'rain' } },
 ];
+
+/** Sun below the horizon by this much: dusk (lamps on, the sky still coloured) and night. */
+const DUSK_SUN_DEG = -3;
+const NIGHT_SUN_DEG = -15;
+
+/** `?time=` for a light shot: the first Seattle minute after noon, on the run's date, with the sun at or below `deg` (23:59 at most). */
+export function clockWhenSunBelow(now: number, deg: number): string {
+  let m = 12 * 60;
+  while (m < 23 * 60 + 59 && sunAt(seattleInstant(now, m)).elevation > deg) m++;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+function lightQuery(light: NonNullable<CheckpointDef['light']>, now: number): string {
+  const time = light.time === 'noon' ? 'noon' : clockWhenSunBelow(now, light.time === 'dusk' ? DUSK_SUN_DEG : NIGHT_SUN_DEG);
+  return `time=${time}&weather=${light.weather}`;
+}
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
 
@@ -377,7 +401,13 @@ async function main(): Promise<void> {
     await waitSceneryReady(page);
 
     const checkpoints: CheckpointShot[] = [];
+    let relit = false;
     for (const cp of CHECKPOINTS) {
+      if (cp.light) {
+        relit = true;
+        await page.goto(`${server.url}/?scene=city&fps=0&start=car&${lightQuery(cp.light, started.getTime())}`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city', undefined, { timeout: 120_000 });
+      }
       const menuError = cp.viaMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
       if (cp.foot) {
         const lost = cp.foot === 'car' ? await walkToCar(page) : undefined;
@@ -385,6 +415,8 @@ async function main(): Promise<void> {
       } else if (cp.launch) {
         const lost = await fly(page, cp.launch);
         if (lost) consoleErrors.push(`${cp.id}: ${lost}`);
+      } else if (cp.light) {
+        // the page starts here: no teleport
       } else if (!cp.viaMenu || menuError) {
         await page.evaluate((t) => (window as unknown as { __rd: BrowserRd }).__rd.teleport(t), cp.target);
       }
@@ -412,14 +444,24 @@ async function main(): Promise<void> {
            && (air ? inAir : (hud.textContent ?? '').includes(st.roadName));
         return { roadName: st.roadName, inConstraint: st.inConstraint, tiles: sc.tiles, buildings: sc.buildings, landmarks: sc.landmarks, vehicles: tr.vehicles, pedestrians: tr.pedestrians, signs: sg.street, hudShown };
       }, cp.launch !== undefined);
+      const env = cp.light
+        ? await page.evaluate(() => (window as unknown as { __rd: { environment(): { time: string; weather: string; sunElevation: number; lamps: boolean } | null } }).__rd.environment())
+        : null;
+      const label = env ? `${cp.label}: ${env.time}, sun ${env.sunElevation.toFixed(1)}°, lamps ${env.lamps ? 'on' : 'off'}` : cp.label;
       checkpoints.push({
-        id: cp.id, label: cp.label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings,
+        id: cp.id, label, file: relFile, roadName: info.roadName, inConstraint: info.inConstraint, tiles: info.tiles, buildings: info.buildings,
         landmarks: info.landmarks, bytes: buf.length, vehicles: info.vehicles, pedestrians: info.pedestrians, expectTraffic: cp.expectTraffic === true,
         viaMenu: cp.viaMenu === true && !menuError, menuError, signs: info.signs, expectSigns: cp.viaMenu === true, hudShown: info.hudShown,
       });
       console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, ${cp.viaMenu ? `T menu ${menuError ?? 'ok'}, ` : ''}signs=${info.signs.length}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
     }
 
+    if (relit) {
+      // the drives run in the light of before P10-F3 (their frame budget is compared with earlier runs)
+      await page.goto(`${server.url}/?scene=city&fps=0&time=noon&start=foot`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => (window as unknown as { __rd?: BrowserRd }).__rd?.scene() === 'city', undefined, { timeout: 120_000 });
+      await waitSceneryReady(page);
+    }
     await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());
     const drives: BrowserDriveResult[] = [];
     for (const start of AUTOPILOT_STARTS) {
