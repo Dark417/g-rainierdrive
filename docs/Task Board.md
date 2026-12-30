@@ -206,7 +206,7 @@
     - [x] `P14-F2-T1` SeaTac terminal: glass front, parking garage, drop-off road canopy at least 5 m above the road; OSM boxes under it left out
     - [ ] `P14-F2-T2` SeaTac pictures at noon, dusk and night (needs PC)
   - [ ] **P14-F3** (0/2)
-    - [ ] `P14-F3-T1` Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road
+    - [ ] `P14-F3-T1` Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road · blocked
     - [ ] `P14-F3-T2` Paradise pictures at noon, dusk and night (needs PC)
   - [ ] **P14-F4** (0/2)
     - [ ] `P14-F4-T1` Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present

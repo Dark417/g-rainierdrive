@@ -2261,7 +2261,7 @@
       "id": "P14-F3-T1",
       "phase": "P14",
       "title": "Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road",
-      "status": "todo",
+      "status": "blocked",
       "depends": [
         "P14-F2-T1"
       ],
@@ -2270,7 +2270,7 @@
       "spec": "docs/Tasks.md#p14-f3-t1",
       "check": "npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts",
       "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-29 23:55 (cloud): blocked, needs PC (OSM building data in data/cache/). Web sources checked: visitor centre agrees within 25 m (GNIS via topoquest.com 46.784553,-121.740650; waymarking.com 46.78433,-121.74070), but the inn does not: NRIS (historypointer.com) 46.784981,-121.732642, aroundus.com 46.78669,-121.73375, earlier guess 46.7860,-121.7350 (on service road 5351): about 200 m apart, so 'real place' and the 50-150 m check from the route end (46.786000,-121.736037) cannot be met reliably. PC: read the two building footprints from the OSM cache, then the task is cloud-ready."
     },
     {
       "id": "P14-F3-T2",

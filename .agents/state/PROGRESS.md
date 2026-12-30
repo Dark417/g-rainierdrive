@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 00:10 · P14-F3-T1 blocked (needs PC), handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 23:38 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ `npm run verify` on eda428f: unit 127 files / 689 tests green, e2e 73 passed, 1 red = `fps.spec.ts` (PC GPU only, red in the cloud by design); the earlier `playtest-scenarios` red did not come back. ⬜ P14-F3-T1 Paradise marked `blocked` (needs PC): web sources agree on the visitor centre (46.7845, -121.7407, within 25 m) but not on the inn (about 200 m apart), so "real places" and the 50-150 m check cannot be met from here; candidates in the task's notes. Every task left is blocked or needs the PC: run stopped
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@9af8634
+- Verified: eda428f · `npm run verify` → green except `fps.spec.ts` (PC only)
+- Review: n.a. (lane not done: F3-T1, the pictures and F4 wait for the PC)
+- Next: on the PC: read the footprints of Paradise Inn and the Jackson Visitor Center from the OSM cache (`data/cache/`), write them into the P14-F3-T1 notes and set it `todo`; then any session builds the models and `tests/unit/paradise.test.ts`. Fix #26 finding 2 waits for the user's card "hero drive crest" (Progress of claude/p13-plan)
+- Blocked: P14-F3-T1: building places (PC); P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: the PC; PR #26 finding 2: the user's card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes)
+- Watch out: PR #26 (claude/p13-plan) is another session's: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; when #26 merges, merge `origin/main` in and change PR #29's base to `main`. `npm run verify` takes about 20 minutes here: run it in the background with `PLAYWRIGHT_BROWSERS_PATH` set to the 1255 symlinks (memory.md)
+- For the user: card "hero drive crest" on PR #26 (A = smooth road heights on the PC, D = bot eases off before a crest in the cloud, C = reject finding 2; recommendation A if the PC road run is within a week, else D now); Paradise building places need one PC run
+
 ## 2026-12-30 00:35 · handoff (run limit) · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks

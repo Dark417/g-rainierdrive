@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:38 UTC) · claude/p14-f1-zones
+- Done: `npm run verify` green except `fps.spec.ts` (PC only); P14-F3-T1 marked blocked (needs PC): inn coordinates from web sources disagree by about 200 m; candidates in the task's notes
+- Decisions: none (the source for building places stays the OSM cache on the PC, per Z3 = B)
+- Next: PC run for the Paradise footprints; the user's card "hero drive crest" for PR #26
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud · claude/p14-f1-zones
 - Done: P14 tasks (Tasks.md section 17, 9 tasks); P14-F1-T1 Pike Place corner block with the market sign (own canvas lettering, `BoxPart.text`) and clock, arcade along Pike Place; P14-F1-T2 Great Wheel (42 gondolas, paired spokes, light rings, 8,484 triangles); P14-F2-T1 SeaTac terminal (glass front along Air Cargo Road, canopy 6.5 m over the drop-off) and garage. Draft PR #29 on claude/p13-plan
 - Decisions: see docs/decisions.md (2026-12-29 rows: P14 approval, new P14 models, SeaTac canopy height)
