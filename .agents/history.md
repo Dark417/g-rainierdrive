@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 00:55 UTC) · claude/p13-plan
+- Done: Fix #26 finding 2: two more causes found and fixed in the WIP 4 patch (a spawn kept the wheel state of the vehicle controller; the median test spawned the car with its floor on the road); the last red, `corridor-real` 1388977292, is the KNOWN split-ramp pattern; with it in KNOWN the full check is green (not committed: the user's call)
+- Decisions: none committed; card "corridor-real 1388977292" in Progress
+- Next: the user's answer to the card, then apply WIP 4 and label PR #26 `needs-review`
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:55 UTC) · claude/p13-plan
 - Done: Fix #26 finding 2 groundwork: `createCar` sets the mass before the first controller update (a NaN at the start disabled the car once the road heights moved); new window in `profile.ts` tried (fitted line), 3 unit tests still red, kept as WIP 3 patch
 - Decisions: see docs/decisions.md (2026-12-30, car mass)

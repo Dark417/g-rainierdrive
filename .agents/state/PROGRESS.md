@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 01:45 · Fix #26 finding 2 (handoff, waits for card "corridor-real 1388977292") · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: ⬜ Fix #26 finding 2 waits for the user. WIP 4 patch (`reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`: card B, NPC lanes, fitted window, and two new fixes) fixes 2 of the last 3 reds: ✅ `replay-traffic`: a spawn kept the vehicle controller's wheel state (suspension, impulses, rotation), so a car spawned where it had stood went another way than a fresh car (1 ulp at the first tick, 1.3 m after 2400 ticks); a spawn now builds a new controller (`car.ts`); the test warms up 1200 ticks (at 600 the drive met no NPC once NPCs keep to the painted lanes); ✅ `median`: the test spawned the car at 0.75 m, the body's floor on the road, which dug in on a 0.4% rise (upright 0.943); spawned at `CAR_RIDE_HEIGHT` every crossing is >= 0.993; ⬜ `corridor-real` node 1388977292: the new height of ramp e10 18 m from the gore (27.09 m) is the raw data (27.17; the old mean gave 27.44), so the ramp is 1.2 m above I-5 while its ribbon still covers I-5's centre line: exactly the KNOWN pattern of that test. With 1388977292 added to KNOWN (not committed): `npm run verify` green, unit 125 files / 676 tests, e2e 73 passed, 1 failed `fps.spec.ts` (PC-only)
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 4e8864c + WIP 4 patch + KNOWN 1388977292 · `npm run verify` → green except `fps.spec.ts`; the branch itself (without the patch) stays green as at a3f88cb. Locked acceptance tests not run with the patch
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: after the card: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"`; A: add 1388977292 to `KNOWN` in `tests/unit/corridor-real.test.ts` (with the reason) and decision rows (spawn = new controller, median spawn height, replay warm-up, window, KNOWN); run the locked acceptance tests (`--testTimeout=600000 --maxWorkers=2`), `npm run verify`, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: card below; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown (PC cache); P14 picture and building-tag tasks: the PC. No cloud task left
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one: merge this branch into it before its verify
+- For the user: card "corridor-real 1388977292" (I-5 northbound gore of ramp e10 at 30003827, Seattle): A (recommended) add the node to the KNOWN list of `corridor-real.test.ts`, the same split-ramp pattern as the 3 there; the heights are now the data, and with A the whole check is green. Cost: one more known spot where the ramp's side wall stands on I-5's centre line for about 15 m (it was there before, 0.35 m higher, and the test let it pass). B: keep the old plain mean where a link leaves a motorway at a small angle; cost: the bias the fix removes stays at such gores, special case in `profile.ts`. C: a corridor change (no ramp wall within its first 30 m beside the road it leaves); cost: a new task, about one session, risk to the other walled gores
+
 ## 2026-12-30 01:25 · Fix #26 finding 2 (in progress, WIP 4) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
