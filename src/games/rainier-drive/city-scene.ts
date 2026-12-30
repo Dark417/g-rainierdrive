@@ -2,7 +2,7 @@
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import { intoCar, SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
 import { createCharacterMesh, createParagliderMesh, createTrafficMesh, type CharacterMesh, type ParagliderMesh, type TrafficMeshHandle } from '../../engine/render';
-import type { Pose, Vec3 } from '../../engine/sim';
+import type { Pose, StaticBox, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
   createFlatScenery,
@@ -34,6 +34,8 @@ import {
 import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, drawOrder, onLevel, PARKED_LEVEL_M, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
+  MAX_BUILDING_BOXES_PER_CHUNK,
+  buildingBoxesByChunk,
   createAboveGround,
   createFloatingOrigin,
   createRoadChunkManager,
@@ -50,7 +52,7 @@ import { TRAFFIC_MODELS } from './cars';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, createP14Landmarks, createP3Landmarks, createSeatacTerminal, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
-import { FINE_ZONES, type RoadWorld } from './roads';
+import { AREAS, FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
 import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpot } from './on-foot';
@@ -165,6 +167,37 @@ export function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) =
 }
 
 const chunkCache = new WeakMap<Corridor, RoadChunkIndex>();
+/** A parked car keeps this far (m) from the outline of an off-road area the corridor joined, so it never blocks the way in. */
+const AREA_PARK_CLEAR_M = 2;
+
+/**
+ * True at (x, z) inside, or within AREA_PARK_CLEAR_M of, an area of data/areas.json that `world`'s corridor joined
+ * (merge of P10-F1-T2 and P13-F3-T1: a car parked at a lot's frontage blocked the way in). Null when the corridor has no areas.
+ */
+function nearJoinedArea(world: RoadWorld): ((x: number, z: number) => boolean) | null {
+  const groups = world.corridor.areaGroups;
+  if (!groups || groups.length !== AREAS.length) return null;
+  const m = AREA_PARK_CLEAR_M;
+  const rings = AREAS.filter((_, i) => groups[i] !== null).map((a) => {
+    const pts = a.ring.map(([lat, lon]) => world.enu.toLocal({ lat, lon }));
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    return { pts, x0: x0 - m, x1: x1 + m, z0: z0 - m, z1: z1 + m };
+  });
+  return (x, z) => rings.some((r) => {
+    if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) return false;
+    let inside = false;
+    for (let i = 0, j = r.pts.length - 1; i < r.pts.length; j = i++) {
+      const a = r.pts[i], b = r.pts[j];
+      if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+      const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2));
+      if (Math.hypot(x - a.x - t * dx, z - a.z - t * dz) < m) return true;
+    }
+    return inside;
+  });
+}
+
 function getChunkIndex(corridor: Corridor): RoadChunkIndex {
   let idx = chunkCache.get(corridor);
   if (!idx) {
@@ -204,7 +237,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       }));
     };
     let groundsBuilt = 0; // counts up: what stands on the ground is placed again
+    /** P10-F2-T1: the boxes of the buildings that touch a drivable area, by road chunk; filled as building cells load. */
+    const buildingBoxes = new Map<string, StaticBox[]>();
     const chunks = createRoadChunkManager(chunkIndex, physics, {
+      extraBoxes: (key) => buildingBoxes.get(key) ?? [],
       immediateM: 50,
       deferEvery: 60,
       deferFrom: 120, // the steps in which the shell lets the car settle: two squares built there held up the first frame by a second
@@ -465,7 +501,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         }) : null;
     const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
     // P13-F3-T1: parked cars on the parking streets of towns (cards S3, S4 = A); off while a recording from before P13 plays
-    const parkedFinder = hasTraffic ? createParkedCarFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), models: TRAFFIC_MODELS }) : null;
+    const parkedFinder = hasTraffic ? createParkedCarFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), models: TRAFFIC_MODELS, keepClear: nearJoinedArea(world) ?? undefined }) : null;
     const parkedColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
     let parkedOn = parkedFinder !== null;
     let parkedAround: NpcVehicle[] = [];
@@ -545,6 +581,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const open = createOpenDataScenery(enu, {
           roadHeight,
           excludeBuilding,
+          onBuildings: (footprints) => {
+            const drivable = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 5_000, z }) !== null;
+            for (const [key, boxes] of buildingBoxesByChunk(footprints, drivable, chunkIndex.chunkSize)) {
+              buildingBoxes.set(key, [...(buildingBoxes.get(key) ?? []), ...boxes].slice(0, MAX_BUILDING_BOXES_PER_CHUNK));
+            }
+            chunks.reloadExtras();
+          },
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
           backdrop: backdrop as unknown as BackdropJson,

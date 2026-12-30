@@ -32,6 +32,8 @@ export interface ParkedCarOptions {
   /** Car models (no motorcycles are parked); absent = a grey sedan. */
   models?: TrafficModel[];
   seed?: number;
+  /** A place is left empty when this is true at one of the car's plan corners (the city scene: off-road areas). */
+  keepClear?(x: number, z: number): boolean;
 }
 
 /** Plan distance from (x, z) to the polyline `pts`. */
@@ -107,6 +109,7 @@ export function createParkedCarFinder(graph: RoadGraph, opts: ParkedCarOptions =
           const corners = carCorners(x, z, heading, size[0] / 2, size[2] / 2);
           if (corners.some((c) => { const t = toLine(pts, c.x, c.z); return t < cs.drive / 2 || t > e.width / 2; })) continue;
           if (others.some((o) => corners.some((c) => toLine(o.points, c.x, c.z) < o.width / 2 + OTHER_ROAD_CLEAR_M))) continue;
+          if (opts.keepClear && corners.some((c) => opts.keepClear!(c.x, c.z))) continue;
           const c = model && model.colors.length > 0 ? model.colors[Math.floor(pickColor * model.colors.length)] : 0x8a9099;
           out.push({
             id: PARKED_ID0 + e.id * 1024 + k * 2 + (side === 1 ? 0 : 1),

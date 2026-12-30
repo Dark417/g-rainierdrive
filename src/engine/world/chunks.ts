@@ -56,6 +56,8 @@ export interface RoadChunkManagerOptions {
   deferEvery?: number;
   /** `update` calls before the first of those is counted (default 0): the steps a scene takes before its first frame. */
   deferFrom?: number;
+  /** P10-F2-T1: more static boxes (world space, default friction) mounted and removed with chunk `key`, e.g. buildings. */
+  extraBoxes?: (key: string) => readonly StaticBox[];
 }
 
 export interface RoadChunkManager {
@@ -67,6 +69,8 @@ export interface RoadChunkManager {
   stats(): { loaded: number; total: number };
   /** Removes all loaded colliders and render hooks. */
   dispose(): void;
+  /** Mounts the `extraBoxes` of every loaded chunk again (after they changed, e.g. buildings arrived). */
+  reloadExtras(): void;
 }
 
 const LINE_LIFT = 0.04;
@@ -214,6 +218,7 @@ interface LoadedChunk {
   data: RoadChunkData;
   trimesh: ColliderHandle;
   walls: ColliderHandle;
+  extras: ColliderHandle;
   disposeRender?: () => void;
 }
 
@@ -267,22 +272,29 @@ export function createRoadChunkManager(
   let lastCx = Number.NaN;
   let lastCz = Number.NaN;
 
+  const mountExtras = (key: string): ColliderHandle => {
+    const boxes = opts.extraBoxes?.(key) ?? [];
+    return boxes.length > 0 ? physics.addStaticBoxes(shiftBoxes(boxes, origin)) : -1;
+  };
+
   const mount = (data: RoadChunkData): LoadedChunk => {
     const shiftedPos = shiftFloat3(data.positions, origin);
     const trimesh = data.indices.length > 0 ? physics.addStaticTrimesh(shiftedPos, data.indices) : -1;
     const walls = data.boxes.length > 0 ? physics.addStaticBoxes(shiftBoxes(data.boxes, origin), { friction: 0 }) : -1;
+    const extras = mountExtras(data.key);
     let disposeRender: (() => void) | undefined;
     if (opts.render) {
       const shiftedLines = shiftFloat3(data.lines, origin);
       const d = opts.render.onLoad(data, shiftedPos, shiftedLines);
       if (typeof d === 'function') disposeRender = d;
     }
-    return { data, trimesh, walls, disposeRender };
+    return { data, trimesh, walls, extras, disposeRender };
   };
 
   const unmount = (c: LoadedChunk): void => {
     if (c.trimesh >= 0) physics.remove(c.trimesh);
     if (c.walls >= 0) physics.remove(c.walls);
+    if (c.extras >= 0) physics.remove(c.extras);
     c.disposeRender?.();
   };
 
@@ -336,6 +348,12 @@ export function createRoadChunkManager(
     },
     stats() {
       return { loaded: loaded.size, total: index.total };
+    },
+    reloadExtras() {
+      for (const c of loaded.values()) {
+        if (c.extras >= 0) physics.remove(c.extras);
+        c.extras = mountExtras(c.data.key);
+      }
     },
     dispose() {
       for (const item of loaded.values()) unmount(item);

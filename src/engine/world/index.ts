@@ -12,3 +12,5 @@ export type { FloatingOrigin, OriginShiftResult } from './floating-origin';
 export { createStreetMetres } from './street-metres';
 export { createAboveGround } from './above-ground';
 export type { AboveGround } from './above-ground';
+export { BUILDING_TOUCH_M, MAX_BUILDING_BOXES_PER_CHUNK, buildingBoxesByChunk, footprintBox } from './building-boxes';
+export type { BuildingFootprint } from './building-boxes';

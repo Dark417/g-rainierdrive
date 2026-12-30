@@ -7,7 +7,7 @@ import type { MultiPolygon, Pair, Polygon, Ring } from 'polygon-clipping';
 import type { PhysicsWorld, Pose, StaticBox, Vec3 } from '../sim';
 import { isSharp, ribbon } from './offset';
 import type { RoadGraph } from './roadgraph';
-import { createOnRoad, createSoftEdges, type SoftStrip } from './soft-edges';
+import { createOnRoad, createSoftEdges, isHardEdge, type SoftStrip } from './soft-edges';
 
 /** Design Doc 4.5. What the world allows a vehicle; the car uses the corridor. */
 export interface WorldConstraint {
@@ -69,6 +69,8 @@ export interface Corridor extends WorldConstraint {
   } | null;
   /** The squares (ci, cj) that have road. */
   regionKeys?(): [number, number][];
+  /** With `areas` (P10-F1-T2): the surface group each area joined, in input order; null = left out (see `buildCorridor`). */
+  readonly areaGroups?: (number | null)[];
 }
 
 /** A pose this close (m) to a dead-end tip faces away from it. */
@@ -95,6 +97,19 @@ const LAYERED_WALL_BELOW = 1;
 /** Thin places: the wall is sampled every THIN_STEP metres and gets the largest of these half thicknesses that stays out of the road. */
 const THIN_STEP = 2;
 const THIN_HALVES = [WALL_HALF, 0.25, 0.12, 0.05, 0.02];
+/**
+ * Off-road areas (P10-F1-T2). An area is left out when a hard road, or a road of another surface group, comes within
+ * AREA_CLEAR m of the reach of its road and strip (its mesh reaches up to AREA_MESH_M past its outline, its walls stand
+ * on it); points up to AREA_HOLD m outside its outline still take its height (walls stand on the outline).
+ */
+const AREA_CLEAR = 2;
+const AREA_MESH_M = 2;
+const AREA_HOLD = 0.5;
+const AREA_CELL = 50;
+/** Inverse-distance weights count distances from a road's edge, never less than this (m). */
+const AREA_IDW_MIN = 0.5;
+/** Road segments farther than this (m) from an area's box do not count for its height. */
+const AREA_ROAD_REACH = 50;
 
 const round = (v: number): number => Math.round(v * 100) / 100;
 
@@ -538,8 +553,17 @@ function surfaceGroups(graph: RoadGraph, pad: number): number[] {
  * output is the flat P1 corridor.
  * `softStrip` (layered only, P10-F6-T1): the corridor also holds a strip beside every soft edge, at the height the road's
  * surface has there; the walls stand on its outer side. The road surface and its heights are the same with and without it.
+ * `areas` (layered only, P10-F1-T2): outlines in plan (parking lots, viewpoints) that join the corridor as drivable
+ * ground with walls round them. An area joins the surface group of the soft roads whose road or strip its outline
+ * overlaps; it is left out when it overlaps none, or when a hard road or a road of another group comes within
+ * AREA_CLEAR m of such a reach (it would open that road's wall, or lie over it). Its surface follows the roads it
+ * overlaps: an inverse-distance mean of their centre-line heights, passing into the road's own surface over the road's
+ * blend margin, so there is no step at any road edge. The road graph does not change.
  */
-export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered?: boolean; softStrip?: SoftStrip; regionSize?: number } = {}): Corridor {
+export function buildCorridor(
+  graph: RoadGraph,
+  opts: { spawnY?: number; layered?: boolean; softStrip?: SoftStrip; areas?: { x: number; z: number }[][]; regionSize?: number } = {},
+): Corridor {
   const spawnY = opts.spawnY ?? 1;
   const layered = opts.layered ?? false;
   const regionM = opts.regionSize ?? REGION_M; // layered: the size of a square (tests of one 2 km square give 2,000)
@@ -629,6 +653,75 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     }
     for (const l of nodeLayers.get(id)!) addPiece(l, [ring], { node: id });
   }
+
+  // P10-F1-T2: off-road areas, each a piece of its road's group (see `opts.areas`).
+  interface Area { g: number; idx: SegIndex; box: [number, number, number, number]; roads: { half: number; segs: number[] }[] }
+  const joined: Area[] = [];
+  const areaGroups: (number | null)[] = [];
+  const hardOf = opts.softStrip?.hard ?? isHardEdge;
+  for (const input of layered ? opts.areas ?? [] : []) {
+    let ring = input.map((p): Pair => [round(p.x), round(p.z)]);
+    const last = ring[ring.length - 1];
+    if (ring.length > 3 && last[0] === ring[0][0] && last[1] === ring[0][1]) ring = ring.slice(0, -1);
+    if (ring.length < 3) { areaGroups.push(null); continue; }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const idx = new SegIndex(new Float32Array(ringSegments([[ring]])));
+    const ring3 = ring.map(([x, z]): Vec3 => ({ x, y: 0, z }));
+    /** Plan distance from a centre line to the area (0 where it enters it), or Infinity beyond `limit`. */
+    const distance = (pts: Vec3[], limit: number): number => {
+      let best = Infinity;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k];
+        if (Math.max(a.x, b.x) < x0 - limit || Math.min(a.x, b.x) > x1 + limit || Math.max(a.z, b.z) < z0 - limit || Math.min(a.z, b.z) > z1 + limit) continue;
+        if (idx.inside(a.x, a.z) || idx.inside(b.x, b.z)) return 0;
+        for (let m = 0; m < ring3.length; m++) best = Math.min(best, segSeg(a, b, ring3[m], ring3[(m + 1) % ring3.length]).d);
+      }
+      return best <= limit ? best : Infinity;
+    };
+    const roads: number[] = [];
+    const groups = new Set<number>();
+    let clash = false;
+    for (const e of graph.edgesNear(x0 - 30, z0 - 30, x1 + 30, z1 + 30)) {
+      const i = edgeIndex.get(e)!, hard = hardOf(e);
+      const reach = e.width / 2 + (soft && !hard ? opts.softStrip!.width : 0);
+      const d = distance(e.points, reach + AREA_CLEAR);
+      if (d === Infinity) continue;
+      if (hard) clash = true;
+      groups.add(groupOf[i]);
+      if (d <= reach) roads.push(i);
+    }
+    if (clash || groups.size !== 1 || roads.length === 0) { areaGroups.push(null); continue; }
+    const g = groupOf[roads[0]];
+    const r = AREA_ROAD_REACH;
+    joined.push({
+      g, idx, box: [x0, z0, x1, z1],
+      roads: roads.map((i) => {
+        const segs: number[] = [];
+        const pts = graph.edges[i].points;
+        for (let k = 1; k < pts.length; k++) {
+          const a = pts[k - 1], b = pts[k];
+          if (Math.max(a.x, b.x) < x0 - r || Math.min(a.x, b.x) > x1 + r || Math.max(a.z, b.z) < z0 - r || Math.min(a.z, b.z) > z1 + r) continue;
+          segs.push(a.x, a.z, a.y, b.x, b.z, b.y);
+        }
+        return { half: graph.edges[i].width / 2, segs };
+      }),
+    });
+    areaGroups.push(g);
+    addPiece(g, [ring], {});
+  }
+  /** Joined areas by AREA_CELL m cell of their box grown by AREA_HOLD; null when none joined. */
+  let areaCells: Map<number, number[]> | null = null;
+  joined.forEach((a, k) => {
+    const [x0, z0, x1, z1] = a.box;
+    areaCells ??= new Map();
+    for (let ci = Math.floor((x0 - AREA_HOLD) / AREA_CELL); ci <= Math.floor((x1 + AREA_HOLD) / AREA_CELL); ci++) {
+      for (let cj = Math.floor((z0 - AREA_HOLD) / AREA_CELL); cj <= Math.floor((z1 + AREA_HOLD) / AREA_CELL); cj++) {
+        const key = cellKey(ci, cj), l = areaCells.get(key);
+        if (l) l.push(k); else areaCells.set(key, [k]);
+      }
+    }
+  });
 
   // 3. union per layer, 4. simplify.
   const layers = layered ? [...new Set(groupOf)].sort((a, b) => a - b) : [...pieces.keys()].sort((a, b) => a - b);
@@ -819,7 +912,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
       const cell = lastCell;
       const me = slot.get(g);
-      if (!cell || me === undefined) return NaN;
+      if (!cell || me === undefined) { heightW = 0; return NaN; }
       let np = 1;
       present[0] = me;
       const clear = (q: number): void => { gw[q] = 0; gh[q] = 0; topW[q] = 0; topV[q] = 0; lowV[q] = Infinity; highV[q] = -Infinity; };
@@ -861,6 +954,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
         if (v > highV[sl]) highV[sl] = v;
         cw[nc] = w; cr[nc] = w0; cv[nc] = v; cs[nc++] = sl;
       }
+      heightW = gw[me];
       if (np === 1) return gw[me] > 0 ? gh[me] / gw[me] : NaN;
       // Off all its ribbons a group is only the faded margins of roads nearby. Two of them at different heights (I-405
       // and NW Glisan St above it, Portland) have a mean where no road is, and where that mean passed another road's
@@ -932,7 +1026,97 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
     };
   }
   let heights: ReturnType<typeof makeHeights> | null = null;
-  const heightAt = (l: number, x: number, z: number): number => (heights ??= makeHeights())(l, x, z);
+  /** The weight of the group's own segments at the point of the last `heights` call (1 on its road, 0 past its reach). */
+  let heightW = 0;
+  /** An area's height at (x, z), given `h` = its group's road height there from the call just made (see `opts.areas`). */
+  const areaBlend = (a: Area, h: number, x: number, z: number): number => {
+    const w = Number.isNaN(h) ? 0 : Math.min(1, heightW);
+    if (w >= 1) return h;
+    let sw = 0, sy = 0;
+    for (const r of a.roads) {
+      let bd = Infinity, by = 0;
+      for (let o = 0; o < r.segs.length; o += 6) {
+        const ax = r.segs[o], az = r.segs[o + 1], dx = r.segs[o + 3] - ax, dz = r.segs[o + 4] - az, l2 = dx * dx + dz * dz;
+        const s = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        const d = Math.hypot(x - ax - s * dx, z - az - s * dz);
+        if (d < bd) { bd = d; by = r.segs[o + 2] + s * (r.segs[o + 5] - r.segs[o + 2]); }
+      }
+      if (bd === Infinity) continue;
+      const q = 1 / Math.max(AREA_IDW_MIN, bd - r.half) ** 2;
+      sw += q; sy += q * by;
+    }
+    const idw = sy / sw;
+    return w > 0 ? w * h + (1 - w) * idw : idw;
+  };
+  /** Group l's surface height: its roads' (`makeHeights`), and inside an area of l the area's. */
+  const heightAt = (l: number, x: number, z: number): number => {
+    const h = (heights ??= makeHeights())(l, x, z);
+    if (areaCells === null) return h;
+    const list = areaCells.get(cellKey(Math.floor(x / AREA_CELL), Math.floor(z / AREA_CELL)));
+    if (list) {
+      for (const k of list) {
+        const a = joined[k];
+        if (a.g === l && (a.idx.inside(x, z) || a.idx.near(x, z, AREA_HOLD))) return areaBlend(a, h, x, z);
+      }
+    }
+    return h;
+  };
+  const areaMeshes = new Map<number, ReturnType<typeof areaMesh>>();
+  const areaMeshOf = (k: number): ReturnType<typeof areaMesh> => {
+    let m = areaMeshes.get(k);
+    if (!m) areaMeshes.set(k, (m = areaMesh(k)));
+    return m;
+  };
+  /**
+   * The mesh of area k: AREA_MESH_M cells that its outline reaches into or crosses, at its height without a curb rise (a
+   * cell across a road edge would lift a curb onto the road; `surfaceHeight` there is up to the curb's height above it).
+   * Filed as strip: the road meshes stay as they are.
+   */
+  function areaMesh(k: number): { positions: Float32Array; indices: Uint32Array; groups: Int32Array; strip: Uint8Array } {
+    const a = joined[k], C = AREA_MESH_M;
+    const [x0, z0, x1, z1] = a.box;
+    const i0 = Math.floor(x0 / C), i1 = Math.floor(x1 / C), j0 = Math.floor(z0 / C), j1 = Math.floor(z1 / C);
+    const nj = j1 - j0 + 2;
+    const cells = new Set<number>(); // (i - i0) * nj + (j - j0)
+    for (let i = i0; i <= i1 + 1; i++) {
+      for (let j = j0; j <= j1 + 1; j++) {
+        if (!a.idx.inside(i * C, j * C)) continue;
+        for (const [di, dj] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+          const ci = i + di, cj = j + dj;
+          if (ci >= i0 && ci <= i1 && cj >= j0 && cj <= j1) cells.add((ci - i0) * nj + (cj - j0));
+        }
+      }
+    }
+    const w = a.idx.segs;
+    for (let s = 0; s < w.length; s += 4) {
+      const n = Math.max(1, Math.ceil((4 * Math.hypot(w[s + 2] - w[s], w[s + 3] - w[s + 1])) / C));
+      for (let m = 0; m <= n; m++) {
+        const ci = Math.floor((w[s] + ((w[s + 2] - w[s]) * m) / n) / C), cj = Math.floor((w[s + 1] + ((w[s + 3] - w[s + 1]) * m) / n) / C);
+        cells.add((Math.min(i1, Math.max(i0, ci)) - i0) * nj + (Math.min(j1, Math.max(j0, cj)) - j0));
+      }
+    }
+    const pos: number[] = [], idx: number[] = [];
+    const vid = new Map<number, number>();
+    const vert = (i: number, j: number): number => {
+      const key = (i - i0) * nj + (j - j0);
+      let v = vid.get(key);
+      if (v === undefined) {
+        const x = i * C, z = j * C;
+        const y = areaBlend(a, (heights ??= makeHeights())(a.g, x, z), x, z);
+        v = pos.length / 3;
+        vid.set(key, v);
+        pos.push(x, y, z);
+      }
+      return v;
+    };
+    for (const c of [...cells].sort((p, q) => p - q)) {
+      const i = i0 + Math.floor(c / nj), j = j0 + (c % nj);
+      const A = vert(i, j), B = vert(i + 1, j), Cc = vert(i + 1, j + 1), D = vert(i, j + 1);
+      idx.push(A, Cc, B, A, D, Cc); // facing +y (x east, z south)
+    }
+    const tris = idx.length / 3;
+    return { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(tris).fill(a.g), strip: new Uint8Array(tris).fill(1) };
+  }
 
   /**
    * Surface mesh: a strip per edge and a fan per node and layer; every vertex lies on its layer's height function, so
@@ -1280,7 +1464,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       // a road piece that an uncut strip covers is left out: half the pieces to join
       const road = !soft ? byGroup.get(g)! : byGroup.get(g)!.filter((p) => {
         const { edge, node } = pieceOf.get(p)!;
-        return edge !== undefined ? !soft.wholeEdge(edge) : !soft.wholeNode(node!);
+        return edge !== undefined ? !soft.wholeEdge(edge) : node !== undefined ? !soft.wholeNode(node) : true; // an area: kept
       });
       const u = unionRings([...road, ...(strips.get(g) ?? [])]);
       let clipped: MultiPolygon;
@@ -1517,7 +1701,21 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
 
   /** Ribbons and junction fans; triangles face +y. */
   function surface(): { positions: Float32Array; indices: Uint32Array; groups: Int32Array } {
-    return (mesh ??= makeMesh());
+    if (mesh) return mesh;
+    const m = makeMesh();
+    if (joined.length === 0) return (mesh = m);
+    // the areas' meshes after the roads'
+    const parts = [m, ...joined.map((_, k) => areaMeshOf(k))];
+    const pos: number[] = [], idx: number[] = [], grp: number[] = [], st: number[] = [];
+    for (const q of parts) {
+      const base = pos.length / 3;
+      for (const v of q.positions) pos.push(v);
+      for (const v of q.indices) idx.push(base + v);
+      for (const v of q.groups) grp.push(v);
+      for (const v of q.strip) st.push(v);
+    }
+    mesh = { positions: new Float32Array(pos), indices: new Uint32Array(idx), groups: new Int32Array(grp), strip: new Uint8Array(st) };
+    return mesh;
   }
 
   function nearestValidPose(p: Vec3, opts?: { planar?: boolean }): Pose {
@@ -1759,6 +1957,10 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       if (!m) edgeMeshes.set(i, (m = makeMesh([i], [])));
       take(m);
     }
+    for (let k = 0; k < joined.length; k++) {
+      const [ax0, az0, ax1, az1] = joined[k].box, C = AREA_MESH_M;
+      if (ax1 + C >= x0 && ax0 - C <= x1 && az1 + C >= z0 && az0 - C <= z1) take(areaMeshOf(k));
+    }
     for (const n of regionNodes!.get(key) ?? []) {
       let m = nodeMeshes.get(n);
       if (!m) nodeMeshes.set(n, (m = makeMesh([], [n])));
@@ -1851,6 +2053,7 @@ export function buildCorridor(graph: RoadGraph, opts: { spawnY?: number; layered
       }
       : undefined,
     regionKeys: layered ? () => [...regionCells.values()] : undefined,
+    areaGroups: layered && opts.areas ? areaGroups : undefined,
     surfaceHeight,
     onRoad: onRoad ?? undefined,
     curbRise: curbed ? (p) => { const s = heightAndGroup(p); return s ? soft!.rise(s.g, p.x, p.z) : 0; } : undefined,
