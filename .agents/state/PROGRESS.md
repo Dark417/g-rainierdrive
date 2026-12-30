@@ -16,6 +16,19 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 00:30 · P10-F2-T1 done: building collision; handoff at the 2-hour limit · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F2: the car stops at buildings where the drivable area reaches them
+- Status: P10-F2-T1 done. `src/engine/world/building-boxes.ts` (new): one oriented box per footprint touching a drivable surface (sampled 1.5 m outside its outline: road, sidewalk strip or F1 area), filed in the road chunk of its centre, largest first, at most 400 per chunk; `chunks.ts` add-only `extraBoxes` + `reloadExtras()`; `open-data.ts` add-only `onBuildings`; `city-scene.ts` wires them. Without the scenery cache (cloud, tests) no building loads, so nothing collides. Run stopped at the 2-hour limit; P10-F2-T2 not started
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: this commit · `npx vitest run tests/unit/building-collision.test.ts` → green (4/4: 15 m/s and 40 m/s stop at the wall, cap 400 of 901); `npm run verify:logic` 638/638; e2e 73/74 (`fps.spec.ts` red: PC GPU only)
+- Review: n.a.
+- Next: P10-F2-T2 regression: `npx vitest run tests/acceptance/P9` (1-hour endurance, heap growth < 250 MB), `npm run health-check`, city start time, best on the PC with the real scenery cache (boxes per Downtown chunk, frame stalls when a building cell loads); then label PR #28 `needs-review`
+- Blocked: none on this lane
+- Watch out: the collision test uses a fixture footprint and a hand-made lot; the city wiring (`onBuildings` -> `reloadExtras`) has no test and is unchecked with real buildings. `surfaceHeight` runs about 20 times per footprint when a cell loads (cost not measured). A box whose centre falls in a chunk without road is never mounted. Do not edit `data/*-roads.json`, `data/*-heights.json`; pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable (no alleys or driveways in the road data); adding `service` roads would open most lots (your call)
+
+
 ## 2026-12-29 23:58 · start mark P10-F2-T1 · Claude Code (cloud, scheduled run)
 
 - Goal: P10 F2: the car stops at buildings where the drivable area reaches them
