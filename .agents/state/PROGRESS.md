@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 09:00 · Start mark: P10-F2-T2 (building collision regression) · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
+- Status: in progress P10-F2-T2. Steps: ⬜ 1 `npx vitest run tests/acceptance/P9 --testTimeout=600000 --maxWorkers=2` ⬜ 2 `npm run health-check` ⬜ 3 city start time (e2e) ⬜ 4 notes, task board, commit
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: 1949e4c · not run yet in this session
+- Review: n.a.
+- Next: P10-F2-T2 step 1
+- Blocked: none on this lane
+- Watch out: in the cloud there is no scenery cache, so no building loads and no box is mounted; this run only shows the wiring adds no cost without buildings. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`
+- For the user: none new (see the 00:30 entry: `service` roads would open most lots, your call)
+
 ## 2026-12-30 00:30 · P10-F2-T1 done: building collision; handoff at the 2-hour limit · Claude Code (cloud, scheduled run)
 
 - Goal: P10 F2: the car stops at buildings where the drivable area reaches them
