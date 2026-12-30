@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-29 18:06 · handoff: Fix #27 round 2 P1 & P2 done, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: fix both findings of PR #27 review round 2 (`reports/review/Codex Review PR27 2026-12-29.md`), run full verify, mark report and inbox, push, and relabel PR #27 `needs-review`.
+- Status: ✅ Round 2 P1 fixed (`ee96e9e`): check `EXT_color_buffer_float || EXT_color_buffer_half_float` before enabling `EffectComposer` and fall back to the direct render path (`logarithmicDepthBuffer: true`, `reversedDepthBuffer: false`, `msaaSamples: 0`, `gtao: false`, `syncShadows` before direct `renderer.render`), with add-only `composer: boolean` on `ViewRenderInfo` and red-before-fix e2e test. ✅ Round 2 P2 fixed (`ecf7698`): derive `light.spec.ts` default-path and GTAO expectations from real WebGL2 renderer and extensions via `probeWebGlCaps(page)`, run GTAO on/off comparison only where reversed depth is supported, and added red-before-fix regression test simulating unexpected software WebGL fallback on Windows without `RD_SWIFTSHADER=1`. ✅ Report & inbox marked done; ✅ verify green (`typecheck`, `vitest --maxWorkers=4` 116/116 files 625/625 tests, `test:e2e` 80/81 + `fps.spec.ts` 1/1 on rerun after one transient 48.2 ms p95 jitter frame, `light.spec.ts` 7/7 on both D3D11 and SwiftShader); PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: ecf7698 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 80/81 + `fps.spec.ts` 1/1 rerun green (all 81/81 green on D3D11, `light.spec.ts` 7/7); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green
+- Review: needs-review (PR #27 round 2, both findings marked fixed in `reports/review/Codex Review PR27 2026-12-29.md`, inbox entry marked `done ee96e9e, ecf7698`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #27 round 2 P1 & P2 fixes are verified and labelled `needs-review`
+
 ## 2026-12-29 17:53 · Fix #27 (round 2 P2): derive light.spec expectations from actual WebGL capabilities · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #27 review round 2 finding 2 (P2) in `reports/review/Codex Review PR27 2026-12-29.md` — stop inferring hardware GL or `EXT_clip_control` from `process.platform` / `--use-angle=d3d11`; derive expectations from the real WebGL2 renderer and extensions, and run the GTAO on/off comparison only where reversed depth is supported.

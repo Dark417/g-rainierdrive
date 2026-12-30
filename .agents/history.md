@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-29 (round 2) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed both PR #27 round 2 Codex review findings (`reports/review/Codex Review PR27 2026-12-29.md`): P1 (`ee96e9e`, probe `EXT_color_buffer_float || EXT_color_buffer_half_float` before enabling `EffectComposer` and fall back to the direct render path with `logarithmicDepthBuffer`, plus add-only `composer: boolean` and red-before-fix e2e test), P2 (`ecf7698`, derive `light.spec.ts` expectations from actual WebGL2 renderer and extensions via `probeWebGlCaps(page)`, gate GTAO on/off comparison on `reversedDepth`, and add red-before-fix unexpected software-GL fallback test). Marked report and inbox done, ran full verify (`typecheck`, `vitest` 625/625, `e2e` 80/81 + `fps.spec.ts` 1/1 rerun, `light.spec.ts` 7/7 on D3D11 and SwiftShader), pushed, and relabelled PR #27 `needs-review`.
+- Decisions: add-only `composer: boolean` field on `ViewRenderInfo`.
+- Next: Codex re-review of PR #27 and merge into `main`.
+
 ## 2026-12-29 · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
 - Done: fixed both PR #27 Codex review findings: P1 (`a3a8c45`, skipped `EffectComposer`/MSAA/`GTAOPass`/shadows by default on software WebGL while keeping `logarithmicDepthBuffer` + `NeutralToneMapping`, restoring SwiftShader `fps.spec.ts` from 4.04 to 40.10 fps, plus `?light=full` and add-only `renderInfo()`), P2 (`7d120bf`, added add-only `setGtao(on)`, rewrote GTAO test to compare on vs off from the same paused camera, added standalone `EXT_clip_control` fallback test; proved RED with `GTAOPass` removed, then GREEN on D3D11 and SwiftShader). Marked findings fixed in `reports/review/Codex Review PR27 2026-12-24.md`, marked inbox done, passed full verify (`typecheck`, `vitest` 625/625, `e2e` 79/79), and relabelled PR #27 `needs-review`.
 - Decisions: see `docs/decisions.md` (2026-12-29 rows: software-GL direct rendering path, `?light=full`, add-only `renderInfo()` and `setGtao(on)`).
