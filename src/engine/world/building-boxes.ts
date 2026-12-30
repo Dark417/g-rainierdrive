@@ -77,6 +77,15 @@ export function buildingBoxesByChunk(
   return out;
 }
 
+/**
+ * The boxes a road chunk keeps after one more building cell loaded (review PR28 finding 1): `old` and `add` together,
+ * largest footprint first (a box's plan area, 4 hx hz), at most `cap`; the same set whatever order the cells load in.
+ */
+export function mergeChunkBoxes(old: readonly StaticBox[] | undefined, add: readonly StaticBox[], cap = MAX_BUILDING_BOXES_PER_CHUNK): StaticBox[] {
+  const area = (b: StaticBox): number => b.halfExtents.x * b.halfExtents.z;
+  return [...(old ?? []), ...add].sort((a, b) => area(b) - area(a)).slice(0, cap);
+}
+
 /** Whether a point every ~2 m along the box outline, `BUILDING_TOUCH_M` outside it, is drivable. */
 function touches(b: StaticBox, drivable: (x: number, z: number) => boolean): boolean {
   const a = -(b.rotationY ?? 0), c = Math.cos(a), s = Math.sin(a);

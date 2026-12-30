@@ -16,6 +16,66 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 14:41 · handoff (no cloud task left) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P10 close-out: light shots, docs sync, P3-P10 regression, `reports/eval/P10.md`; plus the PR #28 review fix
+- Status: ✅ Fix #28 finding 1 (308fcc3): `npm run verify` green except `fps.spec.ts`; report and inbox marked on `claude/p14-f1-zones`. ⬜ P10-F3-T3 stays `todo` (needs PC). Also this run: main (PR #28) merged into `claude/p13-plan` (+ Fix #26 parked cars vs lots, 8e5eeaf) and into `claude/p14-f1-zones`, both verify green except `fps.spec.ts`. Run stopped: every task left is blocked or needs the PC
+- Branch: claude/p10-f3-eval · PR: #30 draft · Base: main@09539f3
+- Verified: 308fcc3 · `npm run verify` → green except `fps.spec.ts` (PC only): unit 121 files / 644 tests, e2e 73 passed, 1 failed
+- Review: PR #28 reviewed by the PC (1 P2, fixed in 308fcc3); PR #30 n.a. (lane not done)
+- Next: on the PC: `npm run playtest:browser` (GPU frame budget, the four `light-*` shots); then the P10 evaluation once the open P10 tasks are settled
+- Blocked: P10-F3-T3 rest: the PC and the open P10 tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data); P14 Paradise places, pictures, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: `playtest:browser` and `verify` in the cloud need `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: (1) card "corridor-real 1388977292" on PR #26 (A recommended: add it to KNOWN); (2) P10 close: move P10-F10-T6 and P10-F12-T1/T2 out of P10 (recommended) or wait; (3) PR #28's two calls (service roads to the lots; the P9 heap test without GC)
+
+## 2026-12-30 14:25 · Fix #28: building box cap keeps the largest over every cell · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P10 close-out: the PC review of merged PR #28 (inbox 14:12 on `claude/p14-f1-zones`), 1 P2
+- Status: ✅ finding 1 confirmed in the code (`city-scene.ts` appended a cell's boxes and cut at 400 without sorting); `mergeChunkBoxes` in `building-boxes.ts` merges, sorts by plan area, keeps 400; failing test first (`tests/unit/building-boxes-merge.test.ts`, 3 red, then green). ⬜ P10-F3-T3 stays `todo` (needs PC)
+- Branch: claude/p10-f3-eval · PR: #30 draft · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/building-boxes-merge.test.ts tests/unit/building-collision.test.ts` → green (7), `tsc` green; `npm run verify` running
+- Review: PR #28 review-pending → reviewed by the PC (Codex, 1 P2, fixed here); PR #30 n.a. (lane not done)
+- Next: `npm run verify`; mark the finding fixed in `reports/review/Codex Review PR28 2026-12-30 Merged.md` and the inbox entry done (both on `claude/p14-f1-zones`); on the PC: `npm run playtest:browser` (GPU, light shots)
+- Blocked: P10-F3-T3 rest: the PC and the open P10 tasks; PR #26 finding 2: the user's card "corridor-real 1388977292"; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: `claude/p13-plan` and `claude/p14-f1-zones` already hold main@09539f3; they get this fix when PR #30 merges
+- For the user: (1) card "corridor-real 1388977292" on PR #26 (A recommended); (2) P10 close: move P10-F10-T6 and P10-F12-T1/T2 out of P10 (recommended) or wait; (3) PR #28's two calls (service roads to the lots; the P9 heap test without GC)
+
+## 2026-12-30 12:07 · WIP P10-F3-T3: cloud part done, needs PC; handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`
+- Status: ⬜ P10-F3-T3 stays `todo` (needs PC). ✅ light shots in `tools/playtest/browser.ts` (`PHASE='P10'`; dusk = sun -3°, night = sun -15°, from `sunAt` on the run's date; 2026-12-30: 16:43 and 18:01), `tests/unit/playtest-light.test.ts`; ✅ docs sync (AGENTS.md, Developer Guide, README: open lots and solid buildings, decisions row); ✅ cloud `playtest:browser` PASS, 29 shots, frame budget skipped (software renderer); ✅ `npm run verify`. ⬜ `playtest:browser` on the PC GPU; ⬜ `verify:phase` and `reports/eval/P10.md` (READY self-check) only once P10-F10-T6 and P10-F12-T1/T2 are done or moved out of P10. Also this run: PR #28 merged (no PC review, 72 min), labelled `review-pending`
+- Branch: claude/p10-f3-eval · PR: #30 draft · Base: main@09539f3
+- Verified: 6c0363d + docs · `npm run verify` → green except `fps.spec.ts` (PC only): unit 120 files / 641 tests, e2e 73 passed, 1 failed
+- Review: n.a. (lane not done); PR #28 review-pending (first task of this lane: "review pending for PR #28", the PC job)
+- Next: on the PC: `npm run playtest:browser` (GPU frame budget, look at the four `light-*` shots), review PR #28; then the P10 evaluation once the open P10 tasks are settled
+- Blocked: P10-F3-T3 rest: the PC and the open P10 tasks; PR #26 finding 2: the user's card "corridor-real 1388977292"; P14 pictures, building tags, P14-F3-T1, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked. No cloud task left: run stopped
+- Watch out: PR #26 and #29 are behind main now (road data of #28): merge `origin/main` into `claude/p13-plan` (then into `claude/p14-f1-zones`) before their verify, never rebase; the new road data may change the `corridor-real` 1388977292 result. `playtest:browser` in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: (1) card "corridor-real 1388977292" on PR #26 (A recommended: add it to KNOWN); (2) P10 close: P10-F10-T6 and P10-F12-T1/T2 are still open, so the P10 evaluation cannot run: A keep them in P10 and wait (PC and PR #27), B move them to P13/P14 and evaluate P10 now (recommended: they are light and guard-rail polish, not P10's exit); (3) PR #28's two calls (service roads to the lots; the P9 heap test without GC)
+
+## 2026-12-30 11:40 · WIP P10-F3-T3: light shots in the browser play-test · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`
+- Status: in progress P10-F3-T3. ✅ 1 `tools/playtest/browser.ts`: `PHASE='P10'`, four light checkpoints at the start (reload with `start=car`, `time=`, `weather=`; dusk = first minute after noon with the sun at -3°, night at -15°, from `sunAt` on the run's date), drives reload noon first; `tests/unit/playtest-light.test.ts` (winter and summer); AGENTS.md and Developer Guide rows. ✅ 3 `npm run playtest:browser` in the cloud (drives 10 s): PASS, 29 shots, light-dusk 16:43 sun -3.1° lamps on, light-night 18:01 sun -15.0°, rain lamps on; frame budget skipped (software renderer). ⬜ 2 `npm run verify` (running next). ⬜ 4 docs sync and `reports/eval/P10.md` (READY self-check)
+- Branch: claude/p10-f3-eval · PR: none yet · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/playtest-light.test.ts tests/unit/playtest-browser.test.ts` → green (10); `tsc --noEmit` → green; full verify not yet
+- Review: n.a.; PR #28 review-pending (first task of this lane: "review pending for PR #28", the PC job)
+- Next: P10-F3-T3 step 2: `npm run verify`; then the docs sync and the eval; the PC run of `npm run playtest:browser` (GPU frame budget) closes the task's acceptance
+- Blocked: PR #26 finding 2: the user's card "corridor-real 1388977292"; P14 pictures, building tags, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: PR #26 and #29 are behind main now (road data of #28): merge `origin/main` into `claude/p13-plan` before its verify, never rebase. `playtest:browser` in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: card "corridor-real 1388977292" on PR #26 is still open; PR #28's two calls (service roads to the lots; the P9 heap test without GC) are still open
+
+## 2026-12-30 11:50 · Start mark: P10-F3-T3 (P10 light shots, regression, eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`
+- Status: in progress P10-F3-T3. Steps: ⬜ 1 `tools/playtest/browser.ts` `PHASE='P10'` and four light shots at the start (Space Needle), dusk and night computed from `sunAt` for the run's date; ⬜ 2 `npm run verify`; ⬜ 3 `npm run playtest:browser` in the cloud (shots only; frame budget needs the PC GPU); ⬜ 4 docs sync and eval (later run). Before this: PR #28 merged without a PC review (needs-review 72 min, `verify:logic` 638/638), labelled `review-pending`
+- Branch: claude/p10-f3-eval · PR: none yet · Base: main@09539f3
+- Verified: 09539f3 · `npm run verify:logic` → green (119 files / 638 tests, on PR #28's head 11e30f3, same tree)
+- Review: n.a. (lane just started); PR #28 review-pending
+- Next: P10-F3-T3 step 1
+- Blocked: PR #26 finding 2: the user's card "corridor-real 1388977292"; P14 pictures, building tags, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: first task of this lane is "review pending for PR #28" (the PC job reviews it); PR #26 and #29 are behind main now (road data of #28): merge `origin/main` into `claude/p13-plan` before its verify, never rebase
+- For the user: card "corridor-real 1388977292" on PR #26 is still open; PR #28's two calls (service roads to the lots; the P9 heap test without GC) are still open
+
 ## 2026-12-30 09:50 · P10-F2-T2 done: building collision regression; lane done, PR #28 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
