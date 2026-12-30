@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 18:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #27, P10-F12, round 3): `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, 0 P1, 1 P2.
+
+- 1 (P2): `syncShadows(scene)` walks the whole scene every frame on the default hardware path (`src/engine/render/view.ts:702`). Tag shadows when meshes are added (streamed scenery registers only its new subtree); measure fps before and after. One commit `Fix #27: <finding>`.
+- Mark it in the report, then label PR #27 `needs-review` again.
 ## 2026-12-29 17:35 · from PC review job (Codex) · done ee96e9e, ecf7698
 
 **Fix these first** (PR #27, P10-F12, round 2): `reports/review/Codex Review PR27 2026-12-29.md`, 1 P1, 1 P2.
