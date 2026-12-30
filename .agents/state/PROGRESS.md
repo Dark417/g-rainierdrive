@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 00:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: in progress Fix #26 finding 2. Steps: ⬜ apply WIP 3 patch; ⬜ `replay-traffic` (first tick where record and replay differ); ⬜ `median` 1st Avenue South; ⬜ `corridor-real` 1388977292; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: a3f88cb · `npm run verify` → green except `fps.spec.ts` (PC-only), without the patch
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: Fix #26 finding 2: the steps above
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one. Another scheduled run may be on this lane: `git fetch` before every commit
+- For the user: none new
+
 ## 2026-12-30 00:52 · Fix #26 finding 2 (part: car mass) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the hero drive's red comes from the one-sided smoothing window in `profile.ts`)
