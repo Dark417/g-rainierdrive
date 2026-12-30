@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 01:25 · Fix #26 finding 2 (in progress, WIP 4) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: in progress Fix #26 finding 2. Steps: ✅ apply WIP 3 patch; ✅ `replay-traffic`: a spawn kept the wheel state of the vehicle controller (suspension, impulses, rotation), so a car spawned where it had stood went another way than a fresh one (first tick, 1 ulp, 1.3 m after 2400 ticks); a spawn now makes a new controller (`car.ts`). With the new NPC lanes the drive met no NPC at WARMUP 600, so the test warms up 1200 ticks; ✅ `median` 1st Avenue South: the test spawned the car at 0.75 m, its floor on the road, which dug in on a 0.4% rise (upright 0.943); at `CAR_RIDE_HEIGHT` every crossing is >= 0.993; ⬜ `corridor-real` 1388977292: the new value (27.09 m, raw 27.17) is the data, so the ramp e10 is 1.2 m above I-5 with its ribbon on I-5's centre line: the KNOWN pattern, card below; ⬜ `npm run verify` with all of it (running); ⬜ mark finding 2, label PR #26
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: a3f88cb · `npm run verify` → green except `fps.spec.ts` (PC-only), without the patch; WIP 4 not yet
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: Fix #26 finding 2: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"` (all of the above), then the card
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one
+- For the user: card in the next entry
+
 ## 2026-12-30 00:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
