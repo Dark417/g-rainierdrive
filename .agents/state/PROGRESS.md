@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 11:50 · Start mark: P10-F3-T3 (P10 light shots, regression, eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P10 close-out: light shots (noon, dusk, night, rain) in the browser play-test, docs sync, P3-P10 regression, `reports/eval/P10.md`
+- Status: in progress P10-F3-T3. Steps: ⬜ 1 `tools/playtest/browser.ts` `PHASE='P10'` and four light shots at the start (Space Needle), dusk and night computed from `sunAt` for the run's date; ⬜ 2 `npm run verify`; ⬜ 3 `npm run playtest:browser` in the cloud (shots only; frame budget needs the PC GPU); ⬜ 4 docs sync and eval (later run). Before this: PR #28 merged without a PC review (needs-review 72 min, `verify:logic` 638/638), labelled `review-pending`
+- Branch: claude/p10-f3-eval · PR: none yet · Base: main@09539f3
+- Verified: 09539f3 · `npm run verify:logic` → green (119 files / 638 tests, on PR #28's head 11e30f3, same tree)
+- Review: n.a. (lane just started); PR #28 review-pending
+- Next: P10-F3-T3 step 1
+- Blocked: PR #26 finding 2: the user's card "corridor-real 1388977292"; P14 pictures, building tags, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: first task of this lane is "review pending for PR #28" (the PC job reviews it); PR #26 and #29 are behind main now (road data of #28): merge `origin/main` into `claude/p13-plan` before its verify, never rebase
+- For the user: card "corridor-real 1388977292" on PR #26 is still open; PR #28's two calls (service roads to the lots; the P9 heap test without GC) are still open
+
 ## 2026-12-30 09:50 · P10-F2-T2 done: building collision regression; lane done, PR #28 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
