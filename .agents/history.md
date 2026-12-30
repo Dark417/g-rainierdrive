@@ -9,6 +9,18 @@
 > - Next: <next task>
 
 
+## 2026-12-30 08:55 to 09:50 · cloud scheduled run, lane codex/p10-f1-areas
+
+- Done: P10-F2-T2 (P9 endurance green, the one heap red is GC timing with the same end heap as before F2-T1; health-check 200/200; city start 7-9 s, unchanged). PR #28 labelled `needs-review`. Lane `claude/p13-plan` and its stack: still waiting for the user's card, not touched.
+- Decisions: none.
+- Next: PC review of PR #28 and the checks with the real scenery cache; merge on green if the PC stays off for 60 minutes.
+
+## 2026-12-29 22:46 to 2026-12-30 00:30 · cloud scheduled run, lane codex/p10-f1-areas
+
+- Done: P10-F1-T2 (7ee3232, areas join the corridor: 9 of 123 drivable, drive into 3 lots and back with 0 violations); merged the PC's road data 6093d41 (area test still 4/4); P10-F2-T1 (building collision boxes per road chunk, cap 400).
+- Decisions: rows in `docs/decisions.md` (area join and height rule; one oriented box per footprint, cap 400).
+- Next: P10-F2-T2 regression (P9 endurance, health-check, start time) with the real scenery cache on the PC; then PR #28 `needs-review`.
+
 ## 2026-12-17 · Claude Code (Opus 5.5) on Cloud (scheduled run, 09:55) · claude/p12-review-pr24
 - Done: the acceptance tests run to the end (88/88 headless, 21/23 in the browser, red: the two PC-only ones); PR #25 merged (label `reviewed`). No code changed.
 - Decisions: none.

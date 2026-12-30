@@ -15,6 +15,7 @@ import orRoads from '../../../data/or-roads.json';
 import orHeights from '../../../data/or-heights.json';
 import localRoads from '../../../data/local-roads.json';
 import localHeights from '../../../data/local-heights.json';
+import areasData from '../../../data/areas.json';
 import { ORIGIN } from './teleports';
 
 export { ORIGIN, TELEPORTS } from './teleports';
@@ -75,11 +76,20 @@ let built: RoadWorld | null = null;
 /** The road world of data/loop-roads.json, built once. */
 export const roadWorld = (): RoadWorld => (built ??= createRoadWorld(roads as unknown as LoopRoadsJson));
 
-/** Graph with heights and layered corridor of `data` (Tasks P2-4); poses at the car's spawn height above the road. */
-export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson): RoadWorld {
+/** The off-road areas of data/areas.json (P10-F1): parking lots and viewpoints, outlines as lat/lon. */
+export const AREAS = (areasData as { areas: { id: number; name: string; kind: string; zone: string; ring: number[][] }[] }).areas;
+
+/**
+ * Graph with heights and layered corridor of `data` (Tasks P2-4); poses at the car's spawn height above the road.
+ * `areas` (P10-F1-T2): outlines that join the corridor as drivable ground (see `buildCorridor`).
+ */
+export function createCityWorld(data: LoopRoadsJson, h: LoopHeightsJson, areas?: LatLon[][]): RoadWorld {
   const enu = createEnu(ORIGIN);
   const graph = buildRoadGraph(data, enu, { heights: h });
-  const corridor = buildCorridor(graph, { spawnY: SPAWN_POSE.position.y, layered: true, softStrip: sidewalkOf(graph, enu) });
+  const corridor = buildCorridor(graph, {
+    spawnY: SPAWN_POSE.position.y, layered: true, softStrip: sidewalkOf(graph, enu),
+    areas: areas?.map((ring) => ring.map((p) => enu.toLocal(p))),
+  });
   return { enu, graph, corridor };
 }
 
@@ -117,6 +127,7 @@ export const cityWorld = (): RoadWorld =>
       orHeights as unknown as LoopHeightsJson,
       localHeights as unknown as LoopHeightsJson,
     ),
+    AREAS.map((a) => a.ring.map(([lat, lon]) => ({ lat, lon }))),
   ));
 
 /** Points of the shortest drivable edge a -> b, in driving order (oneway edges only forward). */
