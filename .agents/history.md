@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
+- Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
+- Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)
+- Next: the user's card "corridor-real 1388977292"; PC tasks (P14 Paradise places, pictures, road data, PR #28 review)
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:38 UTC) · claude/p14-f1-zones
 - Done: `npm run verify` green except `fps.spec.ts` (PC only); P14-F3-T1 marked blocked (needs PC): inn coordinates from web sources disagree by about 200 m; candidates in the task's notes
 - Decisions: none (the source for building places stays the OSM cache on the PC, per Z3 = B)

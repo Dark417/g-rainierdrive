@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 14:12 · handoff (no cloud task left) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ merged claude/p13-plan@8e5eeaf (holds main@09539f3 = PR #28) in; `npm run verify` green except `fps.spec.ts` (PC only). ⬜ P14-F3-T1 blocked (Paradise building places, PC); the picture and F4 tasks need the PC. Run stopped: every task left is blocked or needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: merge commit after 8e5eeaf · `npm run verify` → green except `fps.spec.ts` (unit 130 files / 703 tests, e2e 73 passed, 1 failed)
+- Review: n.a. (lane not done)
+- Next: on the PC: Paradise Inn and Jackson Visitor Center footprints from the OSM cache into the P14-F3-T1 notes, set it `todo`; then any session builds the models and `tests/unit/paradise.test.ts`
+- Blocked: P14-F3-T1 and the PC tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data, checked 2026-12-30 with the WIP 4 patch)
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`; `npm run verify` takes about 25 minutes here
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
 ## 2026-12-30 14:20 · merge claude/p13-plan (with main/PR #28) into claude/p14-f1-zones · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): keep PR #29 current with its base (PR #26 now holds main@09539f3)
