@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-30 14:12 · from PC review job (Codex) · open
+## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
 ## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open

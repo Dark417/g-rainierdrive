@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 14:15 · Fix #28 finding 1 marked (fixed on claude/p10-f3-eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); this commit only records the PR #28 review fix
+- Status: ✅ inbox 14:12 (PC review of PR #28, 1 P2) done in 308fcc3 on `claude/p10-f3-eval` (PR #30, base main): the report row marked fixed. ⬜ P14-F3-T1 blocked (Paradise places, PC); the picture and F4 tasks need the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 7c19969 merge · `npm run verify` → green except `fps.spec.ts` (unit 130 files / 703 tests, e2e 73 passed, 1 failed); this commit is docs only
+- Review: n.a. (lane not done)
+- Next: on the PC: Paradise Inn and Jackson Visitor Center footprints from the OSM cache into the P14-F3-T1 notes, set it `todo`; this lane gets 308fcc3 when PR #30 reaches main and main is merged into claude/p13-plan, then here
+- Blocked: P14-F3-T1 and the PC tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data)
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
 ## 2026-12-30 14:12 · handoff (no cloud task left) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
