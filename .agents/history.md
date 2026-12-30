@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-30 08:55 to 09:50 · cloud scheduled run, lane codex/p10-f1-areas
+
+- Done: P10-F2-T2 (P9 endurance green, the one heap red is GC timing with the same end heap as before F2-T1; health-check 200/200; city start 7-9 s, unchanged). PR #28 labelled `needs-review`. Lane `claude/p13-plan` and its stack: still waiting for the user's card, not touched.
+- Decisions: none.
+- Next: PC review of PR #28 and the checks with the real scenery cache; merge on green if the PC stays off for 60 minutes.
+
 ## 2026-12-29 22:46 to 2026-12-30 00:30 · cloud scheduled run, lane codex/p10-f1-areas
 
 - Done: P10-F1-T2 (7ee3232, areas join the corridor: 9 of 123 drivable, drive into 3 lots and back with 0 violations); merged the PC's road data 6093d41 (area test still 4/4); P10-F2-T1 (building collision boxes per road chunk, cap 400).

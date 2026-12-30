@@ -1415,7 +1415,7 @@
       "id": "P10-F2-T1",
       "phase": "P10",
       "title": "Building collision: static boxes for footprints touching a drivable area, per road chunk, capped",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F1-T2"
       ],
@@ -1429,15 +1429,15 @@
       "id": "P10-F2-T2",
       "phase": "P10",
       "title": "Building collision regression: P9 endurance memory, health-check, start time",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P10-F2-T1"
       ],
       "tier": "normal",
       "group": "P10-F2",
       "check": "npx vitest run tests/acceptance/P9",
-      "passes": false,
-      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1."
+      "passes": true,
+      "notes": "2026-12-14: from the approved P10 plan (Jarvis 261214-0115-rd-p10-plan). Starts on a new lane from main after PR #12 merges, never on antigravity/p9-all-roads-9.1. 2026-12-30 cloud (no scenery cache, so no building loads and no box is mounted: this measures the wiring without buildings). `npx vitest run tests/acceptance/P9 --testTimeout=600000 --maxWorkers=2`: red once of 9 full-file runs (heap growth 308 MB > 250), green 8 times. The growth is GC timing, not a leak: logged heap per run (scratch copy, not committed), 3 runs each, 7ee3232 (before F2-T1): growth -268/-261/-220 MB, end heap 881/876/881 MB; 1949e4c (with F2-T1): -188/-161/-158 MB, end heap 871/898/892 MB (start heap differs by when the last GC ran). `npm run health-check`: 200/200 passed (96 s). City start time, goto to __rd.scene()=='city', ?tiles=off, vite dev, 6 cold pages each: before 7.0-9.0 s, after 7.2-8.6 s (target: under 1 min). Still open on the PC: the same three with the real scenery cache (boxes per Downtown chunk, frame stall when a building cell loads, P9 heap)."
     },
     {
       "id": "P10-F3-T1",

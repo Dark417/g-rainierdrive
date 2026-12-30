@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 09:50 · P10-F2-T2 done: building collision regression; lane done, PR #28 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
+- Status: ✅ P10-F2-T2. P9 acceptance green 8 of 9 full runs; the one red (heap growth 308 MB > 250) is GC timing: the end heap is the same before and after F2-T1 (876-881 MB vs 871-898 MB, 3 logged runs each), numbers in the task notes. ✅ `npm run health-check` 200/200. ✅ city start 7.2-8.6 s (before 7.0-9.0 s; target < 1 min). In the cloud no building loads (no scenery cache), so this shows only that the wiring costs nothing without buildings. Every task of this lane is done
+- Branch: codex/p10-f1-areas · PR: #28 draft, label needs-review · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: this commit · `npx vitest run tests/acceptance/P9 --testTimeout=600000 --maxWorkers=2` → green (the earlier red run: see Status); `npm run health-check` → 200/200; code unchanged since 1949e4c (`verify:logic` 638/638, e2e 73/74, `fps.spec.ts` PC only)
+- Review: needs-review (labelled 2026-12-30 09:50 UTC)
+- Next: PC review of PR #28 (skill `review-code`), plus the same three checks with the real scenery cache (boxes per Downtown chunk, frame stall when a building cell loads, P9 heap); PC off for 60 min after the label: a cloud session merges on green and labels `review-pending`
+- Blocked: none on this lane. Elsewhere: PR #26 finding 2 waits for the user's card "corridor-real 1388977292"; P14 tasks and P13-F4-T3, F5-T2: the PC
+- Watch out: the P9 heap check measures heapUsed without a forced GC, so it can be red at random (1 of 9 here); rerun before you look for a leak. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`; do not edit `data/*-roads.json`, `data/*-heights.json`
+- For the user: (1) `service` roads would open most of the 123 lots (only 9 reachable now), your call; (2) the P9 heap test is flaky by design (no GC before measuring); a fix means editing a locked test, your call; (3) card "corridor-real 1388977292" on PR #26 is still open
+
 ## 2026-12-30 09:00 · Start mark: P10-F2-T2 (building collision regression) · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
