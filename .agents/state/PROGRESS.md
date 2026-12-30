@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 13:35 · merge origin/main (PR #28) into claude/p13-plan · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): keep PR #26 current with main (PR #28: off-road areas, building collision, new road data)
+- Status: ✅ merged origin/main@09539f3; conflicts resolved: `buildCorridor` options (both `areas` and `regionSize`), `open-data.ts` imports (both `resolveBuildingHeight` and the facade layer), Task Board regenerated. `tsc` green. ⬜ `npm run verify:logic`: 1 red, `off-road-areas` seattleCenter 243503391 (a parked car of P13-F3-T1 blocks the lot's way in); fixed in the next commit
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: this merge · `npm run verify:logic` → red (1 of 689: off-road-areas seattleCenter), fixed next commit
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: commit the parked-car fix, rerun `npm run verify`, then merge this branch into `claude/p14-f1-zones`
+- Blocked: Fix #26 finding 2: the user's card "corridor-real 1388977292"; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: the WIP 4 patch of finding 2 was made on the old road data; check it still applies after this merge
+- For the user: card "corridor-real 1388977292" on PR #26 still open (A recommended)
+
 ## 2026-12-30 01:45 · Fix #26 finding 2 (handoff, waits for card "corridor-real 1388977292") · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
@@ -825,6 +837,104 @@
 - Blocked: P13-F4-T3 needs the PC (building data); P12-F5-T1 (wingsuit, card G5) waits for the user; P10-F1, P10-F10-T6, P10-F12 and the road data of inbox 02:54 need the PC
 - Watch out: both acceptance runs together take about 21 minutes here; Playwright needs the symlink folder of `memory.md`
 - For the user: nothing new; G5 (how flying feels) is still open
+## 2026-12-30 09:50 · P10-F2-T2 done: building collision regression; lane done, PR #28 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
+- Status: ✅ P10-F2-T2. P9 acceptance green 8 of 9 full runs; the one red (heap growth 308 MB > 250) is GC timing: the end heap is the same before and after F2-T1 (876-881 MB vs 871-898 MB, 3 logged runs each), numbers in the task notes. ✅ `npm run health-check` 200/200. ✅ city start 7.2-8.6 s (before 7.0-9.0 s; target < 1 min). In the cloud no building loads (no scenery cache), so this shows only that the wiring costs nothing without buildings. Every task of this lane is done
+- Branch: codex/p10-f1-areas · PR: #28 draft, label needs-review · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: this commit · `npx vitest run tests/acceptance/P9 --testTimeout=600000 --maxWorkers=2` → green (the earlier red run: see Status); `npm run health-check` → 200/200; code unchanged since 1949e4c (`verify:logic` 638/638, e2e 73/74, `fps.spec.ts` PC only)
+- Review: needs-review (labelled 2026-12-30 09:50 UTC)
+- Next: PC review of PR #28 (skill `review-code`), plus the same three checks with the real scenery cache (boxes per Downtown chunk, frame stall when a building cell loads, P9 heap); PC off for 60 min after the label: a cloud session merges on green and labels `review-pending`
+- Blocked: none on this lane. Elsewhere: PR #26 finding 2 waits for the user's card "corridor-real 1388977292"; P14 tasks and P13-F4-T3, F5-T2: the PC
+- Watch out: the P9 heap check measures heapUsed without a forced GC, so it can be red at random (1 of 9 here); rerun before you look for a leak. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`; do not edit `data/*-roads.json`, `data/*-heights.json`
+- For the user: (1) `service` roads would open most of the 123 lots (only 9 reachable now), your call; (2) the P9 heap test is flaky by design (no GC before measuring); a fix means editing a locked test, your call; (3) card "corridor-real 1388977292" on PR #26 is still open
+
+## 2026-12-30 09:00 · Start mark: P10-F2-T2 (building collision regression) · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time
+- Status: in progress P10-F2-T2. Steps: ⬜ 1 `npx vitest run tests/acceptance/P9 --testTimeout=600000 --maxWorkers=2` ⬜ 2 `npm run health-check` ⬜ 3 city start time (e2e) ⬜ 4 notes, task board, commit
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: 1949e4c · not run yet in this session
+- Review: n.a.
+- Next: P10-F2-T2 step 1
+- Blocked: none on this lane
+- Watch out: in the cloud there is no scenery cache, so no building loads and no box is mounted; this run only shows the wiring adds no cost without buildings. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`
+- For the user: none new (see the 00:30 entry: `service` roads would open most lots, your call)
+
+## 2026-12-30 00:30 · P10-F2-T1 done: building collision; handoff at the 2-hour limit · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F2: the car stops at buildings where the drivable area reaches them
+- Status: P10-F2-T1 done. `src/engine/world/building-boxes.ts` (new): one oriented box per footprint touching a drivable surface (sampled 1.5 m outside its outline: road, sidewalk strip or F1 area), filed in the road chunk of its centre, largest first, at most 400 per chunk; `chunks.ts` add-only `extraBoxes` + `reloadExtras()`; `open-data.ts` add-only `onBuildings`; `city-scene.ts` wires them. Without the scenery cache (cloud, tests) no building loads, so nothing collides. Run stopped at the 2-hour limit; P10-F2-T2 not started
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f (road data 6093d41 merged in)
+- Verified: this commit · `npx vitest run tests/unit/building-collision.test.ts` → green (4/4: 15 m/s and 40 m/s stop at the wall, cap 400 of 901); `npm run verify:logic` 638/638; e2e 73/74 (`fps.spec.ts` red: PC GPU only)
+- Review: n.a.
+- Next: P10-F2-T2 regression: `npx vitest run tests/acceptance/P9` (1-hour endurance, heap growth < 250 MB), `npm run health-check`, city start time, best on the PC with the real scenery cache (boxes per Downtown chunk, frame stalls when a building cell loads); then label PR #28 `needs-review`
+- Blocked: none on this lane
+- Watch out: the collision test uses a fixture footprint and a hand-made lot; the city wiring (`onBuildings` -> `reloadExtras`) has no test and is unchecked with real buildings. `surfaceHeight` runs about 20 times per footprint when a cell loads (cost not measured). A box whose centre falls in a chunk without road is never mounted. Do not edit `data/*-roads.json`, `data/*-heights.json`; pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable (no alleys or driveways in the road data); adding `service` roads would open most lots (your call)
+
+
+## 2026-12-29 23:58 · start mark P10-F2-T1 · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F2: the car stops at buildings where the drivable area reaches them
+- Status: in progress P10-F2-T1. Steps: ⬜ `buildings.ts` exports footprints; ⬜ static boxes for footprints touching a drivable area (roads + F1 areas), per road chunk, capped (`chunks.ts` add-only); ⬜ `tests/unit/building-collision.test.ts` (15 m/s stops within 1 m, no tunnelling at 40 m/s, cap); ⬜ `npm run verify`
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: 7ee3232 · `npx vitest run tests/unit/off-road-areas.test.ts` → green (4/4, also on the new road data 6093d41)
+- Review: n.a.
+- Next: P10-F2-T1 building collision
+- Blocked: none on this lane
+- Watch out: do not edit `data/*-roads.json`, `data/*-heights.json` (PC); pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable (no alleys or driveways in the road data); adding `service` roads would open most lots (your call)
+
+
+## 2026-12-29 23:58 · P10-F1-T2 done: areas join the corridor · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F1: parking lots and viewpoints drivable, with walls
+- Status: P10-F1-T2 done. `buildCorridor` add-only option `areas` (layered only) and field `areaGroups`; `createCityWorld(data, h, areas?)` in `roads.ts` loads `data/areas.json` (not `city-scene.ts`). 9 of 123 areas join: only where a soft street or its sidewalk reaches the outline; no SeaTac lot (ramps only), not Kerry Park (no road reaches it), not Vista House (bridge)
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/off-road-areas.test.ts` → green (4/4); unit 634/634, acceptance P0-P9 88/88, `npm run health-check` 200/200, e2e 73/74 (`fps.spec.ts` red: PC GPU only)
+- Review: n.a.
+- Next: P10-F2-T1 building collision (static boxes for footprints touching a drivable area, per road chunk, capped)
+- Blocked: none on this lane
+- Watch out: the PC pushes new road data (`data/*-roads.json`, `data/*-heights.json`) to this branch in its own commit: do not edit those files, pull before every push; with new road data recheck which areas join (test names 3 lots by id). Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: only 9 of 123 areas are reachable, because the road data has no alleys or driveways; adding `service` roads to the road tool would open most lots (a P10 F1 follow-up, your call)
+
+## 2026-12-29 18:00 · Road data regenerated (rainier, wa, or, local) · Claude planning chat on the PC (X-Voyager)
+
+- Goal: P10 off-road areas and road data; P10-F1-T2 is being built by a cloud session on this branch
+- Status: `npx tsx tools/fetch-roads.ts` run on the PC, the 8 state files replaced. P10-F1-T2 still in progress (its start mark is the entry below)
+- Branch: codex/p10-f1-areas · PR: #28 (draft) · Base: main@205d81f
+- Verified: with the new data on 66e7b7c · `tsc --noEmit` green; unit 630/630; `tests/acceptance` (vitest) 88/88; `npm run health-check` 200/200; playwright 93 of 97. The 4 red ones (P2 browser "shows terrain" and "Downtown has its buildings", `fps.spec.ts`, `start-on-foot.spec.ts:21`) are red with the old data too, so they do not come from this commit
+- Review: n.a.
+- Next: P10-F1-T2, then P10-F2-T1 and T2; the lane needs the 4 red browser tests explained before `needs-review`: `start-on-foot.spec.ts:21` times out waiting for the city on the PC
+- Blocked: none
+- Watch out: pull before pushing: these files changed under the running session
+- For the user: none
+
+## 2026-12-29 22:55 · start mark P10-F1-T2 · Claude Code (cloud, scheduled run)
+
+- Goal: P10 F1/F2: off-road areas drivable, then building collision
+- Status: in progress P10-F1-T2. Steps: ⬜ `corridor.ts` add-only extra polygons with walls; ⬜ `city-scene.ts` loads `data/areas.json`; ⬜ `tests/unit/off-road-areas.test.ts` (drive into 3 areas and back, 0 violations); ⬜ `npm run verify`; then P10-F2-T1, P10-F2-T2
+- Branch: codex/p10-f1-areas · PR: #28 draft · Base: main@205d81f
+- Verified: 66e7b7c · `npx vitest run tests/unit/areas-data.test.ts` → green (6/6, PC); this run: not run yet
+- Review: n.a.
+- Next: P10-F1-T2 areas join the corridor as drivable polygons with walls
+- Blocked: none on this lane
+- Watch out: the PC pushes new road data (`data/*-roads.json`, `data/*-heights.json`) to this branch in its own commit: do not edit those files, pull before every push. Do not touch `claude/p13-plan`, `claude/p14-f1-zones`, `vehicles.ts`, `landmarks.ts`
+- For the user: none
+
+
+## 2026-12-29 16:50 · P10-F1-T1 done: data/areas.json · Claude planning chat on the PC (X-Voyager)
+
+- Goal: P10 off-road areas: the data file the cloud was waiting for
+- Status: P10-F1-T1 done: 123 areas (Seattle Center 68, Downtown 45, SeaTac 7, 3 viewpoints), 28 KB, and its test. New road data (tools/fetch-roads.ts) is still being computed on the PC; it gets its own commit when green
+- Branch: codex/p10-f1-areas · PR: see GitHub (draft) · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/areas-data.test.ts` → green (6/6); full `npm run verify` not run
+- Review: n.a.
+- Next: P10-F1-T2 (areas join the corridor as drivable polygons), any session, cloud too
+- Blocked: none on this lane
+- Watch out: this lane is from main and does not have P13 (PR #26)
+- For the user: none
 
 ## 2026-12-17 10:25 · handoff: PR #25 checked for the merge, nothing approved left for the cloud · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
 

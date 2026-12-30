@@ -2,7 +2,7 @@
 // same start, teleport, reset and road-name rules as the `corridor` scene. Runs headless (no three.js here).
 import { intoCar, SIM_DT, type EngineContext, type LatLon, type Scene } from '../../engine/core';
 import { createCharacterMesh, createParagliderMesh, createTrafficMesh, type CharacterMesh, type ParagliderMesh, type TrafficMeshHandle } from '../../engine/render';
-import type { Pose, Vec3 } from '../../engine/sim';
+import type { Pose, StaticBox, Vec3 } from '../../engine/sim';
 import {
   buildLandmarksGroup,
   createFlatScenery,
@@ -34,6 +34,8 @@ import {
 import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, drawOrder, onLevel, PARKED_LEVEL_M, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
+  MAX_BUILDING_BOXES_PER_CHUNK,
+  buildingBoxesByChunk,
   createAboveGround,
   createFloatingOrigin,
   createRoadChunkManager,
@@ -204,7 +206,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       }));
     };
     let groundsBuilt = 0; // counts up: what stands on the ground is placed again
+    /** P10-F2-T1: the boxes of the buildings that touch a drivable area, by road chunk; filled as building cells load. */
+    const buildingBoxes = new Map<string, StaticBox[]>();
     const chunks = createRoadChunkManager(chunkIndex, physics, {
+      extraBoxes: (key) => buildingBoxes.get(key) ?? [],
       immediateM: 50,
       deferEvery: 60,
       deferFrom: 120, // the steps in which the shell lets the car settle: two squares built there held up the first frame by a second
@@ -545,6 +550,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const open = createOpenDataScenery(enu, {
           roadHeight,
           excludeBuilding,
+          onBuildings: (footprints) => {
+            const drivable = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 5_000, z }) !== null;
+            for (const [key, boxes] of buildingBoxesByChunk(footprints, drivable, chunkIndex.chunkSize)) {
+              buildingBoxes.set(key, [...(buildingBoxes.get(key) ?? []), ...boxes].slice(0, MAX_BUILDING_BOXES_PER_CHUNK));
+            }
+            chunks.reloadExtras();
+          },
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
           backdrop: backdrop as unknown as BackdropJson,
