@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p10-f3-eval
+- Done: Fix #28 finding 1 from the PC review (building box cap sorted over every cell, 308fcc3); merged main into the P13 and P14 lanes (see their history)
+- Decisions: none new here (parked cars vs lots: docs/decisions.md on claude/p13-plan)
+- Next: PC: `playtest:browser`, P10 evaluation; the user's three calls
+
 ## 2026-12-30 10:55 to 12:07 · cloud scheduled run, lane claude/p10-f3-eval
 
 - Done: PR #28 merged without a PC review (needs-review 72 min; `verify:logic` 638/638 on its head, main unchanged), labelled `review-pending`. New lane `claude/p10-f3-eval` (PR #30): P10-F3-T3 cloud part (light shots noon, dusk, night, rain in `playtest:browser`, `PHASE='P10'`, unit test, docs sync); `npm run verify` green except `fps.spec.ts`.

@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-30 14:41 · handoff (no cloud task left) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P10 close-out: light shots, docs sync, P3-P10 regression, `reports/eval/P10.md`; plus the PR #28 review fix
+- Status: ✅ Fix #28 finding 1 (308fcc3): `npm run verify` green except `fps.spec.ts`; report and inbox marked on `claude/p14-f1-zones`. ⬜ P10-F3-T3 stays `todo` (needs PC). Also this run: main (PR #28) merged into `claude/p13-plan` (+ Fix #26 parked cars vs lots, 8e5eeaf) and into `claude/p14-f1-zones`, both verify green except `fps.spec.ts`. Run stopped: every task left is blocked or needs the PC
+- Branch: claude/p10-f3-eval · PR: #30 draft · Base: main@09539f3
+- Verified: 308fcc3 · `npm run verify` → green except `fps.spec.ts` (PC only): unit 121 files / 644 tests, e2e 73 passed, 1 failed
+- Review: PR #28 reviewed by the PC (1 P2, fixed in 308fcc3); PR #30 n.a. (lane not done)
+- Next: on the PC: `npm run playtest:browser` (GPU frame budget, the four `light-*` shots); then the P10 evaluation once the open P10 tasks are settled
+- Blocked: P10-F3-T3 rest: the PC and the open P10 tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data); P14 Paradise places, pictures, P13-F4-T3, F5-T2: the PC; P10-F12: PR #27 (gemini, needs-fixes); P10-F10-T6: blocked
+- Watch out: `playtest:browser` and `verify` in the cloud need `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: (1) card "corridor-real 1388977292" on PR #26 (A recommended: add it to KNOWN); (2) P10 close: move P10-F10-T6 and P10-F12-T1/T2 out of P10 (recommended) or wait; (3) PR #28's two calls (service roads to the lots; the P9 heap test without GC)
+
 ## 2026-12-30 14:25 · Fix #28: building box cap keeps the largest over every cell · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P10 close-out: the PC review of merged PR #28 (inbox 14:12 on `claude/p14-f1-zones`), 1 P2
