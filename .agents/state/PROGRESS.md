@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 18:40 · P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present
+- Status: ✅ P14-F4-T1 code: `buildingTags()` (tools/lib/scenery-plan.ts) writes the fields only when the way has the tag; `roof:shape` flat (or any unpitched value) = no gable, pitched = gable also over 12 m; `building:material` picks the facade style; `building:colour` colours wall and window skin; `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` refetches. An old cache draws bit for bit the same (golden hash recorded before the change). ⬜ the refetch itself (PC, Overpass), now the first step of P14-F4-T2
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 9dd0623 + this diff · `npm run verify` → green except `fps.spec.ts` (PC only): unit 130 files / 708 tests, e2e 73 passed, 1 failed; `npx vitest run tests/unit/facades.test.ts` 26/26
+- Review: n.a. (lane not done)
+- Next: on the PC: `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery`, the Paradise footprints for P14-F3-T1, then the picture tasks (P14-F1-T3, F2-T2, F3-T2) and P14-F4-T2. No cloud task is left on this lane
+- Blocked: P14-F3-T1 and the picture tasks: the PC; PR #26 finding 2: the user's card "corridor-real 1388977292"
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`; the refetch replaces every building cell (Overpass, 2 s per cell)
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
 ## 2026-12-30 18:05 · in progress P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present

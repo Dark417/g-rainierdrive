@@ -2291,7 +2291,7 @@
       "id": "P14-F4-T1",
       "phase": "P14",
       "title": "Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P13-F4-T2"
       ],
@@ -2299,8 +2299,8 @@
       "group": "P14-F4",
       "spec": "docs/Tasks.md#p14-f4-t1",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30 (cloud): code done: `buildingTags()` in tools/lib/scenery-plan.ts, optional fields in BuildingInput / CachedBuilding, gable / style / colour use them (decision row 2026-12-30); facades.test.ts +5 tests, the old-cache golden hash recorded before the change (86c575dc facades, 1afd9672 walls). Left for the PC: `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (Overpass, all building cells again), then look at the zones; done as the first step of P14-F4-T2."
     },
     {
       "id": "P14-F4-T2",
@@ -2318,7 +2318,7 @@
       "spec": "docs/Tasks.md#p14-f4-t2",
       "check": "npm run playtest",
       "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
   "done": 142,

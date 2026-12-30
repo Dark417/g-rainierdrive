@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { Group, MeshLambertMaterial } from 'three';
 import {
   FACADE_MAX_DEPTH, FACADE_STYLES, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
-  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, type BuildingInput, type ExtrudedGeometryData, type FacadeTile,
+  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, parseBuildingColour, resolveBuildingHeight, type BuildingInput,
+  type ExtrudedGeometryData, type FacadeTile,
 } from '../../src/engine/scenery';
+import { buildingTags } from '../../tools/lib/scenery-plan';
 
 const rect = (x: number, z: number, w: number, d: number): number[] => [x, z, x + w, z, x + w, z + d, x, z + d];
 
@@ -249,5 +251,101 @@ describe('facades (P13-F4-T1)', () => {
     expect(layer.stats().tiles).toBe(0);
     expect(parent.children.length).toBe(0);
     layer.dispose();
+  });
+});
+
+// P14-F4-T1 (card Z3 = B): the cache may carry `roofShape`, `material`, `colour` (OSM `roof:shape`,
+// `building:material`, `building:colour`). Without them the output stays bit for bit what it was before.
+describe('building tags (P14-F4-T1)', () => {
+  const HOUSES: BuildingInput[] = [
+    { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) },
+    { id: 21, h: 12, kind: 'yes', ring: [0, 0, 2, 9, 12, 10, 14, -1] },
+    { id: 23, h: 15, kind: 'house', ring: rect(0, 0, 10, 8) },
+    { id: 28, h: 5, kind: 'yes', ring: rect(40, 0, 6, 9) },
+  ];
+  const OLD = [...FOOTPRINTS.map((f) => f.b), ...HOUSES];
+  /** FNV-1a over the bytes of every array of the geometry. */
+  const hash = (g: ExtrudedGeometryData): string => {
+    let h = 0x811c9dc5;
+    for (const a of [g.positions, g.normals, g.uvs, g.colors, g.indices]) {
+      const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0;
+    }
+    return h.toString(16);
+  };
+  const baseY = (b: BuildingInput): number => 3 + (b.id % 3);
+
+  it('an old cache (no tag fields) draws exactly what it drew before the tags', () => {
+    // Recorded on claude/p14-f1-zones@9dd0623, before the tags existed.
+    expect(hash(buildFacadeData(OLD, baseY))).toBe('86c575dc');
+    expect(hash(buildBuildingChunkData(OLD, baseY))).toBe('1afd9672');
+  });
+
+  /** Triangles that lie above the flat roof (a gable). */
+  const above = (b: BuildingInput): number => {
+    const g = buildFacadeData([b], () => 0);
+    const top = resolveBuildingHeight(b) + 1e-4;
+    let n = 0;
+    for (let t = 0; t < g.indices.length; t += 3) if ([0, 1, 2].some((k) => vtx(g, g.indices[t + k])[1] > top)) n++;
+    return n;
+  };
+  const house: BuildingInput = { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) };
+
+  it('roof:shape=flat: a small house that would get a gable stays flat; gabled or hipped get one, also over 12 m', () => {
+    expect(gableRing(house)).not.toBeNull();
+    expect(above(house)).toBeGreaterThan(0);
+    expect(gableRing({ ...house, roofShape: 'flat' })).toBeNull();
+    expect(above({ ...house, roofShape: 'flat' })).toBe(0);
+    expect(gableRing({ ...house, roofShape: 'skillion' })).toBeNull();
+    expect(above({ ...house, roofShape: 'gabled' })).toBe(above(house));
+    expect(gableRing({ ...house, roofShape: 'hipped' })).not.toBeNull();
+    const tall: BuildingInput = { ...house, h: 15 };
+    expect(gableRing(tall)).toBeNull();
+    expect(gableRing({ ...tall, roofShape: 'gabled' })).not.toBeNull();
+    // The shape tag never makes a gable on a footprint that cannot carry one.
+    expect(gableRing({ id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8], roofShape: 'gabled' })).toBeNull();
+  });
+
+  it('building:colour: the walls and the window skin take that colour; a bad value keeps the old look', () => {
+    const block: BuildingInput = { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) };
+    const want = parseBuildingColour('#336699')!;
+    expect(want).not.toBeNull();
+    const has = (g: ExtrudedGeometryData, c: number[]): number => {
+      let n = 0;
+      for (let i = 0; i < g.colors.length; i += 3) {
+        if (Math.abs(g.colors[i] - c[0]) < 1e-6 && Math.abs(g.colors[i + 1] - c[1]) < 1e-6 && Math.abs(g.colors[i + 2] - c[2]) < 1e-6) n++;
+      }
+      return n;
+    };
+    const tagged = { ...block, colour: '#336699' };
+    expect(has(buildFacadeData([block], () => 0), want)).toBe(0);
+    expect(has(buildFacadeData([tagged], () => 0), want)).toBeGreaterThan(0);
+    expect(has(buildBuildingChunkData([block], () => 0), want)).toBe(0);
+    expect(has(buildBuildingChunkData([tagged], () => 0), want)).toBeGreaterThan(0);
+    // The geometry stays the same; only colours change.
+    expect(Array.from(buildFacadeData([tagged], () => 0).positions)).toEqual(Array.from(buildFacadeData([block], () => 0).positions));
+    expect(parseBuildingColour('light_grey')).toEqual(parseBuildingColour('#d3d3d3'));
+    expect(parseBuildingColour('#abc')).toEqual(parseBuildingColour('#aabbcc'));
+    for (const bad of ['', 'brickish', '#12345', 'rgb(1,2,3)']) {
+      expect(parseBuildingColour(bad)).toBeNull();
+      expect(hash(buildFacadeData([{ ...block, colour: bad }], () => 0))).toBe(hash(buildFacadeData([block], () => 0)));
+    }
+  });
+
+  it('building:material picks the style when it names one, else the old rule', () => {
+    const block: BuildingInput = { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) };
+    expect(facadeStyle(block)).toBe('brick');
+    expect(facadeStyle({ ...block, material: 'glass' })).toBe('glass');
+    expect(facadeStyle({ ...block, material: 'wood' })).toBe('wood');
+    expect(facadeStyle({ ...block, material: 'metal' })).toBe('warehouse');
+    expect(facadeStyle({ ...block, material: 'concrete' })).toBe('brick');
+  });
+
+  it('the fetch keeps only the tags a way has, trimmed and lower case', () => {
+    expect(buildingTags(undefined)).toEqual({});
+    expect(buildingTags({ building: 'yes', height: '12' })).toEqual({});
+    expect(buildingTags({ 'roof:shape': ' Gabled ', 'building:material': 'brick', 'building:colour': '#AA3300', 'roof:colour': 'red' }))
+      .toEqual({ roofShape: 'gabled', material: 'brick', colour: '#aa3300' });
+    expect(buildingTags({ 'roof:shape': '  ' })).toEqual({});
   });
 });

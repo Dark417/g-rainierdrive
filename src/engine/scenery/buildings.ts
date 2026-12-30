@@ -22,6 +22,10 @@ export interface BuildingInput {
   ring: number[];
   holes?: number[][];
   kind?: string;
+  /** OSM `roof:shape`, `building:material`, `building:colour` (P14-F4-T1); absent in caches fetched before. */
+  roofShape?: string;
+  material?: string;
+  colour?: string;
 }
 
 export interface ExtrudedGeometryData {
@@ -46,6 +50,22 @@ const BURY_M = 2;
 /** Height of one floor (m); the window texture and the facades (P13-F4) repeat per floor. */
 export const FLOOR_H = 3.2;
 const WIN_W = 3.0;
+
+/**
+ * The colour of an OSM `building:colour` value (`#rgb`, `#rrggbb` or a CSS name such as `light_grey`), in the same
+ * (linear) numbers as `new Color(hex)`; null when it is not one (P14-F4-T1).
+ */
+export function parseBuildingColour(v: string | undefined): [number, number, number] | null {
+  if (!v) return null;
+  const s = v.trim().toLowerCase().replace(/[\s_-]/g, '');
+  let hex: number | undefined;
+  if (/^#?[0-9a-f]{6}$/.test(s)) hex = parseInt(s.replace('#', ''), 16);
+  else if (/^#?[0-9a-f]{3}$/.test(s)) hex = parseInt(s.replace('#', '').split('').map((c) => c + c).join(''), 16);
+  else if (s in Color.NAMES) hex = (Color.NAMES as Record<string, number>)[s];
+  if (hex === undefined) return null;
+  const c = new Color(hex);
+  return [c.r, c.g, c.b];
+}
 
 /** Default height (m) when OSM height is missing (Tasks P2-7/P2-9). */
 export function resolveBuildingHeight(b: Pick<BuildingInput, 'h' | 'kind'>): number {
@@ -97,6 +117,8 @@ function appendBuilding(
   if (y1 <= y0 + 0.1) return;
 
   const c = new Color(PALETTE[Math.abs(b.id) % PALETTE.length]);
+  const tagged = parseBuildingColour(b.colour);
+  if (tagged) c.setRGB(tagged[0], tagged[1], tagged[2]);
   const rC = c.r, gC = c.g, bC = c.b;
   const roofShade = 0.85;
 

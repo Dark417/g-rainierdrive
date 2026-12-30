@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 17:55 UTC) · claude/p14-f1-zones
+- Done: P14-F4-T1 (card Z3 = B) code side: optional `roofShape`, `material`, `colour` in the building cache and `BuildingInput`; gable, facade style and colours use them; `RD_REFETCH_BUILDINGS=1` for the PC refetch; `npm run verify` green except `fps.spec.ts`
+- Decisions: see docs/decisions.md (2026-12-30 row P14-F4-T1)
+- Next: PC refetch of the buildings, Paradise footprints, picture tasks; the user's card "corridor-real 1388977292"
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
 - Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
 - Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)

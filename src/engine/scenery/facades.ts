@@ -6,7 +6,7 @@
 // FACADE_MAX_DEPTH deep (measured square to its own wall), whose open side lies flat on the wall. Bands run round the
 // outer ring only (courtyard walls stay plain); their corners are mitred, so neighbouring pieces share their edges.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, type Group } from 'three';
-import { FLOOR_H, orientRing, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
+import { FLOOR_H, orientRing, parseBuildingColour, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
 
 export type FacadeStyle = 'glass' | 'brick' | 'wood' | 'warehouse';
 export const FACADE_STYLES: readonly FacadeStyle[] = ['glass', 'brick', 'wood', 'warehouse'];
@@ -20,8 +20,18 @@ const HOUSES = new Set(['house', 'detached', 'terrace', 'semidetached_house', 'b
 const SHEDS = new Set(['industrial', 'warehouse', 'garage', 'garages', 'shed', 'hangar', 'barn', 'farm_auxiliary', 'storage_tank', 'service', 'manufacture']);
 const SHOPS = new Set(['commercial', 'retail', 'office', 'hotel', 'supermarket', 'yes', 'mixed_use', 'apartments', 'civic', 'public']);
 
-/** Style by kind, height and id (deterministic): towers are glass, sheds warehouses, low houses wood, the rest brick. */
-export function facadeStyle(b: Pick<BuildingInput, 'id' | 'h' | 'kind'>): FacadeStyle {
+/** OSM `building:material` values that name a style (P14-F4-T1); any other value keeps the rule below. */
+const MATERIAL_STYLE: Record<string, FacadeStyle> = {
+  glass: 'glass', brick: 'brick', wood: 'wood', timber_framing: 'wood', metal: 'warehouse', steel: 'warehouse', metal_plates: 'warehouse',
+};
+
+/**
+ * Style by `material` when the tag names one, else by kind, height and id (deterministic): towers are glass, sheds
+ * warehouses, low houses wood, the rest brick.
+ */
+export function facadeStyle(b: Pick<BuildingInput, 'id' | 'h' | 'kind' | 'material'>): FacadeStyle {
+  const byTag = b.material ? MATERIAL_STYLE[b.material] : undefined;
+  if (byTag) return byTag;
   const h = resolveBuildingHeight(b);
   const k = b.kind ?? 'yes';
   if (SHEDS.has(k)) return 'warehouse';
@@ -239,7 +249,7 @@ export function appendFacade(b: BuildingInput, baseY: number, B: Buffers): void 
   }
   if (S.skinD > 0 && yEdge > ySkin + 0.5) {
     const v0 = (ySkin - yBase) / FLOOR_H, v1 = (yEdge - yBase) / FLOOR_H;
-    band(B, r, nrm, S.skinD, ySkin, yEdge, S.skin, (a0, a1) => [[a0 / S.bay, v0], [a1 / S.bay, v0], [a1 / S.bay, v1], [a0 / S.bay, v1]]);
+    band(B, r, nrm, S.skinD, ySkin, yEdge, parseBuildingColour(b.colour) ?? S.skin, (a0, a1) => [[a0 / S.bay, v0], [a1 / S.bay, v0], [a1 / S.bay, v1], [a0 / S.bay, v1]]);
   }
   band(B, r, nrm, S.edgeD, yEdge, yTop, S.edge);
   if (gableRing(b)) appendGable(B, r, yTop);
@@ -267,10 +277,16 @@ const GABLE_PITCH = Math.tan((30 * Math.PI) / 180);
 const GABLE_MAX_RISE = 4;
 const ROOF_TINT = [0.42, 0.3, 0.26];
 
-/** The cleaned outer ring when the building gets a gable roof (4 corners, convex, at most 12 m), else null. */
+/** `roof:shape` values drawn as a gable (P14-F4-T1): every pitched roof with a ridge; any other value stays flat. */
+const PITCHED = new Set(['gabled', 'hipped', 'half-hipped', 'side_hipped', 'gambrel', 'mansard', 'saltbox']);
+
+/**
+ * The cleaned outer ring when the building gets a gable roof (4 corners, convex), else null. Without `roofShape` only
+ * up to 12 m; with it only a pitched shape, at any height.
+ */
 export function gableRing(b: BuildingInput): number[] | null {
   if (b.ring.length < 8) return null;
-  if (resolveBuildingHeight(b) > GABLE_MAX_H) return null;
+  if (b.roofShape !== undefined ? !PITCHED.has(b.roofShape) : resolveBuildingHeight(b) > GABLE_MAX_H) return null;
   if ((b.holes ?? []).some((h) => h.length >= 6)) return null;
   const r = cleanRing(orientRing(b.ring, true));
   if (r.length !== 8) return null;
