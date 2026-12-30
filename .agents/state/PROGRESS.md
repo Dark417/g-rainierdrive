@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 18:05 · in progress P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present
+- Status: in progress P14-F4-T1. Steps: ⬜ 1 golden hash of today's output in `facades.test.ts` (old cache bit-identical) ⬜ 2 fields in `BuildingInput` and `CachedBuilding`, `buildingTags()` in `tools/lib/scenery-plan.ts`, a refetch switch in `fetch-scenery.ts` ⬜ 3 facades and gables use the tags ⬜ 4 tests, `npm run verify`. The refetch itself needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 7c19969 merge · `npm run verify` → green except `fps.spec.ts` (last run); not run for this task yet
+- Review: n.a. (lane not done)
+- Next: P14-F4-T1 steps above
+- Blocked: P14-F3-T1 and the picture tasks: the PC; PR #26 finding 2: the user's card "corridor-real 1388977292"
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
 ## 2026-12-30 14:15 · Fix #28 finding 1 marked (fixed on claude/p10-f3-eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29); this commit only records the PR #28 review fix
