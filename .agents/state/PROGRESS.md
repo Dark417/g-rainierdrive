@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 00:52 · Fix #26 finding 2 (part: car mass) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the hero drive's red comes from the one-sided smoothing window in `profile.ts`)
+- Status: ✅ found and fixed the cause of 9 of the 14 reds the window fix brought: the car had mass 0 on its first tick (Rapier sets added mass in the next step; `applyInput` runs the controller first), so with a wheel on the road at the start its velocity went NaN and Rapier disabled it (`car.ts`, one call). ⬜ Finding 2 still open: with this fix, card B and a new window (straight line fitted over the old +-30 m window, taken at the point) 3 unit tests stay red: `corridor-real` node 1388977292 (wall at 2141.1, 3397.7, the KNOWN split-edge pattern), `median` 1st Avenue South upright 0.943 (< 0.95), `replay-traffic` replay off by 1.33 m. Hero drive, on-foot, replay-jumps, replay-on-foot, motorcycle, npc-lanes, boundaries green with it
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 124 files / 675 tests green; e2e 73 passed, 1 failed `fps.spec.ts` (PC-only, allowed red in the cloud)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 3.patch"` (card B + NPC lanes + the fitted window, without the car fix that is now committed), then the 3 reds: `replay-traffic` first (find the first tick where record and replay differ; a determinism leak, maybe in the parked/NPC collider restore of the patch), then `median` (the inbox says that spot alone gives 0.992: order between scenes), then `corridor-real` 1388977292 (edge 10 at (2144, 3397) is 27.09 m now, 27.44 before; e4103 at 25.7). No threshold or KNOWN-list change without the user
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places of the inn and visitor centre unknown (needs the PC cache or a source with coordinates; Nominatim needs the user's OK in the cloud); P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one: merge this branch into it before its verify
+- For the user: none new (inbox 17:20 entry stays open with its status)
+
 ## 2026-12-29 23:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
 
 - Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the cause is the one-sided smoothing window in `profile.ts`)

@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:55 UTC) · claude/p13-plan
+- Done: Fix #26 finding 2 groundwork: `createCar` sets the mass before the first controller update (a NaN at the start disabled the car once the road heights moved); new window in `profile.ts` tried (fitted line), 3 unit tests still red, kept as WIP 3 patch
+- Decisions: see docs/decisions.md (2026-12-30, car mass)
+- Next: the 3 reds of WIP 3 (replay-traffic, median, corridor-real), then label PR #26 `needs-review`
+
 ## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled 19:55 UTC) · claude/p13-plan
 - Done: nothing runnable; rechecked branches, main (205d81f), PR #26 and #27 (no comment, review or label change), INBOX (no new entry); no code change
 - Decisions: none

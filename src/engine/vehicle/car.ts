@@ -158,6 +158,10 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   const r = CHASSIS_ROUND;
   const chassis = raw.createCollider(RAPIER.ColliderDesc.roundCuboid(h.x - r, h.y / 2 - r, h.z - r, r).setTranslation(0, comY, 0).setDensity(0).setFriction(0.3).setRestitution(0), body);
 
+  // Rapier sets the mass only in the next physics step; the first applyInput runs the controller before it. With a
+  // wheel already on the road, a mass of 0 made its impulse NaN and Rapier disabled the body for good (Fix #26: the car
+  // stood still at the start once the road heights there changed by 0.1 m).
+  body.recomputeMassPropertiesFromColliders();
   const ctrl = raw.createVehicleController(body);
   ctrl.indexUpAxis = 1;
   ctrl.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
