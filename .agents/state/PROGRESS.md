@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-30 13:45 · Fix #26: parked cars keep off-road areas clear (merge of PR #28) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): PR #26 green again on top of main (PR #28)
+- Status: ✅ `createParkedCarFinder` takes `keepClear(x, z)`; the city scene passes the joined areas of `data/areas.json` grown by 2 m; `off-road-areas` (4) and the parked tests green, `tsc` green. ⬜ full `npm run verify` running next
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/off-road-areas.test.ts tests/unit/parked*.test.ts` → green (12); `npm run verify` not yet
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: `npm run verify`; then merge this branch into `claude/p14-f1-zones` and verify there; check the WIP 4 patch of finding 2 still applies
+- Blocked: Fix #26 finding 2: the user's card "corridor-real 1388977292"; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: `npm run verify` takes about 25 minutes here; set `PLAYWRIGHT_BROWSERS_PATH` to the 1255 symlinks (memory.md)
+- For the user: card "corridor-real 1388977292" on PR #26 still open (A recommended)
+
 ## 2026-12-30 13:35 · merge origin/main (PR #28) into claude/p13-plan · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P13 street detail (approved): keep PR #26 current with main (PR #28: off-road areas, building collision, new road data)
