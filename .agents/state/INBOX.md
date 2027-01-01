@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 23:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26, round 3): `reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): `junctionTrims` in `road-paint.ts` walks the whole WA + OR graph at every city-scene start; cache it per graph or compute only the junctions of the chunks in use.
+- 2 (P2): `findParked` caches `parkedDrawn` (15 m / 2 m) while `syncTrafficColliders` re-picks floor and nearest 12 every tick: on stacked roads a car can get a collider without being drawn. Keep the drawn set and the collider set from the same position.
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
