@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 08:15 · from PC review job (Codex) · open
+
+**Fix these first** (PR #32): `reports/review/Codex Review PR32 2027-01-01 Round 2.md`, 0 P1, 2 P2.
+
+- 1 (P2): land-use polygons are kept only when a vertex is near the route; a long shore parallel to the route with far-away vertices is dropped, and trees can grow on the lake. Check every ring edge with `grid.segDistToRoute`. `tools/lib/roadside-select.ts:355-359`
+- 2 (P2): barriers are filtered against the raw route, but runtime coverage uses the 15 m simplified `routeSpine`; on a bend a real rail is dropped while the rule rail is switched off. Use one route for both. `tools/lib/roadside-select.ts:323-325`
+- Verify each (a red test first), one commit each `Fix #32: <finding>`. Mark the findings in the report, then label PR #32 `needs-review` again.
 ## 2027-01-01 01:30 · from PC review job (Codex) · done 17943cb, fc21530
 
 **Fix these first** (PR #32): `reports/review/Codex Review PR32 2027-01-01.md`, 0 P1, 2 P2.
