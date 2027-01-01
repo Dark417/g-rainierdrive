@@ -2345,7 +2345,7 @@
       "spec": "docs/Tasks.md#p14-f5-t3",
       "check": "npx vitest run tests/unit/sidewalk.test.ts",
       "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): not started on purpose. The skirt is built where a road chunk's strip is drawn (`onLoad` in `city-scene.ts`, `splitStrip`): the hot path P15-F1 (lane `claude/p15-f1-stalls`, T4) is making lighter, and `sidewalk.ts` is claimed by that lane. Do it after PR #31; first find the cause with one picture from below (sidewalk against terrain, or against a building's base: T1 now takes walls 2 m under the lowest ground)."
     },
     {
       "id": "P14-F5-T4",

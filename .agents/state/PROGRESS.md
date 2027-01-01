@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:22 · Proposal: P16 Plan (cards N0 to N4) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws and the next-phase proposal (inbox 2026-12-31 21:25)
+- Status: `docs/proposals/P16 Plan.md` written (docs only): three directions after P15 (land the open stack, the towns on the road to Rainier, living streets), cards N0 to N4. Done in this run on this lane: P14-F3-T1, P14-F5-T1, T2, T4, T5. Left: P14-F5-T3
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only in this commit; the tasks' own checks green (see the entries below); the full `npm run verify` on this lane not run yet
+- Review: n.a. (lane not done)
+- Next: merge claude/p13-plan (Fix #26 finding 2) in when it is pushed, then the full `npm run verify`; P14-F5-T3 after PR #31
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3 waits for PR #31 (same hot path and file)
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: (1) P16 Plan: card N0, what comes after P15 (recommended: A land the stack, then B the towns on the road to Rainier); it waits for you, nothing is built. (2) Card "street trees and buildings" took A (recommended): say so if you want the trees on the sidewalk
+
 ## 2026-12-31 22:20 · P14-F5-T4 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)

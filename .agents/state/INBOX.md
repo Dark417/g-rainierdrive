@@ -23,6 +23,8 @@ The user picked "修卡顿", "修画面瑕疵" and "写下一阶段计划" on 20
 
 New pictures of this lane (after the building refetch) come from the PC tonight; do not take the picture tasks.
 
+- Status 2026-12-31 22:22 (cloud, scheduled run 03:55 UTC): item 1 done (P14-F3-T1, `createParadise`). Item 2: tasks P14-F5-T1 to T5 written; T1 (walls to the lowest ground), T2 (street trees), T4 (lit windows), T5 (gables) done, each with a test that was red first; **T3 (skirt under the sidewalk) is left**: it adds work where a road chunk is drawn, the path the lane `claude/p15-f1-stalls` is making lighter, and its cause wants one picture from below; do it after PR #31. Item 3 done: `docs/proposals/P16 Plan.md` (cards N0 to N4, waits for the user). Entry stays open for T3.
+
 ## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).

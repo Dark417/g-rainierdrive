@@ -21,3 +21,4 @@
 | [P12 Plan (proposal)](proposals/P12%20Plan.md) | Planning the paraglider phase: computed flight times per mountain, real terrain at Rainier, features F1 to F5, cards G1 to G6 (open) |
 | [P13 Plan (proposal)](proposals/P13%20Plan.md) | Planning the street detail phase (Detail Plan S2, S3): what fits on the streets by the road data, features F1 to F5 with checks, cards S1 to S8 (open) |
 | [P14 Plan (proposal)](proposals/P14%20Plan.md) | After looking at the P13 pictures: more hero zones (Downtown + Pike Place, SeaTac, Paradise) or stop; features F1 to F4, cards Z0 to Z5 (approved 2026-12-29: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; tasks in `Tasks.md` section 17) |
+| [P16 Plan (proposal)](proposals/P16%20Plan.md) | After P15: choosing what comes next: land the open stack, the towns on the road to Rainier, or living streets (lights, people crossing); cards N0 to N4 (open) |
