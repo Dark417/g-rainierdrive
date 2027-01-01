@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:55 · in progress: full check of the lane with main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones and P14-F5 picture flaws: the lane checked as a whole
+- Status: in progress: the full check of this lane (claude/p13-plan with Fix #26 finding 2 and `origin/main` cc0d34a merged in, ed7ba1e). Steps: [x] typecheck [x] unit 133 files, 731 tests green [ ] `npx playwright test tests/e2e` (running) [ ] locked acceptance tests [ ] history, chat log, handoff. Another session: do not start on this lane before this run hands off (by 23:55 at the latest)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@5703dd2
+- Verified: ed7ba1e · typecheck and unit green; e2e and acceptance running
+- Review: n.a. (lane not done)
+- Next: finish the steps above; P14-F5-T3 after PR #31
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls
+- For the user: (1) P16 Plan: card N0 (recommended A, then B); (2) card "street trees and buildings" took A (recommended)
+
 ## 2026-12-31 22:27 · P14-F5-T3 looked at, left for after PR #31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
