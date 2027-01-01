@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 17:00 · start mark: Fix #26 round 10 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 10 finding 1 (the lane is taken by this session until the handoff entry). Planned steps: ⬜ confirm finding 1 (P2) in the code: `exitSpot` in `src/games/rainier-drive/city-scene.ts` gets only the moving NPCs, not the parked cars ⬜ red test first: the left side taken by a parked car, the right side free → the player gets out on the right ⬜ fix: pass `parkedAround` (same height frame) to `exitSpot` too ⬜ tsc, unit, locked acceptance, e2e, browser acceptance ⬜ report and the inbox entry of 22:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 91bcf81 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 711 of 712 (135 files), the one red a 120 s timeout in `playtest-scenarios.test.ts`, that file alone green; `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests. Nothing run yet by this session
+- Review: needs-fixes (round 10 by the PC job: 0 P1, 1 P2, `reports/review/Codex Review PR26 2027-01-01 Round 10.md`)
+- Next: Fix #26 round 10 finding 1: the red test, then the fix, one commit `Fix #26: <finding>`; mark the finding in the report and the inbox entry of 22:35, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 15:50 · handoff: Fix #26 round 9 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
