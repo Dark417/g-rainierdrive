@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 03:44 · handoff: Fix #26 round 5 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 5 done: finding 1, P2 (bdac366: `trafficOff` keeps the parked cars solid and drawn; only the moving NPCs are off) and finding 2, P2 (acc1db6: a plain `refresh()` keeps the parked car lookup within the threshold of `ParkedView.update`). Each confirmed by a red test first. Report and the inbox entry of 08:45 marked. PR #26 labelled `needs-review` at 09:45 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: acc1db6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 704 tests; three tests that timed out under `--maxWorkers=3` are green alone); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 6 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 and the inbox tasks P14-F5-T6 to T9 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: the cloud container has 2 cores: vitest with `--maxWorkers=2`, never 3 (timeouts that look like red tests); the unit suite takes about 11 minutes, so run it in the background with a log. With `trafficOff` the scene gives no traffic snapshot, so a recording made with it carries no parked query centre (only tests use the option). PR #32 (gemini) is `needs-fixes`: Gemini's lane. `claude/p14-f1-zones` has an open inbox entry (picture flaws round 2) a free session can take
+- For the user: nothing to decide. PR #26 waits for the PC review (round 6); PR #31 is reviewed and waits for #26
+
 ## 2027-01-01 03:32 · Fix #26 round 5 finding 2: a plain refresh keeps the parked car lookup · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
 
 - Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged

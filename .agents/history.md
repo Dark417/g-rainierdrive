@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 5 by Codex on the PC, 2 P2); the other lanes were Gemini's (#32), waiting for #26 (#31 `reviewed`, stacked) or without a label. Both findings confirmed with a red test and fixed: bdac366 (`trafficOff` switches off only the moving NPCs; parked cars keep their lookup, boxes and meshes, and the 168 km hero drive and the median test stay green with them), acc1db6 (`refresh()` no longer forces a new parked car lookup, so the end of a replay keeps the recording's). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
+- Decisions: none (no interface changed; `trafficOff` now does what its comment in `game.ts` says).
+- Next: the PC review of PR #26 (round 6); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then the P14 inbox tasks and P16 direction B.
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC) · claude/p13-plan
 
 - Done: at the start no task was free (PR #26, #31, #32 waited for the PC review); waited for the other session's suite on `claude/p15-f1-stalls` instead of running a second one, and corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B). At 07:32 UTC the PC review came (round 4: 1 P1, 1 P2; PR #31 `reviewed`). Both confirmed with a red test and fixed: 9c0df07 (`trySpawn` keeps 0.4 m from parked cars), fc5f9b4 (a replay looks the parked cars up where its recording did; `parked.at` in the traffic snapshot). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
