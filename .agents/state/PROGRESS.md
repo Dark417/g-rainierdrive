@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 03:58 · Start mark: P14-F5-T6 to T9, the full check (interrupted run taken over) · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC)
+
+- Goal: P14 more zones without visible flaws: finish the interrupted run of 08:55 UTC (inbox entry of 2027-01-01 02:50, P14-F5-T6 to T9): merge the checked handoff state of claude/p13-plan, the full check, the handoff
+- Status: in progress: P14-F5-T6 to T9, the full check. This lane is taken by the cloud session started 09:55 UTC until its handoff entry (the newest commit of the 08:55 run was 51 minutes old and it had not handed off). ✅ T7 ✅ T8 ✅ T9 (the 08:55 run); T6 stays `todo`, needs PC ⬜ merge claude/p13-plan at 2ae1bfd (Fix #26 round 5, its checked handoff) ⬜ `npx tsc --noEmit` ⬜ the whole unit suite ⬜ locked acceptance (vitest) ⬜ e2e and acceptance in the browser ⬜ handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: da6dd9b · `npx tsc --noEmit` → green; `npx vitest run tests/unit/buildings.test.ts tests/unit/scenery-skirt.test.ts tests/unit/facades.test.ts` → green (40 tests); the full check not run yet
+- Review: n.a. (lane not done)
+- Next: merge `origin/claude/p13-plan` (2ae1bfd) in, then the whole unit suite with `--maxWorkers=2`, locked acceptance, e2e, the handoff
+- Blocked: P14-F5-T6: needs PC (one picture of the Elliott Way hillside after da6dd9b). P14-F5-T3: PR #31 on `main`. Picture tasks: the PC. The merges of PR #29 and #31: PR #26 (`needs-review`, the user's N1 = B: only after the PC review)
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. The cloud container has 2 cores: vitest with `--maxWorkers=2`; e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
 ## 2027-01-01 03:06 · WIP P14-F5-T6: walls reach the ground drawn beside a road cut · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
 
 - Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
