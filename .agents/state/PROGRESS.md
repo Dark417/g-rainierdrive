@@ -16,6 +16,22 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 00:32 · Start mark: P10-F10-T6 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F10-T6 — extract OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land use (`landuse`, `natural`) along the hero route from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), and wire them into `guard-rails.ts`, `forest.ts`, and `city-scene.ts` to replace rule-based defaults along the route.
+- Status: in progress P10-F10-T6. Planned steps:
+  1. Write `tools/lib/roadside-select.ts` (pure OSM tag classification, Douglas-Peucker simplification, spatial filtering, `< 500 KB` budget enforcement) and `tools/fetch-roadside.ts` to generate `data/roadside.json` from `data/cache/geofabrik/washington-latest.osm.pbf`.
+  2. Add optional OSM barrier support to `src/engine/scenery/guard-rails.ts` (`createBarrierFinder` add-only 4th param, spatially indexed) and optional OSM land-use override to `src/games/rainier-drive/forest.ts` (`forestDensity` & `forest` add-only params) via `src/games/rainier-drive/roadside-data.ts`, wired in `city-scene.ts`.
+  3. Add `tests/unit/roadside-data.test.ts` verifying tool logic on small samples, `>= 90%` of hero-route guard rails within 5 m of OSM, OSM land-use override, and `data/roadside.json < 500 KB`.
+  4. Update `AGENTS.md` § 4, `docs/decisions.md`, `.agents/state/tasks.json`, `docs/Task Board.md`, `.agents/history.md`, `.chat-log/`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), push and label PR `needs-review`.
+- Branch: gemini/p10-f10-rails · PR: draft (opening next) · Base: main@cc0d34a
+- Verified: cc0d34a · not yet run
+- Review: n.a.
+- Next: P10-F10-T6 implement tool, generate `data/roadside.json`, wire engine/game, test and verify
+- Blocked: none
+- Watch out: keep `data/roadside.json` strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2026-12-31 21:25 · handoff: Fix #27 round 3 P2 done, origin/main merged, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: finish PR #27 review round 3 (`reports/review/Codex Review PR27 2026-12-29 Round 3.md`), merge `origin/main`, pass full `npm run verify`, mark report and inbox, push, and relabel PR #27 `needs-review`.
