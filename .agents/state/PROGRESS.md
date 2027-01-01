@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 11:06 · Fix #26: road paint layer disposes its last geometry and material (round 7 finding 2) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
+- Status: in progress Fix #26 round 7; the lane is taken. Steps: ✅ finding 1 (P2, 5f84c87): both road paint meshes carry `userData.__noCastShadow`; `tests/unit/road-paint-shadow.test.ts`, red first ✅ finding 2 (P3, this commit): add-only `RoadPaintLayer.dispose()`, called in `city-scene.ts`; `tests/unit/road-paint-dispose.test.ts`, red first; the same lines as 43ae784 on `claude/p15-f1-stalls` ⬜ typecheck, unit, locked acceptance, e2e (running; about 40 minutes) ⬜ inbox entry of 16:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/road-paint-dispose.test.ts tests/unit/road-paint-shadow.test.ts` → green (2 tests). The whole check not run yet on this commit (last whole check: fe7ce1f, green except the PC-only tests)
+- Review: needs-fixes (round 7: both findings marked fixed in the report; the label changes after the whole check)
+- Next: the whole check on this commit (`npx vitest run tests/unit --maxWorkers=2`; `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`; `npx playwright test tests/e2e`; `npx playwright test tests/acceptance`); green except the PC-only tests: mark the inbox entry of 16:35 `done`, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 9 minutes, locked acceptance 12. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 11:02 · Fix #26: road paint casts no shadow (round 7 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`

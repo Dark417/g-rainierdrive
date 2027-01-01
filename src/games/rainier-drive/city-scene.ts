@@ -955,6 +955,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         parkedColliders?.dispose();
         signLayer?.dispose();
         lampLayer?.dispose();
+        paintLayer?.dispose();
         treeLayer?.dispose();
         railLayer?.dispose();
         furnitureLayer?.dispose();
