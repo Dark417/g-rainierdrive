@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 09:30 · Fix #26: a replay without a traffic snapshot plays without parked cars (round 6 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: ✅ Fix #26 round 6 finding 1 (P2), confirmed by a red test first (a recording without `traffic` through a parking spot stopped 24 m before it in the replay). Add-only `Scene.replayWithoutTraffic()` (`src/engine/core/game.ts`), called by `replay()` in `src/engine/core/debug.ts` when the recording has no `traffic` (absent or null); the city scene (`city-scene.ts`) switches the parked cars off until `endReplay`. A `trafficOff` scene keeps its parked cars. Test in `tests/unit/parked-traffic.test.ts` ("round 6": during the replay, after it, and `traffic: null`). Report marked, a row in `docs/decisions.md`. ⬜ next commit: inbox entry marked, history, chat log, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes until the hand-off) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-fixes, fixed here (round 7 by the PC job follows the label)
+- Next: mark the inbox entry of 08:15 `done <this commit>`, label PR #26 `needs-review`, hand off
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`, never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; the unit suite takes about 9 minutes, locked acceptance 12, run them in the background with a log. e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide (one implementation detail logged in `docs/decisions.md`: `Scene.replayWithoutTraffic`, add only)
+
 ## 2027-01-01 09:08 · Status: in progress Fix #26 round 6 (the long check runs) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
 
 - Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged

@@ -185,6 +185,47 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     expect(along(c.active.state().pose.position)).toBeLessThan(-3);
   }, 300_000);
 
+  it('a recording without `traffic` plays without parked cars too, and they are back after it (review PR26 round 6 finding 1)', async () => {
+    const v = finder.near(needle, 400).sort((a, b) => a.id - b.id)[0];
+    const fx = Math.sin(v.heading), fz = -Math.cos(v.heading);
+    const start = { x: v.position.x - fx * 25, y: v.position.y + 0.6, z: v.position.z - fz * 25 };
+    const pose = { position: start, rotation: { x: 0, y: Math.sin(-v.heading / 2), z: 0, w: Math.cos(-v.heading / 2) } };
+    const drive = (): ControlInput => ({ throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
+    const TICKS = 480;
+    const along = (p: Vec3): number => (p.x - v.position.x) * fx + (p.z - v.position.z) * fz;
+
+    // recorded in a world without parked cars; the file then loses its `traffic`, as one from before traffic was recorded
+    const a = await freshCity();
+    const snap = a.trafficSnapshot!() as TrafficSnapshot;
+    delete snap.parked;
+    a.restoreTraffic!(JSON.parse(JSON.stringify(snap)));
+    const recorder = createStepRecorder(a, TICKS);
+    a.active.spawn(pose, 0);
+    for (let t = 0; t < TICKS; t++) recorder.step(drive());
+    const end = a.active.state().pose.position;
+    expect(along(end)).toBeGreaterThan(10); // drove through the place
+    const rec: DebugRecording = JSON.parse(JSON.stringify(recorder.recording('city', 0)));
+    delete rec.traffic;
+
+    // during the replay: no parked car in the way, in a scene that has them
+    const b = await freshCity();
+    expect((b.trafficSnapshot!() as TrafficSnapshot).parked).toBeDefined();
+    apiOf(b).replay(rec);
+    expect(along(b.active.state().pose.position)).toBeGreaterThan(10);
+
+    // after it: the parked cars are back, the same drive stops at the car
+    expect((b.trafficSnapshot!() as TrafficSnapshot).parked).toBeDefined();
+    b.active.spawn(pose, 0);
+    b.refresh!();
+    for (let t = 0; t < TICKS; t++) b.step(drive());
+    expect(along(b.active.state().pose.position)).toBeLessThan(-3);
+
+    // `traffic: null` is the same file
+    const c = await freshCity();
+    apiOf(c).replay({ ...rec, traffic: null });
+    expect(along(c.active.state().pose.position)).toBeGreaterThan(10);
+  }, 300_000);
+
   it('a recording carries the place of the last parked car lookup, and a replay starts from it (review PR26 round 4 finding 1)', async () => {
     const a = await freshCity();
     a.active.spawn(a.active.state().pose, 0);

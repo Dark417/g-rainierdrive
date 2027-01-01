@@ -857,6 +857,15 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         if (parkedHistory) parkedColliders!.restore(parkedHistory);
         drawTraffic();
       },
+      replayWithoutTraffic() {
+        // with `trafficOff` (tests only) no recording has a snapshot, and its parked cars were there: they stay
+        if (!traffic || !parkedOn) return;
+        parkedOn = false;
+        const { pose } = scene.active.state();
+        parkedColliders!.restore(null);
+        syncTrafficColliders(pose.position);
+        drawTraffic();
+      },
       endReplay() {
         if (parkedOn || !parkedFinder) return;
         parkedOn = true; // the player drives on in today's world, with its parked cars

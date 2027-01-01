@@ -546,6 +546,7 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
       } else scene.active.spawn(rec.spawn, rec.speed ?? 0);
       try {
         if (rec.traffic !== undefined && rec.traffic !== null) scene.restoreTraffic?.(rec.traffic);
+        else scene.replayWithoutTraffic?.(); // review PR26 round 6 finding 1
         const changes = new Map(walk?.changes.map((c) => [c.tick, c.pose]));
         const flights = new Map(air?.changes.map((c) => [c.tick, c.to]));
         const jumps = new Map(rec.jumps?.map((j) => [j.tick, j]));

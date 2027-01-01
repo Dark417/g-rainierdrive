@@ -102,6 +102,8 @@ export interface Scene {
   restoreTraffic?(s: unknown): void;
   /** The first problem that would stop `restoreTraffic(s)`, or null; checked before a replay moves anything. */
   checkTraffic?(s: unknown): string | null;
+  /** A replay of a recording without a traffic snapshot starts: what such a recording cannot have had is off until `endReplay` (parked cars, P13). */
+  replayWithoutTraffic?(): void;
   /** A replay ended (or failed): what `restoreTraffic` switched off for an old recording comes back (parked cars, P13). */
   endReplay?(): void;
   step(input: ControlInput): void;
