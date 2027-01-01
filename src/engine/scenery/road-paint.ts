@@ -323,27 +323,48 @@ export function crossingAt(e: RoadEdge, atEnd: boolean, trims: JunctionTrims, to
 }
 
 /**
- * The crosswalks of the junctions in the box [x0, x1) x [z0, z1). Candidates of junctions up to 60 m outside are
- * looked at too, in node then edge order, and one that overlaps an earlier one is left out.
+ * The crosswalks of the junctions in the box [x0, x1) x [z0, z1). Where crosswalks overlap, the whole group of them
+ * (each overlapping some other of the group, however far it reaches out of the box) is looked at in node then edge
+ * order, and one that overlaps an earlier kept one is left out: so every box makes the same choice (Fix #26 round 8).
  */
 export function crossingsIn(graph: RoadGraph, trims: JunctionTrims, town: (e: RoadEdge) => boolean, x0: number, z0: number, x1: number, z1: number): Crossing[] {
-  const M = 60;
-  const inBox = (n: number, m: number): boolean => {
+  // a band that overlaps another has a corner within REACH of a point of the other's street (no street is 80 m wide)
+  const REACH = 40;
+  const inBox = (n: number): boolean => {
     const p = graph.nodes.get(n)!.pos;
-    return p.x >= x0 - m && p.x < x1 + m && p.z >= z0 - m && p.z < z1 + m;
+    return p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1;
   };
-  const cands: Crossing[] = [];
-  for (const e of graph.edgesNear(x0 - M, z0 - M, x1 + M, z1 + M)) {
-    for (const atEnd of [false, true]) {
-      if (!inBox(atEnd ? e.to : e.from, M)) continue;
-      const c = crossingAt(e, atEnd, trims, town);
-      if (c) cands.push(c);
+  const seen = new Map<string, Crossing | null>();
+  const at = (e: RoadEdge, atEnd: boolean): Crossing | null => {
+    const key = `${e.id}:${atEnd ? 1 : 0}`;
+    let c = seen.get(key);
+    if (c === undefined) seen.set(key, c = crossingAt(e, atEnd, trims, town));
+    return c;
+  };
+  const group = new Set<Crossing>();
+  const todo: Crossing[] = [];
+  const add = (c: Crossing | null): void => {
+    if (c && !group.has(c)) { group.add(c); todo.push(c); }
+  };
+  // every edge at a node of the box has a segment in it, so `edgesNear` returns it
+  for (const e of graph.edgesNear(x0, z0, x1, z1)) {
+    for (const atEnd of [false, true]) if (inBox(atEnd ? e.to : e.from)) add(at(e, atEnd));
+  }
+  while (todo.length > 0) {
+    const c = todo.pop()!;
+    const bx0 = Math.min(...c.band.x) - REACH, bx1 = Math.max(...c.band.x) + REACH;
+    const bz0 = Math.min(...c.band.z) - REACH, bz1 = Math.max(...c.band.z) + REACH;
+    for (const e of graph.edgesNear(bx0, bz0, bx1, bz1)) {
+      for (const atEnd of [false, true]) {
+        const o = at(e, atEnd);
+        if (o && o !== c && quadsOverlap(o.band, c.band)) add(o);
+      }
     }
   }
-  cands.sort((a, b) => a.node - b.node || a.edge - b.edge || (a.band.x[0] - b.band.x[0]));
+  const cands = [...group].sort((a, b) => a.node - b.node || a.edge - b.edge || (a.band.x[0] - b.band.x[0]));
   const kept: Crossing[] = [];
   for (const c of cands) if (!kept.some((k) => quadsOverlap(k.band, c.band))) kept.push(c);
-  return kept.filter((c) => inBox(c.node, 0));
+  return kept.filter((c) => inBox(c.node));
 }
 
 /** Flat quads (two triangles each, facing up), `PAINT_LIFT` above their heights, less `origin`. */

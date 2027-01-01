@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 13:05 · Fix #26: crosswalk overlap groups are filtered whole (round 8 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 8 (the lane is taken). Steps: ✅ finding 1 (P2) confirmed in the code and with a red test (`tests/unit/road-paint-overlap-groups.test.ts`: a chain A-B-C across a square edge gave only A, where A and C are wanted) ✅ `crossingsIn` (`src/engine/scenery/road-paint.ts`) gathers each whole group of overlapping crossings, however far out of the square it reaches, filters it once in node then edge order and emits by owning square; same signature ⬜ the full checks (unit and locked acceptance run in the background now, then e2e) ⬜ mark the report and the inbox entry of 18:50, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/road-paint-overlap-groups.test.ts tests/unit/road-paint.test.ts` → green (9 tests; the new one red before the fix). The full unit run, locked acceptance and e2e: not finished yet (last full green: 993fd77)
+- Review: needs-fixes (round 8, Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 8.md`)
+- Next: read the full unit and locked acceptance runs, run e2e; when green: mark finding 1 fixed in the report, the inbox entry of 18:50 `done <this commit>`, label PR #26 `needs-review`, hand off
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, never after 60 minutes: the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: the result on the real city is unchanged (2289 crossings in 576 squares of 250 m round the Space Needle, before and after; 65 ms before, 98 ms after for all of them, worst square 3 ms). 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). `light.spec.ts:88` and `fps.spec.ts` are PC only. PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 12:58 · start mark: Fix #26 round 8 finding 1 (crosswalk overlap groups across a square edge) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
