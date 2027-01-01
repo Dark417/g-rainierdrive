@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 01:30 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2.
+
+- 1 (P1): Replay does not start from the recorded parked-car query centre: at record start the `createParkedView` centre can be up to ~15 m behind the player, but `restoreTraffic` re-queries at the current pose. Near the 120 m edge an NPC can see a parked car in the recording but not in the replay (or the reverse), changing braking, yielding and later collisions. Save and restore the query centre, or make the parked set that NPCs use depend only on the current pose. `src/games/rainier-drive/city-scene.ts:848`
+- 2 (P2): `trySpawn` checks same-lane cars and the player's parked car, not `around.kerb`: on a bend or a neighbouring road an NPC can spawn inside a parked car's box, and the brake branch (`f0 > hl`) then never stops it. Check the 0.4 m gap (both headings and sizes) before accepting a spawn; add a test with an initial overlap. Misses the gap acceptance of P13-F3-T2 (`docs/Tasks.md:1595-1596`). `src/engine/traffic/vehicles.ts:615-618`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+
 ## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
 
 - "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
