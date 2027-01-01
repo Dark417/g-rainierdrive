@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:53 · P15-F1 hand-off, claude/p13-plan merged in · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done, the lane's cloud work is finished; T6 needs PC. After the hand-off of 01:08: `origin/claude/p13-plan` (2aa834a, 32 commits: Fix #26 rounds 2 and 3, main with PR #27) merged in (fcc52e4). One red after it: the six checksums "before P15" in `chunk-steps.test.ts` were those of the old base c53bd69; the new base has other roads (the height profile at junctions of Fix #26). Taken again: the same script gives the same six lines on 2aa834a alone and on the merge, so P15 still changes no bit of the road; the test has the new lines (this commit). Stopped: the 2-hour run limit
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 needs-review since 07:08 UTC (base claude/p13-plan) · Base: claude/p13-plan@2aa834a
+- Verified: fcc52e4 (the merge) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → 703 green, 1 red (`chunk-steps.test.ts` checksums, fixed in this commit: `npx vitest run tests/unit/chunk-steps.test.ts` → green (3)); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 green, `fps.spec.ts` and `light.spec.ts` shadows red (PC only); `npx playwright test tests/acceptance` → 21 green, P2 "shows terrain" and "Downtown has its buildings" red (PC only). The whole unit suite was not run again after this commit (it changes six strings and a comment in that one test)
+- Review: needs-review (PR #31, since 07:08 UTC)
+- Next: P15-F1-T6 on the PC: `npm run playtest:browser`, GPU frame times of 60 s drives from the Space Needle and SeaTac, no frame over 50 ms while driving. Cloud: when PR #26 is merged, merge `origin/main` in (never rebase), change the base of PR #31 to `main`, run the check, merge by the label rules
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: the checksums in `chunk-steps.test.ts` belong to one base: after a merge that changes roads they go red; take them again only with the proof (the same six lines on the base alone, without P15: a worktree of the base and a script with the test's `checksum`). What is left in one tick after T1 to T5: one polygon union that cannot be cut (about 65 ms in the cloud) and the road collider of a big chunk (about 36 ms): if T6 still shows frames over 50 ms, these are next (a new task)
+- For the user: nothing to decide. On the PC: T6 (measure the frame times) and the review of PR #31
+
 ## 2027-01-01 01:08 · P15-F1 hand-off · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)

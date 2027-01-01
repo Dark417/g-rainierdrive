@@ -42,17 +42,20 @@ function checksum(c: RoadChunkData): string {
 const OFFSETS: [number, number][] = [[1, 1], [0, 0], [1, -1], [0, 1], [-1, -1], [1, 2]];
 
 /**
- * Checksum, triangles, boxes, road indices and grass indices of those chunks on claude/p13-plan c53bd69 (before
+ * Checksum, triangles, boxes, road indices and grass indices of those chunks on claude/p13-plan 2aa834a (before
  * P15), Node 22 on Linux. The steps of P15-F1 must not change the road: a red line here is a changed road, unless
  * the machine computes `Math.hypot` or `Math.atan2` differently (then the first test, stepped against whole, still holds).
+ * Taken again on 2027-01-01 when claude/p13-plan was merged in (it changed the roads since c53bd69, for one the
+ * height profile at junctions of Fix #26, acffe9c): the same script gave these six lines on 2aa834a alone and on
+ * the merge. Until then they were those of c53bd69, which T1 to T5 each kept.
  */
 const BEFORE_P15: string[] = [
-  '516dfaa7 73118 5949 105018 0',
-  '3d8f71de 55874 4112 40248 24',
-  '3c6bc79f 37094 4017 34593 168',
-  '8f09b2e8 26435 2050 21372 318',
-  'db2c3cda 31539 2600 23322 150',
-  '7cbb4e07 40534 3212 42780 1278',
+  '641fbc8 67188 5269 96396 0',
+  'abf56aa5 46840 2959 26901 6',
+  '92e1d0ba 31373 3318 26028 168',
+  '50278f92 23201 1716 16230 318',
+  'e2bd2905 27100 2009 17922 150',
+  '3236714f 37569 2660 38355 1278',
 ];
 
 describe('road chunks built in steps (P15-F1-T1)', () => {
