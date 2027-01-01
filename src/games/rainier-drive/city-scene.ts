@@ -53,6 +53,7 @@ import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpo
 import { LAUNCHES, type LaunchPlace } from './launches';
 import { GROUND_DROP, buildChunkGround, groundHeight } from './ground';
 import { forest } from './forest';
+import { createOsmBarriers, createOsmLandUse } from './roadside-data';
 import { BRICK_COLOR, GRASS_COLOR, MEDIAN_LIFT, SIDEWALK, SIDEWALK_COLOR, SIDEWALK_DROP, SHOULDER_COLOR, SIDEWALK_M, barrierRule, createCurbed, motorwayShoulders, onSidewalk, splitStrip } from './sidewalk';
 import backdrop from '../../../data/backdrop.json';
 import highHorizon from '../../../data/high-horizon.json';
@@ -569,14 +570,15 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(signLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
-      treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
+      const osmLand = createOsmLandUse(enu);
+      treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken, osmLand)), (t) => {
         const S = chunkIndex.chunkSize;
         const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
         return ground ?? t.roadY - GROUND_DROP;
       });
       view.attach(treeLayer.group);
       updateTrees(start.position);
-      railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad));
+      railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad, createOsmBarriers(enu)));
       view.attach(railLayer.group);
       railLayer.update(start.position);
       trafficMesh = createTrafficMesh(44, 56);

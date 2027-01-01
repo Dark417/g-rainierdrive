@@ -7,6 +7,16 @@ export type BarrierKind = 'steel' | 'concrete';
 /** One straight piece at road height, from `a` to `b`. */
 export interface BarrierPiece { kind: BarrierKind; a: Vec3; b: Vec3 }
 
+/** Real OSM barrier polyline in local metres (`y` ignored; snapped to nearest road height, P10-F10-T6). */
+export interface BarrierPolyline { kind: BarrierKind; points: readonly Vec3[] }
+
+/** Optional OSM barrier polylines overriding `rule` inside `covered` (P10-F10-T6). */
+export interface BarrierOsmOptions {
+  polylines: readonly BarrierPolyline[];
+  /** True where OSM barriers replace `rule` (rule-based barriers are skipped on edges there). */
+  covered?: (x: number, z: number) => boolean;
+}
+
 /** What stands `offset` m outside the road edge on one side (+1 = right of the edge's direction); null = nothing. */
 export type BarrierRule = (e: RoadEdge, side: 1 | -1) => { kind: BarrierKind; offset: number; bendsOnly: boolean } | null;
 
@@ -20,10 +30,98 @@ const BEND_LOOK = 25; // m; a bend is judged by the turn between this far behind
 const BEND_TURN = 0.22; // rad over 50 m: a radius under about 230 m
 const BEND_RUN = 6; // pieces; a shorter rail on a bend is left out
 const MOUTH = 3; // m beside a piece that must be free of other roads, so no rail closes a side road
+const OSM_CELL = 400; // m, spatial grid cell for OSM barrier polylines
+
+/** Road height interpolated along the nearest segment of `edge` to `(x, z)`. */
+function roadHeightOn(edge: RoadEdge, x: number, z: number): number {
+  let bestD2 = Infinity, bestY = edge.points[0]?.y ?? 0;
+  for (let i = 1; i < edge.points.length; i++) {
+    const a = edge.points[i - 1], b = edge.points[i];
+    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+    const ex = x - a.x - t * dx, ez = z - a.z - t * dz;
+    const d2 = ex * ex + ez * ez;
+    if (d2 < bestD2) { bestD2 = d2; bestY = a.y + t * (b.y - a.y); }
+  }
+  return bestY;
+}
+
+/** True when horizontal segment `a`–`b` crosses a road edge at roughly the same elevation. */
+function crossesEdge(a: Vec3, b: Vec3, e: RoadEdge): boolean {
+  const y = (a.y + b.y) / 2;
+  const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number): number =>
+    Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
+  for (let k = 1; k < e.points.length; k++) {
+    const p = e.points[k - 1], q = e.points[k];
+    if (Math.abs((p.y + q.y) / 2 - y) > 3) continue;
+    if (side(p.x, p.z, q.x, q.z, a.x, a.z) * side(p.x, p.z, q.x, q.z, b.x, b.z) < 0
+      && side(a.x, a.z, b.x, b.z, p.x, p.z) * side(a.x, a.z, b.x, b.z, q.x, q.z) < 0) return true;
+  }
+  return false;
+}
 
 /** Finds barrier places along roads. Each edge is cut into pieces once; only edges near the player are looked at. */
-export function createBarrierFinder(graph: RoadGraph, rule: BarrierRule, onRoad: (p: Vec3) => boolean): BarrierFinder {
+export function createBarrierFinder(graph: RoadGraph, rule: BarrierRule, onRoad: (p: Vec3) => boolean, osm?: BarrierOsmOptions): BarrierFinder {
   const made = new Map<number, (BarrierPiece & { x: number; z: number; free: boolean | null; nx: number; nz: number })[]>();
+
+  // Spatial grid of OSM polyline indices (built once in O(total vertices), cut into 4 m pieces lazily per polyline).
+  const osmGrid = new Map<string, number[]>();
+  const osmPieces = new Map<number, (BarrierPiece & { x: number; z: number; free: boolean | null })[]>();
+  if (osm) {
+    osm.polylines.forEach((poly, idx) => {
+      if (poly.points.length < 2) return;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const p of poly.points) {
+        if (p.x < x0) x0 = p.x;
+        if (p.x > x1) x1 = p.x;
+        if (p.z < z0) z0 = p.z;
+        if (p.z > z1) z1 = p.z;
+      }
+      for (let cx = Math.floor(x0 / OSM_CELL); cx <= Math.floor(x1 / OSM_CELL); cx++) {
+        for (let cz = Math.floor(z0 / OSM_CELL); cz <= Math.floor(z1 / OSM_CELL); cz++) {
+          const key = `${cx},${cz}`;
+          let list = osmGrid.get(key);
+          if (!list) osmGrid.set(key, (list = []));
+          list.push(idx);
+        }
+      }
+    });
+  }
+
+  const osmPiecesOf = (idx: number) => {
+    let out = osmPieces.get(idx);
+    if (out) return out;
+    out = [];
+    osmPieces.set(idx, out);
+    const poly = osm!.polylines[idx];
+    const pts = poly.points;
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+    if (total < 1) return out;
+    const n = Math.max(1, Math.ceil(total / PIECE)), step = total / n;
+    const line: Vec3[] = [];
+    let s = 0, k = 1;
+    for (let m = 0; m <= n; m++) {
+      const want = Math.min(m * step, total);
+      let len = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+      while (k < pts.length - 1 && s + len < want) {
+        s += len;
+        k++;
+        len = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+      }
+      const t = len === 0 ? 0 : Math.min(1, (want - s) / len), a = pts[k - 1], b = pts[k];
+      const x = a.x + t * (b.x - a.x), z = a.z + t * (b.z - a.z);
+      const { edge } = graph.nearestEdge({ x, y: 0, z }, { planar: true });
+      line.push({ x, y: roadHeightOn(edge, x, z), z });
+    }
+    for (let i = 0; i < n; i++) {
+      const a = line[i], b = line[i + 1];
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      if (osm!.covered && !osm!.covered(mx, mz)) continue;
+      out.push({ kind: poly.kind, a, b, x: mx, z: mz, free: null });
+    }
+    return out;
+  };
 
   const piecesOf = (e: RoadEdge) => {
     let out = made.get(e.id);
@@ -65,7 +163,9 @@ export function createBarrierFinder(graph: RoadGraph, rule: BarrierRule, onRoad:
           if (i + 1 >= n || turn * -side < BEND_TURN) { end(); continue; } // the rail stands on the outer side
         }
         const a = at[i], b = at[i + 1], [x, z] = dir(i, i + 1);
-        run.push({ kind: r!.kind, a, b, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, free: null, nx: -z * side, nz: x * side });
+        const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+        if (osm?.covered?.(mx, mz)) { end(); continue; }
+        run.push({ kind: r!.kind, a, b, x: mx, z: mz, free: null, nx: -z * side, nz: x * side });
       }
       end();
     }
@@ -75,12 +175,36 @@ export function createBarrierFinder(graph: RoadGraph, rule: BarrierRule, onRoad:
   return {
     near(p, radius, max) {
       const found: { piece: BarrierPiece; d2: number }[] = [];
+      const r2 = radius * radius;
       for (const e of graph.edgesNear(p.x - radius, p.z - radius, p.x + radius, p.z + radius)) {
         for (const q of piecesOf(e)) {
           const d2 = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
-          if (d2 > radius * radius) continue;
+          if (d2 > r2) continue;
           q.free ??= ![q.a, q.b, { x: q.x, y: (q.a.y + q.b.y) / 2, z: q.z }].some((c) => onRoad(c) || onRoad({ x: c.x + q.nx * MOUTH, y: c.y, z: c.z + q.nz * MOUTH }));
           if (q.free) found.push({ piece: q, d2 });
+        }
+      }
+      if (osmGrid.size > 0) {
+        const seen = new Set<number>();
+        for (let cx = Math.floor((p.x - radius) / OSM_CELL); cx <= Math.floor((p.x + radius) / OSM_CELL); cx++) {
+          for (let cz = Math.floor((p.z - radius) / OSM_CELL); cz <= Math.floor((p.z + radius) / OSM_CELL); cz++) {
+            const list = osmGrid.get(`${cx},${cz}`);
+            if (!list) continue;
+            for (const idx of list) {
+              if (seen.has(idx)) continue;
+              seen.add(idx);
+              for (const q of osmPiecesOf(idx)) {
+                const d2 = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
+                if (d2 > r2) continue;
+                if (q.free === null) {
+                  const mid = { x: q.x, y: (q.a.y + q.b.y) / 2, z: q.z };
+                  q.free = ![q.a, q.b, mid].some((c) => onRoad(c))
+                    && !graph.edgesNear(q.x - 5, q.z - 5, q.x + 5, q.z + 5).some((e) => crossesEdge(q.a, q.b, e));
+                }
+                if (q.free) found.push({ piece: q, d2 });
+              }
+            }
+          }
         }
       }
       return found.sort((a, b) => a.d2 - b.d2).slice(0, max).map((f) => f.piece);

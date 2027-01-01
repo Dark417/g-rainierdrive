@@ -16,6 +16,70 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 08:05 · handoff: Fix #32 both P2 findings done, full verify green, PR #32 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: resolve both P2 findings in `reports/review/Codex Review PR32 2027-01-01.md` and top `.agents/state/INBOX.md` entry, verify full `npm run verify` green, mark report & inbox, push, and relabel PR #32 `needs-review` (remove `needs-fixes`).
+- Status: ✅ Finding 1 (`17943cb`): `selectRoadside` in `tools/lib/roadside-select.ts` now filters OSM barriers by exact 2D segment-to-route distance (`segSegDist` / `segDistToRoute`), with red-before-fix test in `tests/unit/roadside-data.test.ts` (endpoints 80 m out, middle inside/crossing route); re-ran `tools/fetch-roadside.ts` (`data/roadside.json` unchanged, 259.6 KB). ✅ Finding 2 (`fc21530`): `osmPiecesOf` in `src/engine/scenery/guard-rails.ts` now filters each OSM piece by `osm.covered(mx, mz)` matching rule rails, with red-before-fix boundary test in `tests/unit/roadside-data.test.ts` (inside = OSM only, outside = rule only). ✅ Full verify green (`npm run typecheck` 0 errors, `npx vitest run tests/unit --maxWorkers=4` 121/121 files 651/651 tests, `RD_TEST_PORT=5195 npm run test:e2e` 81/81 on D3D11). ✅ Report and inbox marked done; PR #32 relabelled `needs-review`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-review · Base: main@cc0d34a
+- Verified: fc21530 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 121/121 files (651/651 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #32 both P2 findings marked fixed `17943cb` / `fc21530` in `reports/review/Codex Review PR32 2027-01-01.md`, inbox marked `done 17943cb, fc21530`)
+- Next: Codex PC re-review of PR #32
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #32 both P2 findings are fixed (`17943cb`, `fc21530`), full verify is green (651 unit + 81 e2e), and PR #32 is labelled `needs-review`
+
+## 2027-01-01 07:53 · Fix #32 (P2 #2): filter OSM barrier pieces by osm.covered at corridor edge · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #32 review finding 2 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — filter OSM barrier pieces with the same `osm.covered(mx, mz)` midpoint test as rule rails so OSM rails extending past 45 m do not double-draw alongside rule rails.
+- Status: ✅ Finding 2 (P2) fixed: `osmPiecesOf` in `src/engine/scenery/guard-rails.ts` now skips pieces whose midpoint `(mx, mz)` is outside `osm.covered(mx, mz)` when `osm.covered` is set. Added red-before-fix regression test in `tests/unit/roadside-data.test.ts` (motorway + OSM rail crossing corridor boundary `z = 100` -> RED `outside.every(concrete) === false` before fix, GREEN after fix: inside = OSM steel only, outside = rule concrete only). ⬜ Next: run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), mark report and inbox, add final Progress/history/chat-log entry, push, and label PR #32 `needs-review` (remove `needs-fixes`).
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-fixes · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/roadside-data.test.ts --maxWorkers=4` 8/8 green
+- Review: needs-fixes (PR #32 both P2 findings fixed; full `npm run verify` next)
+- Next: run full `npm run verify`, mark report & inbox, push, relabel PR #32 `needs-review`
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
+## 2027-01-01 02:47 · Fix #32 (P2 #1): filter OSM guard rails by shortest segment-to-route distance · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #32 review finding 1 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — keep straight OSM guard rails whose endpoints lie outside the 45 m corridor when their middle passes within 45 m of the route.
+- Status: ✅ Finding 1 (P2) fixed: added exact 2D segment-to-segment distance (`segSegDist`) and spatial-grid `segDistToRoute` in `tools/lib/roadside-select.ts`, replacing vertex-only filtering in `selectRoadside`. Added red-before-fix regression test in `tests/unit/roadside-data.test.ts` (endpoints 80 m out, middle 10 m / crossing route -> RED `[]` before fix, GREEN `['steel', 'concrete']` after fix); re-ran `npx tsx tools/fetch-roadside.ts` (`data/roadside.json` unchanged: 368 barriers / 69.2 km, 678 land polygons, 259.6 KB). ⬜ Next: fix PR #32 finding 2 (P2) in `src/engine/scenery/guard-rails.ts`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-fixes · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/roadside-data.test.ts --maxWorkers=4` 7/7 green
+- Review: needs-fixes (PR #32 finding 1/2 fixed; finding 2 next)
+- Next: Fix #32 finding 2 (filter OSM barrier pieces with `osm.covered`), full `npm run verify`, mark report & inbox, push, relabel PR #32 `needs-review`
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
+## 2027-01-01 00:51 · P10-F10-T6: OSM guard rails and land use along the hero route · Gemini on PC (RTX 3080)
+
+- Goal: complete `P10-F10-T6` — extract real OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land-use/natural polygons along `game.routes.hero` from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), wire them into `guard-rails.ts`, `forest.ts`, `roadside-data.ts`, and `city-scene.ts`, pass full `npm run verify`, push, and label PR #32 `needs-review`.
+- Status: ✅ Done (`P10-F10-T6`): wrote pure selection/simplification module `tools/lib/roadside-select.ts` and CLI `tools/fetch-roadside.ts`; generated `data/roadside.json` (259.6 KB < 500 KB: 368 OSM barriers / 69.2 km, 678 land-use/natural polygons across `forest=87, urban=418, open=74, water=74, scrub=25`). Wired add-only `osm?: BarrierOsmOptions` into `createBarrierFinder` (`src/engine/scenery/guard-rails.ts`) to replace `barrierRule` inside the 45 m hero corridor using spatially indexed OSM polylines snapped to road height, and add-only `landKind` / `landKindAt` into `forestDensity` / `forest` (`src/games/rainier-drive/forest.ts`, `roadside-data.ts`) via `city-scene.ts`. Added `tests/unit/roadside-data.test.ts` (6/6 green: synthetic tool logic, `data/roadside.json` 259.6 KB, `14,559/14,559` = 100.0% of hero-route guard rails within 5 m of OSM, 0 on road, 0 crossing road, OSM land-use override & priority). Updated `AGENTS.md` § 4, `docs/decisions.md`, `.agents/state/tasks.json`, `docs/Task Board.md` (136/138 done), `.agents/history.md`, and `.chat-log/270101.md`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-review · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 121/121 files (649/649 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #32 labelled `needs-review` at 2027-01-01 00:51)
+- Next: Codex PC review of PR #32
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: P10-F10-T6 is green (649 unit + 81 e2e) on PR #32 (`needs-review`); P15 stall bench written to `../p15-perf-out/Stalls-P15.md` and P14 round-2 visual check written to `../p14-pics-out-2/Report.md`
+
+## 2027-01-01 00:32 · Start mark: P10-F10-T6 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F10-T6 — extract OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land use (`landuse`, `natural`) along the hero route from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), and wire them into `guard-rails.ts`, `forest.ts`, and `city-scene.ts` to replace rule-based defaults along the route.
+- Status: in progress P10-F10-T6. Planned steps:
+  1. Write `tools/lib/roadside-select.ts` (pure OSM tag classification, Douglas-Peucker simplification, spatial filtering, `< 500 KB` budget enforcement) and `tools/fetch-roadside.ts` to generate `data/roadside.json` from `data/cache/geofabrik/washington-latest.osm.pbf`.
+  2. Add optional OSM barrier support to `src/engine/scenery/guard-rails.ts` (`createBarrierFinder` add-only 4th param, spatially indexed) and optional OSM land-use override to `src/games/rainier-drive/forest.ts` (`forestDensity` & `forest` add-only params) via `src/games/rainier-drive/roadside-data.ts`, wired in `city-scene.ts`.
+  3. Add `tests/unit/roadside-data.test.ts` verifying tool logic on small samples, `>= 90%` of hero-route guard rails within 5 m of OSM, OSM land-use override, and `data/roadside.json < 500 KB`.
+  4. Update `AGENTS.md` § 4, `docs/decisions.md`, `.agents/state/tasks.json`, `docs/Task Board.md`, `.agents/history.md`, `.chat-log/`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), push and label PR `needs-review`.
+- Branch: gemini/p10-f10-rails · PR: draft (opening next) · Base: main@cc0d34a
+- Verified: cc0d34a · not yet run
+- Review: n.a.
+- Next: P10-F10-T6 implement tool, generate `data/roadside.json`, wire engine/game, test and verify
+- Blocked: none
+- Watch out: keep `data/roadside.json` strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2026-12-31 21:25 · handoff: Fix #27 round 3 P2 done, origin/main merged, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: finish PR #27 review round 3 (`reports/review/Codex Review PR27 2026-12-29 Round 3.md`), merge `origin/main`, pass full `npm run verify`, mark report and inbox, push, and relabel PR #27 `needs-review`.

@@ -1705,7 +1705,7 @@
       "id": "P10-F10-T6",
       "phase": "P10",
       "title": "Guard rails and land use along the hero route from OSM instead of rules",
-      "status": "blocked",
+      "status": "done",
       "depends": [
         "P10-F10-T2",
         "P10-F10-T3"
@@ -1713,8 +1713,8 @@
       "tier": "normal",
       "group": "P10-F10",
       "check": "npx vitest run tests/unit/roadside-data.test.ts",
-      "passes": false,
-      "notes": "2026-12-15: split from P10-F10-T1. Needs PC (Geofabrik extracts)."
+      "passes": true,
+      "notes": "2026-12-15: split from P10-F10-T1. Needs PC (Geofabrik extracts). | 2027-01-01 PC: done. tools/fetch-roadside.ts + tools/lib/roadside-select.ts extract 368 OSM barriers (69.2 km) and 678 land-use/natural polygons along hero route into data/roadside.json (259.6 KB < 500 KB). createBarrierFinder (add-only osm option) replaces barrierRule inside 45 m hero corridor (14559/14559 = 100.0% within 5 m of OSM, 0 on/across road); createOsmLandUse + forestDensity (add-only landKind) overrides regional density inside OSM polygons. tests/unit/roadside-data.test.ts 6/6 green."
     },
     {
       "id": "P10-F11-T1",
