@@ -10,6 +10,12 @@
 
 
 
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 finding 2 finished (acffe9c): the prepared patch (NPC lanes by the painted cross-section, smoothing without bias at junctions, car mass from the first tick, a new controller per spawn) and node 1388977292 in `KNOWN` (user's card = A). Report and four inbox entries marked; PR #26 labelled `needs-review`. PR #27 (P10-F12, `reviewed`) merged into `main` (cc0d34a).
+- Decisions: see docs/decisions.md (2026-12-31, written by the planning chat).
+- Next: the PC reviews PR #26; before its merge: merge `origin/main` (cc0d34a) in and run the check again. Picture tasks P13-F4-T3 and P13-F5-T2 on the PC.
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
 - Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
 - Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)

@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:33 · Fix #26 finding 2 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: Fix #26 finding 2 done (code in acffe9c, this commit marks the report and the inbox): both findings of review round 2 are fixed. PR #26 is labelled `needs-review` from this commit on
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@09539f3 (`origin/main` is now cc0d34a: PR #27 merged by this run; not merged in here yet)
+- Verified: acffe9c · typecheck green; `npx vitest run tests/unit` 128 files, 690 tests green; `npx playwright test tests/e2e` 73 passed, 1 failed (`fps.spec.ts`, PC only); locked acceptance: vitest 15 files, 88 tests green; Playwright 21 passed, 2 failed (P2 "shows terrain", "Downtown has its buildings": PC only)
+- Review: needs-review (round 3 by the PC job)
+- Next: after the review: `git merge origin/main` (cc0d34a), run `npm run verify` and the locked tests again, then merge PR #26; then PRs #29 and #31 take `main` as their base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: PR #29 and #31 are stacked on this lane; `origin/main` moved (PR #27 touches `view.ts`, `shell.ts`, `open-data.ts`, `trees.ts`, `signs.ts`)
+- For the user: none
+
 ## 2026-12-31 22:13 · WIP Fix #26 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P13 street detail: PR #26 to `needs-review`
