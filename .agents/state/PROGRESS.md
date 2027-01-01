@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 17:05 · Fix #26: getting out never puts the player into a parked car (round 10 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress (the lane is taken by this session until the handoff entry). ✅ finding 1 (P2) confirmed in the code: `getInOut` in `src/games/rainier-drive/city-scene.ts` gave `exitSpot` only `traffic.vehicles()` ✅ red test first (`tests/unit/exit-parked.test.ts`: the person stood 0.65 m from the middle of the parked car at the driver's door) ✅ fix: `exitSpot` gets `parkedAround` too (world frame, as the NPCs; `exitSpot` already skips cars more than 2.5 m above or below) ✅ `npx tsc --noEmit`, the new test alone ⬜ unit, locked acceptance (running) ⬜ e2e and browser acceptance ⬜ report and the inbox entry of 22:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/exit-parked.test.ts` → green (red before the fix); `npx vitest run tests/unit --maxWorkers=2` and `tests/acceptance` → running, not known yet; e2e and browser acceptance → not run yet
+- Review: needs-fixes (round 10: 0 P1, 1 P2, fixed here; the label changes with the handoff)
+- Next: when unit, locked acceptance, e2e and browser acceptance show only the known reds (the `playtest-scenarios` timeout, alone green; PC only: `fps.spec.ts`, `light.spec.ts:88`, the two P2 browser tests): mark finding 1 `fixed (<this commit>)` in `reports/review/Codex Review PR26 2027-01-01 Round 10.md`, mark the inbox entry of 22:35 `done <this commit>`, history and chat log, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 17:00 · start mark: Fix #26 round 10 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

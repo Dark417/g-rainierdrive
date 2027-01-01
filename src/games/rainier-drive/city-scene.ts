@@ -797,7 +797,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           const s = worldCar.state();
           if (Math.hypot(s.velocity.x, s.velocity.z) > GET_OUT_SPEED) return 'Stop the car first';
           if (!s.onGround) return 'Put the car back on its wheels first (R)';
-          const spot = exitSpot(s, corridor, traffic?.vehicles() ?? []);
+          const spot = exitSpot(s, corridor, [...(traffic?.vehicles() ?? []), ...parkedAround]); // not into a parked car either (review PR26 round 10 finding 1)
           if (!spot) return 'No room to get out here';
           person.spawn(spot);
           scene.possess(person);
