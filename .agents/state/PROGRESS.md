@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 09:08 · Status: in progress Fix #26 round 6 (the long check runs) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 6, this lane is taken. Steps: ✅ red test (`tests/unit/parked-traffic.test.ts`, "round 6": the replay stopped at a parked car) ✅ fix written, not committed yet: add-only `Scene.replayWithoutTraffic()`, called by `replay()` when the recording has no `traffic`; the city scene switches the parked cars off until `endReplay` ✅ `npx tsc --noEmit` and the unit suite green (131 files, 705 tests) ⬜ locked acceptance and e2e (running, about 30 minutes) ⬜ commit, report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: the working tree of this session (not committed) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); acceptance and e2e: running
+- Review: needs-fixes (round 6 by Codex on the PC: 0 P1, 1 P2)
+- Next: when the check is green: commit `Fix #26: ...`, mark the report and the inbox entry of 08:15, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: a session that finds this entry older than 25 minutes with no commit after it: the fix is not in git; redo it from the Status line (three source files, one test)
+- For the user: nothing to decide
+
 ## 2027-01-01 09:02 · Status: in progress Fix #26 round 6 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
 
 - Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
