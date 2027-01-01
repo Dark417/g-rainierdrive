@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:53 · P15-F1 hand-off, PR #31 reviewed · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done; T6 needs PC. PR #31 was reviewed on the PC at 07:30 UTC (head fcc52e4): 0 P1, 0 P2, 1 P3, label `reviewed`; its report and inbox entry (248fdea) are merged in here. Not merged: its base is `claude/p13-plan` (PR #26, label `needs-fixes`), which merges first. The P3 is open: `createRoadPaintLayer` never disposes its last geometry and its material (P13 code, `city-scene.ts:644-646`). Stopped: the 2-hour run limit
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 reviewed (draft, base claude/p13-plan) · Base: claude/p13-plan@2aa834a
+- Verified: fcc52e4 (the merge of the base) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → 703 green, 1 red (`chunk-steps.test.ts` checksums of the old base), fixed in 9831d3f: `npx vitest run tests/unit/chunk-steps.test.ts` → green (3); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 green, `fps.spec.ts` and `light.spec.ts` shadows red (PC only); `npx playwright test tests/acceptance` → 21 green, the two P2 PC-only tests red. After 9831d3f (six strings in one test) and the merge of 248fdea (a report and the inbox) no run of the whole suite
+- Review: done (PR #31 `reviewed`, Codex on the PC, 1 P3 open)
+- Next: the open inbox entry of 2027-01-01 01:30: `Fix #31: road paint layer disposes its last geometry and material` (`RoadPaintLayer.dispose()`, called next to `lampLayer`; a red test first; mark the report). Then, when PR #26 is merged: merge `origin/main` in (never rebase), change the base of PR #31 to `main`, run the check, merge it. P15-F1-T6 on the PC
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives; target no frame over 50 ms)
+- Watch out: the open inbox entries of 2027-01-01 00:15 and the older ones came with the merge of `claude/p13-plan` and belong to that lane. The checksums in `chunk-steps.test.ts` belong to one base: after a merge that changes roads take them again only with the proof (the same lines on the base alone)
+- For the user: nothing to decide. On the PC: T6 (measure the frame times)
+
 ## 2027-01-01 01:53 · P15-F1 hand-off, claude/p13-plan merged in · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
