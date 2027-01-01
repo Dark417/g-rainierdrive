@@ -4,7 +4,7 @@
 // their own (colliders.ts) makes the nearest solid.
 import { createRng } from '../core';
 import type { Vec3 } from '../sim';
-import { crossSection, junctionTrims } from '../scenery';
+import { crossSection, junctionTrimsNear } from '../scenery';
 import type { RoadEdge, RoadGraph } from '../world';
 import type { NpcVehicle, TrafficModel } from './vehicles';
 
@@ -63,7 +63,7 @@ export function carCorners(x: number, z: number, heading: number, hw: number, hl
 
 /** Finds the parked cars of the parking streets of `graph`; cells of CELL m are made once and kept. */
 export function createParkedCarFinder(graph: RoadGraph, opts: ParkedCarOptions = {}): ParkedCarFinder {
-  const trims = junctionTrims(graph);
+  const trims = junctionTrimsNear(graph);
   const models = opts.models?.filter((m) => m.body !== 'motorcycle');
   const weights = models?.map((m) => m.weight ?? 1) ?? [];
   const total = weights.reduce((a, b) => a + b, 0);

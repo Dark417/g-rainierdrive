@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:08 · Fix #26 round 3 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1: `junctionTrimsNear` (trims per 200 m cell on first use) in the paint layer and the parked car finder, no walk over all edges at scene start; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/junction-trims-start.test.ts tests/unit/road-paint.test.ts tests/unit/parked.test.ts tests/unit/parked-traffic.test.ts tests/unit/parked-levels.test.ts` → green (17). Full check not run yet (after finding 2)
+- Review: needs-fixes (round 3: finding 1 fixed, finding 2 open)
+- Next: Fix #26 round 3 finding 2 (`src/games/rainier-drive/city-scene.ts` `findParked`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
 ## 2026-12-31 23:59 · Fix #26 round 3, start mark · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

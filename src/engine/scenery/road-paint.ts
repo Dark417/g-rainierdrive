@@ -91,7 +91,7 @@ export interface PaintStrip {
 }
 
 /** Whether street end `atEnd` (false = its first point) of `e` gets a crosswalk: a town street over 25 m ending at a junction. */
-export function hasCrossing(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean): boolean {
+export function hasCrossing(e: RoadEdge, atEnd: boolean, trims: JunctionTrims, town: (e: RoadEdge) => boolean): boolean {
   return trims.has(atEnd ? e.to : e.from) && e.length > CROSSWALK_MIN_EDGE_M && town(e);
 }
 
@@ -109,15 +109,52 @@ export function junctionTrims(graph: RoadGraph): Map<number, number> {
   return out;
 }
 
+/** What the paint and the parked cars ask the trims: a junction's trim by node id. A `Map` from `junctionTrims` fits. */
+export type JunctionTrims = Pick<ReadonlyMap<number, number>, 'get' | 'has'>;
+
+const TRIM_CELL_M = 200;
+
+/**
+ * The trims of `junctionTrims`, worked out per 200 m cell on first use: only the cells round the player are ever
+ * looked at, so a scene start costs nothing however big the graph is (review PR26 round 3 finding 1).
+ */
+export function junctionTrimsNear(graph: RoadGraph): JunctionTrims {
+  const out = new Map<number, number>();
+  const done = new Set<number>();
+  const cell = (v: number) => Math.floor(v / TRIM_CELL_M);
+  const fill = (n: number): void => {
+    const node = graph.nodes.get(n);
+    if (!node) return;
+    const ci = cell(node.pos.x), cj = cell(node.pos.z), key = (ci + 2 ** 20) * 2 ** 21 + (cj + 2 ** 20);
+    if (done.has(key)) return;
+    done.add(key);
+    // every edge at a node of this cell has a segment in it, so `edgesNear` returns it
+    const degree = new Map<number, number>(), half = new Map<number, number>();
+    for (const e of graph.edgesNear(ci * TRIM_CELL_M, cj * TRIM_CELL_M, (ci + 1) * TRIM_CELL_M, (cj + 1) * TRIM_CELL_M)) {
+      for (const m of [e.from, e.to]) {
+        const q = graph.nodes.get(m)?.pos;
+        if (!q || cell(q.x) !== ci || cell(q.z) !== cj) continue;
+        degree.set(m, (degree.get(m) ?? 0) + 1);
+        half.set(m, Math.max(half.get(m) ?? 0, e.width / 2));
+      }
+    }
+    for (const [m, d] of degree) if (d >= 3) out.set(m, half.get(m)! + JUNCTION_GAP_M);
+  };
+  return {
+    get: (n) => (fill(n), out.get(n)),
+    has: (n) => (fill(n), out.has(n)),
+  };
+}
+
 /** Where lane paint ends at a street end: behind the stop line at a crosswalk, else the junction's trim (0 when none). */
-function endTrim(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town?: (e: RoadEdge) => boolean): number {
+function endTrim(e: RoadEdge, atEnd: boolean, trims: JunctionTrims, town?: (e: RoadEdge) => boolean): number {
   const t = trims.get(atEnd ? e.to : e.from) ?? 0;
   if (!town || !hasCrossing(e, atEnd, trims, town)) return t;
   return t - JUNCTION_GAP_M + CROSSWALK_GAP_M + CROSSWALK_M + STOP_GAP_M + STOP_M + AFTER_STOP_M;
 }
 
 /** The strips of one edge; `trims` from `junctionTrims`; with `town`, lane paint stops behind the stop lines (P13-F1-T2). */
-export function edgeStrips(e: RoadEdge, trims: ReadonlyMap<number, number>, town?: (e: RoadEdge) => boolean): PaintStrip[] {
+export function edgeStrips(e: RoadEdge, trims: JunctionTrims, town?: (e: RoadEdge) => boolean): PaintStrip[] {
   const pts = e.points;
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
@@ -159,7 +196,7 @@ export function edgeStrips(e: RoadEdge, trims: ReadonlyMap<number, number>, town
 }
 
 /** The strips whose middle lies in the box [x0, x1) x [z0, z1) (a road square). */
-export function stripsIn(graph: RoadGraph, trims: ReadonlyMap<number, number>, x0: number, z0: number, x1: number, z1: number, town?: (e: RoadEdge) => boolean): PaintStrip[] {
+export function stripsIn(graph: RoadGraph, trims: JunctionTrims, x0: number, z0: number, x1: number, z1: number, town?: (e: RoadEdge) => boolean): PaintStrip[] {
   const out: PaintStrip[] = [];
   for (const e of graph.edgesNear(x0, z0, x1, z1)) {
     for (const s of edgeStrips(e, trims, town)) {
@@ -255,7 +292,7 @@ function graph0(e: RoadEdge, atEnd: boolean): { x: number; z: number } {
 }
 
 /** The crosswalk and stop line at one street end (no overlap check); null where `hasCrossing` says none. */
-export function crossingAt(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean): Crossing | null {
+export function crossingAt(e: RoadEdge, atEnd: boolean, trims: JunctionTrims, town: (e: RoadEdge) => boolean): Crossing | null {
   if (!hasCrossing(e, atEnd, trims, town)) return null;
   const r = trims.get(atEnd ? e.to : e.from)! - JUNCTION_GAP_M;
   const s0 = r + CROSSWALK_GAP_M;
@@ -289,7 +326,7 @@ export function crossingAt(e: RoadEdge, atEnd: boolean, trims: ReadonlyMap<numbe
  * The crosswalks of the junctions in the box [x0, x1) x [z0, z1). Candidates of junctions up to 60 m outside are
  * looked at too, in node then edge order, and one that overlaps an earlier one is left out.
  */
-export function crossingsIn(graph: RoadGraph, trims: ReadonlyMap<number, number>, town: (e: RoadEdge) => boolean, x0: number, z0: number, x1: number, z1: number): Crossing[] {
+export function crossingsIn(graph: RoadGraph, trims: JunctionTrims, town: (e: RoadEdge) => boolean, x0: number, z0: number, x1: number, z1: number): Crossing[] {
   const M = 60;
   const inBox = (n: number, m: number): boolean => {
     const p = graph.nodes.get(n)!.pos;
