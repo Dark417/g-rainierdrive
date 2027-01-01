@@ -2199,7 +2199,7 @@
       "id": "P15-F1-T2",
       "phase": "P15",
       "title": "corridor.ts makeHeights / handOver: unit vectors once per segment, skip nodeJoint by flag, shared vertex heights once in makeMesh",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P15-F1-T1"
       ],
@@ -2207,8 +2207,8 @@
       "group": "P15-F1",
       "spec": "docs/Tasks.md#p15-f1-t2",
       "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1). | 2026-12-31 cloud (03:52 UTC run): `makeHeights`: `invL[k] = sqrt(invL2)` once a segment, `handOver` multiplies by it (the products keep their order, so the same bits; unit vectors stored would round differently and were not used); `hasNodeJoint[k]` skips the loop over the two `nodeJoint` sides for segments without one. `makeMesh`: a part keeps its sections by `s` and each section its vertices by `q` (`along`, `across` and the rows asked for the same height again and again); a fan keeps its ring points. Checksums of the six chunks unchanged (`chunk-steps.test.ts`). Chunk work of the 60 s drive, two runs each in the cloud container: whole chunks 4,283 / 3,996 ms -> 3,787 / 3,793 ms (about 8 % less), in steps 3,210 / 3,103 -> 3,056 / 3,009 ms (about 4 % less); the most in one tick stays 60 to 64 ms (a polygon union, not heights). So the gain is small here: the 878 ms of self time the PC profile showed for these functions was not reproduced in the cloud; measure again on the PC with T6. Checks: unit 128 files / 692 tests green, locked acceptance vitest 88 green, e2e 73 green (`fps.spec.ts` red, PC only), browser acceptance 21 green (the two P2 PC-only tests red)."
     },
     {
       "id": "P15-F1-T3",
@@ -2271,6 +2271,6 @@
       "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
     }
   ],
-  "done": 144,
+  "done": 145,
   "total": 156
 }

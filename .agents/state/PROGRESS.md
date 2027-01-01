@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:36 · P15-F1-T2, handoff · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 and T2 done; T3, T4, T5 todo; T6 needs PC. T1 (9557836): a streamed road chunk is built over about 40 ticks; most work in one tick on a 60 s drive from the Space Needle 605 ms -> 64 ms in the cloud container. T2 (this commit): `makeHeights` keeps `sqrt(invL2)` per segment and skips the `nodeJoint` loop by a flag; `makeMesh` computes each section, vertex and fan point once; same bits, about 8 % less chunk work. Stopped: the 2-hour run limit
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts` → green (10); `npx vitest run tests/unit` → green (692); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx playwright test tests/acceptance` → 21 green, P2 "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: n.a. (lane not done: T3 to T5 left)
+- Next: P15-F1-T3 `soft-edges.ts` `cells`, `curbAt`, `squareAt`: squared distances first, no arrays per call; start mark, then check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` (the six checksums in `chunk-steps.test.ts` must not change; its log line prints the chunk work of the drive: now about 3,790 ms whole, 3,030 ms in steps)
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here and acceptance 10: chain them in one `nohup` script and poll; wait a few seconds between two Playwright runs (the second could not start its server). What is left in one tick after T1: one polygon union that cannot be cut (65 ms in the cloud), the road collider of a big chunk (about 36 ms), and `onLoad` in the browser (not measured headless; T4)
+- For the user: nothing to decide. Two things outside this lane still wait: (1) PR #26 finding 2: your answer A is recorded, but the patch is not applied on `claude/p13-plan` yet (the inbox gives it to that lane's session); (2) PR #27 is labelled `reviewed` but is still a draft and got commits at 03:29 UTC, so no cloud session merged it
+
 ## 2026-12-31 23:02 · Start mark: P15-F1-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)

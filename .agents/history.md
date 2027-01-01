@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC) · claude/p15-f1-stalls
+- Done: wrote tasks P15-F1-T1 to T6 (inbox 2026-12-31 21:30). T1: a streamed road chunk is built over about 40 ticks (`Corridor.regionSteps`, `RoadChunkIndex.build`, `deferBudget`); on a 60 s drive from the Space Needle the most work in one tick went from 605 to 64 ms in the cloud container, the chunks are bit for bit the old ones. T2: `makeHeights` and `makeMesh` compute less (same bits, about 8 % less chunk work)
+- Decisions: see docs/decisions.md (2026-12-31, P15-F1-T1)
+- Next: P15-F1-T3 (`soft-edges.ts`), T4, T5; T6 on the PC
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
 - Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
 - Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)

@@ -832,13 +832,14 @@ export function buildCorridor(
     const handOver = (a: number, b: number, x: number, z: number): number => {
       const p = a * SEG_FIELDS, n = b * SEG_FIELDS;
       const jx = x - segs[n], jz = z - segs[n + 1];
-      const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * Math.sqrt(segs[p + 6]) + (jx * segs[n + 3] + jz * segs[n + 4]) * Math.sqrt(segs[n + 6])) / 2;
+      const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * invL[a] + (jx * segs[n + 3] + jz * segs[n + 4]) * invL[b]) / 2;
       return smooth((q + JOINT_M) / (2 * JOINT_M));
     };
     // The same where a road goes on into the next edge: at a node of just two edges (a way cut in two,
     // or a bridge that starts; two groups blend fully on the disc of such a node, so their weights add up). Per segment, the
     // joint at its start and at its end: position, and the mean of the two directions, pointing out of this segment.
     // (made full length: filled here and there from the far end, V8 keeps an array as a slow hash table)
+    const hasNodeJoint = new Uint8Array(segGroupArr.length); // P15-F1-T2: most segments have none, and skip the loop
     const nodeJoint: [(number[] | undefined)[], (number[] | undefined)[]] = [new Array(segGroupArr.length).fill(undefined), new Array(segGroupArr.length).fill(undefined)];
     {
       const at = new Map<number, [number, boolean][]>();
@@ -862,6 +863,8 @@ export function buildCorridor(
         const c = graph.nodes.get(n)!.pos, mx = (a.x - b.x) / 2, mz = (a.z - b.z) / 2;
         nodeJoint[a.side][a.k] = [c.x, c.z, mx, mz];
         nodeJoint[b.side][b.k] = [c.x, c.z, -mx, -mz];
+        hasNodeJoint[a.k] = 1;
+        hasNodeJoint[b.k] = 1;
       }
     }
     // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
@@ -904,6 +907,10 @@ export function buildCorridor(
       }
     };
     const segs = new Float64Array(segsArr);
+    // P15-F1-T2: 1 / length per segment, once (`handOver` took two square roots a call); the products keep their order,
+    // so the heights keep their bits
+    const invL = new Float64Array(segGroupArr.length);
+    for (let k = 0; k < invL.length; k++) invL[k] = Math.sqrt(segs[k * SEG_FIELDS + 6]);
     // per group: index, and the weight and weighted height summed at the current point
     const groupIds = [...new Set(groupOf)].sort((p, q) => p - q);
     const slot = new Map(groupIds.map((q, k) => [q, k]));
@@ -978,7 +985,7 @@ export function buildCorridor(
         const w0 = w;
         if (nextJoint[k] === 1) w *= 1 - handOver(k, k + 1, x, z);
         if (k > 0 && nextJoint[k - 1] === 1) w *= handOver(k - 1, k, x, z);
-        for (const side of nodeJoint) {
+        if (hasNodeJoint[k] === 1) for (const side of nodeJoint) {
           const j = side[k];
           if (j) w *= 1 - smooth(((x - j[0]) * j[2] + (z - j[1]) * j[3] + JOINT_M) / (2 * JOINT_M));
         }
@@ -1233,7 +1240,16 @@ export function buildCorridor(
       const l = groupOf[i];
       const half = halfOf(i);
       /** Centre and half-width vector of the section at s: mitred at the edge's inner points (at most 2x). */
-      const section = (s: number): { x: number; y: number; z: number; wx: number; wz: number } => {
+      // P15-F1-T2: `along`, `across` and the rows ask for the same sections and the same vertices of them again and
+      // again; each is worked out once a part (a vertex is a height lookup)
+      type Section = { x: number; y: number; z: number; wx: number; wz: number; verts: Map<number, [number, number, number]> };
+      const sections = new Map<number, Section>();
+      const section = (s: number): Section => {
+        let c = sections.get(s);
+        if (!c) sections.set(s, (c = makeSection(s)));
+        return c;
+      };
+      const makeSection = (s: number): Section => {
         let j = 1;
         while (j < pts.length - 1 && cum[j] < s) j++;
         const a = pts[j - 1], b = pts[j];
@@ -1249,12 +1265,15 @@ export function buildCorridor(
           if (nl < 1e-9) { nx = n1.x; nz = n1.z; } else { nx /= nl; nz /= nl; }
           scale = Math.min(2, 1 / Math.max(0.5, nx * n1.x + nz * n1.z));
         }
-        return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: a.z + u * (b.z - a.z), wx: nx * half * scale, wz: nz * half * scale };
+        return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: a.z + u * (b.z - a.z), wx: nx * half * scale, wz: nz * half * scale, verts: new Map() };
       };
-      type Section = ReturnType<typeof section>;
       const vert = (c: Section, q: number): [number, number, number] => {
-        const x = c.x + c.wx * q, z = c.z + c.wz * q;
-        return [x, yOf(l, x, z, c.y), z];
+        let v = c.verts.get(q);
+        if (!v) {
+          const x = c.x + c.wx * q, z = c.z + c.wz * q;
+          c.verts.set(q, (v = [x, yOf(l, x, z, c.y), z]));
+        }
+        return v;
       };
       const probes = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
       // sections: an interval is halved while a line along it (at any of 9 offsets) misses the height
@@ -1306,10 +1325,17 @@ export function buildCorridor(
     /** A round piece of surface: the fewest rings (ring j has 12 j sides) whose lines follow the height. */
     const fan = (c: Vec3, R: number, l: number): void => {
       /** Point of ring j (of k rings) at a fraction f of the turn. */
+      const pts = new Map<number, Map<number, [number, number, number]>>(); // P15-F1-T2: each point once (by k * 64 + j, then f)
       const ptOf = (k: number, j: number, f: number): [number, number, number] => {
-        const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
-        const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
-        return [x, yOf(l, x, z, c.y), z];
+        let ring = pts.get(k * 64 + j);
+        if (!ring) pts.set(k * 64 + j, (ring = new Map()));
+        let p = ring.get(f);
+        if (!p) {
+          const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
+          const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
+          ring.set(f, (p = [x, yOf(l, x, z, c.y), z]));
+        }
+        return p;
       };
       // ring j (of k) has 12 j vertices, plus its first again at the end, so neighbouring rings can be zipped
       const ring = (k: number, j: number): [number, number, number][] =>

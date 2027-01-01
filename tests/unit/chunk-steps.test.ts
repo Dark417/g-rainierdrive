@@ -111,7 +111,7 @@ describe('road chunks built in steps (P15-F1-T1)', () => {
       immediateM: 50, deferEvery: 60, deferFrom: 120, deferBudget: budget, render: { onLoad(c) { order.push(c.key); } },
     });
     const pts = route();
-    let seg = 0, along = 0, maxMs = 0, maxWork = 0, busy = 0;
+    let seg = 0, along = 0, maxMs = 0, maxWork = 0, busy = 0, totalMs = 0;
     for (let tick = 0; tick < 3600; tick++) {
       for (let left = 25 / 60; ;) {
         const L = Math.hypot(pts[seg + 1].x - pts[seg].x, pts[seg + 1].z - pts[seg].z);
@@ -125,6 +125,7 @@ describe('road chunks built in steps (P15-F1-T1)', () => {
       const ms = performance.now() - t;
       if (tick > 0) { // the first call loads the chunk under the car, as before
         maxMs = Math.max(maxMs, ms);
+        totalMs += ms;
         maxWork = Math.max(maxWork, work);
         if (work > 0) busy++;
       }
@@ -133,7 +134,7 @@ describe('road chunks built in steps (P15-F1-T1)', () => {
     const loaded = mgr.stats().loaded;
     physics.dispose();
     physics = null;
-    return { maxMs, maxWork, busy, loaded, order, perChunk };
+    return { maxMs, maxWork, busy, loaded, order, perChunk, totalMs };
   }
 
   it('on a drive from the Space Needle the most work in one tick is at least 4 times less than a whole chunk', async () => {
@@ -145,7 +146,7 @@ describe('road chunks built in steps (P15-F1-T1)', () => {
     expect(after.loaded).toBeGreaterThan(15);
     // counted work: before, a call did a whole chunk
     const wholeChunk = Math.max(...after.perChunk);
-    console.log(`P15-F1-T1 drive: most in one tick ${before.maxMs.toFixed(0)} ms -> ${after.maxMs.toFixed(0)} ms; counted work ${wholeChunk} -> ${after.maxWork}; ticks that built ${after.busy}; chunks ${after.loaded}`);
+    console.log(`P15-F1-T1 drive: most in one tick ${before.maxMs.toFixed(0)} ms -> ${after.maxMs.toFixed(0)} ms; counted work ${wholeChunk} -> ${after.maxWork}; ticks that built ${after.busy}; chunks ${after.loaded}; all chunk work of the drive ${before.totalMs.toFixed(0)} ms whole, ${after.totalMs.toFixed(0)} ms in steps`);
     expect(after.maxWork * 4).toBeLessThanOrEqual(wholeChunk);
     expect(after.maxMs * 4).toBeLessThanOrEqual(before.maxMs);
   }, 300_000);
