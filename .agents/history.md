@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01, two rows).
+- Next: the PC reviews PR #26 (round 4); merge on `reviewed` or after 60 minutes without a review. P15-F1-T3 is with another cloud session.
+
 ## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p13-plan
 
 - Done: Fix #26 finding 2 finished (acffe9c): the prepared patch (NPC lanes by the painted cross-section, smoothing without bias at junctions, car mass from the first tick, a new controller per spawn) and node 1388977292 in `KNOWN` (user's card = A). Report and four inbox entries marked; PR #26 labelled `needs-review`. PR #27 (P10-F12, `reviewed`) merged into `main` (cc0d34a).

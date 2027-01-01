@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:40 · handoff: Fix #26 round 3 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 3 done: finding 1 (bf9391a: `junctionTrimsNear`, no walk over all edges at scene start) and finding 2 (1a827d5: `createParkedView`, parked cars drawn from the position the colliders are picked from). Report and inbox entry marked. PR #26 labelled `needs-review` at 06:40 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only; the shadow test since the user's answer of 2027-01-01, commit f15ef4c); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review (from 06:40 UTC): merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again); then PR #29 and #31 merge `main` in and take `main` as base, then #30 (order from the inbox entry of 2027-01-01 00:15)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another cloud session (manual run 06:02 UTC) works on claude/p15-f1-stalls (P15-F1-T3): do not take that task. The times of the two entries below are about 15 minutes fast (the check started 06:02 UTC, not 06:21)
+- For the user: nothing to decide (the card "light.spec shadows in the cloud" is answered: A, PC only)
+
 ## 2027-01-01 00:20 · Fix #26 round 3 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
