@@ -30,6 +30,7 @@ export function createRoadPaintLayer(graph: RoadGraph, squareM: number, town?: (
   for (const [name, m] of Object.entries(meshes)) {
     m.name = name;
     m.frustumCulled = false;
+    m.userData.__noCastShadow = true; // a road decal: takes shadows, casts none (`render/shadows.ts`)
     group.add(m);
   }
   const squares = new Map<string, { yellow: PaintStrip[]; white: PaintStrip[]; quads: PaintQuad[] }>();

@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-01 | Fix #26 round 7 finding 1: the two road paint meshes carry `userData.__noCastShadow` (receive shadows, cast none), like the other road decals. | Review PR26 round 7 (P2): paint 5 cm above the road cast offset dark stripes in low sun and put nine squares of paint into the shadow pass. | Claude (implementation detail) |
 | 2027-01-01 | Fix #26 round 6 finding 1: `Scene.replayWithoutTraffic` (optional, add only), called by `replay()` when the recording has no `traffic`: the city scene plays it without parked cars, `endReplay` brings them back. A `trafficOff` scene keeps them (it never records a snapshot, and its cars were there). | Review PR26 round 6 (P2): `restoreTraffic` is the only place that switched parked cars off, and it is not called without a snapshot. | Claude (implementation detail) |
 | 2027-01-01 | A traffic snapshot's `parked` gets `at`, the place of the last parked car lookup (add only); a replay looks the cars up there first. A recording without it looks them up at the player, as before. | Review PR26 round 4 finding 1: the cars NPCs keep clear of depend on where they were last looked up, up to 15 m behind the player, so a replay could see other cars than its recording. | agent |
 | 2027-01-01 | The shadow test of `light.spec.ts` joins the PC-only list (card "light.spec shadows in the cloud" = A). | It reads pixels of GPU shadows; SwiftShader gives 4.99 where over 5 is wanted, the PC's GPU is green. | user |
