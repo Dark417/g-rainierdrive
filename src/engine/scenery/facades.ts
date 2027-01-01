@@ -5,7 +5,7 @@
 // The wall of `buildings.ts` keeps its place: every part is a closed band or box drawn in front of it, at most
 // FACADE_MAX_DEPTH deep (measured square to its own wall), whose open side lies flat on the wall. Bands run round the
 // outer ring only (courtyard walls stay plain); their corners are mitred, so neighbouring pieces share their edges.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, type Group } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, type Group, type Material } from 'three';
 import { FLOOR_H, orientRing, parseBuildingColour, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
 
 export type FacadeStyle = 'glass' | 'brick' | 'wood' | 'warehouse';
@@ -270,6 +270,71 @@ export function appendFacade(b: BuildingInput, baseY: number, B: Buffers): void 
   }
 }
 
+/** Share of a building's windows that are lit at night (P14-F5-T4). */
+export const LIT_SHARE = 0.3;
+/** A lit pane stands this far (m) in front of the window skin. */
+const LIT_PROUD = 0.03;
+/** The pane inside one window bay of the facade texture, as shares of the bay and of the floor (see `facadeTexture`). */
+const PANE = { u0: 12 / 64, u1: 52 / 64, v0: 14 / 64, v1: 52 / 64 };
+
+/** 0..1 from a building's id and a window's place (bay round the ring, floor): the same window every time. */
+function litRoll(id: number, bay: number, floor: number): number {
+  let k = Math.imul(id | 0, 374761393) ^ Math.imul(bay, 668265263) ^ Math.imul(floor, 2246822519);
+  k = Math.imul(k ^ (k >>> 13), 1274126177);
+  return ((k ^ (k >>> 16)) >>> 0) / 4294967296;
+}
+
+export interface LitBuffers { pos: number[]; idx: number[] }
+
+/**
+ * P14-F5-T4: the panes of `b` that are lit at night, as quads just in front of its window skin (positions only: they
+ * glow in one colour). A window is a whole bay of the skin on one wall; LIT_SHARE of them are lit, chosen by the
+ * building's id. Returns how many windows the building has and how many are lit.
+ */
+export function appendLitWindows(b: BuildingInput, baseY: number, L: LitBuffers): { windows: number; lit: number } {
+  const none = { windows: 0, lit: 0 };
+  if (b.ring.length < 6) return none;
+  const h = resolveBuildingHeight(b);
+  const minH = typeof b.minH === 'number' && Number.isFinite(b.minH) && b.minH > 0 ? b.minH : 0;
+  if (h - minH < 2.5) return none;
+  const r = cleanRing(orientRing(b.ring, true));
+  if (r.length < 6) return none;
+  const S = STYLES[facadeStyle(b)];
+  // the window skin, as `appendFacade` lays it
+  const yBase = baseY + minH, yEdge = baseY + h - S.edgeH;
+  const shop = minH === 0 && S.shop && SHOPS.has(b.kind ?? 'yes') && yEdge - yBase > SHOP_H + 1;
+  const ySkin = shop ? yBase + SHOP_H : yBase;
+  if (S.skinD <= 0 || yEdge <= ySkin + 0.5) return none;
+  const nrm = edgeNormals(r);
+  const n = r.length / 2, d = S.skinD + LIT_PROUD;
+  let along = 0, windows = 0, lit = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ax = r[i * 2], az = r[i * 2 + 1], len = Math.hypot(r[j * 2] - ax, r[j * 2 + 1] - az);
+    const tx = (r[j * 2] - ax) / (len || 1), tz = (r[j * 2 + 1] - az) / (len || 1), [nx, nz] = nrm[i];
+    // bays that lie on this wall with their whole pane
+    for (let bay = Math.ceil(along / S.bay - PANE.u0); (bay + PANE.u1) * S.bay <= along + len; bay++) {
+      const s0 = (bay + PANE.u0) * S.bay - along, s1 = (bay + PANE.u1) * S.bay - along;
+      if (s0 < 0) continue;
+      for (let floor = Math.ceil((ySkin - yBase) / FLOOR_H - PANE.v0); yBase + (floor + PANE.v1) * FLOOR_H <= yEdge; floor++) {
+        const y0 = yBase + (floor + PANE.v0) * FLOOR_H, y1 = yBase + (floor + PANE.v1) * FLOOR_H;
+        if (y0 < ySkin) continue;
+        windows++;
+        if (litRoll(b.id, bay, floor) >= LIT_SHARE) continue;
+        lit++;
+        const base = L.pos.length / 3;
+        const x0 = ax + tx * s0 + nx * d, z0 = az + tz * s0 + nz * d, x1 = ax + tx * s1 + nx * d, z1 = az + tz * s1 + nz * d;
+        L.pos.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0);
+        // front towards the wall's normal: (p1 - p0) x (p3 - p0) = (t) x (up) = (-tz, 0, tx) . (nx, 0, nz)
+        if (-tz * nx + tx * nz >= 0) L.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        else L.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      }
+    }
+    along += len;
+  }
+  return { windows, lit };
+}
+
 /** Gable roofs (P13-F4-T2, card S5 = A): only on footprints with 4 corners (convex) and at most this high (m). */
 export const GABLE_MAX_H = 12;
 /** Without a `roofShape` tag a gable also needs a narrow footprint (P14-F5-T5): its shorter pair of walls is at most this long (m). */
@@ -376,11 +441,14 @@ export interface FacadeBuilder {
   done(): boolean;
   /** The finished payload (call after `done()`). */
   data(): ExtrudedGeometryData;
+  /** The lit panes of the same buildings (P14-F5-T4; call after `done()`). */
+  lit(): { positions: Float32Array; indices: Uint32Array };
 }
 
 /** Builds the facades of `list` in slices, so that no frame waits long for a crowded tile. */
 export function createFacadeBuilder(list: BuildingInput[], baseYOf: (b: BuildingInput) => number): FacadeBuilder {
   const B = emptyBuffers();
+  const L: LitBuffers = { pos: [], idx: [] };
   let next = 0;
   let result: ExtrudedGeometryData | null = null;
   const clock = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -391,6 +459,7 @@ export function createFacadeBuilder(list: BuildingInput[], baseYOf: (b: Building
       while (next < list.length) {
         const b = list[next++];
         appendFacade(b, baseYOf(b), B);
+        appendLitWindows(b, baseYOf(b), L);
         if (now() - t0 >= budgetMs) break;
       }
       if (next >= list.length) result = toData(B);
@@ -400,6 +469,10 @@ export function createFacadeBuilder(list: BuildingInput[], baseYOf: (b: Building
     data() {
       if (!result) throw new Error('facade builder not done');
       return result;
+    },
+    lit() {
+      if (!result) throw new Error('facade builder not done');
+      return { positions: new Float32Array(L.pos), indices: new Uint32Array(L.idx) };
     },
   };
 }
@@ -481,11 +554,20 @@ export interface FacadeLayer {
   dispose(): void;
 }
 
-/** Facade meshes, one per built square, added to `parent`. */
-export function createFacadeLayer(parent: Group, tileM = FACADE_TILE_M, makeMaterial: () => MeshLambertMaterial = createFacadeMaterial): FacadeLayer {
+/** The colour of a lit window: warm, drawn as it is (no light falls on it). */
+export const LIT_WINDOW_COLOR = 0xffd28a;
+
+/**
+ * Facade meshes, one per built square, added to `parent`. With `lights` (P14-F5-T4): the lit panes of each square go
+ * there as one mesh; the caller shows that group only at night.
+ */
+export function createFacadeLayer(
+  parent: Group, tileM = FACADE_TILE_M, makeMaterial: () => MeshLambertMaterial = createFacadeMaterial, lights?: Group,
+): FacadeLayer {
   const tiles = new Map<string, FacadeTile>();
-  const built = new Map<string, { mesh: Mesh | null; version: number }>();
+  const built = new Map<string, { mesh: Mesh | null; version: number; lit?: Mesh }>();
   let material: MeshLambertMaterial | null = null;
+  let litMaterial: Material | null = null;
   let job: { key: string; version: number; builder: FacadeBuilder } | null = null;
 
   const drop = (key: string): void => {
@@ -494,6 +576,10 @@ export function createFacadeLayer(parent: Group, tileM = FACADE_TILE_M, makeMate
     if (m.mesh) {
       parent.remove(m.mesh);
       m.mesh.geometry.dispose();
+    }
+    if (m.lit) {
+      lights?.remove(m.lit);
+      m.lit.geometry.dispose();
     }
     built.delete(key);
   };
@@ -531,6 +617,7 @@ export function createFacadeLayer(parent: Group, tileM = FACADE_TILE_M, makeMate
       }
       if (!job.builder.step(FACADE_BUDGET_MS)) return;
       const data = job.builder.data();
+      const panes = lights ? job.builder.lit() : null;
       const key = job.key, version = job.version;
       job = null;
       if (data.indices.length === 0) { built.set(key, { mesh: null, version }); return; }
@@ -544,12 +631,22 @@ export function createFacadeLayer(parent: Group, tileM = FACADE_TILE_M, makeMate
       const mesh = new Mesh(geo, material);
       mesh.name = `facades ${key}`;
       parent.add(mesh);
-      built.set(key, { mesh, version });
+      let lit: Mesh | undefined;
+      if (lights && panes && panes.indices.length > 0) {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(panes.positions, 3));
+        g.setIndex(new BufferAttribute(panes.indices, 1));
+        lit = new Mesh(g, (litMaterial ??= new MeshBasicMaterial({ color: LIT_WINDOW_COLOR })));
+        lit.name = `lit windows ${key}`;
+        lights.add(lit);
+      }
+      built.set(key, { mesh, version, lit });
     },
     stats: () => ({ tiles: built.size, building: job?.key ?? null }),
     dispose() {
       for (const key of [...built.keys()]) drop(key);
       material?.dispose();
+      litMaterial?.dispose();
       job = null;
     },
   };

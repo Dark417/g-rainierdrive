@@ -2351,7 +2351,7 @@
       "id": "P14-F5-T4",
       "phase": "P14",
       "title": "Lit windows at night: a fixed share of the windows of every building, seeded by its OSM id",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F5-T3"
       ],
@@ -2359,8 +2359,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t4",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): why every window was black: the windows are one repeating texture on the facade's skin, lit only by the scene's light. New `appendLitWindows(b, baseY, buffers)` (facades.ts): a window is a whole bay of the skin on one wall (the pane of the texture: 12..52 of 64 across, 14..52 up); `LIT_SHARE` = 0.3 of them get a quad 0.03 m in front of the skin, chosen by a hash of the OSM id, the bay round the ring and the floor. `createFacadeBuilder` collects them beside the facade (`lit()`), `createFacadeLayer(parent, tileM, makeMaterial, lights?)` puts one mesh per 200 m square (one `MeshBasicMaterial`, warm 0xffd28a) into `lights`; `open-data.ts` makes that group with `userData.shownWith = 'streetLights'`, so the view shows it when the street lights are on and hides it by day (the mechanism of the lamps). No shader change, the facade data is untouched. Tests first (facades.test.ts, 4 new; before: no lit panes at all): a 30 x 24 x 64 m office has over 800 windows, 30 % +- 5 lit; all test footprints together 20 to 45 %; the same id the same panes, another id others; every pane 0.07 m outside its wall, above the shop floor, under the roof edge, facing out; the builder's facade positions equal `buildFacadeData` bit for bit; the layer adds and drops the pane mesh with its square. facades 33/33 (both golden hashes unchanged), boundaries, open-data-terrain green, typecheck. NOT seen: the look at night and the cost on the PC (a tower of 800 windows adds about 480 triangles at night; downtown within 600 m maybe 100,000): P14-F4-T2 measures 25 ms there."
     },
     {
       "id": "P14-F5-T5",
@@ -2397,6 +2397,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 151,
+  "done": 152,
   "total": 164
 }

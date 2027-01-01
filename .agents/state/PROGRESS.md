@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:20 · P14-F5-T4 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T4 done: 30 % of every building's windows glow at night, chosen by its OSM id (`appendLitWindows`, shown with the street lights). Done before in this run: P14-F3-T1, P14-F5-T5, T1, T2
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` → green (33/33), typecheck; the full `npm run verify` not run yet (next)
+- Review: n.a. (lane not done)
+- Next: the full `npm run verify` and the locked acceptance tests on this lane; then P14-F5-T3 (skirt under the sidewalk's outer edge), which needs `sidewalk.ts` or the strip mesh of `corridor.ts`: wait for PR #31 (P15) or do it in `city-scene.ts` only
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: card "street trees and buildings" took A (recommended; `docs/decisions.md`, 2026-12-31): say so if you want the trees on the sidewalk instead
+
 ## 2026-12-31 22:17 · P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)

@@ -395,7 +395,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   root.add(terrainGroup);
   root.add(buildingsGroup);
   // P13-F4: facades of the buildings near the player, built in slices (one material, a mesh per 200 m square).
-  const facadeLayer = createFacadeLayer(buildingsGroup);
+  // P14-F5-T4: the lit windows of the facades; the view shows the group with the street lights (at night)
+  const windowLights = new Group();
+  windowLights.name = 'lit-windows';
+  windowLights.userData = { shownWith: 'streetLights' };
+  buildingsGroup.add(windowLights);
+  const facadeLayer = createFacadeLayer(buildingsGroup, undefined, undefined, windowLights);
 
   let farReady = false;
   const cuts = createCuts();

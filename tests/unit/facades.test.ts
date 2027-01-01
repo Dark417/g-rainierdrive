@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { Group, MeshLambertMaterial } from 'three';
 import {
-  FACADE_MAX_DEPTH, FACADE_STYLES, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
+  FACADE_MAX_DEPTH, FACADE_STYLES, LIT_SHARE, appendLitWindows, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
   GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, parseBuildingColour, resolveBuildingHeight, type BuildingInput,
   type ExtrudedGeometryData, type FacadeTile,
 } from '../../src/engine/scenery';
@@ -254,6 +254,77 @@ describe('facades (P13-F4-T1)', () => {
     layer.update(5000, 5000);
     expect(layer.stats().tiles).toBe(0);
     expect(parent.children.length).toBe(0);
+    layer.dispose();
+  });
+});
+
+// P14-F5-T4: at night a fixed share of every building's windows is lit, chosen by its OSM id.
+describe('lit windows (P14-F5-T4)', () => {
+  const tower: BuildingInput = { id: 9001, h: 64, kind: 'office', ring: rect(0, 0, 30, 24) };
+  const lit = (b: BuildingInput, baseY = 0) => { const L = { pos: [] as number[], idx: [] as number[] }; return { ...appendLitWindows(b, baseY, L), L }; };
+
+  it('20 to 45 % of the windows of every building with a window skin are lit; a warehouse or a hut has none', () => {
+    let windows = 0, on = 0, big = 0;
+    for (const { name, b } of FOOTPRINTS) {
+      const r = lit(b);
+      if (facadeStyle(b) === 'warehouse') { expect(r.windows, name).toBe(0); continue; }
+      windows += r.windows;
+      on += r.lit;
+      if (r.windows < 200) continue; // a share of few windows says little: those count in the sum
+      big++;
+      expect(r.lit / r.windows, `${name}: ${r.lit} of ${r.windows}`).toBeGreaterThanOrEqual(0.2);
+      expect(r.lit / r.windows, `${name}: ${r.lit} of ${r.windows}`).toBeLessThanOrEqual(0.45);
+    }
+    expect(big).toBeGreaterThanOrEqual(1);
+    expect(windows).toBeGreaterThan(500);
+    expect(on / windows).toBeGreaterThanOrEqual(0.2);
+    expect(on / windows).toBeLessThanOrEqual(0.45);
+    const t = lit(tower);
+    expect(t.windows).toBeGreaterThan(800);
+    expect(Math.abs(t.lit / t.windows - LIT_SHARE)).toBeLessThan(0.05);
+    expect(t.L.pos.length).toBe(t.lit * 12);
+    expect(t.L.idx.length).toBe(t.lit * 6);
+    expect(lit({ id: 5, h: 2, kind: 'yes', ring: rect(0, 0, 4, 4) }).windows).toBe(0);
+  });
+
+  it('the same id lights the same windows every time, another id others', () => {
+    expect(lit(tower).L.pos).toEqual(lit(tower).L.pos);
+    const other = lit({ ...tower, id: 9002 });
+    expect(other.windows).toBe(lit(tower).windows);
+    expect(other.L.pos).not.toEqual(lit(tower).L.pos);
+  });
+
+  it('a lit pane lies on its wall, just in front of the window skin, inside the skin\'s height, facing out', () => {
+    const baseY = 7;
+    const { L } = lit(tower, baseY);
+    for (let q = 0; q < L.pos.length; q += 12) {
+      const xs = [0, 3, 6, 9].map((k) => L.pos[q + k]), ys = [0, 3, 6, 9].map((k) => L.pos[q + k + 1]), zs = [0, 3, 6, 9].map((k) => L.pos[q + k + 2]);
+      // outside the footprint by the skin's depth and a little more: 0.04 + 0.03 m
+      const out = Math.max(-Math.min(...xs), Math.max(...xs) - 30, -Math.min(...zs), Math.max(...zs) - 24);
+      expect(out).toBeCloseTo(0.07, 6);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(baseY + 3.2); // above the shop floor
+      expect(Math.max(...ys)).toBeLessThanOrEqual(baseY + 64 - 0.6); // under the roof edge
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(3.2 * (52 - 14) / 64, 6);
+      // winding: the geometric normal points away from the building's middle
+      const i = (q / 12) * 6, [a, b, c] = [L.idx[i], L.idx[i + 1], L.idx[i + 2]].map((v) => [L.pos[v * 3], L.pos[v * 3 + 1], L.pos[v * 3 + 2]]);
+      const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      expect(nx * (a[0] - 15) + nz * (a[2] - 12)).toBeGreaterThan(0);
+    }
+  });
+
+  it('by day nothing changes: the facade data is what it was; the layer puts the panes in the night group only', () => {
+    const builder = createFacadeBuilder([tower], () => 0);
+    while (!builder.step(1000)) { /* one slice is enough */ }
+    expect(Buffer.from(builder.data().positions.buffer).equals(Buffer.from(buildFacadeData([tower], () => 0).positions.buffer))).toBe(true);
+    expect(builder.lit().indices.length).toBe(lit(tower).lit * 6);
+    const parent = new Group(), lights = new Group();
+    const layer = createFacadeLayer(parent, undefined, () => new MeshLambertMaterial(), lights);
+    layer.add([tower], () => 0);
+    for (let f = 0; f < 50 && layer.stats().tiles < 1; f++) layer.update(15, 12);
+    expect(parent.children.length).toBe(1);
+    expect(lights.children.length).toBe(1);
+    layer.update(5000, 5000);
+    expect(lights.children.length).toBe(0);
     layer.dispose();
   });
 });
