@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 10:58 · in progress: Fix #26 round 7 (2 findings) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
+- Status: in progress Fix #26 round 7; the lane is taken. Steps: ⬜ finding 1 (P2): the two road paint meshes get `userData.__noCastShadow`, red test first ⬜ finding 2 (P3): `RoadPaintLayer.dispose()`, called in `city-scene.ts`; the same code as 43ae784 on `claude/p15-f1-stalls`, so the later merge is clean ⬜ typecheck, unit, locked acceptance, e2e ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fe7ce1f (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only)
+- Review: needs-fixes (round 7: 1 P2, 1 P3 open)
+- Next: Fix #26 finding 1, then finding 2, the whole check, label `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 9 minutes, locked acceptance 12. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 09:36 · handoff: Fix #26 round 6 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
