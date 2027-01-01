@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 15:05 · start mark: Fix #26 round 9 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 9 finding 1 (P1, `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, inbox entry of 20:40). The lane is taken by this session. Steps: ⬜ confirm in the code (`check` in `src/engine/traffic/index.ts` does not look at `parked.at`; `near` in `parked.ts` loops over cells from it) ⬜ red test: a snapshot with `parked.at.x = "Infinity"` is refused by `check`, also a finite one far off the map; missing and `null` stay allowed ⬜ fix in `check` (finite numbers, inside the road network's box plus a margin) ⬜ `npx tsc --noEmit`, unit, locked acceptance, e2e ⬜ mark the report and the inbox entry, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 45b83c6 (docs only since; this commit is docs only) · see the entry below: unit 708 of 709 (one timeout, green alone), locked acceptance green, e2e 79 passed with the two PC-only reds
+- Review: needs-fixes (round 9: 1 P1, being fixed)
+- Next: Fix #26 round 9 finding 1: the red test in `tests/unit/replay-traffic.test.ts` (or a new file), then the fix in `src/engine/traffic/index.ts`, the checks, the report, the label `needs-review`
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 13:50 · handoff: Fix #26 round 8 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
