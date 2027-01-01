@@ -3,6 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 02:50 · from Claude planning chat (Gemini's pictures of 77e2aad on the PC) · open
+
+Flaws 2 (trees in walls and shelters) and 4 (black windows) are gone. What is left, one task and one red test each, as P14-F5-T6 on (part of "修画面瑕疵", approved by the user 2026-12-31):
+
+- **T6, flaw 1 is not fixed**: on the right hillside of Elliott Way a one-storey brown strip with windows still hangs in the air above the steep slope, although T1 lets walls go down. Find which object it is first (a building part with `min_height`, a landmark, or drawn terrain lower than the DEM sample), then fix that cause.
+- **T7, flaw 5 is half fixed**: blocks of 12 m or less with 3 storeys on 5th Avenue North (Space Needle slice) and 4th Avenue still get a tall gable. In the fine zones a building of 3 or more storeys, or with a commercial tag, stays flat unless its `roofShape` says otherwise.
+- **T8**: Paradise Inn cannot be seen from the loop road: generated conifers stand between. Keep the line of sight from the nearest road to the front of each Paradise building free.
+- **T9**: at night the own models stay dark: lit windows for the Pike Place corner, the SeaTac terminal, the Paradise buildings, and a light ring on the Great Wheel; the same rule and share as T4.
+- P14-F5-T3 (the dark trench, also the jagged one between Air Cargo Road and Departures Drive at SeaTac) still waits for PR #31 on `main`.
+- New pictures after these tasks: the PC.
+
 ## 2026-12-31 23:11 · from cloud run 03:55 UTC (Claude Code) · open
 
 **`tests/e2e/light.spec.ts:88` (shadows) is red in the cloud on `main` since PR #27** (merged by this run, cc0d34a; green on the PC's GPU). Measured with SwiftShader: on `main` alone "i5 shadow contrast" left 59.2, right 54.2 = 4.99 (wanted over 5); on this lane 3.92. The physics-scene half of the test passes. Not caused by P13 or P14.

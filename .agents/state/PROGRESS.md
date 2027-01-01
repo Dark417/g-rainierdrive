@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 02:50 · Planner commit: picture flaws round 2, P14-F5-T6 to T9 · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P14 more zones without visible flaws
+- Status: Gemini's pictures of 77e2aad: trees and night windows fixed; floating strip at Elliott Way, narrow gables, hidden Paradise Inn, dark landmarks at night are left. Tasks not written into tasks.json yet; no code changed
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: see git
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the open inbox entry of 2027-01-01 02:50: P14-F5-T6 to T9
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: merge claude/p13-plan in first (Fix #26 rounds 3 and 4); do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`
+- For the user: none
+
 ## 2026-12-31 23:11 · handoff: P14 cloud tasks done but F5-T3, full check run · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14 more zones and P14-F5 picture flaws (approved by the user 2026-12-31)
