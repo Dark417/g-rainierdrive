@@ -49,6 +49,13 @@ New pictures of this lane (after the building refetch) come from the PC tonight;
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
 
+## 2027-01-01 08:45 · from PC review job (Codex) · done acc1db6
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 5.md`, 0 P1, 2 P2.
+
+- 1 (P2): `trafficOff` sets `traffic` to `null`, so parked cars lose colliders and meshes; `hero-drive` and `median` no longer test kerbside collisions. Keep parked cars separate from the moving-NPC switch. `src/games/rainier-drive/city-scene.ts:497`
+- 2 (P2): `scene.refresh()` after a replay forces a new parked query centre (`true`), so the replay diverges from the recording near the 15 m threshold. Reuse the `ParkedView.update` threshold. `src/games/rainier-drive/city-scene.ts:924`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
 ## 2027-01-01 01:30 · from PC review job (Codex) · done fc5f9b4
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2.
