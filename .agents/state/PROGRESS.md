@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:34 · Start mark: P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T4 (T1 to T3 done, T3 = the commit before this one). Steps: [ ] `motorwayShoulders`: one `edgesNear` for the box of all lines, then per line only the roads whose box holds it (the same first road as before: ascending ids); [ ] `splitStrip`: number keys and the last square kept, no `subarray` per triangle (it asks `edgesNear` once per 50 m square already; which roads a square gets must stay as the grid gives them, or the split changes); [ ] a new test that compares both with the plain versions of before on several chunks, bit for bit; [ ] `sidewalk.test.ts` unchanged and green
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: the commit before this one (T3) · `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` → green (10); whole suite not run since 95c8b04
+- Review: n.a. (lane not done: T4, T5 left)
+- Next: P15-F1-T4 the steps above; check `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
 ## 2027-01-01 00:30 · P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
