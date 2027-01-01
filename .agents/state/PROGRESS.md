@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 00:51 · P10-F10-T6: OSM guard rails and land use along the hero route · Gemini on PC (RTX 3080)
+
+- Goal: complete `P10-F10-T6` — extract real OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land-use/natural polygons along `game.routes.hero` from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), wire them into `guard-rails.ts`, `forest.ts`, `roadside-data.ts`, and `city-scene.ts`, pass full `npm run verify`, push, and label PR #32 `needs-review`.
+- Status: ✅ Done (`P10-F10-T6`): wrote pure selection/simplification module `tools/lib/roadside-select.ts` and CLI `tools/fetch-roadside.ts`; generated `data/roadside.json` (259.6 KB < 500 KB: 368 OSM barriers / 69.2 km, 678 land-use/natural polygons across `forest=87, urban=418, open=74, water=74, scrub=25`). Wired add-only `osm?: BarrierOsmOptions` into `createBarrierFinder` (`src/engine/scenery/guard-rails.ts`) to replace `barrierRule` inside the 45 m hero corridor using spatially indexed OSM polylines snapped to road height, and add-only `landKind` / `landKindAt` into `forestDensity` / `forest` (`src/games/rainier-drive/forest.ts`, `roadside-data.ts`) via `city-scene.ts`. Added `tests/unit/roadside-data.test.ts` (6/6 green: synthetic tool logic, `data/roadside.json` 259.6 KB, `14,559/14,559` = 100.0% of hero-route guard rails within 5 m of OSM, 0 on road, 0 crossing road, OSM land-use override & priority). Updated `AGENTS.md` § 4, `docs/decisions.md`, `.agents/state/tasks.json`, `docs/Task Board.md` (136/138 done), `.agents/history.md`, and `.chat-log/270101.md`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-review · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 121/121 files (649/649 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #32 labelled `needs-review` at 2027-01-01 00:51)
+- Next: Codex PC review of PR #32
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: P10-F10-T6 is green (649 unit + 81 e2e) on PR #32 (`needs-review`); P15 stall bench written to `../p15-perf-out/Stalls-P15.md` and P14 round-2 visual check written to `../p14-pics-out-2/Report.md`
+
 ## 2027-01-01 00:32 · Start mark: P10-F10-T6 · Gemini on PC (RTX 3080)
 
 - Goal: P10-F10-T6 — extract OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land use (`landuse`, `natural`) along the hero route from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), and wire them into `guard-rails.ts`, `forest.ts`, and `city-scene.ts` to replace rule-based defaults along the route.

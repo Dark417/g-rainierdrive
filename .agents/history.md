@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Gemini on PC (RTX 3080) · gemini/p10-f10-rails
+- Done: (1) Benchmarked P15 (`origin/claude/p15-f1-stalls @ 4683a7f` in detached `../p13-pics`, port `5197`) with `bench-stalls.ts` + CDP CPU profiler and wrote `../p15-perf-out/Stalls-P15.md` (before vs after, remaining top 5 stall functions); (2) Captured and visually inspected 27 screenshots (9 views × noon/dusk/night) of newest P14 (`origin/claude/p14-f1-zones @ 77e2aad` in detached `../p13-pics`) and wrote `../p14-pics-out-2/Report.md` with verdicts on all 5 old flaws; (3) Completed `P10-F10-T6` on `gemini/p10-f10-rails` (draft PR #32): added `tools/lib/roadside-select.ts`, `tools/fetch-roadside.ts`, `data/roadside.json` (259.6 KB, 368 OSM barriers / 69.2 km, 678 land-use polygons), `src/games/rainier-drive/roadside-data.ts`, wired add-only OSM barrier & land-use overrides in `guard-rails.ts`, `forest.ts`, and `city-scene.ts`, added `tests/unit/roadside-data.test.ts` (6/6, 100.0% of 14,559 hero-route rail pieces within 5 m of OSM), updated `AGENTS.md`, `docs/decisions.md`, `tasks.json`, `docs/Task Board.md` (136/138), passed full verify (`typecheck`, `vitest --maxWorkers=4` 121/121 files 649/649 tests, `RD_TEST_PORT=5195 npm run test:e2e` 81/81), pushed and labelled PR #32 `needs-review`.
+- Decisions: see `docs/decisions.md` (2027-01-01 row for `P10-F10-T6`).
+- Next: Codex PC review of PR #32.
+
 ## 2026-12-31 (round 3) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
 - Done: fixed PR #27 round 3 Codex review finding 1 (P2, `1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4), and measured before/after frame times on RTX 3080 D3D11 (`city-tiles-off` 420.7 → 521.6 fps, `city-scenery` 256.6 → 286.3 fps, 10k-node walk 0.262 → 0.000 ms/frame). Merged `origin/main` (`68c5548`), passed full verify (`typecheck`, `vitest` 120/120 files 643/643 tests, `test:e2e` 81/81 tests), marked report and inbox done, pushed, and relabelled PR #27 `needs-review`.
 - Decisions: add-only `tagShadows` export from `src/engine/render/index.ts`.

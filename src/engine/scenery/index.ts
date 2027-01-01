@@ -51,7 +51,7 @@ export { createSignLayer } from './signs';
 export type { SignLayerHandle, SignSpec } from './signs';
 export { createLampFinder, createStreetLampLayer } from './street-lamps';
 export { createBarrierFinder, createBarrierLayer } from './guard-rails';
-export type { BarrierFinder, BarrierKind, BarrierLayer, BarrierPiece, BarrierRule } from './guard-rails';
+export type { BarrierFinder, BarrierKind, BarrierLayer, BarrierOsmOptions, BarrierPiece, BarrierPolyline, BarrierRule } from './guard-rails';
 export { MAX_TREES, createTreeFinder, createTreeLayer } from './trees';
 export { ROAD_CLEAR_M, createWideForestFinder } from './wide-forest';
 export type { WideForestOptions } from './wide-forest';
