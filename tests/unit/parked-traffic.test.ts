@@ -184,4 +184,25 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     for (let t = 0; t < TICKS; t++) c.step(drive());
     expect(along(c.active.state().pose.position)).toBeLessThan(-3);
   }, 300_000);
+
+  it('a recording carries the place of the last parked car lookup, and a replay starts from it (review PR26 round 4 finding 1)', async () => {
+    const a = await freshCity();
+    a.active.spawn(a.active.state().pose, 0);
+    a.refresh!(); // looked up here
+    for (let t = 0; t < 240; t++) a.step({ throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
+    const p = a.active.state().pose.position;
+    const snap: TrafficSnapshot = JSON.parse(JSON.stringify(a.trafficSnapshot!()));
+    const at = snap.parked!.at!;
+    const moved = Math.hypot(p.x - at.x, p.z - at.z);
+    expect(moved).toBeGreaterThan(3); // the lookup is behind the player
+    expect(moved).toBeLessThan(15);
+    // restored with the player where the recording starts: the lookup is the recording's, not the player's place
+    a.restoreTraffic!(snap);
+    expect((a.trafficSnapshot!() as TrafficSnapshot).parked!.at).toEqual(at);
+    // a recording without it (made before this fix): looked up at the player
+    delete snap.parked!.at;
+    a.restoreTraffic!(snap);
+    const now = (a.trafficSnapshot!() as TrafficSnapshot).parked!.at!;
+    expect(Math.hypot(p.x - now.x, p.z - now.z)).toBeLessThan(0.01);
+  }, 120_000);
 });

@@ -5,6 +5,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-01 | A traffic snapshot's `parked` gets `at`, the place of the last parked car lookup (add only); a replay looks the cars up there first. A recording without it looks them up at the player, as before. | Review PR26 round 4 finding 1: the cars NPCs keep clear of depend on where they were last looked up, up to 15 m behind the player, so a replay could see other cars than its recording. | agent |
 | 2027-01-01 | The shadow test of `light.spec.ts` joins the PC-only list (card "light.spec shadows in the cloud" = A). | It reads pixels of GPU shadows; SwiftShader gives 4.99 where over 5 is wanted, the PC's GPU is green. | user |
 | 2027-01-01 | After P15: P16 = land the stack, then the road to Rainier (P16 Plan, N0 = A then B; N1, N2 as recommended). | Nothing of P13 to P15 is on `main` yet; the towns are the cheapest way to make the long drive better. | user |
 | 2027-01-01 | Fix #26 round 3 finding 2: `createParkedView` (`engine/traffic/parked.ts`, add-only) holds the parked cars round the player: the range query is kept for 15 m / 2 m as before, the drawn 40 are sorted from the player's position at every call (in place, skipped when the position did not change). The city scene uses it in `findParked`. | Review PR26 round 3 (P2): drawn cars were picked at the last lookup, colliders at the current position, so a car could be solid and not drawn. A unit in the engine so a test can drive it without a scene. Cost: one sort of the cars within 120 m per tick. | agent |

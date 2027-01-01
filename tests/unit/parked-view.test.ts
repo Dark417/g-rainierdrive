@@ -55,3 +55,31 @@ describe('parked cars drawn and solid from one position (review PR26 round 3 fin
     expect([view.around(), view.drawn()]).toEqual([[], []]);
   });
 });
+
+describe('a replay starts from the recorded lookup (review PR26 round 4 finding 1)', () => {
+  it('the cars NPCs keep clear of are those of the recording, also with the last lookup 14 m behind the player', () => {
+    // one car 110 m behind the place of the last lookup, one 110 m ahead of where the recording starts
+    const far = [parked(0, { x: -110, y: 0, z: 0 }), parked(1, { x: 124, y: 0, z: 0 }), parked(2, { x: 30, y: 0, z: 0 })];
+    const finder = { near: (p: { x: number; z: number }, r: number) => far.filter((v) => Math.hypot(v.position.x - p.x, v.position.z - p.z) <= r) };
+    const opts = { range: 120, moveM: 15, max: DRAWN };
+    const recorded = createParkedView(finder, opts);
+    recorded.update({ x: 0, y: 0, z: 0 });
+    const start = { x: 14, y: 0, z: 0 }; // the recording starts here
+    recorded.update(start);
+    const ids = (v: { around(): NpcVehicle[] }) => v.around().map((c) => c.id - PARKED_ID0);
+    expect(ids(recorded)).toEqual([2, 0]);
+    // the replay: the lookup of the recording first, then the player's place
+    const replay = createParkedView(finder, opts);
+    replay.update(recorded.centre()!, true);
+    replay.update(start);
+    expect(ids(replay)).toEqual(ids(recorded));
+    expect(replay.drawn().map((c) => c.id)).toEqual(recorded.drawn().map((c) => c.id));
+    expect(replay.centre()).toEqual({ x: 0, y: 0, z: 0 });
+    // a lookup at the player's place alone gives other cars: what the replay did before
+    const naive = createParkedView(finder, opts);
+    naive.update(start, true);
+    expect(ids(naive)).toEqual([2, 1]);
+    recorded.clear();
+    expect(recorded.centre()).toBeNull();
+  });
+});

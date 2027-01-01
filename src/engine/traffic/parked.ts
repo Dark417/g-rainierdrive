@@ -168,6 +168,8 @@ export interface ParkedView {
   around(): NpcVehicle[];
   /** The first `max` of `drawOrder` from the last `p`: every car `onLevel(around(), p)` can give a collider is among them (`max` is more than the collider slots). */
   drawn(): DrawnParkedCar[];
+  /** Where the cars were last looked up (null before the first lookup). A replay starts with `update(centre, true)` of its recording, then the player's position: `around()` is then the recording's (review PR26 round 4 finding 1). */
+  centre(): Vec3 | null;
   /** Forgets everything (parked cars off). */
   clear(): void;
 }
@@ -199,6 +201,7 @@ export function createParkedView(finder: ParkedCarFinder, opts: { range: number;
     },
     around: () => around,
     drawn: () => drawn,
+    centre: () => (at ? { ...at } : null),
     clear() {
       at = last = null;
       around = [];

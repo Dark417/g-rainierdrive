@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:35 · Fix #26 round 4 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 1 (P1) confirmed and fixed in this commit: the traffic snapshot's `parked` carries `at`, the place of the last parked car lookup (`ParkedView.centre`, add only), and `restoreTraffic` looks the cars up there first, then at the player, so the cars NPCs keep clear of are the recording's; a recording without `at` is looked up at the player as before (decision row). Two tests, red before: the view (`parked-view.test.ts`) and the city scene (`parked-traffic.test.ts`). Finding 2 (P2) fixed in the commit before. Steps: [x] finding 2; [x] finding 1; [ ] unit suite, locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green (11). The whole suite: starts now, about 45 minutes
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: the whole suite on this commit; when green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
 ## 2027-01-01 01:35 · Fix #26 round 4 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

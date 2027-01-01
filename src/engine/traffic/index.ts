@@ -41,7 +41,11 @@ export interface TrafficSnapshot {
   /** The collider pool's jump history, added by the scene that owns the pool (review PR12 round 6 finding 4). */
   colliders?: TrafficColliderSnapshot;
   /** P13-F3: parked cars are on, with their own collider pool's history; absent (recordings before P13) = no parked cars. */
-  parked?: { colliders: TrafficColliderSnapshot };
+  parked?: {
+    colliders: TrafficColliderSnapshot;
+    /** Where the parked cars were last looked up (`ParkedView.centre`); absent (older recordings) = at the player. */
+    at?: { x: number; y: number; z: number } | null;
+  };
 }
 
 /**

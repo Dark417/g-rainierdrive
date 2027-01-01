@@ -832,7 +832,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       trafficStats: () => (highUp ? null : traffic?.stats()) ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
       trafficSnapshot: () => (traffic?.snapshot
-        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot() } } : {}) }
+        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot(), at: parkedView!.centre() } } : {}) }
         : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
@@ -845,7 +845,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const parkedHistory = (s as TrafficSnapshot).parked?.colliders ?? null;
         // a recording from before P13 has no parked cars: it plays without them (P13-F3)
         parkedOn = parkedFinder !== null && (s as TrafficSnapshot).parked !== undefined;
-        findParked(pose.position, true);
+        // the cars NPCs keep clear of come from the recording's last lookup, up to PARKED_MOVE_M behind the player (review PR26 round 4 finding 1)
+        const lookedAt = (s as TrafficSnapshot).parked?.at ?? null;
+        if (lookedAt) findParked(lookedAt, true);
+        findParked(pose.position, !lookedAt);
         trafficColliders!.restore(history && { ...history, lastRel: [] });
         parkedColliders!.restore(parkedHistory && { ...parkedHistory, lastRel: [] });
         syncTrafficColliders(pose.position);
