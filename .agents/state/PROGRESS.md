@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:19 · Start mark: P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T5 (T1 to T4 done, T4 = the commit before this one). Steps: [ ] `roadgraph.ts` `Grid`: number keys for the cells; `within` marks ids in one array kept by the grid instead of a new Set, and sorts only when needed (same ids, ascending, each once); [ ] `corridor.ts` `regionWallBoxesSteps`: `startsAt` / `endsAt` by numbers (layer, x, z) instead of strings made from floats; [ ] `chunk-steps.test.ts` checksums unchanged, `roadgraph.test.ts` green; [ ] the whole suite: unit, e2e, locked tests; hand-off
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: the commit before this one (T4) · `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts` → green (6); whole suite not run since 95c8b04
+- Review: n.a. (lane not done: T5 left)
+- Next: P15-F1-T5 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: the clock: the T3 and T4 entries of this run (00:30, 00:48; "06:30 UTC", "06:48 UTC" in the inbox) are about 25 minutes ahead of the real time (they were written 06:08 and 06:14 UTC); this entry's time is right. This run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
 ## 2027-01-01 00:48 · P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
