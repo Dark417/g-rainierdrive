@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:13 · Start mark: P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: in progress P14-F5-T2. Steps: [ ] test first (street-furniture.test.ts): no street tree's crown reaches a bus stop, road sign, lamp post or building; no conifer within 6 m behind a town sidewalk [ ] street trees compact (smaller crown, trunk bare above 2.2 m) [ ] crown-radius clearance from bus stops, lamps, buildings (`street-furniture.ts`); building footprints from the open data reach the tree rule in `city-scene.ts` [ ] `forest.ts`: conifers keep 6 m behind a town sidewalk
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: not run yet (the entries of this run above carry times up to 22:33: the clock was read wrong, they were made between 21:58 and 22:12)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T2 (steps above), then T4 (lit windows), T3 (skirt)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
 ## 2026-12-31 22:33 · P14-F5-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
