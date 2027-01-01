@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:11 · handoff: PR #26 needs-review, main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 finding 2 done (acffe9c and the report commit); `origin/main` cc0d34a (PR #27) merged in (5703dd2). PR #26 is `needs-review` (label set 04:35 UTC); no cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: the head before the merge of `main`: typecheck, unit 128 files / 690 tests green, e2e 73 passed and `fps.spec.ts` red (PC only), locked acceptance green except the two PC-only P2 browser tests. This head's code, together with P14, was checked on claude/p14-f1-zones ed7ba1e: unit 133 files / 731 tests green, e2e 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (red on `main` alone too in the cloud), locked acceptance green except the same two. Not run on this head alone
+- Review: needs-review (round 3 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review: run `npm run verify` and the locked tests on this head, then merge; then PR #29 and #31 take `main` as base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones; the user's call whether it is PC only). One browser test beside a vitest acceptance run runs the container out of memory
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
 ## 2026-12-31 22:36 · origin/main (PR #27) merged in, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
