@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 12:58 · start mark: Fix #26 round 8 finding 1 (crosswalk overlap groups across a square edge) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 8 (the lane is taken). Steps: ⬜ confirm finding 1 (P2) in the code and with a red test (a chain of overlapping crossings A-B-C across a square edge) ⬜ `crossingsIn` filters each whole group of overlapping crossings once, then emits by owning square ⬜ tsc, unit, locked acceptance, e2e ⬜ mark the report and the inbox entry of 18:50, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 993fd77 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (133 files, 707 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); nothing run yet by this session
+- Review: needs-fixes (round 8, Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 8.md`)
+- Next: Fix #26 round 8 finding 1 in `src/engine/scenery/road-paint.ts` (`crossingsIn`), red test first in `tests/unit/road-paint.test.ts`; then the checks, the marks and the label `needs-review`
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, never after 60 minutes: the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11: run them in the background with a log. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). `light.spec.ts:88` and `fps.spec.ts` are PC only. PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 11:30 · handoff: Fix #26 round 7 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
