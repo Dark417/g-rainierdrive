@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 02:17 · Fix #31: road paint layer disposes its last geometry and material · Claude Code (Fable 5.2) on Cloud (scheduled 07:55 UTC)
+
+- Goal: P15-F1 smooth driving: PR #31 review finding 1 (P3) fixed, so the lane is clean when PR #26 merges
+- Status: ✅ Fix #31 finding 1 done, confirmed in the code first (`update` freed only the geometry it replaced; nothing freed the last two geometries and the two materials). Add-only `RoadPaintLayer.dispose()` (`src/engine/scenery/road-paint-layer.ts`), called next to `lampLayer?.dispose()` in `city-scene.ts`; new `tests/unit/road-paint-dispose.test.ts`, red first. Report and inbox entry marked. P15-F1-T1 to T5 done; T6 needs PC. No review finding is open on PR #31
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 reviewed (draft, base claude/p13-plan) · Base: claude/p13-plan@2aa834a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (134 files, 705 tests); `npx playwright test tests/e2e` → 79 passed, 2 red: `fps.spec.ts` and the shadow test of `light.spec.ts` (both PC only, AGENTS.md section 9). Locked acceptance not run again (last green on fcc52e4; this commit changes only a dispose path)
+- Review: done (PR #31 `reviewed`, Codex on the PC 2027-01-01 01:30; its one P3 fixed here, after the review)
+- Next: when PR #26 is merged: `git fetch`, merge `origin/main` in (never rebase), change the base of PR #31 to `main`, run the whole check (locked acceptance too), merge PR #31. P15-F1-T6 on the PC
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives; target no frame over 50 ms). The merge of PR #31: PR #26 below it (`needs-fixes` round 4, held by its own cloud session; the user's N1 = B: #26 merges only after the PC review)
+- Watch out: the open inbox entries of 2027-01-01 00:15 and the older ones came with the merge of `claude/p13-plan` and belong to that lane. `claude/p13-plan` at aee3750 is newer than the base merged in here (2aa834a): merge it in only when its round 4 is finished, and take the checksums of `chunk-steps.test.ts` again only with the proof (the same lines on the base alone). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide. On the PC: P15-F1-T6 (measure the frame times)
+
 ## 2027-01-01 01:58 · Start mark: Fix #31 road paint layer dispose · Claude Code (Fable 5.2) on Cloud (scheduled 07:55 UTC)
 
 - Goal: P15-F1 smooth driving: PR #31 review finding 1 (P3) fixed, so the lane is clean when PR #26 merges

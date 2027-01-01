@@ -7,4 +7,4 @@
 
 | # | Severity | Finding | File | Status |
 |---|---|---|---|---|
-| 1 | P3 | `createRoadPaintLayer` frees only the geometry it replaces; the last geometry batch and its `MeshLambertMaterial` are never disposed (`view.dispose()` does not walk them). Rebuilding the city scene leaks GPU memory. Add `RoadPaintLayer.dispose()` and call it next to `lampLayer`. | `src/games/rainier-drive/city-scene.ts:644-646` | open |
+| 1 | P3 | `createRoadPaintLayer` frees only the geometry it replaces; the last geometry batch and its `MeshLambertMaterial` are never disposed (`view.dispose()` does not walk them). Rebuilding the city scene leaks GPU memory. Add `RoadPaintLayer.dispose()` and call it next to `lampLayer`. | `src/games/rainier-drive/city-scene.ts:644-646` | fixed: confirmed in the code; `RoadPaintLayer.dispose()` frees both geometries and both materials, called in the scene's `dispose`; `tests/unit/road-paint-dispose.test.ts` (red first) |

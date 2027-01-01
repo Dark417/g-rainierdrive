@@ -10,6 +10,11 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 07:55 UTC) · claude/p15-f1-stalls
+- Done: Fix #31 finding 1 (P3): `RoadPaintLayer.dispose()` frees the last geometries and the two materials; the city scene calls it. A test that was red first; unit 705 green, e2e 79 green but the two PC-only tests
+- Decisions: see docs/decisions.md (2027-01-01, `RoadPaintLayer.dispose`)
+- Next: PR #31 merges after PR #26 (merge `origin/main` in, base to `main`, whole check); P15-F1-T6 on the PC
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC) · claude/p15-f1-stalls
 - Done: P15-F1-T3 (`soft-edges.ts`: `cells` without arrays per call, `squareAt` number keys, `curbAt` squared distance first; about 6 % less chunk work), T4 (`motorwayShoulders` asks `edgesNear` once a chunk instead of once a white line: 53 -> 9 ms for the worst chunk by the Space Needle; `splitStrip` without strings per triangle; new `sidewalk-same.test.ts`), T5 (`Grid` cells by number, `within` without a Set; wall ends in `regionWallBoxesSteps` by numbers). All with the same output, bit for bit
 - Decisions: none (implementation only; detail in the tasks' notes)

@@ -13,6 +13,8 @@ export interface RoadPaintLayer {
   update(focus: Vec3): void;
   /** Pieces drawn now (strips; white also crosswalk bars and stop lines), for checks. */
   count(): { yellow: number; white: number };
+  /** Frees the GPU memory of both meshes (the geometries drawn last and the two materials). */
+  dispose(): void;
 }
 
 const YELLOW = 0xd8b23a;
@@ -95,5 +97,11 @@ export function createRoadPaintLayer(graph: RoadGraph, squareM: number, town?: (
       }
     },
     count: () => ({ ...counts }),
+    dispose() {
+      for (const m of Object.values(meshes)) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+    },
   };
 }
