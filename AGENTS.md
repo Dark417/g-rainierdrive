@@ -101,6 +101,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | `?detail=` (URL) | `fine` (default in `city`, z17 in fine zones), `medium`, `coarse` (halves tile/building distances) | `?scene=city` |
 | `?time=` (URL) | not given = the real time in Seattle (dark in the evening); `HH:MM` = that Seattle clock time today, standing still; `game` = a day in 24 minutes, from noon; `noon` = the fixed light of before P10 | any; an unknown value = not given. Screenshots and pixel checks: use `time=noon` |
 | `?weather=` (URL) | `clear` (default), `rain`, `fog`; looks only, the car drives the same | any, also with `?time=`; an unknown value = `clear` |
+| `?light=` (URL) | not given = full S1 lighting (shadows, GTAO, 4× MSAA, `NeutralToneMapping`) on hardware GPU, and direct `NeutralToneMapping` without shadows/GTAO/MSAA on software WebGL (SwiftShader/llvmpipe); `full` = force S1 lighting on software WebGL too (used by `light.spec.ts` under `RD_SWIFTSHADER=1`) | any |
 | `VITE_RD_TIME` (env of the dev server) | any `?time=` value; used when the URL has no `?time=` | Playwright sets `noon` on the server it starts; with `RD_TEST_PORT=5173` (your own server) start that server with it too, or pixel tests fail after dark |
 | `?start=` (URL) | not given = on foot at the Space Needle, the car a few steps away; `car` = in the car, as before P11 | `?scene=city`; the other scenes always start in the car. Scripts and tests that drive: use `start=car` |
 | `VITE_RD_START` (env of the dev server) | any `?start=` value; used when the URL has no `?start=` | Playwright sets `car` on the server it starts; with `RD_TEST_PORT=5173` (your own server) start that server with it too, or every test that drives fails |
@@ -109,6 +110,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Sound (key, no parameter) | starts at low volume on the first key press; `N` = off / on; state in `__rd.audio()` | every scene; needs no setup in tests (silent until a key is pressed) |
 | `RD_HEALTH_SAMPLES` (env) | whole number from 1 up; default `200`; more than the road segments means all of them | `npm run health-check` only; any other value stops the check with an error |
 | `RD_TEST_PORT` (env) | port Playwright uses; default `5183` (it starts its own server) | set `RD_TEST_PORT=5173` to reuse a dev server that is already running; never stop that server |
+| `RD_SWIFTSHADER` (env) | `1` forces SwiftShader in Playwright on Windows | Playwright on Windows otherwise uses hardware WebGL (`--use-angle=d3d11`, same as `playtest:browser`); Linux keeps SwiftShader |
 
 - **Not valid**: `npm run verify:phase` in the middle of a phase (the current phase's acceptance tests are red by design); two servers on one port.
 - In Git Bash, `cd /D/1X/g-rainierdrive` with an uppercase drive letter, or vitest fails with "reading 'config'".
@@ -192,7 +194,7 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **No `gh` (some cloud tools)**: push anyway; write `PR: none (no gh)` in the Progress entry and "open a pull request for <branch>" in its "For the user" line. Never stack a new branch on an unmerged one.
 - **Phase gate** (`.githooks/commit-msg`): a commit whose task id would put a third unmerged phase on the branch is refused. Stop, label `needs-review`, hand off.
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green: never with a red check, an open P1, or a locked test edited without the user's approval.
-  - PC only (user, 2026-12-15): `tests/e2e/fps.spec.ts` and the P2 browser acceptance tests "shows terrain" and "Downtown has its buildings" may be red for a merge from the cloud; the PC runs them with the review.
+  - PC only (user, 2026-12-15; `light.spec.ts` 2027-01-01): `tests/e2e/fps.spec.ts`, the shadow test of `tests/e2e/light.spec.ts` and the P2 browser acceptance tests "shows terrain" and "Downtown has its buildings" may be red for a merge from the cloud; the PC runs them with the review.
 - **Review, then merge** (user, 2026-12-15): the pull request label is the state, and it hands the lane over between cloud and PC.
   1. Lane done (its tasks done, full check green): open the pull request if missing, label it `needs-review`, write the time in its body. Go on with tasks that do not depend on the merge, or hand off.
   2. The PC review job (hourly, Codex, skill `review-code`) reviews every open pull request labelled `needs-review`: report in `reports/review/` on the lane, an open inbox entry, label `needs-fixes`, or `reviewed` when there is no P1 or P2.

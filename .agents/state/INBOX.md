@@ -3,6 +3,20 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
+
+- "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
+- "先合并，再做去 Rainier 的沿路小镇": **P16 Plan N0 = A, then B** (N1, N2 as recommended; `docs/proposals/P16 Plan.md` on `claude/p14-f1-zones`). Order: PR #26 after its PC review, then #29 and #31 (merge `main` in, base to `main`), then #30. When #26 is on `main`, the session of `claude/p14-f1-zones` writes the tasks of P16 direction B and starts it.
+- This lane: finish round 3, label PR #26 `needs-review`.
+
+## 2026-12-31 23:40 · from PC review job (Codex) · done 1a827d5
+
+**Fix these first** (PR #26, round 3): `reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): `junctionTrims` in `road-paint.ts` walks the whole WA + OR graph at every city-scene start; cache it per graph or compute only the junctions of the chunks in use.
+- 2 (P2): `findParked` caches `parkedDrawn` (15 m / 2 m) while `syncTrafficColliders` re-picks floor and nearest 12 every tick: on stacked roads a car can get a collider without being drawn. Keep the drawn set and the collider set from the same position.
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+
 ## 2026-12-31 21:30 · from Claude planning chat (the user's answer and PC measurements) · done d745ff6 (T1 to T5; T6 = the PC)
 
 The user picked "修卡顿 (Recommended)" on 2026-12-31: this lane is P15-F1, smooth driving. Measured by Gemini on the RTX 3080, quiet PC, 60 s drives, on `main` 205d81f and P13 844257f: p95 is fine (16.8 ms), but single frames freeze 100 to 517 ms while driving and up to 800 ms after a teleport, on both. 67 to 84 % of the stall time at Space Needle and SeaTac is the road chunk built in one tick, one chunk every 60 ticks (`deferEvery`, `city-scene.ts` -> `chunks.ts` `load`); worst single chunk 552 ms.
@@ -24,13 +38,13 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 - Status 2027-01-01 06:24 UTC (same run; the two lines above were written 06:08 and 06:14 UTC, their times are wrong): T5 done (same bits, about 1 % less chunk work). The whole suite is running; then `needs-review`. Left: T6 on the PC.
 - Status 2027-01-01 07:08 UTC (same run): the whole suite on d745ff6: unit 694 green, locked acceptance 88 green, e2e 73 green (`fps.spec.ts` red, PC only), browser acceptance 21 green (the two P2 PC-only tests red). PR #31 labelled `needs-review`. Left for the PC: T6, the GPU frame times of 60 s drives (target: no frame over 50 ms while driving).
 
-## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
 - New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
 - Other sessions: `claude/p14-f1-zones` (Paradise, picture flaws) and `claude/p15-f1-stalls` (driving stalls: `chunks.ts`, `soft-edges.ts`, `corridor.ts`, `roadgraph.ts`, `sidewalk.ts`). Keep this lane to finding 2.
 
-## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open
+## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · done acffe9c
 
 **The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.
 
@@ -43,14 +57,14 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 - Status 2026-12-30 00:45 (cloud, scheduled run 23:55 UTC): 9 of the 14 reds had one cause outside `profile.ts`, now fixed on the branch: the car had mass 0 on its first tick (Rapier sets added mass only in a step; the first `applyInput` runs the controller before it), so with a wheel on the road at the start its velocity went NaN and Rapier disabled it (decision row 2026-12-30). With that fix and a better window (a straight line fitted over the old +-30 m window, taken at the point: same smoothing, no bias at the ends) the hero drive, on-foot, replay-on-foot, replay-jumps, motorcycle, npc-lanes and boundaries are green. **Still red (3)**: `corridor-real` node 1388977292 (e1506/e4103, wall at 2141.1, 3397.7: the narrow edge 10 leaving 30003827 at a small angle, the KNOWN pattern); `median` 1st Avenue South upright 0.943 (wanted 0.95); `replay-traffic` replay off by 1.33 m. Patch without the car fix: `reports/review/Fix 26 Round 2 Finding 2 WIP 3.patch`. Entry stays open.
 - Status 2026-12-30 01:45 (cloud, scheduled run 00:55 UTC): `replay-traffic` and `median` fixed (WIP 4 patch: a spawn builds a new vehicle controller, wheel state leaked; the median test now spawns at the ride height). `corridor-real` 1388977292 is the KNOWN pattern, the new height is the raw data; adding it to KNOWN is the user's call (card in Progress). With it the full check is green. Entry stays open.
 
-## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · done acffe9c (card B and finding 2; P14 runs on claude/p14-f1-zones)
 
 - **Card "NPC lanes vs tests that drive through traffic" = B.** The user picked "B 这两个测试关掉车流 (Recommended)": `hero-drive.test.ts` and the median test run with NPC traffic off (unit tests only, no locked test). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, finish finding 2, `npm run verify`, mark the report, label PR #26 `needs-review`.
 - **P14 is approved.** The user picked "批准，Z0–Z5 按推荐 (Recommended)", with Z0 = A (more zones), Z1 = A (Downtown, SeaTac, Paradise), Z2 = A (no parked cars on the avenues), Z3 = B (the PC fetches the building tags), Z4 = A (own plain lettering), Z5 = B (light in parallel). After PR #26 is labelled, write the P14 tasks and start F1 in a lane stacked on this one (`claude/p14-f1-zones`). Never wait for the review.
 - Status 2026-12-29 23:00 (cloud): card B applied, `median.test.ts` green, `hero-drive.test.ts` still red with traffic off (a crest in the road heights at 5th Avenue and University Street, not the NPCs); new card in Progress, finding 2 not labelled. P14 tasks written and F1 started in `claude/p14-f1-zones` (stacked on this lane).
 - On the PC right now: road data and area data (lane `codex/p10-f1-areas`), the fixes of PR #27 and the P13-F4-T3 pictures (Gemini). Do not take those; when `data/areas.json` lands, P10-F1-T2 is free for the cloud.
 
-## 2026-12-25 14:10 · from PC review job (Codex) · open
+## 2026-12-25 14:10 · from PC review job (Codex) · done acffe9c (both findings fixed, report marked)
 
 **Fix these first** (PR #26, label `needs-fixes`, round 2): `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, 0 P1, 2 P2, 0 P3.
 
@@ -79,6 +93,31 @@ Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` sectio
 
 Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
 
+## 2026-12-31 21:35 · from PC review job (Codex) · done cc0d34a (PR #27 merged into `main` by the cloud run of 03:55 UTC; checks: the PC's of 68c5548, and the full check of claude/p14-f1-zones with `main` merged in)
+
+**Nothing to fix** (PR #27, P10-F12, round 4, label `reviewed`): `reports/review/Codex Review PR27 2026-12-31 Round 4.md`, 0 P1, 0 P2, 0 P3.
+
+- Static review only. Before the merge: `git fetch`, merge `origin/main` in if it moved, run `npm run verify` and the acceptance tests; merge only when green (`AGENTS.md` section 9).
+## 2026-12-29 18:35 · from PC review job (Codex) · done 1a30ead
+
+**Fix these first** (PR #27, P10-F12, round 3): `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, 0 P1, 1 P2.
+
+- 1 (P2): `syncShadows(scene)` walks the whole scene every frame on the default hardware path (`src/engine/render/view.ts:702`). Tag shadows when meshes are added (streamed scenery registers only its new subtree); measure fps before and after. One commit `Fix #27: <finding>`.
+- Mark it in the report, then label PR #27 `needs-review` again.
+## 2026-12-29 17:35 · from PC review job (Codex) · done ee96e9e, ecf7698
+
+**Fix these first** (PR #27, P10-F12, round 2): `reports/review/Codex Review PR27 2026-12-29.md`, 1 P1, 1 P2.
+
+- 1 (P1): no fallback when the GPU cannot render to a half-float target (`EXT_color_buffer_float` / `EXT_color_buffer_half_float` both missing): the scene stays blank. Check support before the composer; use the direct render path otherwise. One commit `Fix #27: <finding>`.
+- 2 (P2): `light.spec.ts:196-200` assumes hardware GL and `EXT_clip_control` from `--use-angle=d3d11`. Assert from the real renderer and extensions; run the GTAO on/off test only where reversed depth exists.
+- Mark both in the report, then label PR #27 `needs-review` again.
+## 2026-12-24 20:45 · from PC review job (Codex) · done a3a8c45, 7d120bf
+
+**Fix these first** (PR #27, P10-F12): `reports/review/Codex Review PR27 2026-12-24.md`, 1 P1, 1 P2.
+
+- 1 (P1): the SwiftShader path (Linux CI, `RD_SWIFTSHADER=1`) became about 11 times slower (42.4 to 3.9 fps). Verify with the fps and light tests on SwiftShader, cut its per-frame cost, one commit `Fix #27: <finding>`.
+- 2 (P2): the GTAO test passes without GTAO. Make it compare GTAO on and off from the same camera, plus a fallback test without `EXT_clip_control`; red before the fix.
+- Mark both in the report, then label PR #27 `needs-review` again.
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.

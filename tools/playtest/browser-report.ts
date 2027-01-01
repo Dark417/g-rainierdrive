@@ -45,11 +45,23 @@ export interface BrowserDriveResult {
   consoleErrors: string[];
 }
 
+export interface SpotMeasure {
+  id: string;
+  label: string;
+  frames: number;
+  frameMsP50: number | null;
+  frameMsP95: number | null;
+  heapUsedMB: number | null;
+  tiles: number;
+  buildings: number;
+}
+
 export interface BrowserPlaytestData {
   renderer: string;
   softwareRenderer: boolean;
   frameBudgetStatus: 'pass' | 'fail' | 'skipped';
   checkpoints: CheckpointShot[];
+  spots?: SpotMeasure[];
   drives: BrowserDriveResult[];
   consoleErrors: string[];
   foreignRequests: string[];
@@ -172,6 +184,21 @@ function buildBrowserSection(browser: BrowserPlaytestData): string {
     }),
     '',
   ];
+  if (browser.spots && browser.spots.length > 0) {
+    lines.push(
+      '### Fixed Spots (S0)',
+      '',
+      '| Spot | Frames | p50 (ms) | p95 (ms) | JS Heap (MB) | Tiles | Buildings |',
+      '|---|---|---|---|---|---|---|',
+      ...browser.spots.map((s) => {
+        const p50 = s.frameMsP50 === null ? 'skipped' : s.frameMsP50.toFixed(1);
+        const p95 = s.frameMsP95 === null ? 'skipped' : s.frameMsP95.toFixed(1);
+        const heap = s.heapUsedMB === null ? '—' : s.heapUsedMB.toFixed(1);
+        return `| ${s.label} | ${s.frames} | ${p50} | ${p95} | ${heap} | ${s.tiles} | ${s.buildings} |`;
+      }),
+      '',
+    );
+  }
   return lines.join('\n');
 }
 

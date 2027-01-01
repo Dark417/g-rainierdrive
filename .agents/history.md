@@ -19,6 +19,17 @@
 - Done: wrote tasks P15-F1-T1 to T6 (inbox 2026-12-31 21:30). T1: a streamed road chunk is built over about 40 ticks (`Corridor.regionSteps`, `RoadChunkIndex.build`, `deferBudget`); on a 60 s drive from the Space Needle the most work in one tick went from 605 to 64 ms in the cloud container, the chunks are bit for bit the old ones. T2: `makeHeights` and `makeMesh` compute less (same bits, about 8 % less chunk work)
 - Decisions: see docs/decisions.md (2026-12-31, P15-F1-T1)
 - Next: P15-F1-T3 (`soft-edges.ts`), T4, T5; T6 on the PC
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01, two rows).
+- Next: the PC reviews PR #26 (round 4); merge on `reviewed` or after 60 minutes without a review. P15-F1-T3 is with another cloud session.
+
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 finding 2 finished (acffe9c): the prepared patch (NPC lanes by the painted cross-section, smoothing without bias at junctions, car mass from the first tick, a new controller per spawn) and node 1388977292 in `KNOWN` (user's card = A). Report and four inbox entries marked; PR #26 labelled `needs-review`. PR #27 (P10-F12, `reviewed`) merged into `main` (cc0d34a).
+- Decisions: see docs/decisions.md (2026-12-31, written by the planning chat).
+- Next: the PC reviews PR #26; before its merge: merge `origin/main` (cc0d34a) in and run the check again. Picture tasks P13-F4-T3 and P13-F5-T2 on the PC.
 
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
 - Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
@@ -137,6 +148,25 @@
 - Done: P13 tasks written (12, section 16 of `docs/Tasks.md`). P13-F0-T1 built but not done: road squares of 1 km (start 7.4 → 6.1 s), unit and e2e green, the locked P7 drive to Bellingham red (the car tips over on Aurora Avenue at tick 25,711).
 - Decisions: the load window stays 2 squares (2 km of road ahead instead of 4 km), because the locked P6 and P7 tests want fewer than 40 loaded squares; `buildCorridor` takes an optional `regionSize` (tests only). See `docs/decisions.md`.
 - Next: find why the P7 drive tips over with 1 km squares, fix it without touching the test, then P13-F1-T1.
+## 2026-12-31 (round 3) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed PR #27 round 3 Codex review finding 1 (P2, `1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4), and measured before/after frame times on RTX 3080 D3D11 (`city-tiles-off` 420.7 → 521.6 fps, `city-scenery` 256.6 → 286.3 fps, 10k-node walk 0.262 → 0.000 ms/frame). Merged `origin/main` (`68c5548`), passed full verify (`typecheck`, `vitest` 120/120 files 643/643 tests, `test:e2e` 81/81 tests), marked report and inbox done, pushed, and relabelled PR #27 `needs-review`.
+- Decisions: add-only `tagShadows` export from `src/engine/render/index.ts`.
+- Next: Codex re-review of PR #27 and merge into `main`.
+
+## 2026-12-29 (round 2) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed both PR #27 round 2 Codex review findings (`reports/review/Codex Review PR27 2026-12-29.md`): P1 (`ee96e9e`, probe `EXT_color_buffer_float || EXT_color_buffer_half_float` before enabling `EffectComposer` and fall back to the direct render path with `logarithmicDepthBuffer`, plus add-only `composer: boolean` and red-before-fix e2e test), P2 (`ecf7698`, derive `light.spec.ts` expectations from actual WebGL2 renderer and extensions via `probeWebGlCaps(page)`, gate GTAO on/off comparison on `reversedDepth`, and add red-before-fix unexpected software-GL fallback test). Marked report and inbox done, ran full verify (`typecheck`, `vitest` 625/625, `e2e` 80/81 + `fps.spec.ts` 1/1 rerun, `light.spec.ts` 7/7 on D3D11 and SwiftShader), pushed, and relabelled PR #27 `needs-review`.
+- Decisions: add-only `composer: boolean` field on `ViewRenderInfo`.
+- Next: Codex re-review of PR #27 and merge into `main`.
+
+## 2026-12-29 · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed both PR #27 Codex review findings: P1 (`a3a8c45`, skipped `EffectComposer`/MSAA/`GTAOPass`/shadows by default on software WebGL while keeping `logarithmicDepthBuffer` + `NeutralToneMapping`, restoring SwiftShader `fps.spec.ts` from 4.04 to 40.10 fps, plus `?light=full` and add-only `renderInfo()`), P2 (`7d120bf`, added add-only `setGtao(on)`, rewrote GTAO test to compare on vs off from the same paused camera, added standalone `EXT_clip_control` fallback test; proved RED with `GTAOPass` removed, then GREEN on D3D11 and SwiftShader). Marked findings fixed in `reports/review/Codex Review PR27 2026-12-24.md`, marked inbox done, passed full verify (`typecheck`, `vitest` 625/625, `e2e` 79/79), and relabelled PR #27 `needs-review`.
+- Decisions: see `docs/decisions.md` (2026-12-29 rows: software-GL direct rendering path, `?light=full`, add-only `renderInfo()` and `setGtao(on)`).
+- Next: Codex re-review of PR #27 and merge into `main`.
+
+## 2026-12-24 · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: completed `P10-F12-T1` (Detail Plan S0: added 5-spot frame-time & JS heap measurements to `tools/playtest/browser.ts` + `browser-report.ts` and ran RTX 3080 baseline, confirming <= 25 ms p95 / <= 1.5 GB budget) and `P10-F12-T2` (Detail Plan S1 in `src/engine/render/view.ts` + `src/shell.ts`: `reversedDepthBuffer` + Float32 depth, texel-snapped 150 m sun shadow map, half-res Three.js `GTAOPass` reusing scene depth with 100–180 m fadeout, `NeutralToneMapping`, 4× MSAA, and `tests/e2e/light.spec.ts`). Enabled hardware WebGL on Windows in `playwright.config.ts` (unless `RD_SWIFTSHADER=1`). Verified all 5 spots stay <= 16.8 ms p95 / <= 1114 MB heap on RTX 3080, `tests/e2e/fps.spec.ts` 1/1, `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3, `vitest` 625/625, and `playwright test tests/e2e` 77/77. Opened PR #27 and labelled `needs-review`.
+- Decisions: see `docs/decisions.md` (2026-12-24 rows: S1 rendering pipeline and Playwright hardware WebGL on Windows).
+- Next: review PR #27 (`needs-review`) and merge into `main`.
 ## 2026-12-30 08:55 to 09:50 · cloud scheduled run, lane codex/p10-f1-areas
 
 - Done: P10-F2-T2 (P9 endurance green, the one heap red is GC timing with the same end heap as before F2-T1; health-check 200/200; city start 7-9 s, unchanged). PR #28 labelled `needs-review`. Lane `claude/p13-plan` and its stack: still waiting for the user's card, not touched.

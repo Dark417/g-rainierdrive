@@ -4,7 +4,7 @@
 // their own (colliders.ts) makes the nearest solid.
 import { createRng } from '../core';
 import type { Vec3 } from '../sim';
-import { crossSection, junctionTrims } from '../scenery';
+import { crossSection, junctionTrimsNear } from '../scenery';
 import type { RoadEdge, RoadGraph } from '../world';
 import type { NpcVehicle, TrafficModel } from './vehicles';
 
@@ -63,7 +63,7 @@ export function carCorners(x: number, z: number, heading: number, hw: number, hl
 
 /** Finds the parked cars of the parking streets of `graph`; cells of CELL m are made once and kept. */
 export function createParkedCarFinder(graph: RoadGraph, opts: ParkedCarOptions = {}): ParkedCarFinder {
-  const trims = junctionTrims(graph);
+  const trims = junctionTrimsNear(graph);
   const models = opts.models?.filter((m) => m.body !== 'motorcycle');
   const weights = models?.map((m) => m.weight ?? 1) ?? [];
   const total = weights.reduce((a, b) => a + b, 0);
@@ -154,3 +154,56 @@ export function drawOrder(cars: readonly NpcVehicle[], p: Vec3): NpcVehicle[] {
   const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
   return [...cars].sort((a, b) => key(a) - key(b) || d2(a) - d2(b) || a.id - b.id);
 }
+
+/** A parked car as it is drawn: never with its lamps on. */
+export type DrawnParkedCar = NpcVehicle & { lamps: false };
+
+export interface ParkedView {
+  /**
+   * Call with the player's position before the colliders are synced. Looks the cars round `p` up again once the player
+   * is `moveM` in plan or half PARKED_LEVEL_M in height from the last lookup (or `again`); sets the drawn cars from `p` every time.
+   */
+  update(p: Vec3, again?: boolean): void;
+  /** The cars within `range` of the last lookup, nearest to it first (ties by id). */
+  around(): NpcVehicle[];
+  /** The first `max` of `drawOrder` from the last `p`: every car `onLevel(around(), p)` can give a collider is among them (`max` is more than the collider slots). */
+  drawn(): DrawnParkedCar[];
+  /** Forgets everything (parked cars off). */
+  clear(): void;
+}
+
+/**
+ * The parked cars round the player. Only the range query is kept between lookups; which cars are drawn is decided from
+ * the current position, the one the colliders are picked from, so no car is solid without being drawn
+ * (review PR26 round 3 finding 2).
+ */
+export function createParkedView(finder: ParkedCarFinder, opts: { range: number; moveM: number; max: number }): ParkedView {
+  let at: Vec3 | null = null, last: Vec3 | null = null;
+  let around: NpcVehicle[] = [];
+  let order: DrawnParkedCar[] = [];
+  let drawn: DrawnParkedCar[] = [];
+  return {
+    update(p, again = false) {
+      const look = again || !at || Math.hypot(p.x - at.x, p.z - at.z) >= opts.moveM || Math.abs(p.y - at.y) >= PARKED_LEVEL_M / 2;
+      if (look) {
+        at = { ...p };
+        const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
+        around = finder.near(p, opts.range).sort((a, b) => d2(a) - d2(b) || a.id - b.id);
+        order = around.map((v) => ({ ...v, lamps: false as const }));
+      } else if (last && last.x === p.x && last.y === p.y && last.z === p.z) return;
+      last = { ...p };
+      const key = (v: NpcVehicle) => (Math.abs(v.position.y - p.y) < PARKED_LEVEL_M ? 0 : 1);
+      const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
+      order.sort((a, b) => key(a) - key(b) || d2(a) - d2(b) || a.id - b.id); // the order of `drawOrder`, in place
+      drawn = order.slice(0, opts.max);
+    },
+    around: () => around,
+    drawn: () => drawn,
+    clear() {
+      at = last = null;
+      around = [];
+      order = drawn = [];
+    },
+  };
+}
+

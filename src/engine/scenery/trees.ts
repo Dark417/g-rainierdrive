@@ -1,6 +1,7 @@
 // P10-F10-T3: trees beside roads. Places come from a seed per map square, never from saved data; drawn near the player only.
 import { BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { createRng } from '../core';
+import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
 import { createStreetMetres, type RoadEdge, type RoadGraph } from '../world';
 
@@ -185,6 +186,7 @@ export function createTreeLayer(finder: TreeFinder, groundAt: (t: Tree) => numbe
     m.name = kind;
     m.frustumCulled = false;
     meshes.set(kind, m);
+    tagShadows(m);
     group.add(m);
     group.children.sort((a, b) => kinds.indexOf(a.name as TreeKind) - kinds.indexOf(b.name as TreeKind)); // a bigger mesh keeps its kind's place
     return m;

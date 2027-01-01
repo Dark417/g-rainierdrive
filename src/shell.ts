@@ -63,6 +63,7 @@ const options = {
   // a test server sets VITE_RD_TIME=noon, so pictures do not depend on when the tests run
   time: params.get('time') ?? (import.meta.env.VITE_RD_TIME as string | undefined) ?? null,
   weather: params.get('weather'),
+  light: params.get('light'),
   // the game starts on foot; a test server sets VITE_RD_START=car, so tests start where they always did
   start: params.get('start') ?? (import.meta.env.VITE_RD_START as string | undefined) ?? null,
 };
@@ -153,7 +154,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
 
   const canvas = document.createElement('canvas');
   document.body.appendChild(canvas);
-  const view = createView(canvas, extras.cameraConfig);
+  const view = createView(canvas, extras.cameraConfig, { fullLight: options.light === 'full' });
   const fit = () => view.resize(window.innerWidth, window.innerHeight);
   fit();
   window.addEventListener('resize', fit);
@@ -197,6 +198,7 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
   let lastRender = performance.now();
 
   let initialLoaded = scene.scenery.ready();
+  let renderedOnce = false;
   if (initialLoaded) loading.hide();
   else loading.show(scene.scenery.progress?.() ?? 0);
 
@@ -258,7 +260,11 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       if (look.streetLights && !streetLights) scene.streetLightsOn?.();
       streetLights = look.streetLights;
     }
-    view.render();
+    // Skip redundant 3D passes behind the initial #loading overlay so scenery tiles stream in without stalling on software GL.
+    if (initialLoaded || !renderedOnce) {
+      renderedOnce = true;
+      view.render();
+    }
     hud.update(s.speed, scene.roadName?.(), currentTimeScale(), scene.flight?.());
     map?.update(s);
     ui?.update?.(s);
@@ -322,6 +328,8 @@ export async function startShell(game: GameDefinition, extras: ShellExtras): Pro
       ferry: ui?.ferry ? (id) => ui.ferry!(id) : undefined,
       searchPlaces: map?.searchPlaces ? (q) => map.searchPlaces!(q) : undefined,
       teleportToPlace: map?.teleportToPlace ? (q) => map.teleportToPlace!(q) : undefined,
+      renderInfo: view.renderInfo ? () => view.renderInfo!() : undefined,
+      setGtao: view.setGtao ? (on) => view.setGtao!(on) : undefined,
     });
     (window as unknown as { __rd: DebugApi }).__rd = rd; // ready signal: __rd.scene() answers
     window.addEventListener('keydown', (e) => {

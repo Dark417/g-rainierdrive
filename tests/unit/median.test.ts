@@ -5,6 +5,7 @@ import { createPhysicsWorld, type PhysicsWorld } from '../../src/engine/sim';
 import { INVARIANTS_P2 } from '../../src/engine/testkit';
 import { buildCorridor, type RoadEdge } from '../../src/engine/world';
 import { cityWorld, game } from '../../src/games/rainier-drive';
+import { CAR_RIDE_HEIGHT } from '../../src/games/rainier-drive/car-visual';
 import { SIDEWALK } from '../../src/games/rainier-drive/sidewalk';
 
 type P = { x: number; y: number; z: number };
@@ -52,7 +53,7 @@ const pairsOf = (pick: (e: RoadEdge) => boolean, min: number, max: number, y = 1
 describe('medians', () => {
   it('Mercer Street and 1st Avenue South at 15 m/s: on the other carriageway within 3 s, upright, always on the surface', async () => {
     physics = await createPhysicsWorld();
-    const scene = await game.scenes.city({ physics, view: null } as never);
+    const scene = await game.scenes.city({ physics, view: null, trafficOff: true } as never); // card B (2026-12-29): crossing the median, not NPCs
     const { corridor, graph } = cityWorld();
     // the strips of two roads 5.6 m apart or less met before this task
     const plain = buildCorridor(graph, { spawnY: 0.6, layered: true, softStrip: { ...SIDEWALK, medians: false } });
@@ -68,7 +69,9 @@ describe('medians', () => {
         if (Math.abs(w.from.y - w.to.y) > 0.2 * (10.6 - w.gap)) continue; // one of them lies too high above the other (Mercer Street at Fairview: 1.6 m)
         n++;
         if (!plain.contains(mid)) wide++;
-        scene.active.spawn({ position: { ...w.from, y: corridor.surfaceHeight({ ...w.from, y: w.from.y + 0.5 })! + 0.75 }, rotation: { x: 0, y: Math.sin(-w.heading / 2), z: 0, w: Math.cos(-w.heading / 2) } }, 15);
+        // at the car's ride height: at 0.75 m the body's floor touched the road and, at 15 m/s on a road rising 0.4%, it
+        // dug in and tipped the car (upright 0.943, Fix #26)
+        scene.active.spawn({ position: { ...w.from, y: corridor.surfaceHeight({ ...w.from, y: w.from.y + 0.5 })! + CAR_RIDE_HEIGHT }, rotation: { x: 0, y: Math.sin(-w.heading / 2), z: 0, w: Math.cos(-w.heading / 2) } }, 15);
         const D = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z), run = {};
         let at = -1, low = 1;
         for (let tick = 0; tick < 180 && at < 0; tick++) {

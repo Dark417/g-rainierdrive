@@ -17,6 +17,7 @@ import {
   type BrowserDriveResult,
   type BrowserPlaytestData,
   type CheckpointShot,
+  type SpotMeasure,
 } from './browser-report';
 
 const PHASE = 'P9';
@@ -71,6 +72,8 @@ export const CHECKPOINTS: readonly CheckpointDef[] = [
 ];
 
 const AUTOPILOT_STARTS = ['spaceNeedle', 'i5', 'seatac'] as const;
+/** Detail Plan S0: 5 fixed spots whose steady-state frame time and JS heap memory are recorded. */
+const MEASURE_SPOTS = new Set(['space-needle', 'pike-place', 'boeing-field-i5', 'seatac', 'paradise']);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatRunId = (d: Date) =>
@@ -176,10 +179,11 @@ async function probeWebGL(page: Page): Promise<string> {
 
 /** Launches headless Chromium, trying hardware WebGL first and falling back to SwiftShader cleanly. */
 async function launchBrowser(): Promise<{ browser: Browser; renderer: string }> {
+  const mem = ['--enable-precise-memory-info'];
   const hwArgs = process.platform === 'win32'
-    ? ['--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist']
-    : ['--enable-webgl', '--ignore-gpu-blocklist'];
-  const swArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+    ? ['--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', ...mem]
+    : ['--enable-webgl', '--ignore-gpu-blocklist', ...mem];
+  const swArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...mem];
 
   for (const args of [hwArgs, swArgs]) {
     let browser: Browser | null = null;
@@ -248,6 +252,48 @@ async function waitSceneryReady(page: Page, timeoutMs = 120_000): Promise<void> 
     { timeout: timeoutMs },
   );
   await page.waitForTimeout(400);
+}
+
+/** Samples live rendered frame deltas and JS heap at the current spot (Detail Plan S0). */
+async function measureSpot(
+  page: Page,
+  id: string,
+  label: string,
+  tiles: number,
+  buildings: number,
+  softwareRenderer: boolean,
+): Promise<SpotMeasure> {
+  await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());
+  await page.waitForTimeout(400);
+  const sample = await page.evaluate(`new Promise((resolve) => {
+    const frames = [];
+    let prev = performance.now();
+    const start = prev;
+    function tick(now) {
+      const dt = now - prev;
+      prev = now;
+      if (dt > 0) frames.push(dt);
+      if (frames.length >= 120 || now - start >= 2500) {
+        const mem = performance.memory;
+        const heapUsedMB = mem && typeof mem.usedJSHeapSize === 'number' ? Math.round((mem.usedJSHeapSize / (1024 * 1024)) * 10) / 10 : null;
+        resolve({ frames, heapUsedMB });
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })`) as { frames: number[]; heapUsedMB: number | null };
+  const stats = percentiles(sample.frames);
+  return {
+    id,
+    label,
+    frames: sample.frames.length,
+    frameMsP50: softwareRenderer ? null : stats.p50,
+    frameMsP95: softwareRenderer ? null : stats.p95,
+    heapUsedMB: sample.heapUsedMB,
+    tiles,
+    buildings,
+  };
 }
 
 async function runAutopilotDrive(
@@ -377,6 +423,7 @@ async function main(): Promise<void> {
     await waitSceneryReady(page);
 
     const checkpoints: CheckpointShot[] = [];
+    const spots: SpotMeasure[] = [];
     for (const cp of CHECKPOINTS) {
       const menuError = cp.viaMenu && typeof cp.target === 'string' ? await teleportViaMenu(page, cp.target) : undefined;
       if (cp.foot) {
@@ -418,6 +465,11 @@ async function main(): Promise<void> {
         viaMenu: cp.viaMenu === true && !menuError, menuError, signs: info.signs, expectSigns: cp.viaMenu === true, hudShown: info.hudShown,
       });
       console.log(`shot ${cp.id}: ${info.roadName || '—'}, inConstraint=${info.inConstraint}, ${cp.viaMenu ? `T menu ${menuError ?? 'ok'}, ` : ''}signs=${info.signs.length}, tiles=${info.tiles}, buildings=${info.buildings}, landmarks=${info.landmarks}, traffic=${info.vehicles}v/${info.pedestrians}p (${buf.length} B)`);
+      if (MEASURE_SPOTS.has(cp.id)) {
+        const m = await measureSpot(page, cp.id, cp.label, info.tiles, info.buildings, softwareRenderer);
+        spots.push(m);
+        console.log(`spot ${cp.id}: ${m.frames} frames, p50=${m.frameMsP50 ?? 'skipped'} ms, p95=${m.frameMsP95 ?? 'skipped'} ms, heap=${m.heapUsedMB ?? '—'} MB`);
+      }
     }
 
     await page.evaluate(() => (window as unknown as { __rd: BrowserRd }).__rd.resume());
@@ -439,6 +491,7 @@ async function main(): Promise<void> {
       softwareRenderer,
       frameBudgetStatus,
       checkpoints,
+      spots,
       drives,
       consoleErrors,
       foreignRequests,

@@ -1,6 +1,7 @@
 // Tasks P4-1: Pure RoadGraph-following NPC vehicle simulation (no three.js, deterministic PRNG).
 // Spawns in a ring around the player, follows lanes, turns at intersections, decelerates behind lead cars, despawns far away.
 import { createRngWithState } from '../core';
+import { crossSection } from '../scenery';
 import type { Vec3 } from '../sim';
 import { checkVehicleSnapshot } from './snapshot-check';
 import type { RoadEdge, RoadGraph } from '../world';
@@ -116,19 +117,27 @@ function baseCruiseSpeed(highway: string): number {
   }
 }
 
+/** How many lanes NPCs use on `edge`: on a one-way road with 2 or more painted lanes the two outer ones, else 1. */
+function npcLanes(edge: RoadEdge): number {
+  return edge.oneway ? Math.min(2, crossSection(edge).forward) : 1;
+}
+
+/**
+ * Lane count and offset (m, positive = right of the direction of travel) of NPC lane `lane` on `edge`: the middle of a
+ * lane of the painted cross-section, so NPCs keep off the lane lines and out of the parking strips (review PR26 round 2).
+ * One-way: at most the two outer lanes (a car in the middle lane met the player's line, hero drive). Two-way: the outer
+ * lane of the right half; under 6 m wide the middle of the road, as before.
+ */
 function laneCountAndOffset(edge: RoadEdge, lane: number): { lanes: number; offset: number } {
   const maxSafe = Math.max(0, edge.width / 2 - 1.35);
+  const cs = crossSection(edge);
   if (edge.oneway) {
-    if (edge.lanes >= 2 && edge.width >= 7) {
-      const idx = lane % 2;
-      const mag = Math.min(edge.width * 0.22, maxSafe);
-      return { lanes: 2, offset: idx === 0 ? -mag : mag };
-    }
-    return { lanes: 1, offset: 0 };
+    // NPC lane 0 = the painted lane on one side, 1 = the one on the other side (the middle lanes of a wider road stay free)
+    const n = npcLanes(edge), w = cs.drive / cs.forward, off = n === 1 ? 0 : (lane % 2 === 0 ? -1 : 1) * (cs.drive / 2 - w / 2);
+    return { lanes: n, offset: Math.sign(off) * Math.min(Math.abs(off), maxSafe) };
   }
-  // Two-way road: stay on the right side of the road relative to travel direction
-  const off = edge.width >= 6 ? Math.min(edge.width * 0.24, maxSafe) : 0;
-  return { lanes: 1, offset: off };
+  const w = cs.drive / 2 / cs.forward;
+  return { lanes: 1, offset: edge.width >= 6 ? Math.min(cs.drive / 2 - w / 2, maxSafe) : 0 };
 }
 
 /** Precomputed cumulative arc lengths for fast polyline sampling along a RoadEdge. */
@@ -331,7 +340,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       const g = geoms[edgeId];
       if (!g || g.edge.length < 14) continue;
       const dir: 1 | -1 = g.edge.oneway ? 1 : (rng() < 0.5 ? 1 : -1);
-      const laneChoice = g.edge.oneway && g.edge.lanes >= 2 && g.edge.width >= 7 ? (rng() < 0.5 ? 0 : 1) : 0;
+      const laneChoice = npcLanes(g.edge) === 2 ? (rng() < 0.5 ? 0 : 1) : 0;
       const { offset } = laneCountAndOffset(g.edge, laneChoice);
       const s = 4 + rng() * Math.max(1, g.edge.length - 8);
       if (!hasClearanceOnLane(edgeId, dir, laneChoice, s, clearance)) continue;
@@ -408,7 +417,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   };
 
   const geomLen = (g: EdgeGeom): number => g.cum[g.cum.length - 1] || g.edge.length;
-  const laneOn = (edge: RoadEdge, lane: number): number => (edge.oneway && edge.lanes >= 2 && edge.width >= 7 ? lane % 2 : 0);
+  const laneOn = (edge: RoadEdge, lane: number): number => lane % npcLanes(edge);
 
   /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
   const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {

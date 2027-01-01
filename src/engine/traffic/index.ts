@@ -11,7 +11,8 @@ export type { NpcVehicle, TrafficAround, TrafficModel, VehicleTrafficHandle, Veh
 export { createTrafficColliders } from './colliders';
 export type { TrafficColliderPool, TrafficColliderSnapshot } from './colliders';
 export { createPedestrianTraffic } from './pedestrians';
-export { END_CLEAR_M, PARKED_ID0, PARKED_LEVEL_M, PLACE_M, TAKEN, carCorners, createParkedCarFinder, drawOrder, onLevel } from './parked';
+export { END_CLEAR_M, PARKED_ID0, PARKED_LEVEL_M, PLACE_M, TAKEN, carCorners, createParkedCarFinder, createParkedView, drawOrder, onLevel } from './parked';
+export type { DrawnParkedCar, ParkedView } from './parked';
 export type { ParkedCarFinder, ParkedCarOptions } from './parked';
 export type { Pedestrian, PedestrianOptions, PedestrianTrafficHandle, PedestrianTrafficSnapshot } from './pedestrians';
 

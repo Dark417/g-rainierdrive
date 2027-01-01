@@ -16,6 +16,8 @@ export interface EngineContext {
   tilesOff?: boolean;
   /** Height of the land (world metres) where the caller knows it: headless flights (P12). Before the scenery's own height. */
   landHeight?(x: number, z: number): number | null;
+  /** No moving NPC cars or pedestrians (parked cars stay): tests that drive a route through traffic-free streets. */
+  trafficOff?: boolean;
 }
 
 /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */
