@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:59 · Fix #26 round 3, start mark · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3 (`reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 2 P2). Steps: [ ] finding 1: junction trims looked up per 200 m cell instead of a walk over the whole graph at scene start (measured: 24,997 edges, 14 to 20 ms per walk, two walks per start: paint layer and parked cars); red test first; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] report marked, `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 6dd7d00 · not run (start mark; the head before it: see the 23:11 entry)
+- Review: needs-fixes (round 3: 0 P1, 2 P2)
+- Next: Fix #26 finding 1 (`src/engine/scenery/road-paint.ts`, `road-paint-layer.ts`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
 ## 2026-12-31 23:11 · handoff: PR #26 needs-review, main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
