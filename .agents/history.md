@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 10 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in c13796c: getting out (`E`) beside a parking strip no longer puts the person into the parked car at the driver's door; `getInOut` hands the parked cars to `exitSpot` with the NPCs. Checks: tsc green, unit 713/713 (136 files), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: round 10).
+- Next: the PC review of PR #26 (round 11); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC) · claude/p13-plan
 
 - Done: PR #26 was `needs-fixes` (review round 9 by Codex on the PC, 1 P1); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in 91bcf81: the traffic `check` refuses a recording whose `parked.at` is not a finite place on or near the road network (`"Infinity"` made the parked car lookup loop for ever); missing and `null` stay allowed. Checks: tsc green, unit 711 of 712 (one timeout, green alone), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
