@@ -46,7 +46,8 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
   - changing a user-facing default (start scene, controls, settings);
   - writing or changing tasks for a phase the user has not approved.
 - **Agents do not make design decisions.** They decide only implementation details (names, internal structure) and log the notable ones in `docs/decisions.md`.
-  - Anything in the list above, when nobody is there to ask: write a decision card (question, 2-3 options with cost, recommendation) in the Progress entry's "For the user" line, mark the task blocked, and continue only with tasks that do not depend on it.
+  - **Recommended option by default** (user, 2026-12-31: "可以，按推荐做"): a decision card does not stop the work. Write the card, take its recommended option at once, add a row to `docs/decisions.md` (By: recommended option, not yet seen by the user) and list it in the Progress entry's "For the user" line; the user may reverse it later.
+    - Still blocked until the user answers: changing a locked test, deleting data, anything that costs money or deploys to a cloud, a new dependency, anything about security. For these: card, mark the task blocked, go on with tasks that do not depend on it.
 
 ## 3. What Loads When
 
@@ -154,7 +155,7 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
 - Read the top entry of `.agents/state/PROGRESS.md` first; add a new top entry with every task commit. One task, one commit: `<task id>: <what>`.
 - Inside an approved task: decide small things yourself and add a row to `docs/decisions.md`. Do not stop to ask.
-- The user's call (new dependency outside the pre-approved list in design doc section 10, a change to a module contract, cost, deleting data): write a round to Jarvis Decide, mark the task `blocked`, continue with another task.
+- The user's call (new dependency outside the pre-approved list in design doc section 10, a changed locked test, cost, deleting data, security): write a decision card, mark the task `blocked`, continue with another task. Every other card, module contracts included: section 2, the recommended option.
 - "Done" is `npm run verify` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add `.skip` / `.only`.
 - Generated output goes to `reports/` or `debug/`, never to `docs/`. `docs/` holds design and planning only.
 - Tests and play-tests run with `?tiles=off` unless a task says otherwise (flat ground, no downloads). Only the optional Google mode bills per page load; no API key is needed otherwise.

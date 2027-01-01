@@ -6,6 +6,12 @@
 ## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
+## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+
+- **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
+- Other sessions: `claude/p14-f1-zones` (Paradise, picture flaws) and `claude/p15-f1-stalls` (driving stalls: `chunks.ts`, `soft-edges.ts`, `corridor.ts`, `roadgraph.ts`, `sidewalk.ts`). Keep this lane to finding 2.
+
 ## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open
 
 **The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.
