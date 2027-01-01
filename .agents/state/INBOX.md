@@ -58,6 +58,31 @@ Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` sectio
 
 Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
 
+## 2026-12-31 21:35 · from PC review job (Codex) · done cc0d34a (PR #27 merged into `main` by the cloud run of 03:55 UTC; checks: the PC's of 68c5548, and the full check of claude/p14-f1-zones with `main` merged in)
+
+**Nothing to fix** (PR #27, P10-F12, round 4, label `reviewed`): `reports/review/Codex Review PR27 2026-12-31 Round 4.md`, 0 P1, 0 P2, 0 P3.
+
+- Static review only. Before the merge: `git fetch`, merge `origin/main` in if it moved, run `npm run verify` and the acceptance tests; merge only when green (`AGENTS.md` section 9).
+## 2026-12-29 18:35 · from PC review job (Codex) · done 1a30ead
+
+**Fix these first** (PR #27, P10-F12, round 3): `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, 0 P1, 1 P2.
+
+- 1 (P2): `syncShadows(scene)` walks the whole scene every frame on the default hardware path (`src/engine/render/view.ts:702`). Tag shadows when meshes are added (streamed scenery registers only its new subtree); measure fps before and after. One commit `Fix #27: <finding>`.
+- Mark it in the report, then label PR #27 `needs-review` again.
+## 2026-12-29 17:35 · from PC review job (Codex) · done ee96e9e, ecf7698
+
+**Fix these first** (PR #27, P10-F12, round 2): `reports/review/Codex Review PR27 2026-12-29.md`, 1 P1, 1 P2.
+
+- 1 (P1): no fallback when the GPU cannot render to a half-float target (`EXT_color_buffer_float` / `EXT_color_buffer_half_float` both missing): the scene stays blank. Check support before the composer; use the direct render path otherwise. One commit `Fix #27: <finding>`.
+- 2 (P2): `light.spec.ts:196-200` assumes hardware GL and `EXT_clip_control` from `--use-angle=d3d11`. Assert from the real renderer and extensions; run the GTAO on/off test only where reversed depth exists.
+- Mark both in the report, then label PR #27 `needs-review` again.
+## 2026-12-24 20:45 · from PC review job (Codex) · done a3a8c45, 7d120bf
+
+**Fix these first** (PR #27, P10-F12): `reports/review/Codex Review PR27 2026-12-24.md`, 1 P1, 1 P2.
+
+- 1 (P1): the SwiftShader path (Linux CI, `RD_SWIFTSHADER=1`) became about 11 times slower (42.4 to 3.9 fps). Verify with the fps and light tests on SwiftShader, cut its per-frame cost, one commit `Fix #27: <finding>`.
+- 2 (P2): the GTAO test passes without GTAO. Make it compare GTAO on and off from the same camera, plus a fallback test without `EXT_clip_control`; red before the fix.
+- Mark both in the report, then label PR #27 `needs-review` again.
 ## 2026-12-17 09:35 · from PC review job (Codex) · done b5dffbe
 
 **Nothing to fix** (PR #25, label `reviewed`): `reports/review/Codex Review PR25 2026-12-17.md`, 0 P1, 0 P2, 0 P3.

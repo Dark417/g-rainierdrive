@@ -19,7 +19,13 @@ export default defineConfig({
   },
   use: {
     baseURL: `http://localhost:${PORT}`,
-    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    // Use hardware WebGL on Windows PCs (same flags as tools/playtest/browser.ts) unless RD_SWIFTSHADER=1;
+    // headless Linux containers (cloud CI) keep SwiftShader.
+    launchOptions: {
+      args: process.platform === 'win32' && process.env.RD_SWIFTSHADER !== '1'
+        ? ['--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist']
+        : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });
