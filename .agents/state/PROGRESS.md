@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:18 · handoff: PR #26 waits for the PC review (no 60-minute merge) · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: no code changed since 1a827d5. This entry corrects the "Next" of the entry below: PR #26 is **not** merged after 60 minutes without a review. The user's answer of 2027-01-01 (inbox 00:15; `docs/decisions.md` 2027-01-01: P16 Plan N1 as recommended = B for #26 only) says: #26 merges only after its PC review; the 60-minute rule holds for the other pull requests. PR #26 is `needs-review` since 06:40 UTC; PR #31 (P15-F1, done) is `needs-review` since 07:08 UTC; PR #32 (gemini) is `needs-review`. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests. Not run again in this session
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. Only on `reviewed`: make it ready and merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #29 and #31 merge `main` in and take `main` as base; #31 may then merge on `reviewed` or 60 minutes after its label (07:08 UTC) on green, label `review-pending`; then P14-F5-T3 on `claude/p14-f1-zones` (it needs P15-F1's build steps on `main`), then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main` (a third unmerged phase on one branch is refused)
+- Watch out: the history entry of the 05:55 UTC run also says "or after 60 minutes": wrong for #26. A cloud session that finds #26 still `needs-review` has no task: it stops without changes
+- For the user: PR #26 needs the PC review job (Codex) to run; everything in the cloud waits for it (#29, #31, P14-F5-T3, P16)
+
 ## 2027-01-01 00:40 · handoff: Fix #26 round 3 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

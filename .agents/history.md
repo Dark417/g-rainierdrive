@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC) · claude/p13-plan
+
+- Done: no task was free: PR #26, #31 and #32 wait for the PC review, the rest needs the PC or PR #26 on `main`. Waited for the other session's suite on `claude/p15-f1-stalls` (it finished green and labelled PR #31). Corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B), not after 60 minutes.
+- Decisions: none.
+- Next: the PC review of PR #26; then the merges in the order of the inbox entry of 2027-01-01 00:15, P14-F5-T3 and the P16 direction B tasks.
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
 
 - Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.
