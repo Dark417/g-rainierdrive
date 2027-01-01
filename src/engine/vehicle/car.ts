@@ -162,9 +162,6 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   // wheel already on the road, a mass of 0 made its impulse NaN and Rapier disabled the body for good (Fix #26: the car
   // stood still at the start once the road heights there changed by 0.1 m).
   body.recomputeMassPropertiesFromColliders();
-  const ctrl = raw.createVehicleController(body);
-  ctrl.indexUpAxis = 1;
-  ctrl.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
   const wx = spec.bike?.wheelX ?? h.x - 0.1;
   const wz = spec.bike?.wheelZ ?? h.z - 0.9;
   const wy = -h.y + 0.45;
@@ -175,15 +172,23 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     { x: -wx, y: wy, z: wz },
     { x: wx, y: wy, z: wz },
   ];
-  for (let i = 0; i < 4; i++) {
-    ctrl.addWheel(wheels[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, spec.suspensionRest, spec.wheelRadius);
-    ctrl.setWheelSuspensionStiffness(i, spec.suspensionStiffness);
-    ctrl.setWheelSuspensionCompression(i, spec.suspensionDamping);
-    ctrl.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
-    ctrl.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
-    ctrl.setWheelMaxSuspensionForce(i, spec.massKg * 100);
-    ctrl.setWheelFrictionSlip(i, TYRE_GRIP);
+  /** A new controller: wheels at rest, no rotation, impulse or suspension state from earlier steps. */
+  function createController(): RAPIER.DynamicRayCastVehicleController {
+    const c = raw.createVehicleController(body);
+    c.indexUpAxis = 1;
+    c.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
+    for (let i = 0; i < 4; i++) {
+      c.addWheel(wheels[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, spec.suspensionRest, spec.wheelRadius);
+      c.setWheelSuspensionStiffness(i, spec.suspensionStiffness);
+      c.setWheelSuspensionCompression(i, spec.suspensionDamping);
+      c.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
+      c.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
+      c.setWheelMaxSuspensionForce(i, spec.massKg * 100);
+      c.setWheelFrictionSlip(i, TYRE_GRIP);
+    }
+    return c;
   }
+  let ctrl = createController();
 
   let lean = 0;
   let st: VehicleState = read();
@@ -270,6 +275,11 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         z: -(1 - 2 * (q.x * q.x + q.y * q.y)) * v,
       }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      // The controller keeps each wheel's suspension, impulses and rotation from the last step, and the first step after
+      // a spawn uses them: a car spawned where it had stood went another way than a fresh one, so a replay of such a drive
+      // ended 1.3 m off (Fix #26, replay-traffic). A spawn starts with fresh wheels.
+      raw.removeVehicleController(ctrl);
+      ctrl = createController();
       steerAngle = 0;
       lean = 0;
       st = read();

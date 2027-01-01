@@ -293,7 +293,8 @@ describe('layered corridor on real data', () => {
     // Known (for the planner): a split edge leaves a road at a small angle and climbs, so its ribbon still covers the
     // other road's centre line where the two are > 1 m apart and walled off; or a lower road's wall pokes up into a
     // wide upper road.
-    const KNOWN = new Set([2505957950, 30345371, 4272076073]);
+    // 1388977292 (I-5 northbound, gore of ramp e10; user, 2026-12-31): the narrow edge leaves at a small angle; its height is the raw data.
+    const KNOWN = new Set([2505957950, 30345371, 4272076073, 1388977292]);
     const walls = wallIndex(corridor);
     const groupOf = corridor.edgeGroup;
     const at = new Map<number, number[]>();
