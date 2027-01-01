@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:58 · Start mark: Fix #31 road paint layer dispose · Claude Code (Fable 5.2) on Cloud (scheduled 07:55 UTC)
+
+- Goal: P15-F1 smooth driving: PR #31 review finding 1 (P3) fixed, so the lane is clean when PR #26 merges
+- Status: in progress Fix #31 finding 1: `createRoadPaintLayer` never disposes its last geometry and its material. Steps: [ ] a red unit test (`RoadPaintLayer.dispose()` frees the geometry and the material); [ ] `dispose()` in `src/engine/scenery/road-paint-layer.ts`, called next to `lampLayer?.dispose()` in `city-scene.ts`; [ ] `npx tsc --noEmit`, `npx vitest run tests/unit`; [ ] mark the report and the inbox entry
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 reviewed (draft, base claude/p13-plan) · Base: claude/p13-plan@2aa834a
+- Verified: fcc52e4 · see the entry below (no code changed since but six strings in `chunk-steps.test.ts`, 9831d3f, that test green)
+- Review: done (PR #31 `reviewed`, Codex on the PC, 1 P3 open: this task)
+- Next: Fix #31 finding 1 as in the steps. Then, when PR #26 is merged: merge `origin/main` in (never rebase), base of PR #31 to `main`, run the check, merge it
+- Blocked: P15-F1-T6: needs PC (GPU frame times). The merge of PR #31: PR #26 below it (`needs-fixes`, its own session holds that lane until about 08:30 UTC)
+- Watch out: `claude/p13-plan` is held by the session started 06:55 UTC: do not touch it. This session (started 07:55 UTC) holds this lane
+- For the user: none
+
 ## 2027-01-01 01:53 · P15-F1 hand-off, PR #31 reviewed · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
