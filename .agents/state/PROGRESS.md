@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:14 · P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)
+- Status: P14-F3-T1 done: Paradise Inn, annex, visitor centre, ranger station, climbing centre on their OSM outlines, snow on stepped roofs (`createParadise`, 6,840 triangles)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts` → green (10/10), also landmark-clear, seatac-terminal, boundaries, typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: write the P14-F5 tasks T1 to T5 (inbox 2026-12-31 21:25, item 2), each with a headless check that is red first; then build them
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: the inn is 123 m from the nearest road and takes that road's height as its base (no terrain in the cloud). Another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
 ## 2026-12-31 22:08 · Start mark: P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)

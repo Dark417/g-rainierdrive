@@ -500,3 +500,103 @@ export function createSeatacTerminal(enu: Enu, corridor?: Corridor, spawnY = 1):
     { id: 'seatac-garage', name: 'SeaTac Airport', position: { x: garage.x, y: ground(garage.x, garage.z), z: garage.z }, excludeRadius: 85, parts: gParts, mergeByColor: true },
   ];
 }
+
+// P14-F3-T1: Paradise. Outlines from OSM (Washington extract, read on the PC 2026-12-29; inbox 2026-12-31): lat, lon.
+const PARADISE_PLACES: readonly { id: string; name: string; levels: number; wall: number; ring: readonly [number, number][] }[] = [
+  {
+    id: 'paradise-inn', name: 'Paradise Inn', levels: 3, wall: 0x6e4b2f, // way 122743040
+    ring: [
+      [46.7869275, -121.7339988], [46.7869556, -121.7340555], [46.7866529, -121.7343751], [46.7865321, -121.734131], [46.7867276, -121.7339247], [46.7865671, -121.7336005],
+      [46.786596, -121.73357], [46.7866296, -121.7335346], [46.786682, -121.7334792], [46.7868347, -121.7337876], [46.7871361, -121.7334693], [46.7872366, -121.7336724],
+    ],
+  },
+  {
+    id: 'paradise-inn-annex', name: 'Paradise Inn', levels: 6, wall: 0x74523a, // way 122743038
+    ring: [[46.786551, -121.7335845], [46.7865059, -121.733497], [46.7865396, -121.73346], [46.7864884, -121.7333607], [46.7861706, -121.7337101], [46.7862669, -121.7338968]],
+  },
+  {
+    id: 'paradise-visitor-center', name: 'Jackson Visitor Center', levels: 2, wall: 0x7a6a58, // way 180649580
+    ring: [[46.7858975, -121.7371237], [46.7860163, -121.7364535], [46.7859933, -121.7364448], [46.7859384, -121.7364241], [46.785848, -121.7363899], [46.7857516, -121.7369338], [46.7857292, -121.7370601]],
+  },
+  {
+    id: 'paradise-ranger-station', name: 'Paradise Ranger Station', levels: 2, wall: 0x6a5a48, // way 301305099
+    ring: [[46.7862152, -121.7353229], [46.7861353, -121.7353608], [46.786143, -121.7353955], [46.7861521, -121.7354365], [46.786232, -121.7353986], [46.7862238, -121.7353618]],
+  },
+  {
+    id: 'paradise-climbing-center', name: 'Climbing Information Center', levels: 2, wall: 0x5d4a3a, // way 100309379
+    ring: [[46.7864354, -121.7355788], [46.7864421, -121.7355201], [46.7864711, -121.7352629], [46.7865643, -121.7352853], [46.7865286, -121.7356012]],
+  },
+];
+/** The snow on the roofs at Paradise: the snow colour of the terrain (`engine/scenery/far.ts`). */
+export const PARADISE_SNOW = 0xf4f7fc;
+const PARADISE_CELL_M = 1.5; // the outlines are filled with cells of this size, a small building with smaller ones
+const PARADISE_FLOOR_M = 3.2;
+const PARADISE_ROOF_PITCH = 0.73; // a steep roof (36 degrees): this much up per metre in from the eaves...
+const PARADISE_ROOF_STEPS = 4; // ...for at most this many cells
+const PARADISE_FOOT_M = 8; // walls go this far under the base: the ground falls away from the road
+
+/**
+ * Paradise Inn, its annex, the Jackson Visitor Center, the ranger station and the climbing centre on their OSM
+ * outlines, as `createP3Landmarks` (base on the nearest road). An outline is filled with cells along its longest
+ * side; the roof steps up from the eaves inwards, in the colour of snow.
+ */
+export function createParadise(enu: Enu, corridor?: Corridor, spawnY = 1): CompoundModelSpec[] {
+  return PARADISE_PLACES.map((place) => {
+    const pts = place.ring.map(([lat, lon]) => enu.toLocal({ lat, lon }));
+    const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cz = pts.reduce((a, q) => a + q.z, 0) / pts.length;
+    // u along the longest side, v across
+    let ux = 1, uz = 0, longest = 0;
+    pts.forEach((a, k) => {
+      const b = pts[(k + 1) % pts.length], L = Math.hypot(b.x - a.x, b.z - a.z);
+      if (L > longest) { longest = L; ux = (b.x - a.x) / L; uz = (b.z - a.z) / L; }
+    });
+    const yaw = Math.atan2(-uz, ux);
+    const ring = pts.map((q) => [(q.x - cx) * ux + (q.z - cz) * uz, -(q.x - cx) * uz + (q.z - cz) * ux]);
+    const inside = (u: number, v: number): boolean => {
+      let odd = false;
+      for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+        const [au, av] = ring[k], [bu, bv] = ring[j];
+        if ((av > v) !== (bv > v) && u < au + ((v - av) / (bv - av)) * (bu - au)) odd = !odd;
+      }
+      return odd;
+    };
+    const toEdge = (u: number, v: number): number => Math.min(...ring.map(([au, av], k) => {
+      const [bu, bv] = ring[(k + 1) % ring.length], du = bu - au, dv = bv - av;
+      const t = Math.max(0, Math.min(1, ((u - au) * du + (v - av) * dv) / (du * du + dv * dv)));
+      return Math.hypot(u - au - t * du, v - av - t * dv);
+    }));
+    const us = ring.map((q) => q[0]), vs = ring.map((q) => q[1]);
+    const C = Math.min(PARADISE_CELL_M, Math.max(0.7, (Math.max(...vs) - Math.min(...vs)) / 8));
+    const u0 = Math.floor(Math.min(...us) / C), u1 = Math.ceil(Math.max(...us) / C), v0 = Math.floor(Math.min(...vs) / C), v1 = Math.ceil(Math.max(...vs) / C);
+    const H = place.levels * PARADISE_FLOOR_M;
+    const parts: PartSpec[] = [];
+    const box = (ua: number, ub: number, v: number, yLow: number, yHigh: number, color: number): void => {
+      const u = ((ua + ub) / 2) * C, w = (v + 0.5) * C; // model space: the world's axes, the part turned by yaw
+      parts.push({ kind: 'box', size: [(ub - ua) * C, yHigh - yLow, C], pos: [u * ux - w * uz, (yLow + yHigh) / 2, u * uz + w * ux], rot: [0, yaw, 0], color });
+    };
+    for (let v = v0; v < v1; v++) {
+      // per cell of the row: -1 outside, else how many roof steps it carries
+      const row: number[] = [];
+      for (let u = u0; u < u1; u++) {
+        const mu = (u + 0.5) * C, mv = (v + 0.5) * C;
+        row.push(inside(mu, mv) ? Math.min(PARADISE_ROOF_STEPS, Math.floor(toEdge(mu, mv) / C)) : -1);
+      }
+      for (let a = 0; a < row.length; a++) {
+        if (row[a] < 0) continue;
+        let b = a;
+        while (b < row.length && row[b] >= 0) b++;
+        box(u0 + a, u0 + b, v, -PARADISE_FOOT_M, H, place.wall);
+        for (let k = a; k < b;) { // the roof: runs of cells of one height
+          let e = k;
+          while (e < b && row[e] === row[k]) e++;
+          box(u0 + k, u0 + e, v, H, H + 0.5 + row[k] * C * PARADISE_ROOF_PITCH, PARADISE_SNOW);
+          k = e;
+        }
+        a = b;
+      }
+    }
+    const base = corridor ? corridor.nearestValidPose({ x: cx, y: 0, z: cz }).position.y - spawnY : 0;
+    const reach = Math.max(...pts.map((q) => Math.hypot(q.x - cx, q.z - cz)));
+    return { id: place.id, name: place.name, position: { x: cx, y: base, z: cz }, excludeRadius: Math.ceil(reach) + 2, parts, mergeByColor: true };
+  });
+}

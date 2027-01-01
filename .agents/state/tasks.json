@@ -2261,7 +2261,7 @@
       "id": "P14-F3-T1",
       "phase": "P14",
       "title": "Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road",
-      "status": "blocked",
+      "status": "done",
       "depends": [
         "P14-F2-T1"
       ],
@@ -2269,8 +2269,8 @@
       "group": "P14-F3",
       "spec": "docs/Tasks.md#p14-f3-t1",
       "check": "npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts",
-      "passes": false,
-      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-29 23:55 (cloud): blocked, needs PC (OSM building data in data/cache/). Web sources checked: visitor centre agrees within 25 m (GNIS via topoquest.com 46.784553,-121.740650; waymarking.com 46.78433,-121.74070), but the inn does not: NRIS (historypointer.com) 46.784981,-121.732642, aroundus.com 46.78669,-121.73375, earlier guess 46.7860,-121.7350 (on service road 5351): about 200 m apart, so 'real place' and the 50-150 m check from the route end (46.786000,-121.736037) cannot be met reliably. PC: read the two building footprints from the OSM cache, then the task is cloud-ready."
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-29 23:55 (cloud): blocked, needs PC (OSM building data in data/cache/). Web sources checked: visitor centre agrees within 25 m (GNIS via topoquest.com 46.784553,-121.740650; waymarking.com 46.78433,-121.74070), but the inn does not: NRIS (historypointer.com) 46.784981,-121.732642, aroundus.com 46.78669,-121.73375, earlier guess 46.7860,-121.7350 (on service road 5351): about 200 m apart, so 'real place' and the 50-150 m check from the route end (46.786000,-121.736037) cannot be met reliably. PC: read the two building footprints from the OSM cache, then the task is cloud-ready. | 2026-12-31 cloud (03:55 UTC run): unblocked by the five OSM outlines in the inbox (2026-12-31 21:25). `createParadise` (add only, `landmarks.ts`; drawn in `city-scene.ts`): Paradise Inn (3 levels), its annex (6), Jackson Visitor Center (2), ranger station (2), climbing centre (2), one model each at the outline's middle. An outline is filled with cells (1.5 m, a small building 0.7 m) along its longest side: one wall box per run of cells, 3.2 m a level, 8 m down under the base; the roof steps up 0.73 m per metre from the eaves inwards for at most 4 cells, in the terrain's snow colour (`PARADISE_SNOW` 0xf4f7fc, as `far.ts`). 570 parts, 6,840 triangles in all, 2 meshes a model. paradise.test.ts 5/5: the hero route ends 146 m from the inn's nearest wall (the inn's middle is 192 m away; the check is 50 to 150 m) and 30 m from the visitor centre; no part over a road; landmarks, landmark-clear, seatac-terminal, boundaries unchanged green. NOT seen: the base is the height of the nearest road (the inn stands 123 m from it, the road data has no road to its door), so on the real terrain a building may stand too high or too low by some metres; the 8 m of wall under the base hide a gap, not a burial. The PC pictures (P14-F3-T2) show it."
     },
     {
       "id": "P14-F3-T2",
@@ -2321,6 +2321,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 142,
+  "done": 148,
   "total": 159
 }
