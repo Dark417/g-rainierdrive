@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:35 · from PC review job (Codex) · open
+
+**Nothing to fix** (PR #27, P10-F12, round 4, label `reviewed`): `reports/review/Codex Review PR27 2026-12-31 Round 4.md`, 0 P1, 0 P2, 0 P3.
+
+- Static review only. Before the merge: `git fetch`, merge `origin/main` in if it moved, run `npm run verify` and the acceptance tests; merge only when green (`AGENTS.md` section 9).
 ## 2026-12-29 18:35 · from PC review job (Codex) · done 1a30ead
 
 **Fix these first** (PR #27, P10-F12, round 3): `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, 0 P1, 1 P2.
