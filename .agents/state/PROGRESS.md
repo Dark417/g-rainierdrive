@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 15:32 · Fix #26: `parked.at` of a recording is checked before a replay (round 9 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress (the lane is taken by this session until the handoff entry). ✅ finding 1 (P1) confirmed in the code: `check` in `src/engine/traffic/index.ts` looked only at `parked.colliders`; `restoreTraffic` hands `parked.at` to the lookup, whose cell loop in `parked.ts` starts and ends at `Infinity` for `"Infinity"` and never advances ✅ red test first (`tests/unit/parked-at-check.test.ts`: 2 of 3 red before the fix) ✅ fix: `check` refuses a `parked.at` that is not `{x, y, z}` of finite numbers or lies more than 1000 m outside the road network's box; missing and `null` stay allowed ✅ tsc, unit, locked acceptance ⬜ e2e and browser acceptance (running) ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 711 of 712 (135 files), the one red the known 120 s timeout in `playtest-scenarios.test.ts` ("a missing bridge surface strip is caught..."), that file alone green (16 of 16, 120 s); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` and `tests/acceptance` → running, not known yet
+- Review: needs-fixes (round 9: 1 P1, fixed here; the label changes with the handoff)
+- Next: when e2e and browser acceptance show only the PC-only reds (`fps.spec.ts`, `light.spec.ts:88`, the two P2 browser tests): mark finding 1 `fixed (<this commit>)` in `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, mark the inbox entry of 20:40 `done <this commit>`, history and chat log, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
 ## 2027-01-01 15:05 · start mark: Fix #26 round 9 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

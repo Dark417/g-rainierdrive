@@ -72,12 +72,37 @@ export function roadNetworkId(graph: Pick<RoadGraph, 'edges'>): string {
   return `${graph.edges.length}-${(h >>> 0).toString(16).padStart(8, '0')}`;
 }
 
+/** How far (m) outside the road network's box a recording's `parked.at` may lie (review PR26 round 9). */
+const PARKED_AT_MARGIN_M = 1000;
+
 /** Combined traffic system (NPC vehicles + urban sidewalk pedestrians). */
 export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {}): TrafficSystem {
   const cars = createVehicleTraffic(graph, opts);
   const peds = createPedestrianTraffic(graph, { seed: opts.seed, maxPedestrians: opts.maxPedestrians });
   let networkId: string | null = null;
   const network = (): string => (networkId ??= roadNetworkId(graph));
+  let box: { minX: number; maxX: number; minZ: number; maxZ: number } | null = null;
+  /**
+   * `parked.at` of a recording: absent or null, or a finite place within PARKED_AT_MARGIN_M of the road network. The
+   * parked car lookup loops over map cells from it, and would not end from `"Infinity"` or 1e300 (review PR26 round 9).
+   */
+  const checkAt = (at: unknown): string | null => {
+    if (at === undefined || at === null) return null;
+    const p = at as { x?: unknown; y?: unknown; z?: unknown };
+    const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+    if (typeof at !== 'object' || !num(p.x) || !num(p.y) || !num(p.z)) return 'parked.at must be null or a place {x, y, z} of finite numbers';
+    if (!box) {
+      box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+      for (const e of graph.edges) for (const q of e.points) {
+        if (q.x < box.minX) box.minX = q.x;
+        if (q.x > box.maxX) box.maxX = q.x;
+        if (q.z < box.minZ) box.minZ = q.z;
+        if (q.z > box.maxZ) box.maxZ = q.z;
+      }
+    }
+    const m = PARKED_AT_MARGIN_M;
+    return p.x >= box.minX - m && p.x <= box.maxX + m && p.z >= box.minZ - m && p.z <= box.maxZ + m ? null : 'parked.at is far outside the road network';
+  };
   const check = (s: unknown): string | null => {
     const t = s as Partial<TrafficSnapshot> | null;
     if (!t || typeof t !== 'object') return 'traffic must be an object with vehicles and pedestrians';
@@ -85,7 +110,7 @@ export function createTrafficSystem(graph: RoadGraph, opts: TrafficOptions = {})
       return `traffic was recorded on another road network (${t.network ?? 'no version'}, this one is ${network()}); remove \`traffic\` from the recording to replay it without the recorded cars`;
     }
     return cars.check!(t.vehicles) ?? peds.check!(t.pedestrians) ?? checkColliderSnapshot(t.colliders)
-      ?? (t.parked === undefined ? null : !t.parked || typeof t.parked !== 'object' ? 'parked must be an object with colliders' : checkColliderSnapshot(t.parked.colliders ?? null));
+      ?? (t.parked === undefined ? null : !t.parked || typeof t.parked !== 'object' ? 'parked must be an object with colliders' : checkColliderSnapshot(t.parked.colliders ?? null) ?? checkAt(t.parked.at));
   };
   return {
     step(dt, playerPos, playerHeading, playerSpeed, around) {
