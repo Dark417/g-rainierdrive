@@ -2214,7 +2214,7 @@
       "id": "P15-F1-T3",
       "phase": "P15",
       "title": "soft-edges.ts cells, curbAt, squareAt: squared distances first, no arrays per call",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P15-F1-T2"
       ],
@@ -2222,8 +2222,8 @@
       "group": "P15-F1",
       "spec": "docs/Tasks.md#p15-f1-t3",
       "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1). | 2027-01-01 cloud (manual run 06:02 UTC): measured first with a CPU profile of 20 chunks round the Space Needle built whole (5.7 s in the cloud container): `cells` 348 ms self, `curbAt` 175, `squareAt` 151. Built: `cells` keeps its five probes, five corners, heights and curb heights in local numbers; the mappings (`to`, `test`, `foot`) set two shared numbers (`mx`, `mz`) instead of returning a pair; no list of lists for cuts and roads, no arrays for the halves. `squareAt`: a number key instead of a string, and the square asked for last is kept. `curbAt`: the squared distance first; a segment further off than the nearest other road (by 1e-6 more than its squared reach) is left out before the square root (`d2 >= d1` always, so it could change nothing). Same expressions in the same order: checksums of the six chunks unchanged, and of the 20 of the profile. After: `cells` 166 ms, `curbAt` 146, `squareAt` 89; the 20 chunks 5,704 / 5,782 ms -> 5,369 / 5,429 ms (about 6 % less). `createOnRoad` (string keys too) is not on the chunk path and was left. Checks: the task's check green (10), `sidewalk`, `median`, `curb` green (13); the whole suite runs once after T5."
     },
     {
       "id": "P15-F1-T4",

@@ -19,6 +19,7 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 - Not here: `profile.ts` (PR #26), `landmarks.ts`, trees and facades (PR #29).
 - Status 2026-12-31 23:00 (cloud, scheduled run 03:52 UTC): tasks P15-F1-T1 to T6 written (T6 = the GPU measurement, `needs PC`). T1 done: most work in one tick 605 ms -> 64 ms in the cloud container (counted work 14.6 times less), chunks bit for bit as before. Entry stays open for T2 to T5.
 - Status 2026-12-31 23:35 (same run): T2 done (same bits; about 8 % less chunk work in the cloud, the most in one tick unchanged). Left: T3, T4, T5, then T6 on the PC.
+- Status 2027-01-01 06:30 UTC (cloud, manual run 06:02 UTC): T3 done (same bits; 20 chunks round the Space Needle about 6 % faster). Left: T4, T5, then T6 on the PC.
 
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
 

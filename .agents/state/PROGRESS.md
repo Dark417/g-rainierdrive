@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:30 · P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T3 done; T4, T5 todo; T6 needs PC. T3 (this commit): `soft-edges.ts` `cells` makes no arrays per call (the mappings set two shared numbers), `squareAt` has number keys and keeps the last square, `curbAt` compares squared distances before the square root; same bits; 20 chunks round the Space Needle about 6 % faster in the cloud
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` → green (10); `npx vitest run tests/unit/sidewalk.test.ts tests/unit/median.test.ts tests/unit/curb.test.ts` → green (13). Whole unit suite, e2e and locked tests: not run on this commit (once after T5)
+- Review: n.a. (lane not done: T4, T5 left)
+- Next: P15-F1-T4 `sidewalk.ts` `motorwayShoulders`, `splitStrip`: one `edgesNear` per chunk; start mark, then check `npx vitest run tests/unit/sidewalk.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs. A profile with function names: bundle a small script with `npx esbuild --bundle --platform=node --format=esm --packages=external` into `node_modules/.cache/` and run it with `node --cpu-prof` (vitest workers and tsx give no names)
+- For the user: none
+
 ## 2027-01-01 00:06 · Start mark: P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
