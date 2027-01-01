@@ -2229,16 +2229,16 @@
       "id": "P15-F1-T4",
       "phase": "P15",
       "title": "sidewalk.ts motorwayShoulders and splitStrip: one edgesNear per chunk",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P15-F1-T3"
       ],
       "tier": "normal",
       "group": "P15-F1",
       "spec": "docs/Tasks.md#p15-f1-t4",
-      "check": "npx vitest run tests/unit/sidewalk.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+      "check": "npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts",
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1). | 2027-01-01 cloud (manual run 06:02 UTC): a chunk is 1 km, so `motorwayShoulders` asked `edgesNear` 3,000 to 4,500 times a chunk round the Space Needle (once per white line). Now once, for the box of all lines; a line looks only at the roads with a shoulder whose box (centre line, half the width + 1 m wider) holds its middle, in the order of their ids, so it takes the same road as before (a road that fits has a centre line point within half its width + 0.3 m, and the line's own query held that road). Measured in the cloud container, best of 5: the chunk east and south of the Space Needle 53.1 -> 9.1 ms, east 33.8 -> 3.2, north-east 30.9 -> 5.8, the Space Needle's own (no motorway) 19.5 -> 0.2. `splitStrip` asked once per chunk already, and once per 50 m square only where town and country meet in the chunk (270 of 8,823 chunks); which roads a square gets depends on the graph's grid, so those queries stay (one list for the chunk would change which road is nearest for wide roads); it got a number key, the last square kept and no `subarray` per triangle. New test `tests/unit/sidewalk-same.test.ts`: both against the plain versions of before (kept in the test) on 5 chunks each (4 with shoulders, 3 where sidewalk and shoulder meet), bit for bit. Check now `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts` (6 green)."
     },
     {
       "id": "P15-F1-T5",

@@ -1661,7 +1661,7 @@
 
 - **目标**：`sidewalk.ts` `motorwayShoulders`、`splitStrip`：每块路一次 `edgesNear`，不是每条线段或每个三角形一次。
 - **验收**：两个函数对几块路的输出和改之前一位不差；`sidewalk` 的测试不改仍绿。
-- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts`
+- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts`
 
 ### P15-F1-T5
 

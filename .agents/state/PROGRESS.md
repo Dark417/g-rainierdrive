@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:48 · P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T4 done; T5 todo; T6 needs PC. T4 (this commit): `motorwayShoulders` asks `edgesNear` once a chunk instead of once a white line (3,000 to 4,500 a chunk): 53 -> 9 ms for the worst chunk by the Space Needle in the cloud; `splitStrip` without strings and arrays per triangle; same output (new `sidewalk-same.test.ts`)
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts` → green (6). Whole unit suite, e2e and locked tests: not run since 95c8b04 (once after T5)
+- Review: n.a. (lane not done: T5 left)
+- Next: P15-F1-T5 `roadgraph.ts` `Grid.within` and `corridor.ts` `regionWallBoxes`: number keys, no new Set per call; start mark, then check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts`; after it the whole suite (unit, e2e, locked tests) and the hand-off
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs. `splitStrip` still asks `edgesNear` per 50 m square in chunks where town and country meet: do not replace it by one list for the chunk (the roads of a square come from the graph's grid; with more roads the nearest one differs for wide roads)
+- For the user: none
+
 ## 2027-01-01 00:34 · Start mark: P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
