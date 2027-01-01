@@ -1,7 +1,7 @@
 // Tasks P2-11: Seattle landmarks (Space Needle, Seattle Great Wheel, SeaTac ATC Tower).
 // Game-layer position & shape definitions only (no three.js import); engine/scenery/parts builds the meshes.
 import type { Enu, LatLon } from '../../engine/geo';
-import type { CompoundModelSpec, PartSpec } from '../../engine/scenery';
+import { LIT_SHARE, LIT_WINDOW_COLOR, litRoll, type CompoundModelSpec, type PartSpec } from '../../engine/scenery';
 import type { Corridor } from '../../engine/world';
 import { ORIGIN } from './roads';
 
@@ -199,6 +199,31 @@ export function seatacTowerParts(): PartSpec[] {
   ];
 }
 
+/**
+ * P14-F5-T9: the lit ones of a model's windows at night, as `lights` of its spec: the share and the roll of the
+ * houses' windows (P14-F5-T4), seeded by the model's id, so the same panes every time.
+ */
+function litPanes(id: string, panes: PartSpec[]): { lights: PartSpec[]; windows: number } {
+  let seed = 0;
+  for (let i = 0; i < id.length; i++) seed = (Math.imul(seed, 31) + id.charCodeAt(i)) | 0;
+  return { lights: panes.filter((_, i) => litRoll(seed, i, 0) < LIT_SHARE), windows: panes.length };
+}
+
+/** A pane of light 0.02 m in front of each window box of `parts` (boxes of `color`, facing +z). */
+function panesOnWindows(parts: PartSpec[], color: number): PartSpec[] {
+  const out: PartSpec[] = [];
+  for (const p of parts) {
+    if (p.kind !== 'box' || p.color !== color) continue;
+    out.push({ kind: 'box', size: [p.size[0] - 0.2, p.size[1] - 0.2, 0.04], pos: [p.pos[0], p.pos[1], p.pos[2] + p.size[2] / 2 + 0.02], color: LIT_WINDOW_COLOR });
+  }
+  return out;
+}
+
+/** The Great Wheel at night: a ring of light round each of the two thin rings outside the rim (P14-F5-T9). */
+function greatWheelLights(): PartSpec[] {
+  return [-0.9, 0.9].map((z) => ({ kind: 'torus', radius: 27.25, tube: 0.2, radialSegments: 4, tubularSegments: 84, pos: [0, GREAT_WHEEL_HUB_Y, z], color: 0x8fd8ff }));
+}
+
 function partsForId(id: LandmarkLocation['id']): PartSpec[] {
   switch (id) {
     case 'space-needle':
@@ -226,6 +251,7 @@ export function createLandmarks(enu: Enu, corridor?: Corridor, spawnY = 1): Comp
       excludeRadius: loc.excludeRadius,
       parts: partsForId(loc.id),
       ...(loc.mergeByColor ? { mergeByColor: true } : {}),
+      ...(loc.id === 'great-wheel' ? { lights: greatWheelLights() } : {}),
     };
   });
 }
@@ -348,6 +374,7 @@ const PIKE_PLACE_YAW = -2.2966; // from the corner along Pike Place (north-west)
 const SIGN_BACK_M = 12; // the corner block's front stands this far beyond the end of Pike Street
 const ARCADE_FROM_M = 18; // the arcade runs along Pike Place from here...
 const ARCADE_TO_M = 84; // ...to here
+const PIKE_WINDOW = 0x55606a; // the upper windows of the corner block and the arcade
 const ARCADE_FRONT_M = 6.2; // its shop fronts, from the middle of Pike Place (the sidewalk ends at about 5.5 m)
 
 /** The market's corner block: shop fronts and the market sign with its clock on the roof, facing +z (P14-F1-T1, card Z4 = A). */
@@ -359,7 +386,7 @@ export function pikePlaceCornerParts(): PartSpec[] {
     { kind: 'box', size: [W - 1, 3.2, 0.3], pos: [0, 1.7, 0.15], color: 0x2d3436 }, // open shop front
     { kind: 'box', size: [W + 1, 0.25, 2.4], pos: [0, 3.7, 1.2], color: 0x7a2a22 }, // awning
   ];
-  for (let i = 0; i < 6; i++) parts.push({ kind: 'box', size: [1.6, 2.2, 0.12], pos: [-W / 2 + 2 + i * 3.6, 6.2, 0.06], color: 0x55606a }); // upper windows
+  for (let i = 0; i < 6; i++) parts.push({ kind: 'box', size: [1.6, 2.2, 0.12], pos: [-W / 2 + 2 + i * 3.6, 6.2, 0.06], color: PIKE_WINDOW }); // upper windows
   for (const x of [-6.5, 6.5]) parts.push({ kind: 'box', size: [0.35, 3.6, 0.35], pos: [x, H + 1.8, -1.2], color: 0x3b3b3b }); // sign posts
   // the sign: own plain lettering of the words (no logo), red on cream, a dark frame; the clock stands on it
   parts.push({ kind: 'box', size: [15.4, 3.8, 0.5], pos: [0, H + 3.9, -1.2], color: 0x2b2b2b });
@@ -386,7 +413,7 @@ export function pikePlaceArcadeParts(length = ARCADE_TO_M - ARCADE_FROM_M): Part
   for (let i = 0; i <= posts; i++) {
     const x = -length / 2 + (i * length) / posts;
     parts.push({ kind: 'box', size: [0.22, 3.4, 0.22], pos: [x, 1.7, 0.5], color: 0x2f5d3a });
-    if (i < posts) parts.push({ kind: 'box', size: [2.4, 1.6, 0.1], pos: [x + length / posts / 2, 6.1, 0.05], color: 0x55606a }); // upper windows
+    if (i < posts) parts.push({ kind: 'box', size: [2.4, 1.6, 0.1], pos: [x + length / posts / 2, 6.1, 0.05], color: PIKE_WINDOW }); // upper windows
   }
   // produce stalls in the open front: crates of colour (off the sidewalk, which is drivable)
   for (let i = 0; i < posts; i++) {
@@ -407,14 +434,17 @@ export function createP14Landmarks(enu: Enu, corridor?: Corridor, spawnY = 1): C
   const corner = at(PIKE_STREET_YAW, -SIGN_BACK_M);
   // the arcade on the south-west side of Pike Place, its front towards the street (local +z = yaw PIKE_PLACE_YAW - 90 deg)
   const arcade = at(PIKE_PLACE_YAW, (ARCADE_FROM_M + ARCADE_TO_M) / 2, ARCADE_FRONT_M);
+  const cornerParts = pikePlaceCornerParts(), arcadeParts = pikePlaceArcadeParts();
   return [
     {
       id: 'pike-place-corner', name: 'Pike Place Market', position: { x: corner.x, y: base(j), z: corner.z },
-      rotationY: PIKE_STREET_YAW, excludeRadius: 12, parts: pikePlaceCornerParts(), mergeByColor: true,
+      rotationY: PIKE_STREET_YAW, excludeRadius: 12, parts: cornerParts, mergeByColor: true,
+      ...litPanes('pike-place-corner', panesOnWindows(cornerParts, PIKE_WINDOW)),
     },
     {
       id: 'pike-place-arcade', name: 'Pike Place Market', position: { x: arcade.x, y: base(arcade), z: arcade.z },
-      rotationY: PIKE_PLACE_YAW - Math.PI / 2, excludeRadius: 0, parts: pikePlaceArcadeParts(), mergeByColor: true,
+      rotationY: PIKE_PLACE_YAW - Math.PI / 2, excludeRadius: 0, parts: arcadeParts, mergeByColor: true,
+      ...litPanes('pike-place-arcade', panesOnWindows(arcadeParts, PIKE_WINDOW)),
     },
   ];
 }
@@ -457,6 +487,7 @@ export function createSeatacTerminal(enu: Enu, corridor?: Corridor, spawnY = 1):
   const s0 = segs[Math.floor(segs.length / 2)];
   const origin = { x: s0.mx + s0.nx * 36, z: s0.mz + s0.nz * 36 };
   const parts: PartSpec[] = [];
+  const panes: PartSpec[] = []; // P14-F5-T9: the windows of the glass front, bays of 4 m on 4 floors over the doors
   const at = (s: (typeof segs)[number], off: number): [number, number] => [s.mx + s.nx * off - origin.x, s.mz + s.nz * off - origin.z];
   for (const s of segs) {
     const L = s.L + 1.2;
@@ -464,6 +495,11 @@ export function createSeatacTerminal(enu: Enu, corridor?: Corridor, spawnY = 1):
     const [gx, gz] = at(s, SEATAC_FRONT_OFF_M + 0.6);
     parts.push({ kind: 'box', size: [L, 17, 1.2], pos: [gx, road + 8.5, gz], rot: [0, s.yaw, 0], color: 0x5f7f96 }); // glass front
     parts.push({ kind: 'box', size: [L, 0.5, 1.6], pos: [gx, road + 3.2, gz], rot: [0, s.yaw, 0], color: 0xdfe3e8 }); // door head
+    const bays = Math.floor(s.L / 4), [fx, fz] = at(s, SEATAC_FRONT_OFF_M - 0.03);
+    for (let b = 0; b < bays; b++) for (let f = 0; f < 4; f++) {
+      const along = (b + 0.5 - bays / 2) * 4;
+      panes.push({ kind: 'box', size: [3, 2, 0.04], pos: [fx + Math.cos(s.yaw) * along, road + 5.4 + f * 3.2, fz - Math.sin(s.yaw) * along], rot: [0, s.yaw, 0], color: LIT_WINDOW_COLOR });
+    }
     const [hx, hz] = at(s, SEATAC_FRONT_OFF_M + 1.2 + 22);
     parts.push({ kind: 'box', size: [L, 16, 44], pos: [hx, road + 7, hz], rot: [0, s.yaw, 0], color: 0xd9dde2 }); // hall, 1 m into the ground
     const [rx, rz] = at(s, SEATAC_FRONT_OFF_M + 1.2 + 20);
@@ -496,7 +532,7 @@ export function createSeatacTerminal(enu: Enu, corridor?: Corridor, spawnY = 1):
     gParts.push({ kind: 'box', size: [189, 1.4, 149], pos: [0, lv * 3 + 2.3 - 1, 0], color: 0x3a3d40 });
   }
   return [
-    { id: 'seatac-terminal', name: 'SeaTac Airport', position: { x: origin.x, y: baseY, z: origin.z }, excludeRadius: 70, parts, mergeByColor: true },
+    { id: 'seatac-terminal', name: 'SeaTac Airport', position: { x: origin.x, y: baseY, z: origin.z }, excludeRadius: 70, parts, mergeByColor: true, ...litPanes('seatac-terminal', panes) },
     { id: 'seatac-garage', name: 'SeaTac Airport', position: { x: garage.x, y: ground(garage.x, garage.z), z: garage.z }, excludeRadius: 85, parts: gParts, mergeByColor: true },
   ];
 }
@@ -595,8 +631,28 @@ export function createParadise(enu: Enu, corridor?: Corridor, spawnY = 1): Compo
         a = b;
       }
     }
+    // P14-F5-T9: windows on the outer faces of the cells, every second cell, on every floor
+    const panes: PartSpec[] = [];
+    const filled = (u: number, v: number): boolean => inside((u + 0.5) * C, (v + 0.5) * C);
+    const pane = (u: number, w: number, y: number, alongU: boolean): void => {
+      panes.push({ kind: 'box', size: alongU ? [C * 0.7, 1.3, 0.04] : [0.04, 1.3, C * 0.7], pos: [u * ux - w * uz, y, u * uz + w * ux], rot: [0, yaw, 0], color: LIT_WINDOW_COLOR });
+    };
+    for (let v = v0; v < v1; v++) for (let u = u0; u < u1; u++) {
+      if (!filled(u, v)) continue;
+      for (let f = 0; f < place.levels; f++) {
+        const y = f * PARADISE_FLOOR_M + 1.8;
+        if ((u - u0) % 2 === 0) {
+          if (!filled(u, v - 1)) pane((u + 0.5) * C, v * C - 0.03, y, true);
+          if (!filled(u, v + 1)) pane((u + 0.5) * C, (v + 1) * C + 0.03, y, true);
+        }
+        if ((v - v0) % 2 === 0) {
+          if (!filled(u - 1, v)) pane(u * C - 0.03, (v + 0.5) * C, y, false);
+          if (!filled(u + 1, v)) pane((u + 1) * C + 0.03, (v + 0.5) * C, y, false);
+        }
+      }
+    }
     const base = corridor ? corridor.nearestValidPose({ x: cx, y: 0, z: cz }).position.y - spawnY : 0;
     const reach = Math.max(...pts.map((q) => Math.hypot(q.x - cx, q.z - cz)));
-    return { id: place.id, name: place.name, position: { x: cx, y: base, z: cz }, excludeRadius: Math.ceil(reach) + 2, parts, mergeByColor: true };
+    return { id: place.id, name: place.name, position: { x: cx, y: base, z: cz }, excludeRadius: Math.ceil(reach) + 2, parts, mergeByColor: true, ...litPanes(place.id, panes) };
   });
 }

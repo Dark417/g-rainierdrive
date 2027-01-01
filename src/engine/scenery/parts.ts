@@ -9,6 +9,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   Object3D,
   TorusGeometry,
@@ -65,6 +66,10 @@ export interface CompoundModelSpec {
   parts: PartSpec[];
   /** Parts of one colour become one mesh (one draw call per colour); for models of many parts (P13-F5). */
   mergeByColor?: boolean;
+  /** Parts that glow at night (lit windows, light rings; P14-F5-T9): not in the model, drawn by `buildLandmarkLights`. */
+  lights?: PartSpec[];
+  /** How many windows the model has; `lights` holds the lit ones. */
+  windows?: number;
 }
 
 export interface ModelBounds {
@@ -269,6 +274,53 @@ export function buildCompoundModel(spec: CompoundModelSpec): { group: Group; dis
       for (const g of geos) g.dispose();
       for (const m of mats.values()) m.dispose();
       for (const x of extra) x.dispose();
+    },
+  };
+}
+
+/**
+ * The `lights` of the models, as one group that the view shows with the street lights (`userData.shownWith`): per
+ * model a group at the model's place, one unlit mesh per colour (P14-F5-T9).
+ */
+export function buildLandmarkLights(specs: readonly CompoundModelSpec[]): { group: Group; dispose(): void } {
+  const group = new Group();
+  group.name = 'landmark-lights';
+  group.userData = { shownWith: 'streetLights' };
+  const used: { dispose(): void }[] = [];
+  const mats = new Map<number, MeshBasicMaterial>();
+  const place = new Object3D();
+  for (const spec of specs) {
+    if (!spec.lights || spec.lights.length === 0) continue;
+    const g = new Group();
+    g.name = spec.id;
+    g.position.set(spec.position.x, spec.position.y, spec.position.z);
+    if (spec.rotationY) g.rotation.y = spec.rotationY;
+    const byColor = new Map<number, BufferGeometry[]>();
+    for (const p of spec.lights) {
+      const geo = makePartGeometry(p);
+      place.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      place.rotation.set(p.rot?.[0] ?? 0, p.rot?.[1] ?? 0, p.rot?.[2] ?? 0);
+      place.updateMatrix();
+      geo.applyMatrix4(place.matrix);
+      const list = byColor.get(p.color) ?? [];
+      list.push(geo);
+      byColor.set(p.color, list);
+    }
+    for (const [color, list] of byColor) {
+      const geo = mergeIndexed(list);
+      for (const x of list) x.dispose();
+      let mat = mats.get(color);
+      if (!mat) mats.set(color, (mat = new MeshBasicMaterial({ color })));
+      used.push(geo);
+      g.add(new Mesh(geo, mat));
+    }
+    group.add(g);
+  }
+  return {
+    group,
+    dispose() {
+      for (const x of used) x.dispose();
+      for (const m of mats.values()) m.dispose();
     },
   };
 }

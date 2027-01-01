@@ -4,6 +4,7 @@ import { intoCar, SIM_DT, type EngineContext, type LatLon, type Scene } from '..
 import { createCharacterMesh, createParagliderMesh, createTrafficMesh, type CharacterMesh, type ParagliderMesh, type TrafficMeshHandle } from '../../engine/render';
 import type { Pose, StaticBox, Vec3 } from '../../engine/sim';
 import {
+  buildLandmarkLights,
   buildLandmarksGroup,
   createFlatScenery,
   createOpenDataScenery,
@@ -609,7 +610,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         });
         const lm = buildLandmarksGroup(landmarks);
         open.addLayer(lm.group, { landmarks: landmarks.length });
-        disposeLandmarks = lm.dispose;
+        // P14-F5-T9: lit windows and light rings of the own models, shown with the street lights
+        const lmLights = buildLandmarkLights(landmarks);
+        open.addLayer(lmLights.group);
+        disposeLandmarks = () => { lm.dispose(); lmLights.dispose(); };
         scenery = open;
         void open.manifestPromise.then((m) => {
           // [south, west, north, east] of every area with near tiles; none without a cache

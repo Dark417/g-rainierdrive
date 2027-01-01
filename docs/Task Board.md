@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 155 / 168**
+**Done 156 / 168**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -197,7 +197,7 @@
   - [ ] **P13-F5** (1/2)
     - [x] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
     - [ ] `P13-F5-T2` Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop
-- [ ] **P14** (10/18)
+- [ ] **P14** (11/18)
   - [ ] **P14-F1** (2/3)
     - [x] `P14-F1-T1` Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles
     - [x] `P14-F1-T2` Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles
@@ -211,7 +211,7 @@
   - [ ] **P14-F4** (1/2)
     - [x] `P14-F4-T1` Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present
     - [ ] `P14-F4-T2` Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone
-  - [ ] **P14-F5** (5/9)
+  - [ ] **P14-F5** (6/9)
     - [x] `P14-F5-T1` Buildings on a slope: the walls go down to the lowest ground under the footprint, no flat bottom in the air (Elliott Way bluff)
     - [x] `P14-F5-T2` Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers
     - [ ] `P14-F5-T3` No dark trench between the raised sidewalk and the building bases or the terrain: a skirt from the sidewalk's outer edge down
@@ -220,4 +220,4 @@
     - [ ] `P14-F5-T6` No strip of wall hanging in the air on the Elliott Way hillside: find the object (building part with `min_height`, landmark, or terrain drawn lower than the DEM), fix that cause
     - [x] `P14-F5-T7` In the fine zones a building of 3 or more storeys, or with a commercial tag, stays flat unless its `roofShape` says pitched
     - [ ] `P14-F5-T8` Paradise Inn and the other Paradise buildings can be seen from the loop road: no generated tree between the nearest road and the front of a building
-    - [ ] `P14-F5-T9` Lit windows at night on the own models (Pike Place corner, SeaTac terminal, Paradise buildings) and a light ring on the Great Wheel; the rule and share of T4
+    - [x] `P14-F5-T9` Lit windows at night on the own models (Pike Place corner, SeaTac terminal, Paradise buildings) and a light ring on the Great Wheel; the rule and share of T4

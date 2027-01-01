@@ -279,7 +279,7 @@ const LIT_PROUD = 0.03;
 const PANE = { u0: 12 / 64, u1: 52 / 64, v0: 14 / 64, v1: 52 / 64 };
 
 /** 0..1 from a building's id and a window's place (bay round the ring, floor): the same window every time. */
-function litRoll(id: number, bay: number, floor: number): number {
+export function litRoll(id: number, bay: number, floor: number): number {
   let k = Math.imul(id | 0, 374761393) ^ Math.imul(bay, 668265263) ^ Math.imul(floor, 2246822519);
   k = Math.imul(k ^ (k >>> 13), 1274126177);
   return ((k ^ (k >>> 16)) >>> 0) / 4294967296;

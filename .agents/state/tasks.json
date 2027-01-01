@@ -2426,7 +2426,7 @@
       "id": "P14-F5-T9",
       "phase": "P14",
       "title": "Lit windows at night on the own models (Pike Place corner, SeaTac terminal, Paradise buildings) and a light ring on the Great Wheel; the rule and share of T4",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F5-T4"
       ],
@@ -2434,8 +2434,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t9",
       "check": "npx vitest run tests/unit/landmark-lights.test.ts",
-      "passes": false,
-      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31)."
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): why the own models stayed dark: the lit windows of T4 belong to the facades of OSM buildings; the models are plain `MeshLambertMaterial` parts. New optional `CompoundModelSpec.lights` (parts that glow) and `.windows` (how many windows there are), both add only; `buildLandmarkLights(specs)` (parts.ts): one group `landmark-lights` with `userData.shownWith = 'streetLights'` (the mechanism of the lamps and of T4), per model a group at its place, one `MeshBasicMaterial` mesh per colour; `buildCompoundModel` and the day models are untouched. `city-scene.ts` adds that group beside the landmarks. landmarks.ts: `litPanes(id, panes)` keeps `LIT_SHARE` of a model's windows by `litRoll` (now exported from facades.ts), seeded by the model's id; panes are boxes 0.04 m thick in `LIT_WINDOW_COLOR`. Pike Place corner and arcade: on their upper window boxes (1 of 6, 3 of 11). SeaTac terminal: the glass front in bays of 4 m on 4 floors over the doors (118 of 360). Paradise: on the outer faces of the cells, every second cell, every floor (inn 76/276, annex 79/252, visitor centre 27/96, ranger station 14/40, climbing centre 15/52). Great Wheel: two tori of light (tube 0.2 m) round the thin rings outside the rim. New tests/unit/landmark-lights.test.ts (4 tests; red before: no `lights`, no `buildLandmarkLights`): panes thin, within the model, above the base; the share within 0.08 of 0.3 over all models, the same on a second build; two rings on the wheel; the group is unlit, shown with the street lights, the day group has as many children as before. Green with great-wheel, paradise, pike-place, seatac-terminal, landmarks, landmark-clear (29 tests), typecheck. NOT seen: the pictures at night (PC): whether a Paradise pane on the lowest floor lies under snow or ground there, and how the terminal's panes look beside its mullions."
     },
     {
       "id": "P14-F4-T2",
@@ -2461,6 +2461,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 155,
+  "done": 156,
   "total": 168
 }
