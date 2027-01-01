@@ -6,6 +6,7 @@
 // FACADE_MAX_DEPTH deep (measured square to its own wall), whose open side lies flat on the wall. Bands run round the
 // outer ring only (courtyard walls stay plain); their corners are mitred, so neighbouring pieces share their edges.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, type Group, type Material } from 'three';
+import { tagShadows } from '../render';
 import { FLOOR_H, orientRing, parseBuildingColour, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
 
 export type FacadeStyle = 'glass' | 'brick' | 'wood' | 'warehouse';
@@ -630,6 +631,9 @@ export function createFacadeLayer(
       material ??= makeMaterial();
       const mesh = new Mesh(geo, material);
       mesh.name = `facades ${key}`;
+      // shadows (P10-F12, merged with `main`): a facade takes the shadow its wall takes; the wall behind it casts it
+      mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       parent.add(mesh);
       let lit: Mesh | undefined;
       if (lights && panes && panes.indices.length > 0) {

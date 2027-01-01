@@ -10,6 +10,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from 'three';
+import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, lowestGround, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
 import { FACADE_RADIUS_M, createFacadeLayer } from './facades';
@@ -488,6 +489,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           cuts,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
+          tagShadows(res.group);
           farGroup.add(res.group);
           backdrop?.setTerrain(res.group.children);
           farDispose = res.dispose;
@@ -652,6 +654,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         : new MeshLambertMaterial({ color: 0x6f8465 });
       backdrop?.tint(mat);
       const mesh = new Mesh(geo, mat);
+      mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       terrainGroup.add(mesh);
       activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
       built++;
@@ -718,6 +722,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         };
         // the walls reach under the lowest ground below the footprint: along a bluff that is lower than at its corners
         const chunk = createBuildingCellChunk(filtered, baseYOf, (b) => lowestGround(b.ring, sampleDemLocal));
+        tagShadows(chunk.group);
         facadeLayer.add(filtered, baseYOf);
         buildingsGroup.add(chunk.group);
         // parts held up above the ground (minH, e.g. a skybridge) are left out: a car passes under them
@@ -904,7 +909,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     progress,
     stats,
     addLayer(obj, counts) {
-      if (obj) root.add(obj as Group);
+      if (obj) {
+        tagShadows(obj as Group);
+        root.add(obj as Group);
+      }
       if (counts?.buildings !== undefined) buildingCount = counts.buildings;
       if (counts?.landmarks !== undefined) landmarkCount = counts.landmarks;
     },
