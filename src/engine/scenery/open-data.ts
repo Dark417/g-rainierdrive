@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
-import { createBuildingCellChunk, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { createBuildingCellChunk, lowestGround, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
 import { FACADE_RADIUS_M, createFacadeLayer } from './facades';
 import type { BackdropJson } from './backdrop';
 import type { HighHorizonJson } from './high-horizon';
@@ -236,6 +236,19 @@ export function siteCovered(before: boolean, wanted: readonly string[], active: 
   return wanted.length > 0 && (before || wanted.every((t) => active.has(t)));
 }
 
+/**
+ * P14-F5-T6: the lowest the ground can be drawn at a place, for the foot of a building's walls. Within reach of a road
+ * `buildTileGeometry` bends the terrain towards the road (flat beside it, then ROAD_BLEND m of bank), by an amount
+ * that depends on the tile's zoom; where the road lies lower than the DEM (a cut in a slope) the drawn ground is
+ * lower than the DEM, at most down to the road less ROAD_SINK.
+ */
+export function lowGroundNearRoads(demAt: (x: number, z: number) => number, roadHeight?: (x: number, z: number) => RoadHeightSample | null): (x: number, z: number) => number {
+  return (x, z) => {
+    const y = demAt(x, z), rh = roadHeight?.(x, z);
+    return rh ? Math.min(y, rh.h - ROAD_SINK) : y;
+  };
+}
+
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
 export function buildTileGeometry(
   id: TileId,
@@ -396,7 +409,12 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   root.add(terrainGroup);
   root.add(buildingsGroup);
   // P13-F4: facades of the buildings near the player, built in slices (one material, a mesh per 200 m square).
-  const facadeLayer = createFacadeLayer(buildingsGroup);
+  // P14-F5-T4: the lit windows of the facades; the view shows the group with the street lights (at night)
+  const windowLights = new Group();
+  windowLights.name = 'lit-windows';
+  windowLights.userData = { shownWith: 'streetLights' };
+  buildingsGroup.add(windowLights);
+  const facadeLayer = createFacadeLayer(buildingsGroup, undefined, undefined, windowLights);
 
   let farReady = false;
   const cuts = createCuts();
@@ -669,6 +687,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     return heightAt(x, z) ?? 0;
   };
 
+  const lowGround = lowGroundNearRoads(sampleDemLocal, opts.roadHeight);
+
   const loadBuildingCell = (cell: BuildingCellState): void => {
     if (cell.loading || cell.loaded) return;
     cell.loading = true;
@@ -693,6 +713,16 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           await Promise.all(dems);
         }
         if (disposed) return;
+        // P14-F5-T7: a building whose middle lies in a fine zone is a town building (its gable rule is stricter)
+        if (opts.toLatLon && fineBoxes.length > 0) {
+          for (const b of raw) {
+            let cx = 0, cz = 0;
+            for (let i = 0; i < b.ring.length; i += 2) { cx += b.ring[i]; cz += b.ring[i + 1]; }
+            const n = b.ring.length / 2;
+            const at = opts.toLatLon({ x: cx / n, y: 0, z: cz / n });
+            if (fineBoxes.some((f) => at.lat >= f[0] && at.lat <= f[2] && at.lon >= f[1] && at.lon <= f[3])) b.town = true;
+          }
+        }
         const filtered = opts.excludeBuilding
           ? raw.filter((b) => {
             let cx = 0, cz = 0;
@@ -715,7 +745,9 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           baseYs.set(b, y);
           return y;
         };
-        const chunk = createBuildingCellChunk(filtered, baseYOf);
+        // the walls reach under the lowest ground below the footprint: along a bluff that is lower than at its corners
+        // (P14-F5-T6: and beside a road cut into the slope, where the ground is drawn down to the road)
+        const chunk = createBuildingCellChunk(filtered, baseYOf, (b) => lowestGround(b.ring, lowGround));
         tagShadows(chunk.group);
         facadeLayer.add(filtered, baseYOf);
         buildingsGroup.add(chunk.group);

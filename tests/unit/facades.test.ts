@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { Group, MeshLambertMaterial } from 'three';
 import {
-  FACADE_MAX_DEPTH, FACADE_STYLES, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
-  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, type BuildingInput, type ExtrudedGeometryData, type FacadeTile,
+  FACADE_MAX_DEPTH, FACADE_STYLES, LIT_SHARE, appendLitWindows, buildBuildingChunkData, buildFacadeData, createFacadeBuilder, createFacadeLayer,
+  GABLE_MAX_H, facadeStyle, gableRing, indexFacadeTiles, parseBuildingColour, resolveBuildingHeight, type BuildingInput,
+  type ExtrudedGeometryData, type FacadeTile,
 } from '../../src/engine/scenery';
+import { buildingTags } from '../../tools/lib/scenery-plan';
 
 const rect = (x: number, z: number, w: number, d: number): number[] => [x, z, x + w, z, x + w, z + d, x, z + d];
 
@@ -133,6 +135,10 @@ describe('facades (P13-F4-T1)', () => {
     { name: '4 corners, concave (dart)', b: { id: 24, h: 7, kind: 'house', ring: [0, 0, 10, 0, 3, 3, 0, 10] }, gable: false },
     { name: '5 corners', b: { id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8] }, gable: false },
     { name: 'a square with a hole', b: { id: 26, h: 7, kind: 'house', ring: rect(0, 0, 20, 20), holes: [rect(8, 8, 4, 4)] }, gable: false },
+    // P14-F5-T5: a wide low block stays flat, unless its tag says pitched
+    { name: 'wide low block 30 x 50, 6 m', b: { id: 28, h: 6, kind: 'commercial', ring: rect(0, 0, 30, 50) }, gable: false },
+    { name: 'long shed 12 x 60', b: { id: 29, h: 6, kind: 'yes', ring: rect(0, 0, 12, 60) }, gable: true },
+    { name: 'wide block 30 x 50 tagged gabled', b: { id: 30, h: 6, kind: 'commercial', ring: rect(0, 0, 30, 50), roofShape: 'gabled' }, gable: true },
     { name: '4 corners and a straight one (5 points)', b: { id: 27, h: 7, kind: 'house', ring: [0, 0, 5, 0, 10, 0, 10, 8, 0, 8] }, gable: true },
   ];
   const ringArea = (r: number[]): number => {
@@ -249,5 +255,191 @@ describe('facades (P13-F4-T1)', () => {
     expect(layer.stats().tiles).toBe(0);
     expect(parent.children.length).toBe(0);
     layer.dispose();
+  });
+});
+
+// P14-F5-T4: at night a fixed share of every building's windows is lit, chosen by its OSM id.
+describe('lit windows (P14-F5-T4)', () => {
+  const tower: BuildingInput = { id: 9001, h: 64, kind: 'office', ring: rect(0, 0, 30, 24) };
+  const lit = (b: BuildingInput, baseY = 0) => { const L = { pos: [] as number[], idx: [] as number[] }; return { ...appendLitWindows(b, baseY, L), L }; };
+
+  it('20 to 45 % of the windows of every building with a window skin are lit; a warehouse or a hut has none', () => {
+    let windows = 0, on = 0, big = 0;
+    for (const { name, b } of FOOTPRINTS) {
+      const r = lit(b);
+      if (facadeStyle(b) === 'warehouse') { expect(r.windows, name).toBe(0); continue; }
+      windows += r.windows;
+      on += r.lit;
+      if (r.windows < 200) continue; // a share of few windows says little: those count in the sum
+      big++;
+      expect(r.lit / r.windows, `${name}: ${r.lit} of ${r.windows}`).toBeGreaterThanOrEqual(0.2);
+      expect(r.lit / r.windows, `${name}: ${r.lit} of ${r.windows}`).toBeLessThanOrEqual(0.45);
+    }
+    expect(big).toBeGreaterThanOrEqual(1);
+    expect(windows).toBeGreaterThan(500);
+    expect(on / windows).toBeGreaterThanOrEqual(0.2);
+    expect(on / windows).toBeLessThanOrEqual(0.45);
+    const t = lit(tower);
+    expect(t.windows).toBeGreaterThan(800);
+    expect(Math.abs(t.lit / t.windows - LIT_SHARE)).toBeLessThan(0.05);
+    expect(t.L.pos.length).toBe(t.lit * 12);
+    expect(t.L.idx.length).toBe(t.lit * 6);
+    expect(lit({ id: 5, h: 2, kind: 'yes', ring: rect(0, 0, 4, 4) }).windows).toBe(0);
+  });
+
+  it('the same id lights the same windows every time, another id others', () => {
+    expect(lit(tower).L.pos).toEqual(lit(tower).L.pos);
+    const other = lit({ ...tower, id: 9002 });
+    expect(other.windows).toBe(lit(tower).windows);
+    expect(other.L.pos).not.toEqual(lit(tower).L.pos);
+  });
+
+  it('a lit pane lies on its wall, just in front of the window skin, inside the skin\'s height, facing out', () => {
+    const baseY = 7;
+    const { L } = lit(tower, baseY);
+    for (let q = 0; q < L.pos.length; q += 12) {
+      const xs = [0, 3, 6, 9].map((k) => L.pos[q + k]), ys = [0, 3, 6, 9].map((k) => L.pos[q + k + 1]), zs = [0, 3, 6, 9].map((k) => L.pos[q + k + 2]);
+      // outside the footprint by the skin's depth and a little more: 0.04 + 0.03 m
+      const out = Math.max(-Math.min(...xs), Math.max(...xs) - 30, -Math.min(...zs), Math.max(...zs) - 24);
+      expect(out).toBeCloseTo(0.07, 6);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(baseY + 3.2); // above the shop floor
+      expect(Math.max(...ys)).toBeLessThanOrEqual(baseY + 64 - 0.6); // under the roof edge
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(3.2 * (52 - 14) / 64, 6);
+      // winding: the geometric normal points away from the building's middle
+      const i = (q / 12) * 6, [a, b, c] = [L.idx[i], L.idx[i + 1], L.idx[i + 2]].map((v) => [L.pos[v * 3], L.pos[v * 3 + 1], L.pos[v * 3 + 2]]);
+      const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      expect(nx * (a[0] - 15) + nz * (a[2] - 12)).toBeGreaterThan(0);
+    }
+  });
+
+  it('by day nothing changes: the facade data is what it was; the layer puts the panes in the night group only', () => {
+    const builder = createFacadeBuilder([tower], () => 0);
+    while (!builder.step(1000)) { /* one slice is enough */ }
+    expect(Buffer.from(builder.data().positions.buffer).equals(Buffer.from(buildFacadeData([tower], () => 0).positions.buffer))).toBe(true);
+    expect(builder.lit().indices.length).toBe(lit(tower).lit * 6);
+    const parent = new Group(), lights = new Group();
+    const layer = createFacadeLayer(parent, undefined, () => new MeshLambertMaterial(), lights);
+    layer.add([tower], () => 0);
+    for (let f = 0; f < 50 && layer.stats().tiles < 1; f++) layer.update(15, 12);
+    expect(parent.children.length).toBe(1);
+    expect(lights.children.length).toBe(1);
+    layer.update(5000, 5000);
+    expect(lights.children.length).toBe(0);
+    layer.dispose();
+  });
+});
+
+// P14-F4-T1 (card Z3 = B): the cache may carry `roofShape`, `material`, `colour` (OSM `roof:shape`,
+// `building:material`, `building:colour`). Without them the output stays bit for bit what it was before.
+describe('building tags (P14-F4-T1)', () => {
+  const HOUSES: BuildingInput[] = [
+    { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) },
+    { id: 21, h: 12, kind: 'yes', ring: [0, 0, 2, 9, 12, 10, 14, -1] },
+    { id: 23, h: 15, kind: 'house', ring: rect(0, 0, 10, 8) },
+    { id: 28, h: 5, kind: 'yes', ring: rect(40, 0, 6, 9) },
+  ];
+  const OLD = [...FOOTPRINTS.map((f) => f.b), ...HOUSES];
+  /** FNV-1a over the bytes of every array of the geometry. */
+  const hash = (g: ExtrudedGeometryData): string => {
+    let h = 0x811c9dc5;
+    for (const a of [g.positions, g.normals, g.uvs, g.colors, g.indices]) {
+      const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0;
+    }
+    return h.toString(16);
+  };
+  const baseY = (b: BuildingInput): number => 3 + (b.id % 3);
+
+  it('an old cache (no tag fields) draws exactly what it drew before the tags', () => {
+    // Recorded on claude/p14-f1-zones@9dd0623, before the tags existed.
+    expect(hash(buildFacadeData(OLD, baseY))).toBe('86c575dc');
+    expect(hash(buildBuildingChunkData(OLD, baseY))).toBe('1afd9672');
+  });
+
+  /** Triangles that lie above the flat roof (a gable). */
+  const above = (b: BuildingInput): number => {
+    const g = buildFacadeData([b], () => 0);
+    const top = resolveBuildingHeight(b) + 1e-4;
+    let n = 0;
+    for (let t = 0; t < g.indices.length; t += 3) if ([0, 1, 2].some((k) => vtx(g, g.indices[t + k])[1] > top)) n++;
+    return n;
+  };
+  const house: BuildingInput = { id: 20, h: 7, kind: 'house', ring: rect(0, 0, 10, 8) };
+
+  it('roof:shape=flat: a small house that would get a gable stays flat; gabled or hipped get one, also over 12 m', () => {
+    expect(gableRing(house)).not.toBeNull();
+    expect(above(house)).toBeGreaterThan(0);
+    expect(gableRing({ ...house, roofShape: 'flat' })).toBeNull();
+    expect(above({ ...house, roofShape: 'flat' })).toBe(0);
+    expect(gableRing({ ...house, roofShape: 'skillion' })).toBeNull();
+    expect(above({ ...house, roofShape: 'gabled' })).toBe(above(house));
+    expect(gableRing({ ...house, roofShape: 'hipped' })).not.toBeNull();
+    const tall: BuildingInput = { ...house, h: 15 };
+    expect(gableRing(tall)).toBeNull();
+    expect(gableRing({ ...tall, roofShape: 'gabled' })).not.toBeNull();
+    // The shape tag never makes a gable on a footprint that cannot carry one.
+    expect(gableRing({ id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8], roofShape: 'gabled' })).toBeNull();
+  });
+
+  it('fine zones (P14-F5-T7): 3 storeys or more, or a commercial kind, stay flat; a tagged pitched roof and a low house keep the gable', () => {
+    const three: BuildingInput = { id: 40, h: 9.6, kind: 'yes', ring: rect(0, 0, 10, 8) };
+    // outside the fine zones nothing changes
+    expect(gableRing(three)).not.toBeNull();
+    expect(gableRing({ ...three, town: true })).toBeNull();
+    expect(above({ ...three, town: true })).toBe(0);
+    // an untagged building (9 m by default) counts as 3 storeys; a house of 2 storeys keeps its gable
+    expect(gableRing({ id: 41, kind: 'yes', ring: rect(0, 0, 10, 8), town: true })).toBeNull();
+    expect(gableRing({ ...house, town: true })).not.toBeNull();
+    expect(above({ ...house, town: true })).toBe(above(house));
+    // a low shop stays flat in a fine zone, and has a gable outside
+    const shop: BuildingInput = { id: 42, h: 6, kind: 'retail', ring: rect(0, 0, 10, 8) };
+    expect(gableRing(shop)).not.toBeNull();
+    expect(gableRing({ ...shop, town: true })).toBeNull();
+    // the tag wins
+    expect(gableRing({ ...three, town: true, roofShape: 'gabled' })).not.toBeNull();
+    expect(gableRing({ ...shop, town: true, roofShape: 'hipped' })).not.toBeNull();
+  });
+
+  it('building:colour: the walls and the window skin take that colour; a bad value keeps the old look', () => {
+    const block: BuildingInput = { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) };
+    const want = parseBuildingColour('#336699')!;
+    expect(want).not.toBeNull();
+    const has = (g: ExtrudedGeometryData, c: number[]): number => {
+      let n = 0;
+      for (let i = 0; i < g.colors.length; i += 3) {
+        if (Math.abs(g.colors[i] - c[0]) < 1e-6 && Math.abs(g.colors[i + 1] - c[1]) < 1e-6 && Math.abs(g.colors[i + 2] - c[2]) < 1e-6) n++;
+      }
+      return n;
+    };
+    const tagged = { ...block, colour: '#336699' };
+    expect(has(buildFacadeData([block], () => 0), want)).toBe(0);
+    expect(has(buildFacadeData([tagged], () => 0), want)).toBeGreaterThan(0);
+    expect(has(buildBuildingChunkData([block], () => 0), want)).toBe(0);
+    expect(has(buildBuildingChunkData([tagged], () => 0), want)).toBeGreaterThan(0);
+    // The geometry stays the same; only colours change.
+    expect(Array.from(buildFacadeData([tagged], () => 0).positions)).toEqual(Array.from(buildFacadeData([block], () => 0).positions));
+    expect(parseBuildingColour('light_grey')).toEqual(parseBuildingColour('#d3d3d3'));
+    expect(parseBuildingColour('#abc')).toEqual(parseBuildingColour('#aabbcc'));
+    for (const bad of ['', 'brickish', '#12345', 'rgb(1,2,3)']) {
+      expect(parseBuildingColour(bad)).toBeNull();
+      expect(hash(buildFacadeData([{ ...block, colour: bad }], () => 0))).toBe(hash(buildFacadeData([block], () => 0)));
+    }
+  });
+
+  it('building:material picks the style when it names one, else the old rule', () => {
+    const block: BuildingInput = { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) };
+    expect(facadeStyle(block)).toBe('brick');
+    expect(facadeStyle({ ...block, material: 'glass' })).toBe('glass');
+    expect(facadeStyle({ ...block, material: 'wood' })).toBe('wood');
+    expect(facadeStyle({ ...block, material: 'metal' })).toBe('warehouse');
+    expect(facadeStyle({ ...block, material: 'concrete' })).toBe('brick');
+  });
+
+  it('the fetch keeps only the tags a way has, trimmed and lower case', () => {
+    expect(buildingTags(undefined)).toEqual({});
+    expect(buildingTags({ building: 'yes', height: '12' })).toEqual({});
+    expect(buildingTags({ 'roof:shape': ' Gabled ', 'building:material': 'brick', 'building:colour': '#AA3300', 'roof:colour': 'red' }))
+      .toEqual({ roofShape: 'gabled', material: 'brick', colour: '#aa3300' });
+    expect(buildingTags({ 'roof:shape': '  ' })).toEqual({});
   });
 });

@@ -34,6 +34,7 @@
 - Cloud container: run locked acceptance tests with `--testTimeout=600000 --maxWorkers=2`, alone: each worker needs about 2 GB of the 8, and a killed worker looks like a red or missing test.
 - Two scheduled cloud runs can be on one lane at once (each up to 2 h, started hourly): `git fetch` before every commit, and push a Progress line before a long check (2026-12-16: the same task was done twice).
 - Cloud container: Playwright 1.65 wants chromium 1255 but `/opt/pw-browsers` has 1243; e2e runs with `PLAYWRIGHT_BROWSERS_PATH` set to a scratch folder of symlinks `*-1255 -> /opt/pw-browsers/*-1243` (never reinstall Playwright).
+- `tests/e2e/light.spec.ts` "shadows" (from PR #27) is red in the cloud on `main` too: SwiftShader gives a contrast of 4.99 where over 5 is wanted (2026-12-31); one browser test beside a vitest acceptance run kills a process for lack of memory.
 
 ## Commands That Work
 

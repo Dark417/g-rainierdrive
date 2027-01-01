@@ -6,12 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { createEnu } from '../src/engine/geo';
 import type { LoopRoadsJson } from '../src/engine/world/roadgraph';
 import { CACHE_DIR, USER_AGENT, cachePath, mapLimit, tileBounds } from './lib/tiles';
-import { buildingHeights, planScenery, type Bbox, type SceneryAreasConfig, type TileCoord } from './lib/scenery-plan';
+import { buildingHeights, buildingTags, planScenery, type Bbox, type SceneryAreasConfig, type TileCoord } from './lib/scenery-plan';
 import { buildMultipolygons } from './lib/multipolygon';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const CONCURRENCY = 8;
+const REFETCH_BUILDINGS = process.env.RD_REFETCH_BUILDINGS === '1';
 
 const terrainUrl = (z: number, x: number, y: number) =>
   `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
@@ -118,6 +119,10 @@ export interface CachedBuilding {
   ring: number[]; // [x0, z0, x1, z1, ...] in local metres (1 decimal)
   holes?: number[][];
   kind: string;
+  /** P14-F4-T1: present only when the OSM way has the tag. */
+  roofShape?: string;
+  material?: string;
+  colour?: string;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -189,16 +194,25 @@ async function main(): Promise<void> {
     const nw = enu.toLocal({ lat: cell.bbox[2], lon: cell.bbox[1] });
     const se = enu.toLocal({ lat: cell.bbox[0], lon: cell.bbox[3] });
     const bounds: [number, number, number, number] = [r1(Math.min(nw.x, se.x)), r1(Math.max(nw.x, se.x)), r1(Math.min(nw.z, se.z)), r1(Math.max(nw.z, se.z))];
-    if (existsSync(file)) {
+    const keepCached = (): void => {
       const existing = JSON.parse(readFileSync(file, 'utf8')) as CachedBuilding[];
       const sz = statSync(file).size;
       buildingBytes += sz;
       totalBuildings += existing.length;
       buildingFiles.push({ file: `buildings/${cell.id}.json`, count: existing.length, bounds });
       console.log(`  buildings ${i + 1}/${plan.buildingCells.length} (${cell.id}): cached (${existing.length} buildings)`);
+    };
+    // RD_REFETCH_BUILDINGS=1 (P14-F4-T1): fetch cached cells again, for the tag fields; a failed cell keeps its old file.
+    if (existsSync(file) && !REFETCH_BUILDINGS) {
+      keepCached();
       continue;
     }
     const els = await queryOverpass(cell.bbox);
+    if (!els && existsSync(file)) {
+      console.error(`  buildings ${i + 1}/${plan.buildingCells.length} (${cell.id}): refetch FAILED, old file kept`);
+      keepCached();
+      continue;
+    }
     if (!els) {
       buildingMissing.push(`buildings/${cell.id}.json`);
       console.error(`  buildings ${i + 1}/${plan.buildingCells.length} (${cell.id}): FAILED`);
@@ -210,6 +224,7 @@ async function main(): Promise<void> {
       if (seen.has(el.id)) continue;
       seen.add(el.id);
       const { h, minH, kind } = buildingHeights(el.tags);
+      const tagFields = buildingTags(el.tags);
       const polys: { outer: number[]; holes: number[][] }[] = [];
       if (el.type === 'way' && el.geometry && el.geometry.length >= 3) {
         polys.push({ outer: toRing(el.geometry, (p) => enu.toLocal(p)), holes: [] });
@@ -232,6 +247,7 @@ async function main(): Promise<void> {
         // Further outers of one relation get a derived id, unique within the cell file.
         const b: CachedBuilding = { id: pi === 0 ? el.id : el.id * 100 + pi, h, minH, ring: outer, kind };
         if (holes.length) b.holes = holes;
+        Object.assign(b, tagFields);
         list.push(b);
       });
     }

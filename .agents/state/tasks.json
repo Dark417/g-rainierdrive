@@ -2181,8 +2181,286 @@
       "check": "npm run playtest",
       "passes": false,
       "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P14-F1-T1",
+      "phase": "P14",
+      "title": "Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles",
+      "status": "done",
+      "depends": [
+        "P13-F5-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t1",
+      "check": "npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts",
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `createP14Landmarks` (add only, `landmarks.ts`; drawn with the other landmarks in `city-scene.ts`): `pike-place-corner` 12 m beyond the end of Pike Street (corner 47.60867, -122.34054 from the road data), facing up Pike Street (yaw 2.013): a 22 x 14 x 9 m block, shop front and awning, the sign 'PUBLIC MARKET / CENTER' (red on cream, canvas lettering, no logo) on two posts, the clock on top; `pike-place-arcade` 66 m along the south-west side of Pike Place (18 to 84 m from the corner), front 6.2 m from the middle (the drivable sidewalk ends at about 5.5 m), green awning 3.5 m up over the sidewalk, posts and crates off it. `BoxPart.text` (optional, add only, `parts.ts`): words on the +z face, a canvas texture, own mesh; nothing in Node. Both models `mergeByColor`. pike-place.test.ts 6/6; landmarks, landmark-clear, space-needle unchanged and green (16/16 with it). NOT seen: no picture in the cloud (P14-F1-T3); real OSM boxes of the market may stand in front of the arcade (it excludes none), the PC pictures will show."
+    },
+    {
+      "id": "P14-F1-T2",
+      "phase": "P14",
+      "title": "Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles",
+      "status": "done",
+      "depends": [
+        "P14-F1-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t2",
+      "check": "npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts",
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `greatWheelParts` 25 -> 227 parts, 8,484 triangles, 10 meshes (`mergeByColor` on the great-wheel location): two rims 1.8 m apart tied across at every spoke, an inner ring, 42 paired spokes (from each hub end, z +-3 m, to its own rim), 42 glass gondolas with white roofs 26 m from the hub (inside the 26.5 m rim, lowest one above the deck), a light ring just outside each rim (pale blue; plain Lambert colour, it does not glow at night: light is P10-F12), boarding platform and roof, cross braces on the A-frames. Same hub (30.5 m), rim, place and rotation. great-wheel.test.ts 3/3, landmarks.test.ts unchanged 5/5."
+    },
+    {
+      "id": "P14-F1-T3",
+      "phase": "P14",
+      "title": "Downtown and Pike Place pictures at noon, dusk and night (needs PC: landmarks are a layer of the scenery cache)",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P14-F1",
+      "spec": "docs/Tasks.md#p14-f1-t3",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F2-T1",
+      "phase": "P14",
+      "title": "SeaTac terminal: glass front, parking garage, drop-off road canopy at least 5 m above the road; OSM boxes under it left out",
+      "status": "done",
+      "depends": [
+        "P14-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P14-F2",
+      "spec": "docs/Tasks.md#p14-f2-t1",
+      "check": "npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts",
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). | 2026-12-29 cloud: `createSeatacTerminal` (add only, `landmarks.ts`; drawn in `city-scene.ts`). From the road data: Air Cargo Road runs along the front, Departures Drive (the drop-off) 12 to 16 m east of it, both bend round the garage. `seatac-terminal`: 11 segments along Air Cargo Road (12 points, 47.4448 to 47.4423): glass front 17 m high 6.5 m from the road's middle, door head, hall 44 m deep, overhanging roof, mullions; canopy from the glass over Air Cargo Road and Departures Drive to 2 m past its far edge, its underside 6.5 m (`SEATAC_CANOPY_CLEAR_M`) over the highest road under it (Arrivals Drive next to it is 2 m higher, so the height is sampled, not taken from the front road), a blue edge band. 88 parts. `seatac-garage`: 190 x 150 m, 8 levels of concrete bands and dark openings, inside the bend (47.4435, -122.299). Exclusion discs 70 and 85 m. seatac-terminal.test.ts 5/5 (canopy: 534 of 891 samples over a road, least clearance 6.50 m; no other part within 5 m over a road); landmarks, pike-place unchanged. Road walls are at most 3 m (corridor.ts), so the car passes under. NOT seen: whether the OSM terminal polygon's centroid falls in the 70 m disc (no building data in the cloud): the PC pictures (P14-F2-T2) will show a doubled terminal if not; the real terminal's piers and the curved roof are not modelled."
+    },
+    {
+      "id": "P14-F2-T2",
+      "phase": "P14",
+      "title": "SeaTac pictures at noon, dusk and night (needs PC)",
+      "status": "todo",
+      "depends": [
+        "P14-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F2",
+      "spec": "docs/Tasks.md#p14-f2-t2",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F3-T1",
+      "phase": "P14",
+      "title": "Paradise: Paradise Inn and the visitor centre at their real places, snow on the roofs; no model on the road",
+      "status": "done",
+      "depends": [
+        "P14-F2-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F3",
+      "spec": "docs/Tasks.md#p14-f3-t1",
+      "check": "npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts",
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-29 23:55 (cloud): blocked, needs PC (OSM building data in data/cache/). Web sources checked: visitor centre agrees within 25 m (GNIS via topoquest.com 46.784553,-121.740650; waymarking.com 46.78433,-121.74070), but the inn does not: NRIS (historypointer.com) 46.784981,-121.732642, aroundus.com 46.78669,-121.73375, earlier guess 46.7860,-121.7350 (on service road 5351): about 200 m apart, so 'real place' and the 50-150 m check from the route end (46.786000,-121.736037) cannot be met reliably. PC: read the two building footprints from the OSM cache, then the task is cloud-ready. | 2026-12-31 cloud (03:55 UTC run): unblocked by the five OSM outlines in the inbox (2026-12-31 21:25). `createParadise` (add only, `landmarks.ts`; drawn in `city-scene.ts`): Paradise Inn (3 levels), its annex (6), Jackson Visitor Center (2), ranger station (2), climbing centre (2), one model each at the outline's middle. An outline is filled with cells (1.5 m, a small building 0.7 m) along its longest side: one wall box per run of cells, 3.2 m a level, 8 m down under the base; the roof steps up 0.73 m per metre from the eaves inwards for at most 4 cells, in the terrain's snow colour (`PARADISE_SNOW` 0xf4f7fc, as `far.ts`). 570 parts, 6,840 triangles in all, 2 meshes a model. paradise.test.ts 5/5: the hero route ends 146 m from the inn's nearest wall (the inn's middle is 192 m away; the check is 50 to 150 m) and 30 m from the visitor centre; no part over a road; landmarks, landmark-clear, seatac-terminal, boundaries unchanged green. NOT seen: the base is the height of the nearest road (the inn stands 123 m from it, the road data has no road to its door), so on the real terrain a building may stand too high or too low by some metres; the 8 m of wall under the base hide a gap, not a burial. The PC pictures (P14-F3-T2) show it."
+    },
+    {
+      "id": "P14-F3-T2",
+      "phase": "P14",
+      "title": "Paradise pictures at noon, dusk and night (needs PC)",
+      "status": "todo",
+      "depends": [
+        "P14-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F3",
+      "spec": "docs/Tasks.md#p14-f3-t2",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55)."
+    },
+    {
+      "id": "P14-F4-T1",
+      "phase": "P14",
+      "title": "Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present",
+      "status": "done",
+      "depends": [
+        "P13-F4-T2"
+      ],
+      "tier": "hard",
+      "group": "P14-F4",
+      "spec": "docs/Tasks.md#p14-f4-t1",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30 (cloud): code done: `buildingTags()` in tools/lib/scenery-plan.ts, optional fields in BuildingInput / CachedBuilding, gable / style / colour use them (decision row 2026-12-30); facades.test.ts +5 tests, the old-cache golden hash recorded before the change (86c575dc facades, 1afd9672 walls). Left for the PC: `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (Overpass, all building cells again), then look at the zones; done as the first step of P14-F4-T2."
+    },
+    {
+      "id": "P14-F5-T1",
+      "phase": "P14",
+      "title": "Buildings on a slope: the walls go down to the lowest ground under the footprint, no flat bottom in the air (Elliott Way bluff)",
+      "status": "done",
+      "depends": [
+        "P14-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t1",
+      "check": "npx vitest run tests/unit/buildings.test.ts",
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): found: the base of a building already was the lowest DEM height at its corners, with 2 m of wall under it; the flat bottom shows where the ground along a wall or inside the footprint lies lower than at every corner (a bluff crossing the building). New `lowestGround(ring, groundAt, step = 4)` (buildings.ts, exported): corners, every 4 m along the walls and inside; the step grows so that at most about 300 places are asked (100 x 80 m: under 400 calls; 600 x 500 m too). `appendBuilding`, `extrudeBuilding`, `buildBuildingChunkData`, `createBuildingCellChunk` take an optional foot height (add only): where it is lower than the base the walls start 2 m under it; the roof, the facades and the collision boxes stay on the base; wall v = 0 stays at the old foot, so windows do not move. `open-data.ts` passes `lowestGround(b.ring, sampleDemLocal)`. Test first (buildings.test.ts, 2 new): a gully 9 m deep across a 22 x 16 m building: every wall's foot under the ground along it (with the old two-argument call the foot is at -2 m, 7 m above the gully's floor); level ground: positions and uvs the same bit for bit. buildings 4/4, facades 29/29 (golden hash unchanged), the 8 building and scenery test files 37/37, typecheck. NOT seen: whether the drawn terrain there matches the DEM sample (PC pictures); cost on the PC of up to 300 samples a building (a cell of 300 buildings: at most 90,000 bilinear samples once per cell load)."
+    },
+    {
+      "id": "P14-F5-T2",
+      "phase": "P14",
+      "title": "Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers",
+      "status": "done",
+      "depends": [
+        "P14-F5-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t2",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): causes found: (1) street trees stood 12 m apart from `free0 + 6`, furniture 24 m apart from 12, so on streets whose first junction clearance is 6 mod 12 a tree and a bus shelter shared a place; crowns were 2.6 to 4.2 m wide a half at 0.4 m behind the sidewalk; (2) the building rule knew only the landmarks (the OSM buildings load after the trees of a place are made); (3) firs and cedars stood from 2.5 m behind a sidewalk (`treeClear`). Changes: `street-furniture.ts`: compact crowns (maple, oak 7 to 10 m high, radius 0.24 of it; cherry 5.5 to 7.5 m, 0.3), building clearance = the crown radius (at least 1 m), new option `obstacles` and `streetTreeObstacles(furniture, lamps)` (bus shelter as a 2.5 m disc, lamp post 0.3 m), `createFootprintIndex` (outlines by 50 m square; inside or within r of a wall); `trees.ts`: `TREE_CROWN_FROM` (maple, oak 0.36, cherry 0.42 of the height: trunk bare for 2.3 m or more), tiers raised to match; `forest.ts`: `forest(..., town)` keeps conifers `TOWN_CONIFER_BACK_M` = 6 m behind a town sidewalk; `city-scene.ts`: lamp and furniture finders shared with the tree rule, building outlines from `onBuildings` filter the street trees when drawn (trees are drawn again when a cell of buildings arrives). The sequence of random numbers per place is unchanged, so rows stay where they were. Tests first (street-furniture.test.ts, 3 new): under the old rules red (crown 2.70 m > 2.5; a cedar 2.96 m behind the sidewalk of South Massachusetts Street), green after: round the Space Needle, Pike Place and the stadiums no crown reaches a bus stop, lamp post or building; 16,950 conifers from the Needle to SeaTac, none within 6 m of a town sidewalk (6,870 pairs within 20 m checked). street-furniture 13/13, trees, forest-above, street-lamps, boundaries green. Card \"street trees and buildings\" = A (recommended, decisions.md). NOT seen: with real buildings how many trees are left downtown (no building data in the cloud); signs other than road signs (street name plates) are not in the rule."
+    },
+    {
+      "id": "P14-F5-T3",
+      "phase": "P14",
+      "title": "No dark trench between the raised sidewalk and the building bases or the terrain: a skirt from the sidewalk's outer edge down",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T2"
+      ],
+      "tier": "hard",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t3",
+      "check": "npx vitest run tests/unit/sidewalk.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): not started on purpose. The skirt is built where a road chunk's strip is drawn (`onLoad` in `city-scene.ts`, `splitStrip`): the hot path P15-F1 (lane `claude/p15-f1-stalls`, T4) is making lighter, and `sidewalk.ts` is claimed by that lane. Do it after PR #31; first find the cause with one picture from below (sidewalk against terrain, or against a building's base: T1 now takes walls 2 m under the lowest ground). Tried in the same run and thrown away: a skirt from the open edges of the strip's triangles, made where the chunk is drawn. At the Space Needle the town strip has 42,458 triangles; its pieces overlap and do not share corners, so 33,172 edges count as open, 3,279 edges with nothing drivable beyond them still got no wall, and the pass took 130 ms. The outline that is right already exists: the region's wall segments (`region().walls`, `wallY`) stand at the sidewalk's outer edge. So build the skirt from those walls in the chunk's build steps (P15-F1's `regionSteps`), only where the curb rises, and carry it in `RoadChunkData` (add only); check: every wall segment behind a raised sidewalk has a band from the sidewalk's top to 1.5 m under it."
+    },
+    {
+      "id": "P14-F5-T4",
+      "phase": "P14",
+      "title": "Lit windows at night: a fixed share of the windows of every building, seeded by its OSM id",
+      "status": "done",
+      "depends": [
+        "P14-F5-T3"
+      ],
+      "tier": "hard",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t4",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): why every window was black: the windows are one repeating texture on the facade's skin, lit only by the scene's light. New `appendLitWindows(b, baseY, buffers)` (facades.ts): a window is a whole bay of the skin on one wall (the pane of the texture: 12..52 of 64 across, 14..52 up); `LIT_SHARE` = 0.3 of them get a quad 0.03 m in front of the skin, chosen by a hash of the OSM id, the bay round the ring and the floor. `createFacadeBuilder` collects them beside the facade (`lit()`), `createFacadeLayer(parent, tileM, makeMaterial, lights?)` puts one mesh per 200 m square (one `MeshBasicMaterial`, warm 0xffd28a) into `lights`; `open-data.ts` makes that group with `userData.shownWith = 'streetLights'`, so the view shows it when the street lights are on and hides it by day (the mechanism of the lamps). No shader change, the facade data is untouched. Tests first (facades.test.ts, 4 new; before: no lit panes at all): a 30 x 24 x 64 m office has over 800 windows, 30 % +- 5 lit; all test footprints together 20 to 45 %; the same id the same panes, another id others; every pane 0.07 m outside its wall, above the shop floor, under the roof edge, facing out; the builder's facade positions equal `buildFacadeData` bit for bit; the layer adds and drops the pane mesh with its square. facades 33/33 (both golden hashes unchanged), boundaries, open-data-terrain green, typecheck. NOT seen: the look at night and the cost on the PC (a tower of 800 windows adds about 480 triangles at night; downtown within 600 m maybe 100,000): P14-F4-T2 measures 25 ms there."
+    },
+    {
+      "id": "P14-F5-T5",
+      "phase": "P14",
+      "title": "Gable roofs only on narrow footprints: a wide low block stays flat unless its `roofShape` tag says pitched",
+      "status": "done",
+      "depends": [
+        "P14-F5-T4"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t5",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): `gableRing` (facades.ts): without a `roofShape` tag the shorter pair of walls must be at most `GABLE_MAX_WIDTH` = 12 m (mean of the two); with a pitched tag any size, as before. Test first: 'wide low block 30 x 50, 6 m stays flat' was red (it got a 4 m gable), green after; a 12 x 60 shed keeps its gable, a 30 x 50 block tagged `gabled` too. facades.test.ts 29/29 (the golden hash of the old facades unchanged), buildings 2/2, typecheck. NOT seen: the pictures (PC)."
+    },
+    {
+      "id": "P14-F5-T6",
+      "phase": "P14",
+      "title": "No strip of wall hanging in the air on the Elliott Way hillside: find the object (building part with `min_height`, landmark, or terrain drawn lower than the DEM), fix that cause",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T1"
+      ],
+      "tier": "hard",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t6",
+      "check": "npx vitest run tests/unit/buildings.test.ts",
+      "passes": false,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): NOT done, one cause fixed. The object could not be found in the cloud: no building cache, no DEM tiles and no pictures there, so which building hangs at Elliott Way is not known. Of the three candidates of the inbox entry the third holds in the code: `buildTileGeometry` bends the drawn terrain to the road within the road's half width + 1.5 grid steps + 40 m (`ROAD_BLEND`), down to the road less 0.3 m, while a building's base and the `lowestGround` of T1 asked the raw DEM (`sampleDemLocal`). Beside a road cut into a slope the ground is drawn up to the whole cut lower than the DEM, and the 2 m of wall under the base end in the air. Fix: `lowGroundNearRoads(demAt, roadHeight)` (open-data.ts, exported): the DEM, and within reach of a road at most the road less `ROAD_SINK`; `open-data.ts` gives it to `lowestGround` for the foot of the walls. Base, roof, facades and collision boxes unchanged; deeper walls only where a road lies lower than the land. Test first (buildings.test.ts, 1 new, red before): a plateau at 30 m, a road cut at 10 m, a z17 tile built with `buildTileGeometry`: the ground under a building 16 to 28 m from the road is drawn under 20 m, the DEM says 30; with the new sampler the walls' foot is under the drawn ground; far from roads and beside a higher road the DEM stays. buildings 6/6, facades 34/34, typecheck. LEFT (needs PC): a picture of the same place after this commit. Still in the air: then it is a part with `min_height` (drawn from base + minH on purpose: a car passes under a skybridge) or a landmark; read the id of the object from the building cell (`data/cache`) at that place and write it here."
+    },
+    {
+      "id": "P14-F5-T7",
+      "phase": "P14",
+      "title": "In the fine zones a building of 3 or more storeys, or with a commercial tag, stays flat unless its `roofShape` says pitched",
+      "status": "done",
+      "depends": [
+        "P14-F5-T5"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t7",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): `BuildingInput.town` (optional, add only), set in `open-data.ts` when a cell is loaded for every building whose middle lies in a fine zone (`fineBoxes`); `gableRing`: with `town` and no `roofShape`, a building from `TOWN_FLAT_FROM_H` = 9 m (3 storeys; also the 9 m an untagged building gets) or of a `COMMERCIAL` kind (now exported from buildings.ts) stays flat. Test first (facades.test.ts, 1 new; red before: the 10 x 8 m, 9.6 m block got a gable): in a fine zone 3 storeys, an untagged block and a 6 m shop stay flat; a 7 m house and a tagged `gabled` / `hipped` keep the gable; outside nothing changes (golden hashes unchanged). facades 34/34, buildings green, typecheck. NOT tested: the loop in `open-data.ts` that sets `town` (needs the building cache; read only). NOT seen: the pictures (PC)."
+    },
+    {
+      "id": "P14-F5-T8",
+      "phase": "P14",
+      "title": "Paradise Inn and the other Paradise buildings can be seen from the loop road: no generated tree between the nearest road and the front of a building",
+      "status": "done",
+      "depends": [
+        "P14-F3-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t8",
+      "check": "npx vitest run tests/unit/paradise.test.ts",
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): the forest rule knew the Paradise models only as discs (`isInsideLandmark`), so firs stood between the road and the walls. New `paradiseSight(models, corridor)` (landmarks.ts, exported): per model the strip from the nearest road (`corridor.nearestValidPose` of its middle) to its middle, half as wide as the model's `excludeRadius` (at least 12 m); `city-scene.ts` adds it to `taken`, the mask of the forest's density. Test first (paradise.test.ts, 1 new, with the real roads and the real rule): within 260 m of the five buildings 1273 trees, 16 with their crown on a line of sight (red before); after: 0 on a line, 1113 trees left, exactly the old ones outside the strips. paradise.test.ts 6/6, typecheck. NOT covered: the view from other places of the loop road than the nearest (a strip, not a clearing: the forest stays); the forest seen from the air (`airTrees`) keeps its own rule. NOT seen: the pictures (PC)."
+    },
+    {
+      "id": "P14-F5-T9",
+      "phase": "P14",
+      "title": "Lit windows at night on the own models (Pike Place corner, SeaTac terminal, Paradise buildings) and a light ring on the Great Wheel; the rule and share of T4",
+      "status": "done",
+      "depends": [
+        "P14-F5-T4"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t9",
+      "check": "npx vitest run tests/unit/landmark-lights.test.ts",
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): why the own models stayed dark: the lit windows of T4 belong to the facades of OSM buildings; the models are plain `MeshLambertMaterial` parts. New optional `CompoundModelSpec.lights` (parts that glow) and `.windows` (how many windows there are), both add only; `buildLandmarkLights(specs)` (parts.ts): one group `landmark-lights` with `userData.shownWith = 'streetLights'` (the mechanism of the lamps and of T4), per model a group at its place, one `MeshBasicMaterial` mesh per colour; `buildCompoundModel` and the day models are untouched. `city-scene.ts` adds that group beside the landmarks. landmarks.ts: `litPanes(id, panes)` keeps `LIT_SHARE` of a model's windows by `litRoll` (now exported from facades.ts), seeded by the model's id; panes are boxes 0.04 m thick in `LIT_WINDOW_COLOR`. Pike Place corner and arcade: on their upper window boxes (1 of 6, 3 of 11). SeaTac terminal: the glass front in bays of 4 m on 4 floors over the doors (118 of 360). Paradise: on the outer faces of the cells, every second cell, every floor (inn 76/276, annex 79/252, visitor centre 27/96, ranger station 14/40, climbing centre 15/52). Great Wheel: two tori of light (tube 0.2 m) round the thin rings outside the rim. New tests/unit/landmark-lights.test.ts (4 tests; red before: no `lights`, no `buildLandmarkLights`): panes thin, within the model, above the base; the share within 0.08 of 0.3 over all models, the same on a second build; two rings on the wheel; the group is unlit, shown with the street lights, the day group has as many children as before. Green with great-wheel, paradise, pike-place, seatac-terminal, landmarks, landmark-clear (29 tests), typecheck. NOT seen: the pictures at night (PC): whether a Paradise pane on the lowest floor lies under snow or ground there, and how the terminal's panes look beside its mullions."
+    },
+    {
+      "id": "P14-F4-T2",
+      "phase": "P14",
+      "title": "Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone",
+      "status": "todo",
+      "depends": [
+        "P14-F1-T3",
+        "P14-F2-T2",
+        "P14-F3-T2",
+        "P14-F4-T1",
+        "P14-F5-T5",
+        "P14-F5-T6",
+        "P14-F5-T7",
+        "P14-F5-T8",
+        "P14-F5-T9"
+      ],
+      "tier": "normal",
+      "group": "P14-F4",
+      "spec": "docs/Tasks.md#p14-f4-t2",
+      "check": "npm run playtest",
+      "passes": false,
+      "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 129,
-  "total": 150
+  "done": 157,
+  "total": 168
 }

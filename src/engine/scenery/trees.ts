@@ -145,13 +145,16 @@ function treeGeometry(tiers: Tier[], trunkR: number, sides: number): BufferGeome
   return geo;
 }
 
+/** Where a tree's crown starts, as a share of its height: below it the trunk is bare (the first tier of its shape). */
+export const TREE_CROWN_FROM: Record<TreeKind, number> = { fir: 0.2, cedar: 0.05, maple: 0.36, oak: 0.36, cherry: 0.42 };
+
 const GEOMETRY: Record<TreeKind, () => BufferGeometry> = {
-  fir: () => treeGeometry([[0.2, 0.52, 1], [0.38, 0.7, 0.82], [0.56, 0.86, 0.58], [0.74, 1, 0.34]], 0.16, 8),
-  cedar: () => treeGeometry([[0.05, 0.5, 1], [0.3, 0.76, 0.74], [0.56, 1, 0.46]], 0.2, 8),
-  // round crowns on a bare trunk: wide tiers stacked close
-  maple: () => treeGeometry([[0.32, 0.72, 0.95], [0.46, 0.9, 1], [0.66, 1, 0.7]], 0.09, 9),
-  oak: () => treeGeometry([[0.28, 0.6, 1], [0.42, 0.82, 0.96], [0.6, 1, 0.74]], 0.11, 9),
-  cherry: () => treeGeometry([[0.3, 0.66, 1], [0.45, 0.86, 0.9], [0.62, 1, 0.6]], 0.08, 8),
+  fir: () => treeGeometry([[TREE_CROWN_FROM.fir, 0.52, 1], [0.38, 0.7, 0.82], [0.56, 0.86, 0.58], [0.74, 1, 0.34]], 0.16, 8),
+  cedar: () => treeGeometry([[TREE_CROWN_FROM.cedar, 0.5, 1], [0.3, 0.76, 0.74], [0.56, 1, 0.46]], 0.2, 8),
+  // round crowns on a high bare trunk (P14-F5-T2: a car, a sign and a shelter fit under them): wide tiers stacked close
+  maple: () => treeGeometry([[TREE_CROWN_FROM.maple, 0.74, 0.95], [0.5, 0.9, 1], [0.68, 1, 0.7]], 0.09, 9),
+  oak: () => treeGeometry([[TREE_CROWN_FROM.oak, 0.66, 1], [0.48, 0.84, 0.96], [0.64, 1, 0.74]], 0.11, 9),
+  cherry: () => treeGeometry([[TREE_CROWN_FROM.cherry, 0.72, 1], [0.54, 0.88, 0.9], [0.68, 1, 0.6]], 0.08, 8),
 };
 const TINT: Record<TreeKind, [number, number]> = {
   fir: [0x2a4d36, 0x426b48], cedar: [0x40632f, 0x5b7d45],

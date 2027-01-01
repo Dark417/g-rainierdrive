@@ -23,6 +23,412 @@
 
 
 
+## 2027-01-01 04:42 · handoff: P14-F5-T7 to T9 checked on the merge with Fix #26 round 5; T6 needs the PC · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9), the full check after the merge of claude/p13-plan at 2ae1bfd
+- Status: handed off; the lane is free. ✅ claude/p13-plan at 2ae1bfd (Fix #26 round 5) merged in (4a6f822; one conflict in `INBOX.md`, both sides kept, no marker left) ✅ the full check of 4a6f822, see Verified ✅ P14-F5-T7, T8, T9 done (the 08:55 run) and green on the merge. P14-F5-T6 stays `todo`, needs PC: one cause fixed in da6dd9b (walls reach the ground drawn beside a road cut), the object in the picture could not be found in the cloud. No code changed by this run. No cloud task is left on this lane
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label · Base: claude/p13-plan@2ae1bfd
+- Verified: 4a6f822 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 746 of 747 (136 files), the one red a 5 s timeout in `street-furniture.test.ts` ("no crown reaches a bus stop..."), that file alone green (13 of 13); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests ("shows terrain", "Downtown has its buildings")
+- Review: n.a. (lane not done: T3, T6 and the picture tasks are open)
+- Next: the PC: new pictures of this lane (Elliott Way hillside first: if the strip still hangs, the id of that object from the building cell into the inbox, then P14-F5-T6). The PC review of PR #26 (round 6): only on `reviewed` merge #26, then #31 and #29 merge `main` in and take `main` as base; then P14-F5-T3 here, then the tasks of P16 direction B
+- Blocked: P14-F5-T6: needs PC (a picture, or the object's id). P14-F5-T3: PR #31 on `main`. P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC (pictures, frame times). The merges of PR #29 and #31: PR #26 (`needs-review`; the user's N1 = B: never after 60 minutes)
+- Watch out: before a long check push a Progress line (this lane was taken over after 50 silent minutes, memory.md). A red `street-furniture` or `median` test in a full unit run on 2 CPUs is a timeout: run the file alone. Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks
+- For the user: nothing to decide. On the PC: the review of PR #26, the pictures of this lane
+
+## 2027-01-01 04:07 · the 08:55 run ends; the lane stays with the session of 09:55 UTC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress: P14-F5-T6 to T9, the full check, by the cloud session started 09:55 UTC (its start mark of 03:58, below): this lane is still taken by that session until its handoff entry. The entry of 04:07 under this one says "the lane is free": that was written before this run saw the take-over and is not true. This run (08:55 UTC) stops here and changes nothing more. What it leaves: ✅ T7 ✅ T9 ✅ T8, T6 `todo` (needs PC), and its check of da6dd9b (before the merge of Fix #26 round 5): `tsc` green; unit 741 of 745, the 4 red are timeouts on 2 CPUs (`street-furniture.test.ts` 2, `median.test.ts` 1, `playtest-scenarios.test.ts` "a missing bridge surface strip" 1), each file green alone; e2e 79 passed, `fps.spec.ts` and the shadow test of `light.spec.ts` red (PC only); locked acceptance (vitest) 88 of 88. ⬜ the check of the merge with round 5 (4a6f822): the 09:55 session
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label · Base: claude/p13-plan@2ae1bfd
+- Verified: da6dd9b · as in Status. This commit (the merge of origin's 4a6f822 with this run's docs) · nothing run
+- Review: n.a. (lane not done)
+- Next: the 09:55 session: the full check of the merge with round 5, then its handoff. Then the PC: new pictures; T6 with the object's id if the strip still hangs
+- Blocked: P14-F5-T6: needs PC. P14-F5-T3: PR #31 on `main`. The merges of PR #29 and #31: PR #26 (`needs-review`, only after the PC review). Picture tasks: the PC
+- Watch out: why the take-over happened: this run pushed nothing for 50 minutes while the full check ran (no Progress line before the long check). A red `street-furniture` or `median` test in a full unit run on 2 CPUs: run that file alone first (4.6 s of a 5 s limit, also before this run's changes). Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`
+- For the user: nothing to decide. On the PC: the pictures
+
+## 2027-01-01 04:07 · handoff: picture flaws round 2, T7 to T9 done, T6 needs the PC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: handed off, the lane is free. ✅ claude/p13-plan at 786e5dc merged in (Fix #26 rounds 3 and 4) ✅ T6 to T9 written into `docs/Tasks.md` and `tasks.json` ✅ T7: in the fine zones a building from 9 m or of a commercial kind stays flat without a `roofShape` tag ✅ T9: lit windows on the Pike Place corner and arcade, the SeaTac terminal and the Paradise buildings, two rings of light on the Great Wheel ✅ T8: no tree in the strip from the nearest road to each Paradise building. ⬜ T6 is NOT done (`todo`, needs PC): the object at Elliott Way could not be found in the cloud (no building cache, no DEM, no pictures); one cause found in the code and fixed (walls beside a road cut into a slope now reach the ground as it is drawn). ⬜ T3 waits for PR #31
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label (lane not done) · Base: claude/p13-plan@786e5dc
+- Verified: this commit (docs only after 2ea1ad5's code) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 741 of 745 green, 4 red, all four timeouts (3 of 5 s, 1 of 120 s) on a container with 2 CPUs: `street-furniture.test.ts` (2), `median.test.ts` (1), `playtest-scenarios.test.ts` "a missing bridge surface strip" (1); each file green when run alone (13/13, 3/3, the scenario in 88 s), and the street-tree test takes 4.6 s of its 5 s on the commit before this run too; `npx playwright test tests/e2e` → 79 passed, 2 red: `fps.spec.ts` and the shadow test of `light.spec.ts` (both PC only); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests). Browser acceptance: not run
+- Review: n.a. (lane not done)
+- Next: on the PC: new pictures (Elliott Way hillside, 5th Avenue North gables, Paradise Inn from the loop road, the own models at night); T6: if the strip still hangs, read the object's id from the building cell there into the task's notes. Cloud: merge claude/p13-plan in again when its round 5 is handed off; P14-F5-T3 after PR #31 is on `main`
+- Blocked: P14-F5-T6: needs PC (a picture, and the object's id if it still hangs). P14-F5-T3: PR #31 on `main`. P14-F4-T2 and the picture tasks: the PC
+- Watch out: the unit suite needs more than 2 CPUs to keep its 5 s tests inside their limit; a red `street-furniture` or `median` test in a full run is first run alone. `town` on a building is set only with a building cache (`open-data.ts`); no test covers that loop. Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide. On the PC: the pictures above
+## 2027-01-01 03:58 · Start mark: P14-F5-T6 to T9, the full check (interrupted run taken over) · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC)
+
+- Goal: P14 more zones without visible flaws: finish the interrupted run of 08:55 UTC (inbox entry of 2027-01-01 02:50, P14-F5-T6 to T9): merge the checked handoff state of claude/p13-plan, the full check, the handoff
+- Status: in progress: P14-F5-T6 to T9, the full check. This lane is taken by the cloud session started 09:55 UTC until its handoff entry (the newest commit of the 08:55 run was 51 minutes old and it had not handed off). ✅ T7 ✅ T8 ✅ T9 (the 08:55 run); T6 stays `todo`, needs PC ⬜ merge claude/p13-plan at 2ae1bfd (Fix #26 round 5, its checked handoff) ⬜ `npx tsc --noEmit` ⬜ the whole unit suite ⬜ locked acceptance (vitest) ⬜ e2e and acceptance in the browser ⬜ handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: da6dd9b · `npx tsc --noEmit` → green; `npx vitest run tests/unit/buildings.test.ts tests/unit/scenery-skirt.test.ts tests/unit/facades.test.ts` → green (40 tests); the full check not run yet
+- Review: n.a. (lane not done)
+- Next: merge `origin/claude/p13-plan` (2ae1bfd) in, then the whole unit suite with `--maxWorkers=2`, locked acceptance, e2e, the handoff
+- Blocked: P14-F5-T6: needs PC (one picture of the Elliott Way hillside after da6dd9b). P14-F5-T3: PR #31 on `main`. Picture tasks: the PC. The merges of PR #29 and #31: PR #26 (`needs-review`, the user's N1 = B: only after the PC review)
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. The cloud container has 2 cores: vitest with `--maxWorkers=2`; e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
+## 2027-01-01 03:06 · WIP P14-F5-T6: walls reach the ground drawn beside a road cut · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress: the full check. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. ✅ claude/p13-plan at 786e5dc merged in ✅ T6 to T9 written ✅ T7 ✅ T9 ✅ T8. T6 is NOT done: the object at Elliott Way could not be found in the cloud (no building cache, no DEM, no pictures). One cause found in the code and fixed: beside a road cut into a slope the terrain is drawn down to the road, lower than the DEM the walls' foot was taken from (`lowGroundNearRoads`, open-data.ts). T6 stays `todo`, needs PC: a picture of the place after this commit ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/buildings.test.ts tests/unit/scenery-skirt.test.ts tests/unit/facades.test.ts` → green (40 tests)
+- Review: n.a. (lane not done)
+- Next: the whole unit suite, e2e, then the handoff
+- Blocked: P14-F5-T6: needs PC (one picture of the Elliott Way hillside; if the strip still hangs, the id of that object from the building cell). P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
+## 2027-01-01 03:04 · P14-F5-T8 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. ✅ claude/p13-plan at 786e5dc merged in ✅ T6 to T9 written ✅ T7 (gables in the fine zones) ✅ T9 (lights on the own models) ✅ T8: no tree in the strip from the nearest road to each Paradise building (`paradiseSight`, in `taken` of `city-scene.ts`) ⬜ T6 floating strip at Elliott Way ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/paradise.test.ts` → green (6 tests). The whole unit suite of the merge is still running
+- Review: n.a. (lane not done)
+- Next: P14-F5-T6 (find the object first); then the full check and the handoff
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
+## 2027-01-01 03:02 · P14-F5-T9 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. ✅ claude/p13-plan at 786e5dc merged in ✅ T6 to T9 written ✅ T7 (gables in the fine zones) ✅ T9: lit windows on the Pike Place corner and arcade, the SeaTac terminal and the five Paradise buildings, two rings of light on the Great Wheel (`CompoundModelSpec.lights`, `buildLandmarkLights`) ⬜ T8 line of sight to the Paradise buildings ⬜ T6 floating strip at Elliott Way ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/landmark-lights.test.ts` and the six tests of the models → green (7 files, 29 tests). The whole unit suite of the merge is still running
+- Review: n.a. (lane not done)
+- Next: P14-F5-T8, then T6; then the full check and the handoff
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
+## 2027-01-01 03:05 · P14-F5-T7 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. ✅ claude/p13-plan at 786e5dc merged in ✅ T6 to T9 written into `docs/Tasks.md` and `tasks.json` ✅ T7: in the fine zones a building from 9 m or of a commercial kind stays flat without a `roofShape` tag (`gableRing`, `BuildingInput.town`) ⬜ T9 lit windows on the own models, light ring on the Great Wheel ⬜ T8 line of sight to the Paradise buildings ⬜ T6 floating strip at Elliott Way ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/facades.test.ts tests/unit/buildings.test.ts` → green (38 tests)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T9, then T8, then T6; then the full check and the handoff
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
+## 2027-01-01 03:00 · Start mark: P14-F5-T6 to T9 (picture flaws round 2) · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. Steps: ⬜ merge claude/p13-plan at 786e5dc in (Fix #26 rounds 3 and 4, its checked handoff; not the running round 5) ⬜ write T6 to T9 into `docs/Tasks.md` and `tasks.json` (planner commit) ⬜ T7 gables (fine zones, 3 storeys or commercial stay flat) ⬜ T9 lit windows on the own models, light ring on the Great Wheel ⬜ T8 line of sight to the Paradise buildings ⬜ T6 floating strip at Elliott Way (find the object first) ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@f310fc0
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the steps above, in that order; one task, one red test first, one commit
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
+## 2027-01-01 02:50 · Planner commit: picture flaws round 2, P14-F5-T6 to T9 · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P14 more zones without visible flaws
+- Status: Gemini's pictures of 77e2aad: trees and night windows fixed; floating strip at Elliott Way, narrow gables, hidden Paradise Inn, dark landmarks at night are left. Tasks not written into tasks.json yet; no code changed
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: see git
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the open inbox entry of 2027-01-01 02:50: P14-F5-T6 to T9
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: merge claude/p13-plan in first (Fix #26 rounds 3 and 4); do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`
+- For the user: none
+
+## 2026-12-31 23:11 · handoff: P14 cloud tasks done but F5-T3, full check run · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones and P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: done in this run: P14-F3-T1 (Paradise), P14-F5-T1, T2, T4, T5, the P16 proposal; P14-F5-T3 left (design in its notes, after PR #31). `origin/main` cc0d34a (PR #27, merged by this run) and claude/p13-plan 5703dd2 (Fix #26 finding 2) are merged in. Run stopped: every task left on this lane is blocked or needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@5703dd2
+- Verified: ed7ba1e (same code as this commit: only docs and two merges of equal edits since) · typecheck green; `npx vitest run tests/unit` 133 files, 731 tests green; `npx playwright test tests/e2e` 79 passed, 2 failed: `fps.spec.ts` (PC only) and `light.spec.ts:88` shadows (red on `main` alone too in the cloud: 4.99 where over 5 is wanted; 3.92 here); locked acceptance: vitest 15 files, 88 tests green; Playwright 21 passed, 2 failed (the two PC-only P2 browser tests)
+- Review: n.a. (lane not done; PR #26 below it is `needs-review`)
+- Next: P14-F5-T3 once PR #31 (P15-F1) is in: the skirt from the region's wall segments in the chunk's build steps, as the task's notes say. On the PC: the pictures (P14-F1-T3, F2-T2, F3-T2), the zone checks (F4-T2), and a look at the new things at night and on the bluff
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps (`corridor.ts`, `chunks.ts`, claimed by PR #31)
+- Watch out: one browser test beside a vitest acceptance run runs the container out of memory: run them one after the other. With shadows on, P13's layers that add meshes while driving (road paint, furniture, parked cars) are not tagged by `tagShadows`; the facades are. The Progress entries of this run between "22:05" and "22:33" carry wrong times (made 21:56 to 22:12)
+- For the user: (1) `docs/proposals/P16 Plan.md`, card N0: what comes after P15 (recommended A land the stack, then B the towns on the road to Rainier). (2) Card "light.spec shadows in the cloud" (inbox, top entry): recommended A, the test joins the PC-only list; it is a merge gate, so it waits for you. (3) Card "street trees and buildings" took A (recommended): the rows stay behind the sidewalk, a tree that would touch a building, shelter or lamp is left out; say so if you want the trees on the sidewalk. (4) PR #27 was merged on the PC's checks (643 unit, 81 e2e on the GPU) and the `reviewed` label; the locked acceptance tests ran after the merge, on this lane: green
+
+## 2026-12-31 22:55 · in progress: full check of the lane with main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones and P14-F5 picture flaws: the lane checked as a whole
+- Status: in progress: the full check of this lane (claude/p13-plan with Fix #26 finding 2 and `origin/main` cc0d34a merged in, ed7ba1e). Steps: [x] typecheck [x] unit 133 files, 731 tests green [ ] `npx playwright test tests/e2e` (running) [ ] locked acceptance tests [ ] history, chat log, handoff. Another session: do not start on this lane before this run hands off (by 23:55 at the latest)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@5703dd2
+- Verified: ed7ba1e · typecheck and unit green; e2e and acceptance running
+- Review: n.a. (lane not done)
+- Next: finish the steps above; P14-F5-T3 after PR #31
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls
+- For the user: (1) P16 Plan: card N0 (recommended A, then B); (2) card "street trees and buildings" took A (recommended)
+
+## 2026-12-31 22:27 · P14-F5-T3 looked at, left for after PR #31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T3 (skirt under the sidewalk) tried where the chunk is drawn and thrown away (no code kept): the strip's triangles do not share corners, 33,172 walls for 42,458 triangles, 3,279 open edges missed, 130 ms a chunk; the design that works is written in the task's notes (from the region's wall segments, in the chunk's build steps). Done in this run on this lane: P14-F3-T1, P14-F5-T1, T2, T4, T5, the P16 proposal. PR #27 (P10-F12, label `reviewed`) merged into `main` by this run (cc0d34a)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only in this commit; the full `npm run verify` on this lane not run yet
+- Review: n.a. (lane not done)
+- Next: merge claude/p13-plan (Fix #26 finding 2, with `origin/main` cc0d34a merged in) into this lane, then the full `npm run verify`; P14-F5-T3 after PR #31, as its notes say
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps (`corridor.ts`, `chunks.ts`, claimed by PR #31)
+- Watch out: `origin/main` moved (PR #27): every open lane merges it in before its own merge
+- For the user: (1) P16 Plan: card N0 (recommended A, then B); (2) card "street trees and buildings" took A (recommended)
+
+## 2026-12-31 22:22 · Proposal: P16 Plan (cards N0 to N4) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws and the next-phase proposal (inbox 2026-12-31 21:25)
+- Status: `docs/proposals/P16 Plan.md` written (docs only): three directions after P15 (land the open stack, the towns on the road to Rainier, living streets), cards N0 to N4. Done in this run on this lane: P14-F3-T1, P14-F5-T1, T2, T4, T5. Left: P14-F5-T3
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only in this commit; the tasks' own checks green (see the entries below); the full `npm run verify` on this lane not run yet
+- Review: n.a. (lane not done)
+- Next: merge claude/p13-plan (Fix #26 finding 2) in when it is pushed, then the full `npm run verify`; P14-F5-T3 after PR #31
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3 waits for PR #31 (same hot path and file)
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: (1) P16 Plan: card N0, what comes after P15 (recommended: A land the stack, then B the towns on the road to Rainier); it waits for you, nothing is built. (2) Card "street trees and buildings" took A (recommended): say so if you want the trees on the sidewalk
+
+## 2026-12-31 22:20 · P14-F5-T4 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T4 done: 30 % of every building's windows glow at night, chosen by its OSM id (`appendLitWindows`, shown with the street lights). Done before in this run: P14-F3-T1, P14-F5-T5, T1, T2
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` → green (33/33), typecheck; the full `npm run verify` not run yet (next)
+- Review: n.a. (lane not done)
+- Next: the full `npm run verify` and the locked acceptance tests on this lane; then P14-F5-T3 (skirt under the sidewalk's outer edge), which needs `sidewalk.ts` or the strip mesh of `corridor.ts`: wait for PR #31 (P15) or do it in `city-scene.ts` only
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: card "street trees and buildings" took A (recommended; `docs/decisions.md`, 2026-12-31): say so if you want the trees on the sidewalk instead
+
+## 2026-12-31 22:17 · P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T2 done: compact street trees whose crown keeps clear of bus shelters, lamp posts and buildings; conifers 6 m behind town sidewalks. Done before in this run: P14-F3-T1 (Paradise), P14-F5-T5 (gables), P14-F5-T1 (walls down to the ground)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts` → green (the new tests red under the old rules), typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T4 (lit windows at night, seeded by the OSM id), then T3 (skirt; needs `sidewalk.ts` or `city-scene.ts` only: see Watch out)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: card "street trees and buildings" took A (recommended): the rows stay behind the sidewalk and a tree that would touch a building, shelter or lamp is left out; B = trees on the sidewalk, not solid; C = on the sidewalk and solid. Say so if you want B or C (`docs/decisions.md`, 2026-12-31)
+
+## 2026-12-31 22:13 · Start mark: P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: in progress P14-F5-T2. Steps: [ ] test first (street-furniture.test.ts): no street tree's crown reaches a bus stop, road sign, lamp post or building; no conifer within 6 m behind a town sidewalk [ ] street trees compact (smaller crown, trunk bare above 2.2 m) [ ] crown-radius clearance from bus stops, lamps, buildings (`street-furniture.ts`); building footprints from the open data reach the tree rule in `city-scene.ts` [ ] `forest.ts`: conifers keep 6 m behind a town sidewalk
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: not run yet (the entries of this run above carry times up to 22:33: the clock was read wrong, they were made between 21:58 and 22:12)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T2 (steps above), then T4 (lit windows), T3 (skirt)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
+## 2026-12-31 22:33 · P14-F5-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T1 done: building walls reach under the lowest ground below the footprint (`lowestGround`), roof and facades unchanged. Done before in this run: P14-F3-T1 (Paradise), P14-F5-T5 (gables)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/buildings.test.ts` → green (4/4), also facades and the building and scenery tests (37/37), typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T2 (street trees clear of shelters, signs, lamps, walls; no conifers on city sidewalks), then T4 (lit windows), T3 (skirt)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`)
+- For the user: none
+
+## 2026-12-31 22:25 · P14-F5-T5 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T5 done: a gable only on footprints up to 12 m wide unless `roofShape` says pitched. Done before in this run: P14-F3-T1 (Paradise)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` → green (29/29; the new test was red before the fix); the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T1 (walls down to the lowest ground under the footprint), then T2, T4, T3
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`)
+- For the user: none
+
+## 2026-12-31 22:20 · Planner commit: P14-F5 tasks T1 to T5 (picture flaws) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones, and the flaws seen in the pictures (P14-F5, approved by the user 2026-12-31)
+- Status: P14-F3-T1 done (Paradise). P14-F5-T1 to T5 written in `docs/Tasks.md` (section 17) and `tasks.json`, one headless check each that is red before the fix; no code in this commit
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: P14-F5-T5 first (gable only on narrow footprints: the smallest), then T1 (walls down to the lowest ground), T2 (trees), T4 (lit windows), T3 (skirt); the order in `tasks.json` is T1 to T5, none depends on another's code
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`: do it after PR #31 or agree in the inbox)
+- For the user: none
+
+## 2026-12-31 22:14 · P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)
+- Status: P14-F3-T1 done: Paradise Inn, annex, visitor centre, ranger station, climbing centre on their OSM outlines, snow on stepped roofs (`createParadise`, 6,840 triangles)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/paradise.test.ts tests/unit/landmarks.test.ts` → green (10/10), also landmark-clear, seatac-terminal, boundaries, typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: write the P14-F5 tasks T1 to T5 (inbox 2026-12-31 21:25, item 2), each with a headless check that is red first; then build them
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: the inn is 123 m from the nearest road and takes that road's height as its base (no terrain in the cloud). Another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
+## 2026-12-31 22:08 · Start mark: P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)
+- Status: in progress P14-F3-T1. Steps: [ ] `createParadise` in `landmarks.ts` from the five OSM outlines (inn, annex, visitor centre, ranger station, climbing centre), snow-coloured roofs [ ] drawn in `city-scene.ts` [ ] `tests/unit/paradise.test.ts` (route end 50 to 150 m from the inn, no part over a road, at most 15,000 triangles) [ ] `landmarks.test.ts` still green
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: not run yet
+- Review: n.a. (lane not done)
+- Next: P14-F3-T1, then the P14-F5 tasks (write them first)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: this same run is finishing Fix #26 finding 2 on claude/p13-plan (second folder); another scheduled run (03:52 UTC) has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
+## 2026-12-31 21:25 · Planner commit: Paradise places from OSM, new feature P14-F5 (picture flaws) · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P14 more zones, and the flaws seen in the pictures (user, 2026-12-31)
+- Status: P14-F3-T1 is no longer blocked (places in the inbox); P14-F5 is approved by the user and not written into the tasks yet; no code changed
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the open inbox entry of 2026-12-31 21:25: P14-F3-T1, then P14-F5
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC (Gemini, running tonight)
+- Watch out: PR #26 is being finished on claude/p13-plan, driving stalls on claude/p15-f1-stalls: do not touch `chunks.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
+## 2026-12-30 18:40 · P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present
+- Status: ✅ P14-F4-T1 code: `buildingTags()` (tools/lib/scenery-plan.ts) writes the fields only when the way has the tag; `roof:shape` flat (or any unpitched value) = no gable, pitched = gable also over 12 m; `building:material` picks the facade style; `building:colour` colours wall and window skin; `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` refetches. An old cache draws bit for bit the same (golden hash recorded before the change). ⬜ the refetch itself (PC, Overpass), now the first step of P14-F4-T2
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 9dd0623 + this diff · `npm run verify` → green except `fps.spec.ts` (PC only): unit 130 files / 708 tests, e2e 73 passed, 1 failed; `npx vitest run tests/unit/facades.test.ts` 26/26
+- Review: n.a. (lane not done)
+- Next: on the PC: `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery`, the Paradise footprints for P14-F3-T1, then the picture tasks (P14-F1-T3, F2-T2, F3-T2) and P14-F4-T2. No cloud task is left on this lane
+- Blocked: P14-F3-T1 and the picture tasks: the PC; PR #26 finding 2: the user's card "corridor-real 1388977292"
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`; the refetch replaces every building cell (Overpass, 2 s per cell)
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
+## 2026-12-30 18:05 · in progress P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present
+- Status: in progress P14-F4-T1. Steps: ⬜ 1 golden hash of today's output in `facades.test.ts` (old cache bit-identical) ⬜ 2 fields in `BuildingInput` and `CachedBuilding`, `buildingTags()` in `tools/lib/scenery-plan.ts`, a refetch switch in `fetch-scenery.ts` ⬜ 3 facades and gables use the tags ⬜ 4 tests, `npm run verify`. The refetch itself needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 7c19969 merge · `npm run verify` → green except `fps.spec.ts` (last run); not run for this task yet
+- Review: n.a. (lane not done)
+- Next: P14-F4-T1 steps above
+- Blocked: P14-F3-T1 and the picture tasks: the PC; PR #26 finding 2: the user's card "corridor-real 1388977292"
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
+## 2026-12-30 14:15 · Fix #28 finding 1 marked (fixed on claude/p10-f3-eval) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29); this commit only records the PR #28 review fix
+- Status: ✅ inbox 14:12 (PC review of PR #28, 1 P2) done in 308fcc3 on `claude/p10-f3-eval` (PR #30, base main): the report row marked fixed. ⬜ P14-F3-T1 blocked (Paradise places, PC); the picture and F4 tasks need the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: 7c19969 merge · `npm run verify` → green except `fps.spec.ts` (unit 130 files / 703 tests, e2e 73 passed, 1 failed); this commit is docs only
+- Review: n.a. (lane not done)
+- Next: on the PC: Paradise Inn and Jackson Visitor Center footprints from the OSM cache into the P14-F3-T1 notes, set it `todo`; this lane gets 308fcc3 when PR #30 reaches main and main is merged into claude/p13-plan, then here
+- Blocked: P14-F3-T1 and the PC tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data)
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
+## 2026-12-30 14:12 · handoff (no cloud task left) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ merged claude/p13-plan@8e5eeaf (holds main@09539f3 = PR #28) in; `npm run verify` green except `fps.spec.ts` (PC only). ⬜ P14-F3-T1 blocked (Paradise building places, PC); the picture and F4 tasks need the PC. Run stopped: every task left is blocked or needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: merge commit after 8e5eeaf · `npm run verify` → green except `fps.spec.ts` (unit 130 files / 703 tests, e2e 73 passed, 1 failed)
+- Review: n.a. (lane not done)
+- Next: on the PC: Paradise Inn and Jackson Visitor Center footprints from the OSM cache into the P14-F3-T1 notes, set it `todo`; then any session builds the models and `tests/unit/paradise.test.ts`
+- Blocked: P14-F3-T1 and the PC tasks; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data, checked 2026-12-30 with the WIP 4 patch)
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`; `npm run verify` takes about 25 minutes here
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
+## 2026-12-30 14:20 · merge claude/p13-plan (with main/PR #28) into claude/p14-f1-zones · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): keep PR #29 current with its base (PR #26 now holds main@09539f3)
+- Status: ✅ merged origin/claude/p13-plan@8e5eeaf (main's PR #28 plus the parked-car fix); one conflict, the Task Board, regenerated; `tsc` green. ⬜ `npm run verify` running next. P14-F3-T1 still blocked (Paradise building places, PC)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@8e5eeaf
+- Verified: this merge · `npx tsc --noEmit` → green; `npm run verify` not yet
+- Review: n.a. (lane not done: F3-T1, the pictures and F4 wait for the PC)
+- Next: `npm run verify` here; on the PC: Paradise footprints from the OSM cache into the P14-F3-T1 notes
+- Blocked: P14-F3-T1: building places (PC); P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: the PC; PR #26 finding 2: the user's card "corridor-real 1388977292" (still red on the new road data, checked 14:15 with the WIP 4 patch)
+- Watch out: when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- For the user: card "corridor-real 1388977292" on PR #26 (A recommended)
+
+## 2026-12-30 00:10 · P14-F3-T1 blocked (needs PC), handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 23:38 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ `npm run verify` on eda428f: unit 127 files / 689 tests green, e2e 73 passed, 1 red = `fps.spec.ts` (PC GPU only, red in the cloud by design); the earlier `playtest-scenarios` red did not come back. ⬜ P14-F3-T1 Paradise marked `blocked` (needs PC): web sources agree on the visitor centre (46.7845, -121.7407, within 25 m) but not on the inn (about 200 m apart), so "real places" and the 50-150 m check cannot be met from here; candidates in the task's notes. Every task left is blocked or needs the PC: run stopped
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@9af8634
+- Verified: eda428f · `npm run verify` → green except `fps.spec.ts` (PC only)
+- Review: n.a. (lane not done: F3-T1, the pictures and F4 wait for the PC)
+- Next: on the PC: read the footprints of Paradise Inn and the Jackson Visitor Center from the OSM cache (`data/cache/`), write them into the P14-F3-T1 notes and set it `todo`; then any session builds the models and `tests/unit/paradise.test.ts`. Fix #26 finding 2 waits for the user's card "hero drive crest" (Progress of claude/p13-plan)
+- Blocked: P14-F3-T1: building places (PC); P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: the PC; PR #26 finding 2: the user's card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes)
+- Watch out: PR #26 (claude/p13-plan) is another session's: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; when #26 merges, merge `origin/main` in and change PR #29's base to `main`. `npm run verify` takes about 20 minutes here: run it in the background with `PLAYWRIGHT_BROWSERS_PATH` set to the 1255 symlinks (memory.md)
+- For the user: card "hero drive crest" on PR #26 (A = smooth road heights on the PC, D = bot eases off before a crest in the cloud, C = reject finding 2; recommendation A if the PC road run is within a week, else D now); Paradise building places need one PC run
+
+## 2026-12-30 00:35 · handoff (run limit) · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14 tasks written; P14-F1-T1 (Pike Place corner, sign, arcade), P14-F1-T2 (Great Wheel), P14-F2-T1 (SeaTac terminal, garage) done. ⬜ P14-F3-T1 Paradise not started. Merged origin/claude/p13-plan (9af8634, docs only) in
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@9af8634
+- Verified: c7f3310 · task checks green (pike-place, great-wheel, seatac-terminal, landmarks, landmark-clear, space-needle); `tsc --noEmit` green. `npm run verify` of c628043 not finished in the run (unit suite still going at the limit); one red so far: `playtest-scenarios.test.ts` "a missing bridge surface strip is caught" (124 s) under the full run; alone it is green on c7f3310 and on the base 09073a1, so it looks like load, not this lane. Rerun `npm run verify` first
+- Review: n.a. (lane not done)
+- Next: (1) `npm run verify` on this branch. (2) P14-F3-T1 Paradise: the hero route ends at 46.786000, -121.736037, on the upper lot's service loop (edges 5317, 5540); the places of the inn and the Jackson visitor centre are NOT known yet: the web pages read give no building coordinates and a guess (46.7860, -121.7350) for the inn lies on service road 5351. Take the places from OSM building data (the PC cache, `data/cache/`) or a source with coordinates before placing; then models with snow roofs, `tests/unit/paradise.test.ts` (route end 50 to 150 m from the inn, nothing on the road)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (claude/p13-plan, needs-fixes) is another session's: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; when #26 merges, merge `origin/main` in and change PR #29's base to `main`
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. `createSeatacTerminal` is kept out of `createP14Landmarks` (its canopy hangs over roads, which `pike-place.test.ts` forbids for that list)
+- For the user: none new (P14 pictures need the PC: P14-F1-T3 and P14-F2-T2)
+
+## 2026-12-30 00:05 · P14-F2-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F2-T1 done: SeaTac terminal (glass front, hall, canopy 6.5 m over the drop-off) and garage, `createSeatacTerminal`
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/seatac-terminal.test.ts tests/unit/landmarks.test.ts tests/unit/pike-place.test.ts` → green 16/16; `tsc --noEmit` green; `npm run verify` of c628043 still running
+- Review: n.a.
+- Next: P14-F3-T1 Paradise Inn and the visitor centre
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC
+- For the user: none
+
+## 2026-12-29 23:40 · P14-F1-T2 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F1-T2 done: Great Wheel with 42 gondolas, paired spokes, light rings (8,484 triangles, 10 meshes)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/great-wheel.test.ts tests/unit/landmarks.test.ts` → green 8/8; `tsc --noEmit` green; `npm run verify` started after this commit (background)
+- Review: n.a.
+- Next: P14-F2-T1 SeaTac terminal (glass front, garage, drop-off canopy at least 5 m above the road)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. The wheel's light rings are a colour, not a light (P10-F12)
+- For the user: none
+
+## 2026-12-29 23:30 · P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: ✅ P14-F1-T1 done: Pike Place corner (sign with own lettering, clock) and arcade, `createP14Landmarks`
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: this commit · `npx vitest run tests/unit/pike-place.test.ts tests/unit/landmarks.test.ts tests/unit/landmark-clear.test.ts tests/unit/space-needle.test.ts` → green 16/16; `tsc --noEmit` green; `npm run verify` not run yet (over 15 min; run once after F1-T2)
+- Review: n.a.
+- Next: P14-F1-T2 Great Wheel (42 gondolas, paired spokes, light rings, merged by colour)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 fixes are another session's on claude/p13-plan: do not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): pictures come from the PC. `BoxPart.text` makes a canvas only where `document` exists
+- For the user: none
+
+## 2026-12-29 23:05 · P14 tasks + start mark P14-F1-T1 · Claude Code (Opus 5.5) on Cloud (manual run 22:42 UTC)
+
+- Goal: P14 more zones (approved 2026-12-29, Z0 = A ... Z5 = B): Downtown + Pike Place, SeaTac, Paradise landmarks
+- Status: in progress P14-F1-T1. Steps: ✅ P14 tasks in `docs/Tasks.md` section 17 and `tasks.json`; ⬜ `pikePlaceCornerParts` (corner block, sign with canvas lettering, clock, arcade) in `landmarks.ts`; ⬜ `tests/unit/pike-place.test.ts`; ⬜ wire into `city-scene.ts`; ⬜ checks green, commit
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: draft, base claude/p13-plan · Base: claude/p13-plan@09073a1
+- Verified: 09073a1 · `npm run verify` not run (docs only so far)
+- Review: n.a.
+- Next: P14-F1-T1, then P14-F1-T2 (Great Wheel), P14-F2-T1 (SeaTac terminal), P14-F3-T1 (Paradise)
+- Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (Fix #26 finding 2) is fixed by another session on claude/p13-plan: this lane does not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
+- Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): the cloud checks counts and bounds, pictures come from the PC
+- For the user: none
 ## 2027-01-01 03:44 · handoff: Fix #26 round 5 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

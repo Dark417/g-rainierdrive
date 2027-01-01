@@ -10,6 +10,28 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC) · claude/p14-f1-zones
+
+- Done: no lane could merge (#31 `reviewed` waits for #26; #26 `needs-review`; #32 is Gemini's). Took over this lane: its newest commit was 50 minutes old and still "in progress" (the 08:55 run was in its full check and ended at 10:07 UTC without more changes). Merged claude/p13-plan at 2ae1bfd (Fix #26 round 5) in and ran the full check on the merge: `tsc` green, unit 746 of 747 (one timeout, green alone), locked acceptance 88 of 88, e2e 79 passed, browser acceptance 21 passed; red only the four PC-only tests. No code changed.
+- Decisions: none.
+- Next: the PC: review of PR #26 (round 6), pictures of this lane (P14-F5-T6 needs the object at Elliott Way); then the merges #26, #31, #29 and P14-F5-T3.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC) · claude/p14-f1-zones
+
+- Done: picture flaws round 2 (inbox 02:50). Merged claude/p13-plan at 786e5dc in. Wrote P14-F5-T6 to T9. T7 (fine zones: 9 m or more, or a commercial kind, stays flat without a `roofShape` tag), T9 (lit windows on the own models, rings of light on the Great Wheel: `CompoundModelSpec.lights`, `buildLandmarkLights`), T8 (`paradiseSight`: no tree between the nearest road and a Paradise building), each with a test that was red first. T6: the object at Elliott Way not found (nothing to look at in the cloud); one cause fixed (`lowGroundNearRoads`: walls reach the ground drawn beside a road cut), the task stays open for the PC. Unit 741/745 (4 timeouts on 2 CPUs, green alone), e2e 79 passed (2 PC-only red), locked acceptance 88/88.
+- Decisions: see docs/decisions.md (2027-01-01: what "3 storeys" and "fine zone" mean for T7).
+- Next: pictures on the PC; T6 with the object's id if the strip still hangs; T3 after PR #31.
+
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p14-f1-zones
+
+- Done: P14-F3-T1 (Paradise Inn, annex, visitor centre, ranger station, climbing centre from their OSM outlines, snow on stepped roofs). P14-F5 written as five tasks; T1 (walls under the lowest ground), T2 (compact street trees clear of shelters, lamps, buildings; conifers 6 m behind town sidewalks), T4 (30 % of windows lit at night by OSM id), T5 (gables only on narrow footprints) done, each with a test that was red first; T3 (skirt) tried and left for after PR #31, design in its notes. `docs/proposals/P16 Plan.md` (cards N0 to N4). PR #27 merged into `main`; `main` and claude/p13-plan (Fix #26 finding 2) merged in; full check green except the PC-only tests and `light.spec.ts` shadows.
+- Decisions: see docs/decisions.md (2026-12-31: Paradise from outlines; card "street trees and buildings" = A, recommended option).
+- Next: the PC reviews PR #26; pictures on the PC; P14-F5-T3 after PR #31; the user answers cards N0 and "light.spec shadows in the cloud".
+
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 17:55 UTC) · claude/p14-f1-zones
+- Done: P14-F4-T1 (card Z3 = B) code side: optional `roofShape`, `material`, `colour` in the building cache and `BuildingInput`; gable, facade style and colours use them; `RD_REFETCH_BUILDINGS=1` for the PC refetch; `npm run verify` green except `fps.spec.ts`
+- Decisions: see docs/decisions.md (2026-12-30 row P14-F4-T1)
+- Next: PC refetch of the buildings, Paradise footprints, picture tasks; the user's card "corridor-real 1388977292"
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC) · claude/p13-plan
 
 - Done: PR #26 was `needs-fixes` (review round 5 by Codex on the PC, 2 P2); the other lanes were Gemini's (#32), waiting for #26 (#31 `reviewed`, stacked) or without a label. Both findings confirmed with a red test and fixed: bdac366 (`trafficOff` switches off only the moving NPCs; parked cars keep their lookup, boxes and meshes, and the 168 km hero drive and the median test stay green with them), acc1db6 (`refresh()` no longer forces a new parked car lookup, so the end of a replay keeps the recording's). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
@@ -39,6 +61,15 @@
 - Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)
 - Next: the user's card "corridor-real 1388977292"; PC tasks (P14 Paradise places, pictures, road data, PR #28 review)
 
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:38 UTC) · claude/p14-f1-zones
+- Done: `npm run verify` green except `fps.spec.ts` (PC only); P14-F3-T1 marked blocked (needs PC): inn coordinates from web sources disagree by about 200 m; candidates in the task's notes
+- Decisions: none (the source for building places stays the OSM cache on the PC, per Z3 = B)
+- Next: PC run for the Paradise footprints; the user's card "hero drive crest" for PR #26
+
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud · claude/p14-f1-zones
+- Done: P14 tasks (Tasks.md section 17, 9 tasks); P14-F1-T1 Pike Place corner block with the market sign (own canvas lettering, `BoxPart.text`) and clock, arcade along Pike Place; P14-F1-T2 Great Wheel (42 gondolas, paired spokes, light rings, 8,484 triangles); P14-F2-T1 SeaTac terminal (glass front along Air Cargo Road, canopy 6.5 m over the drop-off) and garage. Draft PR #29 on claude/p13-plan
+- Decisions: see docs/decisions.md (2026-12-29 rows: P14 approval, new P14 models, SeaTac canopy height)
+- Next: `npm run verify`, then P14-F3-T1 Paradise (needs the real places of the inn and the visitor centre)
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 00:55 UTC) · claude/p13-plan
 - Done: Fix #26 finding 2: two more causes found and fixed in the WIP 4 patch (a spawn kept the wheel state of the vehicle controller; the median test spawned the car with its floor on the road); the last red, `corridor-real` 1388977292, is the KNOWN split-ramp pattern; with it in KNOWN the full check is green (not committed: the user's call)
 - Decisions: none committed; card "corridor-real 1388977292" in Progress

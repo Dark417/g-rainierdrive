@@ -42,8 +42,14 @@ export function forestDensity(at: LatLon, roadY: number, streetM: number, noise:
 /** Free space between a road's edge and the first trunk: the sidewalk and its wall, or the wall of a hard edge, then room for the crown. */
 export const treeClear = (e: RoadEdge): number => (SIDEWALK.hard!(e) ? 4.5 : SIDEWALK_M + 2.5);
 
-export const forest = (toLatLon: (p: { x: number; y: number; z: number }) => LatLon, taken: (x: number, z: number) => boolean): TreePlaceOptions => ({
+/** Behind the sidewalk of a town street the first conifer stands this far back (m): its wide crown stays off the sidewalk (P14-F5-T2). */
+export const TOWN_CONIFER_BACK_M = 6;
+
+/** `town`: whether a road is a town street with a sidewalk; firs and cedars keep TOWN_CONIFER_BACK_M behind those sidewalks. */
+export const forest = (
+  toLatLon: (p: { x: number; y: number; z: number }) => LatLon, taken: (x: number, z: number) => boolean, town?: (e: RoadEdge) => boolean,
+): TreePlaceOptions => ({
   density: (x, z, roadY, streetM) => (taken(x, z) ? 0 : forestDensity(toLatLon({ x, y: 0, z }), roadY, streetM, patches(x, z, 500))),
-  clear: treeClear,
+  clear: town ? (e) => (town(e) ? SIDEWALK_M + TOWN_CONIFER_BACK_M : treeClear(e)) : treeClear,
   cedars: 0.3,
 });

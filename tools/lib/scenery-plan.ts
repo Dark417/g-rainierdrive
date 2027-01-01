@@ -125,6 +125,21 @@ export function defaultBuildingHeight(kind: string): number {
 }
 
 /** Resolves height and min-height in metres from OSM building tags (Tasks P2-7). */
+/** The optional cache fields of P14-F4-T1: only the tags the way has, trimmed and lower case. */
+export function buildingTags(tags: Record<string, string> | undefined): { roofShape?: string; material?: string; colour?: string } {
+  const t = tags ?? {};
+  const out: { roofShape?: string; material?: string; colour?: string } = {};
+  const val = (k: string): string | undefined => {
+    const v = (t[k] ?? '').trim().toLowerCase();
+    return v ? v : undefined;
+  };
+  const roofShape = val('roof:shape'), material = val('building:material'), colour = val('building:colour');
+  if (roofShape) out.roofShape = roofShape;
+  if (material) out.material = material;
+  if (colour) out.colour = colour;
+  return out;
+}
+
 export function buildingHeights(tags: Record<string, string> | undefined): { h: number; minH: number; kind: string } {
   const t = tags ?? {};
   const kind = t.building || 'yes';

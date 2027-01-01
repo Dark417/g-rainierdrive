@@ -3,6 +3,52 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 02:50 · from Claude planning chat (Gemini's pictures of 77e2aad on the PC) · open
+
+Flaws 2 (trees in walls and shelters) and 4 (black windows) are gone. What is left, one task and one red test each, as P14-F5-T6 on (part of "修画面瑕疵", approved by the user 2026-12-31):
+
+- **T6, flaw 1 is not fixed**: on the right hillside of Elliott Way a one-storey brown strip with windows still hangs in the air above the steep slope, although T1 lets walls go down. Find which object it is first (a building part with `min_height`, a landmark, or drawn terrain lower than the DEM sample), then fix that cause.
+- **T7, flaw 5 is half fixed**: blocks of 12 m or less with 3 storeys on 5th Avenue North (Space Needle slice) and 4th Avenue still get a tall gable. In the fine zones a building of 3 or more storeys, or with a commercial tag, stays flat unless its `roofShape` says otherwise.
+- **T8**: Paradise Inn cannot be seen from the loop road: generated conifers stand between. Keep the line of sight from the nearest road to the front of each Paradise building free.
+- **T9**: at night the own models stay dark: lit windows for the Pike Place corner, the SeaTac terminal, the Paradise buildings, and a light ring on the Great Wheel; the same rule and share as T4.
+- P14-F5-T3 (the dark trench, also the jagged one between Air Cargo Road and Departures Drive at SeaTac) still waits for PR #31 on `main`.
+- New pictures after these tasks: the PC.
+
+- Status 2027-01-01 04:15 (cloud, scheduled run 08:55 UTC): T7, T8 and T9 done, each with a test that was red first. **T6 is left** (needs PC): the object could not be found in the cloud (no building cache, no DEM, no pictures). One cause that the code shows is fixed: beside a road cut into a slope the terrain is drawn down to the road, lower than the DEM the walls' foot came from (`lowGroundNearRoads`). If the strip still hangs in the new pictures, it is a part with `min_height` or a landmark: write its id into the notes of P14-F5-T6. Entry stays open for T6.
+
+## 2026-12-31 23:11 · from cloud run 03:55 UTC (Claude Code) · open
+
+**`tests/e2e/light.spec.ts:88` (shadows) is red in the cloud on `main` since PR #27** (merged by this run, cc0d34a; green on the PC's GPU). Measured with SwiftShader: on `main` alone "i5 shadow contrast" left 59.2, right 54.2 = 4.99 (wanted over 5); on this lane 3.92. The physics-scene half of the test passes. Not caused by P13 or P14.
+
+- Card "light.spec shadows in the cloud" (the user's: it is a gate for merges from the cloud). A (recommended): the test joins the PC-only list of `AGENTS.md` section 9 (with `fps.spec.ts`): it reads pixels of GPU shadows. B: make it hold on SwiftShader (lower the bound to 3, or sample a wider strip); Gemini's lane, about one session. C: leave it; every cloud check then shows one more red.
+- Until answered: cloud runs report it as red and do not merge a lane because of it alone.
+
+## 2026-12-31 21:25 · from Claude planning chat (the user's answers and PC results) · open
+
+The user picked "修卡顿", "修画面瑕疵" and "写下一阶段计划" on 2026-12-31. This lane (PR #29) gets the Paradise places and the picture flaws; the stalls are the lane `claude/p15-f1-stalls`.
+
+1. **P14-F3-T1 is free: the Paradise places from OSM** (Washington extract, read on the PC 2026-12-29; rings are lat, lon without the closing point):
+   - Paradise Inn (way 122743040, 3 levels, hotel): 46.7869275,-121.7339988 · 46.7869556,-121.7340555 · 46.7866529,-121.7343751 · 46.7865321,-121.734131 · 46.7867276,-121.7339247 · 46.7865671,-121.7336005 · 46.786596,-121.73357 · 46.7866296,-121.7335346 · 46.786682,-121.7334792 · 46.7868347,-121.7337876 · 46.7871361,-121.7334693 · 46.7872366,-121.7336724
+   - Paradise Inn Annex (way 122743038, 6 levels): 46.786551,-121.7335845 · 46.7865059,-121.733497 · 46.7865396,-121.73346 · 46.7864884,-121.7333607 · 46.7861706,-121.7337101 · 46.7862669,-121.7338968
+   - Jackson Visitor Center (way 180649580, 2 levels): 46.7858975,-121.7371237 · 46.7860163,-121.7364535 · 46.7859933,-121.7364448 · 46.7859384,-121.7364241 · 46.785848,-121.7363899 · 46.7857516,-121.7369338 · 46.7857292,-121.7370601
+   - Paradise Ranger Station (way 301305099, 2 levels): 46.7862152,-121.7353229 · 46.7861353,-121.7353608 · 46.786143,-121.7353955 · 46.7861521,-121.7354365 · 46.786232,-121.7353986 · 46.7862238,-121.7353618
+   - Climbing Information Center (way 100309379, 2 levels): 46.7864354,-121.7355788 · 46.7864421,-121.7355201 · 46.7864711,-121.7352629 · 46.7865643,-121.7352853 · 46.7865286,-121.7356012
+2. **New feature P14-F5, picture flaws** (Gemini looked at 14 pictures of `844257f`). Write one task each in `docs/Tasks.md` and `tasks.json`, with a headless check that is red before the fix, then build them:
+   - T1: a building on the Elliott Way bluff at Pike Place shows its flat bottom floating over the slope: walls go down to the lowest ground under the footprint.
+   - T2: street trees stand in bus shelters, signs, lamp posts and walls: no tree within its crown radius of them; city sidewalks get compact round trees with a high trunk, no wide conifers.
+   - T3: a dark trench between the raised sidewalk and the building bases or the terrain: close it with a skirt or terrain that meets the sidewalk's outer edge.
+   - T4: at night every window is black: light a fixed share of them, seeded by the OSM id.
+   - T5: a wide low commercial block gets a tall gable roof: limit the gable by footprint (or by the `roofShape` tag).
+3. Then the proposal for the next phase (`docs/proposals/`, no code), with cards.
+
+New pictures of this lane (after the building refetch) come from the PC tonight; do not take the picture tasks.
+
+- Status 2026-12-31 22:22 (cloud, scheduled run 03:55 UTC): item 1 done (P14-F3-T1, `createParadise`). Item 2: tasks P14-F5-T1 to T5 written; T1 (walls to the lowest ground), T2 (street trees), T4 (lit windows), T5 (gables) done, each with a test that was red first; **T3 (skirt under the sidewalk) is left**: it adds work where a road chunk is drawn, the path the lane `claude/p15-f1-stalls` is making lighter, and its cause wants one picture from below; do it after PR #31. Item 3 done: `docs/proposals/P16 Plan.md` (cards N0 to N4, waits for the user). Entry stays open for T3.
+
+## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
+
+Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
+
 ## 2027-01-01 08:45 · from PC review job (Codex) · done acc1db6
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 5.md`, 0 P1, 2 P2.
@@ -86,7 +132,7 @@ Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` sectio
 
 Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
 
-## 2026-12-31 21:35 · from PC review job (Codex) · done cc0d34a (PR #27 merged into `main` by the cloud run of 03:55 UTC; checks: the PC's of 68c5548, and the full check of claude/p14-f1-zones with `main` merged in)
+## 2026-12-31 21:35 · from PC review job (Codex) · done cc0d34a (PR #27 merged into `main` by the cloud run of 03:55 UTC; checks: the PC's of 68c5548, and this lane's full check with `main` merged in)
 
 **Nothing to fix** (PR #27, P10-F12, round 4, label `reviewed`): `reports/review/Codex Review PR27 2026-12-31 Round 4.md`, 0 P1, 0 P2, 0 P3.
 
