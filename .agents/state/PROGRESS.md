@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:27 · P14-F5-T3 looked at, left for after PR #31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T3 (skirt under the sidewalk) tried where the chunk is drawn and thrown away (no code kept): the strip's triangles do not share corners, 33,172 walls for 42,458 triangles, 3,279 open edges missed, 130 ms a chunk; the design that works is written in the task's notes (from the region's wall segments, in the chunk's build steps). Done in this run on this lane: P14-F3-T1, P14-F5-T1, T2, T4, T5, the P16 proposal. PR #27 (P10-F12, label `reviewed`) merged into `main` by this run (cc0d34a)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only in this commit; the full `npm run verify` on this lane not run yet
+- Review: n.a. (lane not done)
+- Next: merge claude/p13-plan (Fix #26 finding 2, with `origin/main` cc0d34a merged in) into this lane, then the full `npm run verify`; P14-F5-T3 after PR #31, as its notes say
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps (`corridor.ts`, `chunks.ts`, claimed by PR #31)
+- Watch out: `origin/main` moved (PR #27): every open lane merges it in before its own merge
+- For the user: (1) P16 Plan: card N0 (recommended A, then B); (2) card "street trees and buildings" took A (recommended)
+
 ## 2026-12-31 22:22 · Proposal: P16 Plan (cards N0 to N4) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws and the next-phase proposal (inbox 2026-12-31 21:25)
