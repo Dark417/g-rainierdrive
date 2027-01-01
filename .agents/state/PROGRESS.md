@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-31 21:25 · handoff: Fix #27 round 3 P2 done, origin/main merged, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: finish PR #27 review round 3 (`reports/review/Codex Review PR27 2026-12-29 Round 3.md`), merge `origin/main`, pass full `npm run verify`, mark report and inbox, push, and relabel PR #27 `needs-review`.
+- Status: ✅ Round 3 P2 fixed (`1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4 green); uncapped RTX 3080 D3D11 before → after: `physics` mean 0.77 → 0.71 ms (p95 1.10 → 1.00 ms), `city-tiles-off` 420.7 → 521.6 fps (rdP95 2.60 → 2.10 ms), `city-scenery` 256.6 → 286.3 fps (rdP95 4.40 → 4.30 ms), 10k-node walk 0.262 → 0.000 ms/frame. ✅ Merged `origin/main` (`09539f3`, PR #28) via merge commit `68c5548` (regenerated `docs/Task Board.md` via `scripts/task-board.py`, 135/138 done). ✅ Full verify green after merge (`typecheck`, `vitest --maxWorkers=4` 120/120 files 643/643 tests, `RD_TEST_PORT=5195 npm run test:e2e` 81/81 tests on D3D11). ✅ Report and inbox marked done; PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@09539f3
+- Verified: 68c5548 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 120/120 files (643/643 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #27 round 3 P2 marked fixed `1a30ead` in `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, inbox entry marked `done 1a30ead`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #27 round 3 P2 fix is merged with `origin/main`, verified green (643 unit + 81 e2e), and labelled `needs-review`
+
 ## 2026-12-31 21:11 · Fix #27 (round 3 P2): tag shadows on mesh add instead of walking scene every frame · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #27 review round 3 finding 1 (P2) in `reports/review/Codex Review PR27 2026-12-29 Round 3.md` — remove the per-frame `syncShadows(scene)` traversal in `render()` and tag shadow flags once when meshes/subtrees are added.

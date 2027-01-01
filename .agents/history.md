@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-31 (round 3) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
+- Done: fixed PR #27 round 3 Codex review finding 1 (P2, `1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4), and measured before/after frame times on RTX 3080 D3D11 (`city-tiles-off` 420.7 → 521.6 fps, `city-scenery` 256.6 → 286.3 fps, 10k-node walk 0.262 → 0.000 ms/frame). Merged `origin/main` (`68c5548`), passed full verify (`typecheck`, `vitest` 120/120 files 643/643 tests, `test:e2e` 81/81 tests), marked report and inbox done, pushed, and relabelled PR #27 `needs-review`.
+- Decisions: add-only `tagShadows` export from `src/engine/render/index.ts`.
+- Next: Codex re-review of PR #27 and merge into `main`.
+
 ## 2026-12-29 (round 2) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
 - Done: fixed both PR #27 round 2 Codex review findings (`reports/review/Codex Review PR27 2026-12-29.md`): P1 (`ee96e9e`, probe `EXT_color_buffer_float || EXT_color_buffer_half_float` before enabling `EffectComposer` and fall back to the direct render path with `logarithmicDepthBuffer`, plus add-only `composer: boolean` and red-before-fix e2e test), P2 (`ecf7698`, derive `light.spec.ts` expectations from actual WebGL2 renderer and extensions via `probeWebGlCaps(page)`, gate GTAO on/off comparison on `reversedDepth`, and add red-before-fix unexpected software-GL fallback test). Marked report and inbox done, ran full verify (`typecheck`, `vitest` 625/625, `e2e` 80/81 + `fps.spec.ts` 1/1 rerun, `light.spec.ts` 7/7 on D3D11 and SwiftShader), pushed, and relabelled PR #27 `needs-review`.
 - Decisions: add-only `composer: boolean` field on `ViewRenderInfo`.
