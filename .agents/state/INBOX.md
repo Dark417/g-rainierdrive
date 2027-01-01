@@ -21,6 +21,7 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 - Status 2026-12-31 23:35 (same run): T2 done (same bits; about 8 % less chunk work in the cloud, the most in one tick unchanged). Left: T3, T4, T5, then T6 on the PC.
 - Status 2027-01-01 06:30 UTC (cloud, manual run 06:02 UTC): T3 done (same bits; 20 chunks round the Space Needle about 6 % faster). Left: T4, T5, then T6 on the PC.
 - Status 2027-01-01 06:48 UTC (same run): T4 done (`motorwayShoulders` 53 -> 9 ms for the worst chunk by the Space Needle in the cloud, same output). Left: T5, then T6 on the PC.
+- Status 2027-01-01 06:24 UTC (same run; the two lines above were written 06:08 and 06:14 UTC, their times are wrong): T5 done (same bits, about 1 % less chunk work). The whole suite is running; then `needs-review`. Left: T6 on the PC.
 
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
 

@@ -81,9 +81,13 @@ const WALK_RINGS = 50;
 
 /** Uniform grid of item ids; query expands ring by ring until no unseen cell can beat the best hit. */
 class Grid {
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
   private minX = Infinity; private maxX = -Infinity; private minZ = Infinity; private maxZ = -Infinity;
-  private key(i: number, j: number): string { return `${i},${j}`; }
+  /** A number, not a string (P15-F1-T5): cells of 200 m, 2^20 of them each way. */
+  private key(i: number, j: number): number { return (i + 2 ** 20) * 2 ** 21 + (j + 2 ** 20); }
+  /** For `within`: the call that last met each id (no Set per call). Ids are small whole numbers from 0. */
+  private met: number[] = [];
+  private call = 0;
   add(id: number, x0: number, z0: number, x1: number, z1: number): void {
     this.minX = Math.min(this.minX, x0); this.maxX = Math.max(this.maxX, x1);
     this.minZ = Math.min(this.minZ, z0); this.maxZ = Math.max(this.maxZ, z1);
@@ -97,11 +101,22 @@ class Grid {
   }
   /** Ids filed in the cells the box touches, ascending, each once. */
   within(x0: number, z0: number, x1: number, z1: number): number[] {
-    const ids = new Set<number>();
+    const ids: number[] = [], met = this.met, call = ++this.call;
+    let sorted = true;
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
-      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) for (const id of this.cells.get(this.key(i, j)) ?? []) ids.add(id);
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+        const c = this.cells.get(this.key(i, j));
+        if (!c) continue;
+        for (let k = 0; k < c.length; k++) {
+          const id = c[k];
+          if (met[id] === call) continue;
+          met[id] = call;
+          if (ids.length > 0 && id < ids[ids.length - 1]) sorted = false;
+          ids.push(id);
+        }
+      }
     }
-    return [...ids].sort((a, b) => a - b);
+    return sorted ? ids : ids.sort((a, b) => a - b);
   }
   /** `dist(id)` returns the exact distance from p to the item; the closest item id (or -1) is returned. */
   nearest(p: Vec3, dist: (id: number) => number): number {
@@ -134,7 +149,7 @@ class Grid {
     // Wider rings are long and nearly empty (8 s for a point 1,000 km away): go on with the filled cells alone, in the same order.
     const rings = new Map<number, [number, number][]>();
     for (const k of this.cells.keys()) {
-      const at = k.indexOf(','), i = Number(k.slice(0, at)), j = Number(k.slice(at + 1));
+      const i = Math.floor(k / 2 ** 21) - 2 ** 20, j = (k % 2 ** 21) - 2 ** 20;
       const r = Math.max(Math.abs(i - ci), Math.abs(j - cj));
       if (r < r1) continue;
       const ring = rings.get(r);

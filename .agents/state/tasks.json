@@ -2244,7 +2244,7 @@
       "id": "P15-F1-T5",
       "phase": "P15",
       "title": "roadgraph.ts Grid.within and corridor.ts regionWallBoxes: number keys, no new Set per call",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P15-F1-T4"
       ],
@@ -2252,8 +2252,8 @@
       "group": "P15-F1",
       "spec": "docs/Tasks.md#p15-f1-t5",
       "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1). | 2027-01-01 cloud (manual run 06:02 UTC): `Grid` (roadgraph.ts): the cells have a number key instead of a string (also read back in `nearest`); `within` marks each id with the number of the call in one array kept by the grid (no Set, no spread), and sorts only when the ids did not come ascending: the same ids, ascending, each once. `regionWallBoxesSteps` (corridor.ts): `startsAt` / `endsAt` are maps by layer, x and z as numbers; before, each wall made four strings out of two floats (Map keys compare as the strings did: 0 and -0 the same). Checksums of the six chunks and of the 20 chunks of the profile unchanged. Gain in the cloud container: the 20 chunks 5,369 / 5,429 ms -> 5,347 / 5,357 ms (about 1 %): small here, the chunk build asks the grid little; `edgesNear` callers outside it (scenery, parked cars, `splitStrip`) gain more, not measured. After T1 to T5 the 20 chunks built whole take about 6.5 % less than after T2 (5,704 / 5,782 -> 5,347 / 5,357 ms)."
     },
     {
       "id": "P15-F1-T6",

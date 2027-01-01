@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:24 · P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done; T6 needs PC. T5 (this commit): `Grid` cells by number, `within` without a Set per call; wall ends in `regionWallBoxesSteps` looked up by numbers, not strings; same bits; about 1 % less chunk work in the cloud. Running now in this session: the whole suite on this commit (unit, locked acceptance, e2e, browser acceptance); the hand-off entry follows with the results
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts tests/unit/sidewalk-same.test.ts` → green (23). Whole unit suite, e2e and locked tests: started 06:25 UTC, not finished
+- Review: n.a. (the whole suite first, then `needs-review`)
+- Next: when the whole suite is green (but `fps.spec.ts`, `light.spec.ts` shadows and the two P2 browser tests, PC only): mark the inbox entry of 2026-12-31 21:30 done, label PR #31 `needs-review` with the time in its body; then P15-F1-T6 on the PC
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: a session runs the whole suite on this head from 06:25 UTC for about 45 minutes: do not start a second one before 07:15 UTC. The T3 and T4 entries of this run carry times about 25 minutes ahead (real: 06:08 and 06:14 UTC). Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
 ## 2027-01-01 00:19 · Start mark: P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)

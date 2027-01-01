@@ -1896,12 +1896,19 @@ export function buildCorridor(
     const n = walls.length / 4;
     const wy = reg.wallY;
     // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
-    const key = (x: number, z: number): string => `${x},${z}`;
-    const startsAt = new Map<string, number>();
-    const endsAt = new Map<string, number>();
+    // by layer, x and z as numbers (P15-F1-T5: a string of two floats per wall end cost more than the lookup)
+    type ByPoint = Map<number, Map<number, Map<number, number>>>;
+    const put = (at: ByPoint, l: number, x: number, z: number, k: number): void => {
+      let byX = at.get(l);
+      if (!byX) at.set(l, (byX = new Map()));
+      let byZ = byX.get(x);
+      if (!byZ) byX.set(x, (byZ = new Map()));
+      byZ.set(z, k);
+    };
+    const startsAt: ByPoint = new Map(), endsAt: ByPoint = new Map();
     for (let k = 0; k < n; k++) {
-      startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
-      endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
+      put(startsAt, wallLayer[k], walls[k * 4], walls[k * 4 + 1], k);
+      put(endsAt, wallLayer[k], walls[k * 4 + 2], walls[k * 4 + 3], k);
     }
     // Coarse 50 m cell index of which groups' roads exist nearby, so per-wall checks skip distant groups.
     // Rasterize per edge segment (not per union polygon bbox, which spans 500x250 km on statewide networks!).
@@ -1938,7 +1945,7 @@ export function buildCorridor(
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       let nx = -tz, nz = tx;
       if (own.inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
-      const prev = endsAt.get(`${l}:${key(ax, az)}`), next = startsAt.get(`${l}:${key(bx, bz)}`);
+      const prev = endsAt.get(l)?.get(ax)?.get(az), next = startsAt.get(l)?.get(bx)?.get(bz);
       const back = prev !== undefined && (ax - walls[prev * 4]) * nx + (az - walls[prev * 4 + 1]) * nz > 0 ? WALL_HALF : 0;
       const ahead = next !== undefined && (walls[next * 4 + 2] - bx) * nx + (walls[next * 4 + 3] - bz) * nz < 0 ? WALL_HALF : 0;
       // other groups whose road may lie within a box's reach of this wall
