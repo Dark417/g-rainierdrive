@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 20:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, 1 P1, 0 P2.
+
+- 1 (P1): the replay check validates `parked.colliders` but not `parked.at`; `at.x = "Infinity"` makes the cell loop in `parked.ts:130` never advance, so the replay hangs. Reject non-finite and far-off-map coordinates before moving the player; a missing or `null` value stays allowed. `src/engine/traffic/index.ts:88`
+- Verify it (a red test first: a recording with `parked.at.x = "Infinity"` is refused, no hang), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
 ## 2027-01-01 18:50 · from PC review job (Codex) · done 45b83c6
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 8.md`, 0 P1, 1 P2.
