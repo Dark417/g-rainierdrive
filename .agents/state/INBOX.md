@@ -17,6 +17,7 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 
 - Headless check for the lane: a benchmark over the chunks of the Space Needle drive: most work in one tick before and after (count and time), at least 4 times less; all unit and locked acceptance tests green. The frame times on the GPU are measured on the PC afterwards (target: no frame over 50 ms while driving): mark that task `needs PC`.
 - Not here: `profile.ts` (PR #26), `landmarks.ts`, trees and facades (PR #29).
+- Status 2026-12-31 23:00 (cloud, scheduled run 03:52 UTC): tasks P15-F1-T1 to T6 written (T6 = the GPU measurement, `needs PC`). T1 done: most work in one tick 605 ms -> 64 ms in the cloud container (counted work 14.6 times less), chunks bit for bit as before. Entry stays open for T2 to T5.
 
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
 

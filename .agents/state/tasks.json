@@ -2186,14 +2186,14 @@
       "id": "P15-F1-T1",
       "phase": "P15",
       "title": "A deferred road chunk is built over several ticks (work budget, not milliseconds); the chunk under the car stays synchronous",
-      "status": "todo",
+      "status": "done",
       "depends": [],
       "tier": "hard",
       "group": "P15-F1",
       "spec": "docs/Tasks.md#p15-f1-t1",
       "check": "npx vitest run tests/unit/chunk-steps.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1). | 2026-12-31 cloud (03:52 UTC run): measured first, in the cloud container (about 2 to 3 times slower than the PC): a chunk round the Space Needle costs 300 to 740 ms whole; of it rings 0 to 300 (polygon unions; one group's union of a dense square 80 to 165 ms), mesh 100 to 300, walls 5 to 60, wall boxes 10 to 360 (they build neighbour squares' rings inside), lines 6 to 22. Built: the build of `region` is one generator (`regionDataSteps`): soft strips per edge and node, `safeUnion` yields after every batch union, rings per group, then the rings of the 8 squares around (only in steps: `region` itself builds neighbours on demand as before), mesh per edge and per node not yet cached, walls, wall boxes 32 at a time, lines and median. `region`, `regionAt`, `regionMesh`, `regionWallBoxes`, `safeUnion`, `unionRings` run the same generators to their end, so there is one code path; a region begun in steps and asked for at once is carried on from where it stands (`regionBuilds`). Costs are counted work in one unit (per union vertex 12, edge point meshed 150, node 500, wall box 40, ...; measured 0.4 microseconds a unit here). `chunks.ts`: `deferBudget` (city: 6,000 a tick), stages data -> road collider -> wall boxes and extras -> `onLoad`, one tick each; the next deferred chunk waits (`due`); within `immediateM` the rest is done in that call; a chunk left behind by a teleport is dropped with its colliders; `rebase` finishes a half-mounted chunk first. Results (`chunk-steps.test.ts`, 60 s at 25 m/s from the Space Needle, 24 chunks both ways, same order): most in one tick 605 ms -> 64 ms (runs: 693 -> 66, 605 -> 64), counted work 1,414,104 -> 96,696 (14.6 times less); 991 of 3,600 ticks build something (about 41 a chunk). What is left in one tick: one polygon union that cannot be cut (95,696 units, 65 ms here), then 45, 34 ms; the road collider of a big chunk about 36 ms. Stepped = whole bit for bit for 6 chunks (positions, indices, lines, boxes, overlap, median, a height), and equal to the checksums taken on c53bd69 before the change. Checks: unit 128 files / 692 tests green (880 s), e2e 73 green and `fps.spec.ts` red (PC only), locked acceptance vitest 15 files / 88 tests green (648 s, `--testTimeout=600000 --maxWorkers=2`). NOT measured: frame times with a GPU (T6, needs PC); `onLoad` in the browser is still one tick (its cost is T4's)."
     },
     {
       "id": "P15-F1-T2",
@@ -2271,6 +2271,6 @@
       "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
     }
   ],
-  "done": 129,
+  "done": 144,
   "total": 156
 }

@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:00 · P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 done: a streamed road chunk is built over about 40 ticks instead of one (`Corridor.regionSteps`, `RoadChunkIndex.build`, `deferBudget: 6_000` in the city scene; all add-only, decision row 2026-12-31). Most work in one tick on a 60 s drive from the Space Needle: 605 ms -> 64 ms in the cloud container, counted work 14.6 times less; the six chunks checked are bit for bit the ones from before
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/chunk-steps.test.ts` → green (3); `npx vitest run tests/unit` → green (128 files, 692 tests); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/acceptance` → 21 green, the two P2 browser tests "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: n.a. (lane not done)
+- Next: P15-F1-T2 `corridor.ts` `makeHeights`: keep `sqrt(invL2)` per segment (multiply by it in `handOver`, same bits; do not store unit vectors: `(jx*dx + jz*dz) * invL` and `jx*ux + jz*uz` round differently), a flag per segment that skips the `nodeJoint` loop, then shared vertex heights in `makeMesh`; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts` (the checksums must not change)
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: never edit `src/` while vitest or Playwright runs (files are transformed when a test first needs them). The largest piece of a chunk that cannot be cut is one polygon union (65 ms in the cloud, 95,696 units against a budget of 6,000); `onLoad` in the browser is still one tick (T4). Unit tests take 15 minutes here: run them with `nohup` and poll
+- For the user: none
+
 ## 2026-12-31 22:40 · WIP P15-F1-T1: built, unit and e2e green, locked tests running · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
