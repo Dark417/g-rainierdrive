@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+
+- **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
+- Other sessions: `claude/p14-f1-zones` (Paradise, picture flaws) and `claude/p15-f1-stalls` (driving stalls: `chunks.ts`, `soft-edges.ts`, `corridor.ts`, `roadgraph.ts`, `sidewalk.ts`). Keep this lane to finding 2.
+
 ## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open
 
 **The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.

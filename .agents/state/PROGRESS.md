@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 21:20 · Planner commit: card 1388977292 = A, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: answer, rule and decision rows written (docs only); no code changed
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: docs only, nothing run
+- Review: needs-fixes (finding 2 open)
+- Next: the open inbox entry of 2026-12-31 21:20
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (Gemini takes the pictures tonight)
+- Watch out: PR #29 is stacked on this lane
+- For the user: none
+
 ## 2026-12-30 14:15 · handoff (Fix #26 finding 2 waits for the card) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
 
 - Goal: P13 street detail (approved): PR #26 current with main and green
