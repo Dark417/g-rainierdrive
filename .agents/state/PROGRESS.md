@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:05 · Fix #26 finding 2 (start mark) · Claude Code, scheduled cloud run (Fable 5.2)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: in progress Fix #26 finding 2. Steps: [ ] apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch` [ ] node 1388977292 into `KNOWN` [ ] `npm run verify` [ ] locked acceptance tests [ ] mark the report, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: not run yet
+- Review: needs-fixes (finding 2 open)
+- Next: finish the steps above
+- Blocked: P13-F4-T3, P13-F5-T2: the PC
+- Watch out: the same scheduled run also works on claude/p15-f1-stalls (in a second folder); PR #29 and #31 are stacked on this lane
+- For the user: none
+
 ## 2026-12-31 21:20 · Planner commit: card 1388977292 = A, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P13 street detail: PR #26 to `needs-review`
