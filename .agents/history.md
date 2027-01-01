@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC) · claude/p14-f1-zones
+
+- Done: picture flaws round 2 (inbox 02:50). Merged claude/p13-plan at 786e5dc in. Wrote P14-F5-T6 to T9. T7 (fine zones: 9 m or more, or a commercial kind, stays flat without a `roofShape` tag), T9 (lit windows on the own models, rings of light on the Great Wheel: `CompoundModelSpec.lights`, `buildLandmarkLights`), T8 (`paradiseSight`: no tree between the nearest road and a Paradise building), each with a test that was red first. T6: the object at Elliott Way not found (nothing to look at in the cloud); one cause fixed (`lowGroundNearRoads`: walls reach the ground drawn beside a road cut), the task stays open for the PC. Unit 741/745 (4 timeouts on 2 CPUs, green alone), e2e 79 passed (2 PC-only red), locked acceptance 88/88.
+- Decisions: see docs/decisions.md (2027-01-01: what "3 storeys" and "fine zone" mean for T7).
+- Next: pictures on the PC; T6 with the object's id if the strip still hangs; T3 after PR #31.
+
 ## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p14-f1-zones
 
 - Done: P14-F3-T1 (Paradise Inn, annex, visitor centre, ranger station, climbing centre from their OSM outlines, snow on stepped roofs). P14-F5 written as five tasks; T1 (walls under the lowest ground), T2 (compact street trees clear of shelters, lamps, buildings; conifers 6 m behind town sidewalks), T4 (30 % of windows lit at night by OSM id), T5 (gables only on narrow footprints) done, each with a test that was red first; T3 (skirt) tried and left for after PR #31, design in its notes. `docs/proposals/P16 Plan.md` (cards N0 to N4). PR #27 merged into `main`; `main` and claude/p13-plan (Fix #26 finding 2) merged in; full check green except the PC-only tests and `light.spec.ts` shadows.

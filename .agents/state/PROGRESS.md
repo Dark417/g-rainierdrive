@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 04:07 · handoff: picture flaws round 2, T7 to T9 done, T6 needs the PC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: handed off, the lane is free. ✅ claude/p13-plan at 786e5dc merged in (Fix #26 rounds 3 and 4) ✅ T6 to T9 written into `docs/Tasks.md` and `tasks.json` ✅ T7: in the fine zones a building from 9 m or of a commercial kind stays flat without a `roofShape` tag ✅ T9: lit windows on the Pike Place corner and arcade, the SeaTac terminal and the Paradise buildings, two rings of light on the Great Wheel ✅ T8: no tree in the strip from the nearest road to each Paradise building. ⬜ T6 is NOT done (`todo`, needs PC): the object at Elliott Way could not be found in the cloud (no building cache, no DEM, no pictures); one cause found in the code and fixed (walls beside a road cut into a slope now reach the ground as it is drawn). ⬜ T3 waits for PR #31
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label (lane not done) · Base: claude/p13-plan@786e5dc
+- Verified: this commit (docs only after 2ea1ad5's code) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 741 of 745 green, 4 red, all four timeouts (3 of 5 s, 1 of 120 s) on a container with 2 CPUs: `street-furniture.test.ts` (2), `median.test.ts` (1), `playtest-scenarios.test.ts` "a missing bridge surface strip" (1); each file green when run alone (13/13, 3/3, the scenario in 88 s), and the street-tree test takes 4.6 s of its 5 s on the commit before this run too; `npx playwright test tests/e2e` → 79 passed, 2 red: `fps.spec.ts` and the shadow test of `light.spec.ts` (both PC only); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests). Browser acceptance: not run
+- Review: n.a. (lane not done)
+- Next: on the PC: new pictures (Elliott Way hillside, 5th Avenue North gables, Paradise Inn from the loop road, the own models at night); T6: if the strip still hangs, read the object's id from the building cell there into the task's notes. Cloud: merge claude/p13-plan in again when its round 5 is handed off; P14-F5-T3 after PR #31 is on `main`
+- Blocked: P14-F5-T6: needs PC (a picture, and the object's id if it still hangs). P14-F5-T3: PR #31 on `main`. P14-F4-T2 and the picture tasks: the PC
+- Watch out: the unit suite needs more than 2 CPUs to keep its 5 s tests inside their limit; a red `street-furniture` or `median` test in a full run is first run alone. `town` on a building is set only with a building cache (`open-data.ts`); no test covers that loop. Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide. On the PC: the pictures above
+
 ## 2027-01-01 03:06 · WIP P14-F5-T6: walls reach the ground drawn beside a road cut · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
 
 - Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)

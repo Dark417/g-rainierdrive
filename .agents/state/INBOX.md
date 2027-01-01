@@ -14,6 +14,8 @@ Flaws 2 (trees in walls and shelters) and 4 (black windows) are gone. What is le
 - P14-F5-T3 (the dark trench, also the jagged one between Air Cargo Road and Departures Drive at SeaTac) still waits for PR #31 on `main`.
 - New pictures after these tasks: the PC.
 
+- Status 2027-01-01 04:15 (cloud, scheduled run 08:55 UTC): T7, T8 and T9 done, each with a test that was red first. **T6 is left** (needs PC): the object could not be found in the cloud (no building cache, no DEM, no pictures). One cause that the code shows is fixed: beside a road cut into a slope the terrain is drawn down to the road, lower than the DEM the walls' foot came from (`lowGroundNearRoads`). If the strip still hangs in the new pictures, it is a part with `min_height` or a landmark: write its id into the notes of P14-F5-T6. Entry stays open for T6.
+
 ## 2026-12-31 23:11 · from cloud run 03:55 UTC (Claude Code) · open
 
 **`tests/e2e/light.spec.ts:88` (shadows) is red in the cloud on `main` since PR #27** (merged by this run, cc0d34a; green on the PC's GPU). Measured with SwiftShader: on `main` alone "i5 shadow contrast" left 59.2, right 54.2 = 4.99 (wanted over 5); on this lane 3.92. The physics-scene half of the test passes. Not caused by P13 or P14.
