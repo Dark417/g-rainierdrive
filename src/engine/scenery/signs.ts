@@ -10,6 +10,7 @@ import {
   Sprite,
   SpriteMaterial,
 } from 'three';
+import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
 
 export interface SignSpec {
@@ -178,6 +179,7 @@ export function createSignLayer(signs: readonly SignSpec[], radius = 200): SignL
     sprite.position.y = postH + heightM * 0.45;
     node.add(sprite);
 
+    tagShadows(node);
     group.add(node);
     return { spec, node, tex, mat, sprite, postH, widthM, heightM };
   };

@@ -10,6 +10,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from 'three';
+import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
 import type { BackdropJson } from './backdrop';
@@ -478,6 +479,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           cuts,
         ).then((res) => {
           if (disposed) { res.dispose(); return; }
+          tagShadows(res.group);
           farGroup.add(res.group);
           backdrop?.setTerrain(res.group.children);
           farDispose = res.dispose;
@@ -642,6 +644,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         : new MeshLambertMaterial({ color: 0x6f8465 });
       backdrop?.tint(mat);
       const mesh = new Mesh(geo, mat);
+      mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       terrainGroup.add(mesh);
       activeTiles.set(key, { key, id: item.id, bounds: item.bounds, grid, mesh, geo, mat, tex: item.tex, texKey: item.texKey, cropped: item.cropped });
       built++;
@@ -701,6 +705,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           return Number.isFinite(minY) ? minY : 0;
         };
         const chunk = createBuildingCellChunk(filtered, baseYOf);
+        tagShadows(chunk.group);
         buildingsGroup.add(chunk.group);
         cell.chunk = chunk;
         cell.loaded = true;
@@ -883,7 +888,10 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     progress,
     stats,
     addLayer(obj, counts) {
-      if (obj) root.add(obj as Group);
+      if (obj) {
+        tagShadows(obj as Group);
+        root.add(obj as Group);
+      }
       if (counts?.buildings !== undefined) buildingCount = counts.buildings;
       if (counts?.landmarks !== undefined) landmarkCount = counts.landmarks;
     },

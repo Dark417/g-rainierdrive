@@ -11,7 +11,6 @@ import {
   Fog,
   GreaterDepth,
   HalfFloatType,
-  InstancedMesh,
   LineBasicMaterial,
   LineSegments,
   NeutralToneMapping,
@@ -45,6 +44,7 @@ import type { VehicleState } from '../vehicle';
 import { createCarMesh, type CarAppearance, type CarMesh, type CarMeshSpec } from './car-mesh';
 import { createChaseCamera, type ChaseCameraConfig } from './chase-camera';
 import { createRain } from './rain';
+import { tagShadows } from './shadows';
 
 /** The headlight's place ahead of and above the car's centre and how far ahead it aims (m), and its strength. */
 const HEADLIGHT = { ahead: 2, up: 2.2, aim: 26, candela: 700 };
@@ -370,31 +370,6 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     composer.addPass(outputPass);
   }
 
-  /** Tags newly added opaque lit meshes for shadows (terrain & flat road chunks receive only; objects cast and receive). */
-  const syncShadows = (obj: Object3D): void => {
-    if ((obj as Mesh).isMesh && !obj.userData.__shadowTagged) {
-      obj.userData.__shadowTagged = true;
-      const mesh = obj as Mesh;
-      const mat = mesh.material as (MeshLambertMaterial & { isMeshBasicMaterial?: boolean }) | undefined;
-      if (mat && !Array.isArray(mat) && !mat.isMeshBasicMaterial && !mat.transparent) {
-        mesh.receiveShadow = true;
-        if (!mesh.userData.__noCastShadow) {
-          const isInstanced = (mesh as InstancedMesh).isInstancedMesh === true;
-          if (!isInstanced && !mat.vertexColors && mat.userData?.clip !== undefined) {
-            mesh.castShadow = false;
-          } else if (!isInstanced && !mat.vertexColors && mat.map !== null) {
-            if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-            mesh.castShadow = (mesh.geometry.boundingSphere?.radius ?? 0) <= 50;
-          } else {
-            mesh.castShadow = true;
-          }
-        }
-      }
-    }
-    const ch = obj.children;
-    for (let i = 0; i < ch.length; i++) syncShadows(ch[i]);
-  };
-
   // The followed car's headlight: one spot for both lamps. It shines from above the bonnet, because at lamp height a flat
   // road is lit at a grazing angle and stays dark. Hidden by day: a light in the scene costs every lit pixel.
   const headlight = new SpotLight(0xfff0d0, 0, 90, 0.46, 0.7, 1.35);
@@ -512,6 +487,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
         root.add(m);
         extra.push(mg, mm);
       }
+      tagShadows(root);
       scene.add(root);
       return {
         setPose(pose) {
@@ -526,12 +502,16 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     addCar(spec) {
       const car = createCarMesh(spec);
+      tagShadows(car.root);
       scene.add(car.root);
       cars.add(car);
       car.setLamps(env?.lamps ?? false);
       return {
         setPose: car.setPose,
-        setAppearance: car.setAppearance,
+        setAppearance(a) {
+          car.setAppearance(a);
+          tagShadows(car.root);
+        },
         setSilhouette: car.setSilhouette,
         remove() {
           scene.remove(car.root);
@@ -558,6 +538,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       geo.setIndex(new BufferAttribute(new Uint32Array(index), 1));
       const mesh = new Mesh(geo, createRoadMaterial(color));
       mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       scene.add(mesh);
     },
     addLines(segments, { color, y }) {
@@ -587,6 +568,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       }
       const mesh = new Mesh(geo, mat);
       mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       worldGroup.add(mesh);
     },
     addLines3d(segments, { color }) {
@@ -596,6 +578,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
     },
     attach(object3d) {
       const root = object3d as Object3D;
+      tagShadows(root);
       worldGroup.add(root);
       root.traverse((o) => {
         if (o.userData.daylight === 'sky') {
@@ -622,6 +605,7 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       const mat = createRoadMaterial(color);
       const mesh = new Mesh(geo, mat);
       mesh.userData.__noCastShadow = true;
+      tagShadows(mesh);
       scene.add(mesh);
       return {
         remove() {
@@ -699,7 +683,6 @@ export function createView(canvas: HTMLCanvasElement, cameraConfig: ChaseCameraC
       if (gtaoPass) gtaoPass.enabled = on;
     },
     render() {
-      if (renderer.shadowMap.enabled) syncShadows(scene);
       if (composer) {
         composer.render();
       } else {

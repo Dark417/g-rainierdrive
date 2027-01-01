@@ -1,4 +1,5 @@
 export { createView } from './view';
+export { tagShadows } from './shadows';
 export type { View, ViewEnvironment, ViewOptions, ViewRenderInfo, SceneView, BoxSpec, BoxHandle, CarHandle } from './view';
 export { createChaseCamera } from './chase-camera';
 export type { ChaseCameraConfig } from './chase-math';

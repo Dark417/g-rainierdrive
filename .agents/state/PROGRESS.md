@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-31 21:11 · Fix #27 (round 3 P2): tag shadows on mesh add instead of walking scene every frame · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 3 finding 1 (P2) in `reports/review/Codex Review PR27 2026-12-29 Round 3.md` — remove the per-frame `syncShadows(scene)` traversal in `render()` and tag shadow flags once when meshes/subtrees are added.
+- Status: ✅ Round 3 P2 fixed: extracted `tagShadows(obj)` into `src/engine/render/shadows.ts` (re-exported via `src/engine/render/index.ts`), removed `syncShadows(scene)` from `view.ts` `render()` (0 per-frame scene visits), tagged on add in `view.ts` (`addBox`, `addCar`, `setAppearance`, `addPolygons`, `addMesh`, `addRemovableMesh`, `attach`) and in streamed scenery (`open-data.ts` far terrain / terrain tiles / building chunks / `addLayer`, `signs.ts` `buildNode`, `trees.ts` `room`). Added red-before-fix `tests/unit/shadows.test.ts` (3/3 streamed-scenery tests failed before the fix, 4/4 pass after). Uncapped RTX 3080 D3D11 frame times before → after: `physics` mean 0.77 → 0.71 ms (p95 1.10 → 1.00 ms); `city-tiles-off` 420.7 → 521.6 fps (rdP95 2.60 → 2.10 ms, mean 1.91 → 1.88 ms); `city-scenery` 256.6 → 286.3 fps (rdP95 4.40 → 4.30 ms, mean 6.46 → 6.37 ms); 10,000-node scene walk cost 0.262 ms/frame → 0.000 ms/frame. ⬜ Next: merge `origin/main`, run full `npm run verify`, mark report and inbox, push, relabel PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/shadows.test.ts tests/unit/boundaries.test.ts --maxWorkers=4` 7/7 green; `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green
+- Review: needs-fixes (PR #27 round 3 P2 fixed; merge `origin/main` and full `npm run verify` next)
+- Next: `git fetch` + `git merge origin/main`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), mark report and inbox, push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2026-12-29 18:06 · handoff: Fix #27 round 2 P1 & P2 done, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: fix both findings of PR #27 review round 2 (`reports/review/Codex Review PR27 2026-12-29.md`), run full verify, mark report and inbox, push, and relabel PR #27 `needs-review`.
