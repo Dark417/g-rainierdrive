@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 02:09 · handoff: Fix #26 round 4 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 4 done: finding 1, P1 (fc5f9b4: the traffic snapshot carries the place of the last parked car lookup, a replay starts from it) and finding 2, P2 (9c0df07: no NPC appears in or within 0.4 m of a parked car). Report and inbox entry marked. PR #26 labelled `needs-review` at 08:10 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: fc5f9b4 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 5 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed` since 07:32 UTC) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: run `npx playwright test tests/acceptance` a few seconds after the e2e run has ended, or its dev server on port 5183 is still there and the run stops at once. A recording made before fc5f9b4 has no `parked.at`: it replays with the lookup at the player, as before. PR #32 (gemini) is `needs-fixes`: Gemini's lane
+- For the user: nothing to decide. PR #26 waits for the PC review (round 5); PR #31 is reviewed and waits for #26
+
 ## 2027-01-01 01:56 · Fix #26 round 4: whole suite running · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

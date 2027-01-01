@@ -12,9 +12,9 @@
 
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC) · claude/p13-plan
 
-- Done: no task was free: PR #26, #31 and #32 wait for the PC review, the rest needs the PC or PR #26 on `main`. Waited for the other session's suite on `claude/p15-f1-stalls` (it finished green and labelled PR #31). Corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B), not after 60 minutes.
-- Decisions: none.
-- Next: the PC review of PR #26; then the merges in the order of the inbox entry of 2027-01-01 00:15, P14-F5-T3 and the P16 direction B tasks.
+- Done: at the start no task was free (PR #26, #31, #32 waited for the PC review); waited for the other session's suite on `claude/p15-f1-stalls` instead of running a second one, and corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B). At 07:32 UTC the PC review came (round 4: 1 P1, 1 P2; PR #31 `reviewed`). Both confirmed with a red test and fixed: 9c0df07 (`trySpawn` keeps 0.4 m from parked cars), fc5f9b4 (a replay looks the parked cars up where its recording did; `parked.at` in the traffic snapshot). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
+- Decisions: see docs/decisions.md (2027-01-01: `parked.at`, add only).
+- Next: the PC review of PR #26 (round 5); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and the P16 direction B tasks.
 
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
 
