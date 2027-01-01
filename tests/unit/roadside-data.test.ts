@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createEnu, type LatLon } from '../../src/engine/geo';
 import { createBarrierFinder, createTreeFinder, type BarrierPiece } from '../../src/engine/scenery';
-import type { RoadEdge } from '../../src/engine/world';
+import { buildRoadGraph, type LoopRoadsJson, type RoadEdge } from '../../src/engine/world';
 import { ORIGIN, cityWorld, game } from '../../src/games/rainier-drive';
 import { TREE_LINE_M, forest, forestDensity } from '../../src/games/rainier-drive/forest';
 import { ROADSIDE_DATA, createOsmBarriers, createOsmLandUse, type RoadsideData } from '../../src/games/rainier-drive/roadside-data';
@@ -152,6 +152,41 @@ describe('roadside selection tool (small synthetic samples)', () => {
     ];
     const selected = selectRoadside(ways, route, { barrierDistM: 45, maxBytes: 50_000 });
     expect(selected.barriers.map((b) => b.kind)).toEqual(['steel', 'concrete']);
+  });
+
+  it('filters OSM barrier pieces with osm.covered so each side of the corridor edge uses only one source', () => {
+    const enu = createEnu(ORIGIN);
+    const ll = (x: number, z: number): [number, number] => {
+      const p = enu.toLatLon({ x, y: 0, z });
+      return [p.lat, p.lon];
+    };
+    // Straight 200 m motorway running along x = 0, z = 0..200
+    const roads: LoopRoadsJson = {
+      meta: { source: 'test', fetchedAt: '2027-01-01', origin: [ORIGIN.lat, ORIGIN.lon], gridBbox: [0, 0, 0, 0] },
+      nodes: { '1': ll(0, 0), '2': ll(0, 200) },
+      ways: [{
+        id: 1, name: 'Test Hwy', ref: 'I-5', highway: 'motorway',
+        lanes: 2, oneway: true, bridge: false, tunnel: false, covered: false, nodes: [1, 2],
+      }],
+    };
+    const graph = buildRoadGraph(roads, enu);
+    const rule = (_e: RoadEdge, side: 1 | -1) => (side === 1 ? { kind: 'concrete' as const, offset: 1, bendsOnly: false } : null);
+    // OSM steel rail runs across the corridor boundary z = 100 (inside for z <= 100, outside for z > 100)
+    const osm = {
+      polylines: [{ kind: 'steel' as const, points: [{ x: 12, y: 0, z: 0 }, { x: 12, y: 0, z: 200 }] }],
+      covered: (_x: number, z: number) => z <= 100,
+    };
+    const finder = createBarrierFinder(graph, rule, () => false, osm);
+    const pieces = finder.near({ x: 0, y: 0, z: 100 }, 250, 1000);
+    const inside = pieces.filter((p) => (p.a.z + p.b.z) / 2 <= 100);
+    const outside = pieces.filter((p) => (p.a.z + p.b.z) / 2 > 100);
+
+    // Inside covered: only OSM steel pieces, no rule concrete
+    expect(inside.length).toBeGreaterThan(10);
+    expect(inside.every((p) => p.kind === 'steel')).toBe(true);
+    // Outside covered: only rule concrete pieces, no OSM steel leaking past the corridor edge
+    expect(outside.length).toBeGreaterThan(10);
+    expect(outside.every((p) => p.kind === 'concrete')).toBe(true);
   });
 });
 

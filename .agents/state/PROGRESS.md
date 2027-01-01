@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 07:53 · Fix #32 (P2 #2): filter OSM barrier pieces by osm.covered at corridor edge · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #32 review finding 2 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — filter OSM barrier pieces with the same `osm.covered(mx, mz)` midpoint test as rule rails so OSM rails extending past 45 m do not double-draw alongside rule rails.
+- Status: ✅ Finding 2 (P2) fixed: `osmPiecesOf` in `src/engine/scenery/guard-rails.ts` now skips pieces whose midpoint `(mx, mz)` is outside `osm.covered(mx, mz)` when `osm.covered` is set. Added red-before-fix regression test in `tests/unit/roadside-data.test.ts` (motorway + OSM rail crossing corridor boundary `z = 100` -> RED `outside.every(concrete) === false` before fix, GREEN after fix: inside = OSM steel only, outside = rule concrete only). ⬜ Next: run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), mark report and inbox, add final Progress/history/chat-log entry, push, and label PR #32 `needs-review` (remove `needs-fixes`).
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-fixes · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/roadside-data.test.ts --maxWorkers=4` 8/8 green
+- Review: needs-fixes (PR #32 both P2 findings fixed; full `npm run verify` next)
+- Next: run full `npm run verify`, mark report & inbox, push, relabel PR #32 `needs-review`
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2027-01-01 02:47 · Fix #32 (P2 #1): filter OSM guard rails by shortest segment-to-route distance · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #32 review finding 1 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — keep straight OSM guard rails whose endpoints lie outside the 45 m corridor when their middle passes within 45 m of the route.

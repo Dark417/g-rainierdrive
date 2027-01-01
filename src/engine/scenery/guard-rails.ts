@@ -116,7 +116,9 @@ export function createBarrierFinder(graph: RoadGraph, rule: BarrierRule, onRoad:
     }
     for (let i = 0; i < n; i++) {
       const a = line[i], b = line[i + 1];
-      out.push({ kind: poly.kind, a, b, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, free: null });
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      if (osm!.covered && !osm!.covered(mx, mz)) continue;
+      out.push({ kind: poly.kind, a, b, x: mx, z: mz, free: null });
     }
     return out;
   };
