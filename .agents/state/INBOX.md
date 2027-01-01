@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 01:30 · from PC review job (Codex) · open
+
+**Fix these first** (PR #31): `reports/review/Codex Review PR31 2027-01-01.md`, 0 P1, 0 P2, 1 P3.
+
+- 1 (P3): `createRoadPaintLayer` frees only the geometry it replaces; the last geometry batch and its `MeshLambertMaterial` are never disposed (`view.dispose()` does not walk them). Rebuilding the city scene leaks GPU memory. Add `RoadPaintLayer.dispose()` and call it next to `lampLayer`. `src/games/rainier-drive/city-scene.ts:644-646`
+- Only a P3: the PR is labelled `reviewed` and may merge; fix it in this lane when convenient (one commit `Fix #31: <finding>`) and mark the report.
+
 ## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
 
 - "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
