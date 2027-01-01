@@ -54,7 +54,7 @@ import { createPlayerVehicle } from './player-vehicle';
 import { createCarVisual } from './car-visual';
 import { TRAFFIC_MODELS } from './cars';
 import { poseOnRoute } from './corridor-scene';
-import { createLandmarks, createP14Landmarks, createP3Landmarks, createParadise, createSeatacTerminal, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
+import { createLandmarks, createP14Landmarks, createP3Landmarks, createParadise, createSeatacTerminal, isInsideLandmark, paradiseSight, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
 import { AREAS, FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
@@ -573,7 +573,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       let taken = (_x: number, _z: number): boolean => false;
       if (!tilesOff) {
         const landmarks = [...createLandmarks(enu, corridor, spawnY), ...createP3Landmarks(enu, corridor, spawnY), ...createP14Landmarks(enu, corridor, spawnY), ...createSeatacTerminal(enu, corridor, spawnY), ...createParadise(enu, corridor, spawnY)];
-        taken = (x, z) => isInsideLandmark(landmarks, x, z);
+        // P14-F5-T8: also no tree between the nearest road and a Paradise building
+        const sight = paradiseSight(landmarks.filter((l) => l.id.startsWith('paradise-')), corridor);
+        taken = (x, z) => isInsideLandmark(landmarks, x, z) || sight(x, z);
         const roadHeight = makeRoadHeightQuery(graph, (p) => {
           const h = corridor.surfaceHeight(p); // terrain follows the road, not the curb
           return h === null ? null : h - (corridor.curbRise?.(p) ?? 0);

@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 03:04 · P14-F5-T8 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. ✅ claude/p13-plan at 786e5dc merged in ✅ T6 to T9 written ✅ T7 (gables in the fine zones) ✅ T9 (lights on the own models) ✅ T8: no tree in the strip from the nearest road to each Paradise building (`paradiseSight`, in `taken` of `city-scene.ts`) ⬜ T6 floating strip at Elliott Way ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@786e5dc
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/paradise.test.ts` → green (6 tests). The whole unit suite of the merge is still running
+- Review: n.a. (lane not done)
+- Next: P14-F5-T6 (find the object first); then the full check and the handoff
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
 ## 2027-01-01 03:02 · P14-F5-T9 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
 
 - Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)

@@ -656,3 +656,22 @@ export function createParadise(enu: Enu, corridor?: Corridor, spawnY = 1): Compo
     return { id: place.id, name: place.name, position: { x: cx, y: base, z: cz }, excludeRadius: Math.ceil(reach) + 2, parts, mergeByColor: true, ...litPanes(place.id, panes) };
   });
 }
+
+/** Half the width (m) of the strip kept free of trees between the nearest road and a Paradise building, at least. */
+const PARADISE_SIGHT_M = 12;
+
+/**
+ * P14-F5-T8: where no tree may stand, so that the Paradise buildings can be seen from the road: for each model the
+ * strip from the nearest road to its middle, as wide as the building. `models` are those of `createParadise`.
+ */
+export function paradiseSight(models: readonly CompoundModelSpec[], corridor: Corridor): (x: number, z: number) => boolean {
+  const lines = models.map((m) => {
+    const a = corridor.nearestValidPose({ x: m.position.x, y: 0, z: m.position.z }).position;
+    const dx = m.position.x - a.x, dz = m.position.z - a.z;
+    return { ax: a.x, az: a.z, dx, dz, len2: dx * dx + dz * dz, half: Math.max(PARADISE_SIGHT_M, m.excludeRadius) };
+  });
+  return (x, z) => lines.some((l) => {
+    const k = l.len2 > 0 ? Math.max(0, Math.min(1, ((x - l.ax) * l.dx + (z - l.az) * l.dz) / l.len2)) : 0;
+    return Math.hypot(x - l.ax - k * l.dx, z - l.az - k * l.dz) <= l.half;
+  });
+}

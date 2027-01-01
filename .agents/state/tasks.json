@@ -2411,7 +2411,7 @@
       "id": "P14-F5-T8",
       "phase": "P14",
       "title": "Paradise Inn and the other Paradise buildings can be seen from the loop road: no generated tree between the nearest road and the front of a building",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F3-T1"
       ],
@@ -2419,8 +2419,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t8",
       "check": "npx vitest run tests/unit/paradise.test.ts",
-      "passes": false,
-      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31)."
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): the forest rule knew the Paradise models only as discs (`isInsideLandmark`), so firs stood between the road and the walls. New `paradiseSight(models, corridor)` (landmarks.ts, exported): per model the strip from the nearest road (`corridor.nearestValidPose` of its middle) to its middle, half as wide as the model's `excludeRadius` (at least 12 m); `city-scene.ts` adds it to `taken`, the mask of the forest's density. Test first (paradise.test.ts, 1 new, with the real roads and the real rule): within 260 m of the five buildings 1273 trees, 16 with their crown on a line of sight (red before); after: 0 on a line, 1113 trees left, exactly the old ones outside the strips. paradise.test.ts 6/6, typecheck. NOT covered: the view from other places of the loop road than the nearest (a strip, not a clearing: the forest stays); the forest seen from the air (`airTrees`) keeps its own rule. NOT seen: the pictures (PC)."
     },
     {
       "id": "P14-F5-T9",
@@ -2461,6 +2461,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 156,
+  "done": 157,
   "total": 168
 }

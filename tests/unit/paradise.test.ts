@@ -3,10 +3,11 @@
 // together are at most 15,000 triangles.
 import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three';
-import { buildCompoundModel, partsBounds, type CompoundModelSpec } from '../../src/engine/scenery';
-import { PARADISE_SNOW, cityWorld, createParadise, game, isInsideLandmark } from '../../src/games/rainier-drive';
+import { buildCompoundModel, createTreeFinder, partsBounds, type CompoundModelSpec, type Tree } from '../../src/engine/scenery';
+import { PARADISE_SNOW, cityWorld, createParadise, game, isInsideLandmark, paradiseSight } from '../../src/games/rainier-drive';
+import { forest } from '../../src/games/rainier-drive/forest';
 
-const { enu, corridor } = cityWorld();
+const { enu, graph, corridor } = cityWorld();
 const models = createParadise(enu, corridor);
 const inn = models.find((m) => m.id === 'paradise-inn')!;
 
@@ -89,5 +90,37 @@ describe('Paradise (P14-F3-T1)', () => {
     }
     console.log(`Paradise: ${models.reduce((a, m) => a + m.parts.length, 0)} parts, ${tris} triangles`);
     expect(tris).toBeLessThanOrEqual(15_000);
+  });
+
+  // P14-F5-T8: the buildings can be seen from the road: no generated tree between the nearest road and a building
+  it('no tree stands between the nearest road and a building; every other tree stays', () => {
+    const woods = (taken: (x: number, z: number) => boolean): Tree[] => {
+      const finder = createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken));
+      const seen = new Map<string, Tree>();
+      for (const m of models) for (const t of finder.near(m.position, 260)) seen.set(`${t.x},${t.z}`, t);
+      return [...seen.values()];
+    };
+    const inModel = (x: number, z: number): boolean => isInsideLandmark(models, x, z);
+    const sight = paradiseSight(models, corridor);
+    /** Trees whose crown reaches the line from the nearest road to the middle of a building. */
+    const onLines = (trees: Tree[]): number => {
+      let n = 0;
+      for (const m of models) {
+        const a = corridor.nearestValidPose({ x: m.position.x, y: 0, z: m.position.z }).position, b = m.position;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        for (const t of trees) {
+          const k = Math.max(0, Math.min(1, ((t.x - a.x) * dx + (t.z - a.z) * dz) / (dx * dx + dz * dz)));
+          if (Math.hypot(t.x - a.x - k * dx, t.z - a.z - k * dz) <= t.radius) n++;
+        }
+      }
+      return n;
+    };
+    const before = woods(inModel), after = woods((x, z) => inModel(x, z) || sight(x, z));
+    console.log(`Paradise: ${before.length} trees around the buildings, ${onLines(before)} on a line of sight; ${after.length} left`);
+    expect(onLines(before)).toBeGreaterThan(0); // the flaw of the pictures
+    expect(onLines(after)).toBe(0);
+    // only trees in the lines of sight are gone, and none is new
+    expect(after).toEqual(before.filter((t) => !sight(t.x, t.z)));
+    expect(after.length).toBeGreaterThan(before.length * 0.5);
   });
 });

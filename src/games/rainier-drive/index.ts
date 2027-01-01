@@ -21,6 +21,7 @@ export {
   createP3Landmarks,
   createP14Landmarks,
   createParadise,
+  paradiseSight,
   createSeatacTerminal,
   SEATAC_CANOPY_CLEAR_M,
   PARADISE_SNOW,
