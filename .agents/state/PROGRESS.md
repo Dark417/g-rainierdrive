@@ -298,6 +298,18 @@
 - Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (Fix #26 finding 2) is fixed by another session on claude/p13-plan: this lane does not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
 - Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): the cloud checks counts and bounds, pictures come from the PC
 - For the user: none
+## 2026-12-31 22:36 · origin/main (PR #27) merged in, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 finding 2 done and checked on the head before this merge (see the entry below); then `origin/main` cc0d34a (PR #27: light and shadows) merged in, so that PR #29 and #31 keep a clean base. Conflicts: `open-data.ts` (both lines kept), INBOX (both sides), Task Board (generated again). One line more: facade meshes are tagged for shadows (`facades.ts`: they take shadows, do not cast)
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: this merge commit: typecheck green and facades, boundaries, shadows, open-data-terrain tests green (38/38) only; the full check ran on the head before the merge (unit 690/690, e2e 73 and `fps.spec.ts` red, locked tests green except the two PC-only P2 browser tests) and runs on claude/p14-f1-zones, which holds this code plus P14
+- Review: needs-review (round 3 by the PC job)
+- Next: before merging PR #26: `npm run verify` and the locked acceptance tests on this head (not run here after the merge); then merge, then PR #29 and #31 take `main` as base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: with shadows on (`main`), the layers of P13 that add meshes while driving (road paint per chunk, street furniture, parked cars) are not tagged by `tagShadows`; only the facades are, here. Look at it on the PC with the pictures
+- For the user: none
+
 ## 2026-12-31 22:33 · Fix #26 finding 2 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P13 street detail: PR #26 to `needs-review`
