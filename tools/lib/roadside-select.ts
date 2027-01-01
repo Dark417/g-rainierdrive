@@ -116,6 +116,29 @@ function segDist(p: XZ, a: XZ, b: XZ): number {
   return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
 }
 
+const orient = (a: XZ, b: XZ, c: XZ): number => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+
+const onSegment = (a: XZ, b: XZ, p: XZ): boolean =>
+  p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x)
+  && p.z >= Math.min(a.z, b.z) && p.z <= Math.max(a.z, b.z);
+
+function segsIntersect(a: XZ, b: XZ, c: XZ, d: XZ): boolean {
+  const o1 = orient(a, b, c), o2 = orient(a, b, d);
+  const o3 = orient(c, d, a), o4 = orient(c, d, b);
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+  if (o1 === 0 && onSegment(a, b, c)) return true;
+  if (o2 === 0 && onSegment(a, b, d)) return true;
+  if (o3 === 0 && onSegment(c, d, a)) return true;
+  if (o4 === 0 && onSegment(c, d, b)) return true;
+  return false;
+}
+
+/** Shortest Euclidean distance (m) between 2D segments `a`–`b` and `c`–`d`. */
+function segSegDist(a: XZ, b: XZ, c: XZ, d: XZ): number {
+  if (segsIntersect(a, b, c, d)) return 0;
+  return Math.min(segDist(a, c, d), segDist(b, c, d), segDist(c, a, b), segDist(d, a, b));
+}
+
 /** Douglas-Peucker simplification returning kept indices of `xz`. */
 function dpIndices(xz: readonly XZ[], tolM: number): number[] {
   const n = xz.length;
@@ -236,6 +259,30 @@ function createRouteGrid(routeXz: readonly XZ[], cellM = 500) {
     }
     return best;
   };
+  const segDistToRoute = (a: XZ, b: XZ, maxDistM = 0): number => {
+    const x0 = Math.floor((Math.min(a.x, b.x) - maxDistM) / cellM);
+    const x1 = Math.floor((Math.max(a.x, b.x) + maxDistM) / cellM);
+    const z0 = Math.floor((Math.min(a.z, b.z) - maxDistM) / cellM);
+    const z1 = Math.floor((Math.max(a.z, b.z) + maxDistM) / cellM);
+    const seen = new Set<number>();
+    let best = Infinity;
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const list = cells.get(`${cx},${cz}`);
+        if (!list) continue;
+        for (const i of list) {
+          if (seen.has(i)) continue;
+          seen.add(i);
+          const d = segSegDist(a, b, routeXz[i - 1], routeXz[i]);
+          if (d < best) {
+            best = d;
+            if (best === 0) return 0;
+          }
+        }
+      }
+    }
+    return best;
+  };
   const routePtsInBox = (minX: number, maxX: number, minZ: number, maxZ: number): XZ[] => {
     const out: XZ[] = [];
     const seen = new Set<number>();
@@ -255,7 +302,7 @@ function createRouteGrid(routeXz: readonly XZ[], cellM = 500) {
     }
     return out;
   };
-  return { distToRoute, routePtsInBox };
+  return { distToRoute, segDistToRoute, routePtsInBox };
 }
 
 /**
@@ -285,8 +332,8 @@ export function selectRoadside(ways: Iterable<RoadsideWay>, route: readonly LatL
     if (bKind && w.pts.length >= 2) {
       const xz = w.pts.map(([lat, lon]) => enu.toLocal({ lat, lon }));
       let near = false;
-      for (const p of xz) {
-        if (grid.distToRoute(p) <= barrierDistM) { near = true; break; }
+      for (let i = 1; i < xz.length; i++) {
+        if (grid.segDistToRoute(xz[i - 1], xz[i], barrierDistM) <= barrierDistM) { near = true; break; }
       }
       if (!near) continue;
       const simp = simplifyPolyline(w.pts, barrierTolM);

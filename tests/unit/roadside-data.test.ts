@@ -134,6 +134,25 @@ describe('roadside selection tool (small synthetic samples)', () => {
     expect(() => roadsideJson(selected, 100)).toThrow(/over 100/);
     expect(Buffer.byteLength(roadsideJson(selected, 50_000), 'utf8')).toBeLessThan(50_000);
   });
+
+  it('keeps a straight OSM barrier whose endpoints are outside the corridor but whose middle passes inside', () => {
+    const enu = createEnu(ORIGIN);
+    const ll = (x: number, z: number): [number, number] => {
+      const p = enu.toLatLon({ x, y: 0, z });
+      return [p.lat, p.lon];
+    };
+    const route: LatLon[] = [0, 100, 200, 300].map((z) => enu.toLatLon({ x: 0, y: 0, z }));
+    const ways: RoadsideWay[] = [
+      // Both ends are 80 m away from the route (outside 45 m), but the straight middle passes 10 m from the route
+      { id: 10, tags: { barrier: 'guard_rail' }, pts: [ll(10, -80), ll(10, 380)] },
+      // Both ends are 80 m away and the segment crosses the route at z = 150
+      { id: 11, tags: { barrier: 'jersey_barrier' }, pts: [ll(-80, 150), ll(80, 150)] },
+      // Straight segment staying 60 m away everywhere -> must still be dropped
+      { id: 12, tags: { barrier: 'guard_rail' }, pts: [ll(60, -80), ll(60, 380)] },
+    ];
+    const selected = selectRoadside(ways, route, { barrierDistM: 45, maxBytes: 50_000 });
+    expect(selected.barriers.map((b) => b.kind)).toEqual(['steel', 'concrete']);
+  });
 });
 
 describe('data/roadside.json and runtime integration (P10-F10-T6)', () => {

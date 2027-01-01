@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 02:47 · Fix #32 (P2 #1): filter OSM guard rails by shortest segment-to-route distance · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #32 review finding 1 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — keep straight OSM guard rails whose endpoints lie outside the 45 m corridor when their middle passes within 45 m of the route.
+- Status: ✅ Finding 1 (P2) fixed: added exact 2D segment-to-segment distance (`segSegDist`) and spatial-grid `segDistToRoute` in `tools/lib/roadside-select.ts`, replacing vertex-only filtering in `selectRoadside`. Added red-before-fix regression test in `tests/unit/roadside-data.test.ts` (endpoints 80 m out, middle 10 m / crossing route -> RED `[]` before fix, GREEN `['steel', 'concrete']` after fix); re-ran `npx tsx tools/fetch-roadside.ts` (`data/roadside.json` unchanged: 368 barriers / 69.2 km, 678 land polygons, 259.6 KB). ⬜ Next: fix PR #32 finding 2 (P2) in `src/engine/scenery/guard-rails.ts`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-fixes · Base: main@cc0d34a
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/roadside-data.test.ts --maxWorkers=4` 7/7 green
+- Review: needs-fixes (PR #32 finding 1/2 fixed; finding 2 next)
+- Next: Fix #32 finding 2 (filter OSM barrier pieces with `osm.covered`), full `npm run verify`, mark report & inbox, push, relabel PR #32 `needs-review`
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
 ## 2027-01-01 00:51 · P10-F10-T6: OSM guard rails and land use along the hero route · Gemini on PC (RTX 3080)
 
 - Goal: complete `P10-F10-T6` — extract real OSM guard rails (`barrier=guard_rail|jersey_barrier|cable_barrier`) and land-use/natural polygons along `game.routes.hero` from Geofabrik WA PBF into `data/roadside.json` (< 500 KB), wire them into `guard-rails.ts`, `forest.ts`, `roadside-data.ts`, and `city-scene.ts`, pass full `npm run verify`, push, and label PR #32 `needs-review`.
