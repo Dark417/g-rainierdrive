@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC) · claude/p14-f1-zones
+
+- Done: no lane could merge (#31 `reviewed` waits for #26; #26 `needs-review`; #32 is Gemini's). Took over this lane: its newest commit was 50 minutes old and still "in progress" (the 08:55 run was in its full check and ended at 10:07 UTC without more changes). Merged claude/p13-plan at 2ae1bfd (Fix #26 round 5) in and ran the full check on the merge: `tsc` green, unit 746 of 747 (one timeout, green alone), locked acceptance 88 of 88, e2e 79 passed, browser acceptance 21 passed; red only the four PC-only tests. No code changed.
+- Decisions: none.
+- Next: the PC: review of PR #26 (round 6), pictures of this lane (P14-F5-T6 needs the object at Elliott Way); then the merges #26, #31, #29 and P14-F5-T3.
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC) · claude/p14-f1-zones
 
 - Done: picture flaws round 2 (inbox 02:50). Merged claude/p13-plan at 786e5dc in. Wrote P14-F5-T6 to T9. T7 (fine zones: 9 m or more, or a commercial kind, stays flat without a `roofShape` tag), T9 (lit windows on the own models, rings of light on the Great Wheel: `CompoundModelSpec.lights`, `buildLandmarkLights`), T8 (`paradiseSight`: no tree between the nearest road and a Paradise building), each with a test that was red first. T6: the object at Elliott Way not found (nothing to look at in the cloud); one cause fixed (`lowGroundNearRoads`: walls reach the ground drawn beside a road cut), the task stays open for the PC. Unit 741/745 (4 timeouts on 2 CPUs, green alone), e2e 79 passed (2 PC-only red), locked acceptance 88/88.

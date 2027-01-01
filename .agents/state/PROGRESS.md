@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 04:42 · handoff: P14-F5-T7 to T9 checked on the merge with Fix #26 round 5; T6 needs the PC · Claude Code (Fable 5.2) on Cloud (scheduled 09:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9), the full check after the merge of claude/p13-plan at 2ae1bfd
+- Status: handed off; the lane is free. ✅ claude/p13-plan at 2ae1bfd (Fix #26 round 5) merged in (4a6f822; one conflict in `INBOX.md`, both sides kept, no marker left) ✅ the full check of 4a6f822, see Verified ✅ P14-F5-T7, T8, T9 done (the 08:55 run) and green on the merge. P14-F5-T6 stays `todo`, needs PC: one cause fixed in da6dd9b (walls reach the ground drawn beside a road cut), the object in the picture could not be found in the cloud. No code changed by this run. No cloud task is left on this lane
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label · Base: claude/p13-plan@2ae1bfd
+- Verified: 4a6f822 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 746 of 747 (136 files), the one red a 5 s timeout in `street-furniture.test.ts` ("no crown reaches a bus stop..."), that file alone green (13 of 13); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests ("shows terrain", "Downtown has its buildings")
+- Review: n.a. (lane not done: T3, T6 and the picture tasks are open)
+- Next: the PC: new pictures of this lane (Elliott Way hillside first: if the strip still hangs, the id of that object from the building cell into the inbox, then P14-F5-T6). The PC review of PR #26 (round 6): only on `reviewed` merge #26, then #31 and #29 merge `main` in and take `main` as base; then P14-F5-T3 here, then the tasks of P16 direction B
+- Blocked: P14-F5-T6: needs PC (a picture, or the object's id). P14-F5-T3: PR #31 on `main`. P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC (pictures, frame times). The merges of PR #29 and #31: PR #26 (`needs-review`; the user's N1 = B: never after 60 minutes)
+- Watch out: before a long check push a Progress line (this lane was taken over after 50 silent minutes, memory.md). A red `street-furniture` or `median` test in a full unit run on 2 CPUs is a timeout: run the file alone. Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks
+- For the user: nothing to decide. On the PC: the review of PR #26, the pictures of this lane
+
 ## 2027-01-01 04:07 · the 08:55 run ends; the lane stays with the session of 09:55 UTC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
 
 - Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
