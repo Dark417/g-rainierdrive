@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:06 · Start mark: P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T3 (T1 9557836 and T2 95c8b04 done). Steps: [ ] measure `cells`, `curbAt`, `squareAt` in the chunk work of the drive; [ ] squared distances first, no arrays per call, same bits; [ ] `chunk-steps.test.ts` checksums unchanged, `soft-edges.test.ts` unchanged and green; [ ] unit, e2e, locked tests (once for T3 to T5 when they follow quickly)
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: 95c8b04 · not run (start mark; the head before it: see the 23:36 entry, unit 692 green, locked acceptance vitest 88 green, e2e 73 green, `fps.spec.ts` red PC only)
+- Review: n.a. (lane not done: T3 to T5 left)
+- Next: P15-F1-T3 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: this run works only on claude/p15-f1-stalls; other sessions are on claude/p13-plan and claude/p14-f1-zones. Never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here: `nohup` and poll
+- For the user: none
+
 ## 2026-12-31 23:36 · P15-F1-T2, handoff · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
