@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2027-01-01 08:05 · handoff: Fix #32 both P2 findings done, full verify green, PR #32 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: resolve both P2 findings in `reports/review/Codex Review PR32 2027-01-01.md` and top `.agents/state/INBOX.md` entry, verify full `npm run verify` green, mark report & inbox, push, and relabel PR #32 `needs-review` (remove `needs-fixes`).
+- Status: ✅ Finding 1 (`17943cb`): `selectRoadside` in `tools/lib/roadside-select.ts` now filters OSM barriers by exact 2D segment-to-route distance (`segSegDist` / `segDistToRoute`), with red-before-fix test in `tests/unit/roadside-data.test.ts` (endpoints 80 m out, middle inside/crossing route); re-ran `tools/fetch-roadside.ts` (`data/roadside.json` unchanged, 259.6 KB). ✅ Finding 2 (`fc21530`): `osmPiecesOf` in `src/engine/scenery/guard-rails.ts` now filters each OSM piece by `osm.covered(mx, mz)` matching rule rails, with red-before-fix boundary test in `tests/unit/roadside-data.test.ts` (inside = OSM only, outside = rule only). ✅ Full verify green (`npm run typecheck` 0 errors, `npx vitest run tests/unit --maxWorkers=4` 121/121 files 651/651 tests, `RD_TEST_PORT=5195 npm run test:e2e` 81/81 on D3D11). ✅ Report and inbox marked done; PR #32 relabelled `needs-review`.
+- Branch: gemini/p10-f10-rails · PR: #32 draft, needs-review · Base: main@cc0d34a
+- Verified: fc21530 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 121/121 files (651/651 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #32 both P2 findings marked fixed `17943cb` / `fc21530` in `reports/review/Codex Review PR32 2027-01-01.md`, inbox marked `done 17943cb, fc21530`)
+- Next: Codex PC re-review of PR #32
+- Blocked: none
+- Watch out: `data/roadside.json` must stay strictly < 500 KB (UTF-8); run `vitest --maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #32 both P2 findings are fixed (`17943cb`, `fc21530`), full verify is green (651 unit + 81 e2e), and PR #32 is labelled `needs-review`
+
 ## 2027-01-01 07:53 · Fix #32 (P2 #2): filter OSM barrier pieces by osm.covered at corridor edge · Gemini on PC (RTX 3080)
 
 - Goal: fix PR #32 review finding 2 (P2) in `reports/review/Codex Review PR32 2027-01-01.md` — filter OSM barrier pieces with the same `osm.covered(mx, mz)` midpoint test as rule rails so OSM rails extending past 45 m do not double-draw alongside rule rails.
