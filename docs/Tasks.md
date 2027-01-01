@@ -1645,7 +1645,11 @@
 | P14-F5-T3 | 抬高的人行道和楼脚、地形之间没有黑沟：人行道外沿往下有一圈裙边 | P14-F5-T2 | Opus | P14-F5 |
 | P14-F5-T4 | 夜里有亮的窗：每栋楼固定比例的窗亮着，由 OSM id 决定 | P14-F5-T3 | Opus | P14-F5 |
 | P14-F5-T5 | 人字顶只给窄的楼：又宽又矮的商业楼保持平顶，除非 `roofShape` tag 说是坡顶 | P14-F5-T4 | Sonnet | P14-F5 |
-| P14-F4-T2 | 区域检查和 P14 评审：PC 上每个区域的帧时间和内存（25 ms、1.5 GB）、试玩 PASS、另一家模型评审；你每个区域开 5 分钟 | P14-F1-T3、P14-F2-T2、P14-F3-T2、P14-F4-T1、P14-F5-T5 | Sonnet | P14-F4 |
+| P14-F5-T6 | Elliott Way 山坡上没有悬空的一条墙：先找出是哪个物体，再修那个原因 | P14-F5-T1 | Opus | P14-F5 |
+| P14-F5-T7 | 精细区里 3 层以上或有商业 tag 的楼保持平顶，除非 `roofShape` 说是坡顶 | P14-F5-T5 | Sonnet | P14-F5 |
+| P14-F5-T8 | 从环路能看见 Paradise Inn：最近的路和每栋 Paradise 楼正面之间没有生成的树 | P14-F3-T1 | Sonnet | P14-F5 |
+| P14-F5-T9 | 夜里自己做的模型有亮窗（Pike Place 街角、SeaTac 航站楼、Paradise 的楼），Great Wheel 有一圈灯 | P14-F5-T4 | Sonnet | P14-F5 |
+| P14-F4-T2 | 区域检查和 P14 评审：PC 上每个区域的帧时间和内存（25 ms、1.5 GB）、试玩 PASS、另一家模型评审；你每个区域开 5 分钟 | P14-F1-T3、P14-F2-T2、P14-F3-T2、P14-F4-T1、P14-F5-T5 到 T9 | Sonnet | P14-F4 |
 
 ### P14-F1-T1
 
@@ -1726,6 +1730,32 @@
 - **目标**：没有 `roofShape` 的楼，只有短边不超过 12 m 才有人字顶；有 tag 的按 tag。
 - **验收**：`tests/unit/facades.test.ts` 加：30 x 50 m、6 m 高、没有 tag 的楼没有人字顶（改之前红）；8 x 12 m 的仍有；有 `roofShape: gabled` 的宽楼仍有。
 - **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+> P14-F5 第二轮（2027-01-01，inbox 02:50）：Gemini 看了 `77e2aad` 的图，瑕疵 2 和 4 没有了；剩下的一个任务一个红测试。
+
+### P14-F5-T6
+
+- **目标**：Elliott Way 右边山坡上，一条一层高、有窗的棕色墙悬在陡坡上面（T1 之后还在）。先找出是哪个物体（有 `min_height` 的楼的一部分、地标，或者画出来的地形比 DEM 采样低），再修那个原因。
+- **验收**：一个改之前红的无头检查，写在找到的原因所在的模块的测试里：那个物体的底不高于它下面的地面；别处的楼和今天一样。图：PC。
+- **检查命令**：`npx vitest run tests/unit/buildings.test.ts`（原因在别的模块时，换成那个模块的测试）
+
+### P14-F5-T7
+
+- **目标**：精细区（Seattle Center、Downtown + Pike Place、SeaTac）里，3 层以上或有商业 tag 的楼没有人字顶，除非 `roofShape` 说是坡顶。精细区外不变。
+- **验收**：`tests/unit/facades.test.ts` 加：精细区里 10 x 8 m、3 层的楼保持平顶（改之前红）；精细区里 2 层的住宅仍有人字顶；有 `roofShape: gabled` 的仍有；精细区外的同一栋楼和今天一样（金哈希不变）。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+### P14-F5-T8
+
+- **目标**：从环路看得见 Paradise Inn 和另外四栋楼：最近的路到每栋楼正面的视线上没有生成的针叶树。
+- **验收**：`tests/unit/paradise.test.ts` 加：用真的路数据和树的规则，从最近的路上的点到每栋 Paradise 楼正面的线段，离它一个树冠半径内没有树（改之前红）；别处的树不变。
+- **检查命令**：`npx vitest run tests/unit/paradise.test.ts`
+
+### P14-F5-T9
+
+- **目标**：夜里自己做的模型不再是黑的：Pike Place 街角、SeaTac 航站楼、Paradise 的楼有亮窗（T4 的规则和比例），Great Wheel 有一圈灯；白天不亮。
+- **验收**：`tests/unit/landmark-lights.test.ts`：这些模型各有亮的面，放在和路灯一起显示的组里（改之前红：没有）；同一个模型两次一样；白天的几何不变。
+- **检查命令**：`npx vitest run tests/unit/landmark-lights.test.ts`
 
 ### P14-F4-T2
 
