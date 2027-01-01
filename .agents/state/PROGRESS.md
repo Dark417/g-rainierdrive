@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 09:02 · Status: in progress Fix #26 round 6 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 6, this lane is taken. Steps: ⬜ red test first: a recording without `traffic` that crosses a parking spot, replayed in a fresh city (during the replay and after it) ⬜ fix: the parking switch set at replay start, independent of the NPC snapshot (`src/engine/core/debug.ts`, `src/games/rainier-drive/city-scene.ts`) ⬜ the check ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: acc1db6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 704 tests); locked acceptance green; e2e 79 passed, red only the PC-only tests (the 03:44 entry's run; nothing run yet by this session)
+- Review: needs-fixes (round 6 by Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 6.md`)
+- Next: Fix #26 round 6 finding 1: the red test in `tests/unit/parked-traffic.test.ts`, then the fix
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`, never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; the unit suite takes about 11 minutes, run it in the background with a log. e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide
+
 ## 2027-01-01 03:44 · handoff: Fix #26 round 5 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
