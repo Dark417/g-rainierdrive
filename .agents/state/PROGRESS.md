@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 21:30 · Planner commit: new lane P15-F1, driving stalls · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: measured causes and five steps are in the inbox; tasks not written yet; no code changed
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: see GitHub (draft, base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: the open inbox entry of 2026-12-31 21:30: write P15-F1-T1 to T5, then T1
+- Blocked: none (the GPU measurement at the end needs the PC)
+- Watch out: work budgets count edges, not milliseconds (replays must stay the same); other sessions are on claude/p13-plan (`profile.ts`) and claude/p14-f1-zones
+- For the user: none
+
 ## 2026-12-31 21:20 · Planner commit: card 1388977292 = A, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P13 street detail: PR #26 to `needs-review`

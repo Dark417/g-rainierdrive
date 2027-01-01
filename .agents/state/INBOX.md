@@ -3,6 +3,21 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:30 · from Claude planning chat (the user's answer and PC measurements) · open
+
+The user picked "修卡顿 (Recommended)" on 2026-12-31: this lane is P15-F1, smooth driving. Measured by Gemini on the RTX 3080, quiet PC, 60 s drives, on `main` 205d81f and P13 844257f: p95 is fine (16.8 ms), but single frames freeze 100 to 517 ms while driving and up to 800 ms after a teleport, on both. 67 to 84 % of the stall time at Space Needle and SeaTac is the road chunk built in one tick, one chunk every 60 ticks (`deferEvery`, `city-scene.ts` -> `chunks.ts` `load`); worst single chunk 552 ms.
+
+Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build them in this order, one commit each, output identical unless said (compare meshes, walls and heights of several chunks before and after, bit for bit):
+
+1. T1 `chunks.ts` `load` / `mount`: split a deferred chunk over ticks: region mesh in small batches with a work budget, then the Rapier trimesh and boxes, then `onLoad`. The chunk under the car (`immediateM` = 50 m) stays synchronous. Determinism: the budget counts work (edges, nodes), never milliseconds, so replays stay the same.
+2. T2 `corridor.ts` `makeHeights` / `handOver` (878 ms self in 60 s): unit vectors once per segment instead of two square roots per call; a flag that skips `nodeJoint`; reuse heights of shared vertices in `makeMesh`.
+3. T3 `soft-edges.ts` `cells`, `curbAt`, `squareAt`: compare squared distances first; no arrays made per call (garbage collection pauses were 171 to 261 ms).
+4. T4 `sidewalk.ts` `motorwayShoulders` and `splitStrip`: one `edgesNear` per chunk, not per line segment or triangle.
+5. T5 `roadgraph.ts` `Grid.within` and `corridor.ts` `regionWallBoxes`: number keys instead of strings, no new Set per call.
+
+- Headless check for the lane: a benchmark over the chunks of the Space Needle drive: most work in one tick before and after (count and time), at least 4 times less; all unit and locked acceptance tests green. The frame times on the GPU are measured on the PC afterwards (target: no frame over 50 ms while driving): mark that task `needs PC`.
+- Not here: `profile.ts` (PR #26), `landmarks.ts`, trees and facades (PR #29).
+
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
