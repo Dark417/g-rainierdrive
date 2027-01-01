@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 03:00 · Start mark: P14-F5-T6 to T9 (picture flaws round 2) · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress P14-F5-T6 to T9. This lane is taken by the cloud session started 08:55 UTC until its handoff entry. Steps: ⬜ merge claude/p13-plan at 786e5dc in (Fix #26 rounds 3 and 4, its checked handoff; not the running round 5) ⬜ write T6 to T9 into `docs/Tasks.md` and `tasks.json` (planner commit) ⬜ T7 gables (fine zones, 3 storeys or commercial stay flat) ⬜ T9 lit windows on the own models, light ring on the Great Wheel ⬜ T8 line of sight to the Paradise buildings ⬜ T6 floating strip at Elliott Way (find the object first) ⬜ full check, handoff
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@f310fc0
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the steps above, in that order; one task, one red test first, one commit
+- Blocked: P14-F5-T3: PR #31 on `main`. Picture tasks: the PC
+- Watch out: do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`. claude/p13-plan is in Fix #26 round 5 (another cloud session): merge only its checked handoff states
+- For the user: none
+
 ## 2027-01-01 02:50 · Planner commit: picture flaws round 2, P14-F5-T6 to T9 · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P14 more zones without visible flaws
