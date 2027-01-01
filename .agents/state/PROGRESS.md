@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:08 · P15-F1 hand-off · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done, the lane's cloud work is finished; T6 needs PC. This run: T3 (`soft-edges.ts`, about 6 % less chunk work), T4 (`motorwayShoulders` 53 -> 9 ms for the worst chunk by the Space Needle), T5 (`Grid` and wall ends by numbers, about 1 %); every chunk bit for bit as before P15. The inbox entry of 2026-12-31 21:30 is done
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 needs-review since 07:08 UTC (base claude/p13-plan) · Base: claude/p13-plan@c53bd69 (that lane is now 32 commits further, 2aa834a: not merged in yet)
+- Verified: d745ff6 (T5; only docs after it) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (129 files, 694 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx playwright test tests/acceptance` → 21 green, P2 "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: needs-review (PR #31, since 07:08 UTC)
+- Next: merge `origin/claude/p13-plan` (2aa834a) into this lane and run the whole suite again (this run starts it if its time allows; see the entry above this one if there is one); then P15-F1-T6 on the PC: `npm run playtest:browser`, GPU frame times of 60 s drives from the Space Needle and SeaTac, no frame over 50 ms while driving
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: the entries of this run before this one carry times up to 25 minutes ahead of the real ones (this one is right). PR #31 can merge only after PR #26 (its base); after that: merge `origin/main` in (never rebase), change the PR base to `main`. What is left in one tick after T1 to T5: one polygon union that cannot be cut (about 65 ms in the cloud) and the road collider of a big chunk (about 36 ms): if T6 still shows frames over 50 ms on the PC, these two are next (a new task, the user's approval)
+- For the user: nothing to decide. On the PC: T6 (measure the frame times), and the review of PR #31
+
 ## 2027-01-01 00:24 · P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)

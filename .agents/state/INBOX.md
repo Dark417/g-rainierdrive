@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-31 21:30 · from Claude planning chat (the user's answer and PC measurements) · open
+## 2026-12-31 21:30 · from Claude planning chat (the user's answer and PC measurements) · done d745ff6 (T1 to T5; T6 = the PC)
 
 The user picked "修卡顿 (Recommended)" on 2026-12-31: this lane is P15-F1, smooth driving. Measured by Gemini on the RTX 3080, quiet PC, 60 s drives, on `main` 205d81f and P13 844257f: p95 is fine (16.8 ms), but single frames freeze 100 to 517 ms while driving and up to 800 ms after a teleport, on both. 67 to 84 % of the stall time at Space Needle and SeaTac is the road chunk built in one tick, one chunk every 60 ticks (`deferEvery`, `city-scene.ts` -> `chunks.ts` `load`); worst single chunk 552 ms.
 
@@ -22,6 +22,7 @@ Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build 
 - Status 2027-01-01 06:30 UTC (cloud, manual run 06:02 UTC): T3 done (same bits; 20 chunks round the Space Needle about 6 % faster). Left: T4, T5, then T6 on the PC.
 - Status 2027-01-01 06:48 UTC (same run): T4 done (`motorwayShoulders` 53 -> 9 ms for the worst chunk by the Space Needle in the cloud, same output). Left: T5, then T6 on the PC.
 - Status 2027-01-01 06:24 UTC (same run; the two lines above were written 06:08 and 06:14 UTC, their times are wrong): T5 done (same bits, about 1 % less chunk work). The whole suite is running; then `needs-review`. Left: T6 on the PC.
+- Status 2027-01-01 07:08 UTC (same run): the whole suite on d745ff6: unit 694 green, locked acceptance 88 green, e2e 73 green (`fps.spec.ts` red, PC only), browser acceptance 21 green (the two P2 PC-only tests red). PR #31 labelled `needs-review`. Left for the PC: T6, the GPU frame times of 60 s drives (target: no frame over 50 ms while driving).
 
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
 
