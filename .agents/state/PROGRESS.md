@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:40 · Fix #26 round 4 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4 (`reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2; PR #26 is `needs-fixes` since 07:32 UTC). Steps: [ ] finding 1 (P1): confirm with a red test that a replay started with the parked view's centre behind the player differs; fix (`city-scene.ts` `restoreTraffic`, `createParkedView`); [ ] finding 2 (P2): red test with an NPC spawned inside a parked car's box; fix in `vehicles.ts` `trySpawn`; [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · whole suite green but the PC-only tests (entry of 01:18 below); nothing run yet in this round
+- Review: needs-fixes (round 4)
+- Next: finding 1, then finding 2, one commit each `Fix #26: <finding>`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
 ## 2027-01-01 01:18 · handoff: PR #26 waits for the PC review (no 60-minute merge) · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
