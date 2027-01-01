@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:08 · Start mark: P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)
+- Status: in progress P14-F3-T1. Steps: [ ] `createParadise` in `landmarks.ts` from the five OSM outlines (inn, annex, visitor centre, ranger station, climbing centre), snow-coloured roofs [ ] drawn in `city-scene.ts` [ ] `tests/unit/paradise.test.ts` (route end 50 to 150 m from the inn, no part over a road, at most 15,000 triangles) [ ] `landmarks.test.ts` still green
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: not run yet
+- Review: n.a. (lane not done)
+- Next: P14-F3-T1, then the P14-F5 tasks (write them first)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: this same run is finishing Fix #26 finding 2 on claude/p13-plan (second folder); another scheduled run (03:52 UTC) has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
 ## 2026-12-31 21:25 · Planner commit: Paradise places from OSM, new feature P14-F5 (picture flaws) · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P14 more zones, and the flaws seen in the pictures (user, 2026-12-31)
