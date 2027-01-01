@@ -81,9 +81,9 @@ const opened: { scene: Scene; physics: PhysicsWorld }[] = [];
 afterEach(() => {
   for (const o of opened.splice(0)) { o.scene.dispose(); o.physics.dispose(); }
 });
-async function freshCity(): Promise<Scene> {
+async function freshCity(trafficOff = false): Promise<Scene> {
   const physics = await createPhysicsWorld();
-  const scene = await game.scenes.city({ physics, view: null } as never);
+  const scene = await game.scenes.city({ physics, view: null, trafficOff } as never);
   opened.push({ scene, physics });
   return scene;
 }
@@ -204,5 +204,19 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     a.restoreTraffic!(snap);
     const now = (a.trafficSnapshot!() as TrafficSnapshot).parked!.at!;
     expect(Math.hypot(p.x - now.x, p.z - now.z)).toBeLessThan(0.01);
+  }, 120_000);
+
+  it('with `trafficOff` the parked cars stay: the same drive stops at the car, and no NPC is there (review PR26 round 5 finding 1)', async () => {
+    const v = finder.near(needle, 400).sort((a, b) => a.id - b.id)[0];
+    const fx = Math.sin(v.heading), fz = -Math.cos(v.heading);
+    const start = { x: v.position.x - fx * 25, y: v.position.y + 0.6, z: v.position.z - fz * 25 };
+    const pose = { position: start, rotation: { x: 0, y: Math.sin(-v.heading / 2), z: 0, w: Math.cos(-v.heading / 2) } };
+    const along = (p: Vec3): number => (p.x - v.position.x) * fx + (p.z - v.position.z) * fz;
+    const s = await freshCity(true);
+    s.active.spawn(pose, 0);
+    s.refresh!();
+    for (let t = 0; t < 480; t++) s.step({ throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
+    expect(along(s.active.state().pose.position)).toBeLessThan(-3); // stopped at the parked car
+    expect(s.trafficStats!()).toEqual({ vehicles: 0, pedestrians: 0 }); // no moving NPC
   }, 120_000);
 });

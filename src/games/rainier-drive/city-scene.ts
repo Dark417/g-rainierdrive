@@ -524,7 +524,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     };
     /** Draws the NPCs, the parked cars and the people. */
     const drawTraffic = (): void => {
+      // with `trafficOff` there is no moving NPC; the parked cars are still drawn (review PR26 round 5 finding 1)
       if (traffic) trafficMesh?.sync(parkedDrawn.length > 0 ? [...traffic.vehicles(), ...parkedDrawn] : traffic.vehicles(), traffic.pedestrians());
+      else if (parkedView) trafficMesh?.sync(parkedDrawn, []);
     };
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
@@ -708,15 +710,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     };
 
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
-      if (!traffic || !trafficColliders) return;
+      if (!trafficColliders) return;
       findParked(worldPlayerPos);
       const o = fo.origin();
       if (o.x === 0 && o.z === 0) {
-        trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+        if (traffic) trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
         parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos), worldPlayerPos); // colliders only for the player's level (review PR26 finding 1)
       } else {
-        const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
-        trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
+        if (traffic) trafficColliders.sync(traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
         parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos).map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
       }
     };
@@ -875,7 +876,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true, kerb });
           else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed, kerb && { kerb });
           syncTrafficColliders(prev.pose.position);
-        }
+        } else if (!traffic && !highUp) syncTrafficColliders(prev.pose.position); // `trafficOff`: the parked cars stay solid
         if (v === wing) {
           if (waiting) standAtLaunch();
           else if (landedFor === 0) {
@@ -920,7 +921,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const { pose } = scene.active.state();
         followOrigin(pose.position);
         drawPlayer();
-        if (traffic) {
+        if (hasTraffic) {
           findParked(pose.position, true);
           syncTrafficColliders(pose.position);
           drawTraffic();

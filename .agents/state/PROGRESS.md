@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 02:58 · Fix #26 round 5 finding 1: `trafficOff` keeps the parked cars · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. ✅ finding 1 (P2), confirmed in the code first (with `trafficOff` the scene's `traffic` was null, so `step`, `syncTrafficColliders`, `drawTraffic` and `refresh` all skipped the parked cars). Now only the moving NPCs depend on `traffic`; the parked lookup, boxes and meshes run whenever the graph has parked cars (`src/games/rainier-drive/city-scene.ts`). New test in `tests/unit/parked-traffic.test.ts`, red first (the car drove 33 m past the parked car). ⬜ finding 2 (P2): a plain `scene.refresh()` keeps the parked query centre. ⬜ full check, inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/hero-drive.test.ts tests/unit/median.test.ts tests/unit/parked-traffic.test.ts --maxWorkers=2` → green (3 files, 9 tests): the 168 km hero drive and the median crossings hold with solid parked cars
+- Review: needs-fixes (round 5: `reports/review/Codex Review PR26 2027-01-01 Round 5.md`; finding 1 fixed, finding 2 open)
+- Next: Fix #26 finding 2: `refresh()` in `city-scene.ts` calls `findParked(pose.position, true)`; red test first (a move under 15 m then `refresh()` must keep `trafficSnapshot().parked.at`), then drop the force
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. With `trafficOff` the scene gives no traffic snapshot (no NPC state), so a recording made with it carries no parked query centre; only tests use the option. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
 ## 2027-01-01 02:52 · Status: in progress Fix #26 round 5 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
 
 - Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
