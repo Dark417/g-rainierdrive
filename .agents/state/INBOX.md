@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
+
+- "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
+- "先合并，再做去 Rainier 的沿路小镇": **P16 Plan N0 = A, then B** (N1, N2 as recommended; `docs/proposals/P16 Plan.md` on `claude/p14-f1-zones`). Order: PR #26 after its PC review, then #29 and #31 (merge `main` in, base to `main`), then #30. When #26 is on `main`, the session of `claude/p14-f1-zones` writes the tasks of P16 direction B and starts it.
+- This lane: finish round 3, label PR #26 `needs-review`.
+
 ## 2026-12-31 23:40 · from PC review job (Codex) · open
 
 **Fix these first** (PR #26, round 3): `reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 0 P1, 2 P2.
