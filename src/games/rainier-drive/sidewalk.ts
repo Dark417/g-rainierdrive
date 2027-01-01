@@ -82,19 +82,24 @@ export function splitStrip(graph: RoadGraph, curbed: (e: RoadEdge) => boolean, r
   const kinds = new Set(graph.edgesNear(x0 - reach, z0 - reach, x1 + reach, z1 + reach).filter(soft).map(rule));
   if (kinds.size < 2) return kinds.has(false) ? { town: none, country: indices } : { town: indices, country: none };
   // the roads around, once per square of 50 m; most squares have only one kind
-  const CELL = 50, cells = new Map<string, { roads: RoadEdge[]; only: boolean | null }>();
-  const around = (x: number, z: number): { roads: RoadEdge[]; only: boolean | null } => {
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), key = `${cx},${cz}`;
+  // (P15-F1-T4: a number as key and the square of the triangle before kept, no string and no array per triangle)
+  interface Square { roads: RoadEdge[]; only: boolean | null }
+  const CELL = 50, cells = new Map<number, Square>();
+  let lastKey = NaN, last: Square = { roads: [], only: null };
+  const around = (x: number, z: number): Square => {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), key = (cx + 2 ** 20) * 2 ** 21 + (cz + 2 ** 20);
+    if (key === lastKey) return last;
     let cell = cells.get(key);
     if (!cell) {
       const roads = graph.edgesNear(cx * CELL - 8, cz * CELL - 8, (cx + 1) * CELL + 8, (cz + 1) * CELL + 8).filter(soft), k = new Set(roads.map(rule));
       cells.set(key, (cell = { roads, only: k.size === 1 ? k.has(true) : null }));
     }
-    return cell;
+    lastKey = key;
+    return (last = cell);
   };
   const town: number[] = [], country: number[] = [];
   for (let k = 0; k < indices.length; k += 3) {
-    const [a, b, c] = indices.subarray(k, k + 3), x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
+    const a = indices[k], b = indices[k + 1], c = indices[k + 2], x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
     const { roads, only } = around(x, z);
     let best = Infinity, isTown = only ?? rise({ x, y: (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, z }) > 0;
     if (only === null && !isTown) for (const e of roads) {
@@ -125,10 +130,32 @@ export function motorwayShoulders(graph: RoadGraph, lines: Float32Array): { posi
   const own: number[] = [], inward = new Map<string, { x: number; z: number }>();
   const key = (k: number): string => `${Math.round(lines[k] * 20)},${Math.round(lines[k + 1] * 5)},${Math.round(lines[k + 2] * 20)}`;
   const reach = halfWidest(graph) + 1;
+  // P15-F1-T4: the roads are asked for once for all lines, not once a line (a square of 1 km has thousands). A line
+  // takes the first road in the order of their ids that fits, as before: a road that fits has a point of its centre
+  // line within half its width + 0.3 m of the line's middle, so the line's own query held it too.
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let k = 0; k < lines.length; k += 6) {
+    const x = (lines[k] + lines[k + 3]) / 2, z = (lines[k + 2] + lines[k + 5]) / 2;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  if (!(x0 <= x1 && z0 <= z1)) return null; // no line
+  const near = graph.edgesNear(x0 - reach, z0 - reach, x1 + reach, z1 + reach).filter(hasShoulder);
+  if (near.length === 0) return null;
+  const box = new Float64Array(near.length * 4); // of each road's centre line, half its width + 1 m wider
+  near.forEach((e, n) => {
+    let ax = Infinity, bx = -Infinity, az = Infinity, bz = -Infinity;
+    for (const p of e.points) { ax = Math.min(ax, p.x); bx = Math.max(bx, p.x); az = Math.min(az, p.z); bz = Math.max(bz, p.z); }
+    const r = e.width / 2 + 1;
+    box[n * 4] = ax - r; box[n * 4 + 1] = bx + r; box[n * 4 + 2] = az - r; box[n * 4 + 3] = bz + r;
+  });
   for (let k = 0; k < lines.length; k += 6) {
     const x = (lines[k] + lines[k + 3]) / 2, y = (lines[k + 1] + lines[k + 4]) / 2, z = (lines[k + 2] + lines[k + 5]) / 2;
-    for (const e of graph.edgesNear(x - reach, z - reach, x + reach, z + reach)) {
-      if (!hasShoulder(e)) continue;
+    for (let n = 0; n < near.length; n++) {
+      if (x < box[n * 4] || x > box[n * 4 + 1] || z < box[n * 4 + 2] || z > box[n * 4 + 3]) continue;
+      const e = near[n];
       let best = Infinity, dx = 0, dz = 0;
       for (let i = 1; i < e.points.length; i++) {
         const a = e.points[i - 1], b = e.points[i], ux = b.x - a.x, uz = b.z - a.z, l2 = ux * ux + uz * uz;

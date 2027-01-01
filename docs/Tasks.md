@@ -1625,3 +1625,52 @@
 - **目标**：试玩和阶段评审（P13 Plan 第 8 节）。
 - **验收**：F1 到 F5 的检查和所有锁定测试绿；试玩 PASS；报告里有中午、黄昏、夜晚的切片图；评审由 PC 上另一家模型做；你在 Space Needle 周围开车、步行 10 分钟后打 `p13-done`。
 - **检查命令**：`npm run playtest`
+
+## 18. P15 开车不卡
+
+> 2026-12-31 拆，依据 inbox 2026-12-31 21:30（用户选了“修卡顿 (Recommended)”）。lane `claude/p15-f1-stalls`（PR #31，叠在 `claude/p13-plan` 上）。PC 上量的（RTX 3080，60 s）：p95 16.8 ms 没问题，但开车时单帧卡 100 到 517 ms；67 到 84% 是一个 tick 里建完一整块路（每 60 tick 一块）。除非写明，输出一位不差（几块路的 mesh、墙、高度前后比较）。不碰 `profile.ts`（PR #26）、`landmarks.ts`、树和立面（PR #29）。
+
+| 编号 | 做什么 | 依赖 | 模型 | 组 |
+|---|---|---|---|---|
+| P15-F1-T1 | 一块路分几个 tick 建：环、mesh、墙、box 按工作量预算分批，然后 Rapier，然后 `onLoad`；车下面的那块（50 m 内）仍然一次建完 | — | Opus | P15-F1 |
+| P15-F1-T2 | `corridor.ts` `makeHeights` / `handOver`：每段只算一次单位向量；跳过 `nodeJoint` 的开关；`makeMesh` 里共用顶点的高度只算一次 | P15-F1-T1 | Opus | P15-F1 |
+| P15-F1-T3 | `soft-edges.ts` `cells`、`curbAt`、`squareAt`：先比平方距离；每次调用不新建数组 | P15-F1-T2 | Sonnet | P15-F1 |
+| P15-F1-T4 | `sidewalk.ts` `motorwayShoulders`、`splitStrip`：每块路只查一次 `edgesNear` | P15-F1-T3 | Sonnet | P15-F1 |
+| P15-F1-T5 | `roadgraph.ts` `Grid.within`、`corridor.ts` `regionWallBoxes`：数字 key 代替字符串，不每次新建 Set | P15-F1-T4 | Sonnet | P15-F1 |
+| P15-F1-T6 | PC 上量 GPU 帧时间（needs PC）：开车时没有一帧超过 50 ms | P15-F1-T5 | Sonnet | P15-F1 |
+
+### P15-F1-T1
+
+- **目标**：`chunks.ts` `load` / `mount`、`corridor.ts` `region`：排队的那块路分几个 tick 建。预算数的是工作量（边、节点、墙），不是毫秒，所以录像不变。`Corridor.regionSteps`、`RoadChunkManagerOptions.deferBudget` 只加不改。
+- **验收**：`tests/unit/chunk-steps.test.ts`（新）：Space Needle 出发的一段路上，一个 tick 里最多的工作（数量和时间）至少比以前少 4 倍；分步建的几块路和一次建的 mesh、墙、box、线一位不差；车到 50 m 内时没建完的那块当场建完。所有单元测试和锁定测试绿。
+- **检查命令**：`npx vitest run tests/unit/chunk-steps.test.ts`
+
+### P15-F1-T2
+
+- **目标**：`makeHeights` / `handOver`（60 s 里自身 878 ms）少算：单位向量每段一次，不是每次调用两个平方根；`nodeJoint` 可以跳过；`makeMesh` 共用顶点的高度只算一次。
+- **验收**：几块路的 mesh、墙、高度和改之前一位不差（`chunk-steps.test.ts` 里记下的校验和）；同一个 benchmark 的总时间更少；所有单元测试绿。
+- **检查命令**：`npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts`
+
+### P15-F1-T3
+
+- **目标**：`soft-edges.ts` `cells`、`curbAt`、`squareAt`：先比平方距离；不在每次调用里建数组（垃圾回收停过 171 到 261 ms）。
+- **验收**：校验和不变；`soft-edges` 的测试不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts`
+
+### P15-F1-T4
+
+- **目标**：`sidewalk.ts` `motorwayShoulders`、`splitStrip`：每块路一次 `edgesNear`，不是每条线段或每个三角形一次。
+- **验收**：两个函数对几块路的输出和改之前一位不差；`sidewalk` 的测试不改仍绿。
+- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts`
+
+### P15-F1-T5
+
+- **目标**：`roadgraph.ts` `Grid.within`、`corridor.ts` `regionWallBoxes`：数字 key，不每次新建 Set。
+- **验收**：校验和不变；`roadgraph` 的测试不改仍绿；`npm run verify` 绿。
+- **检查命令**：`npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts`
+
+### P15-F1-T6
+
+- **目标**：PC 上（RTX 3080，安静的机器）60 s 开车量帧时间（needs PC：云上没有 GPU）。
+- **验收**：Space Needle 和 SeaTac 出发的 60 s 里没有一帧超过 50 ms；数字写进试玩报告。
+- **检查命令**：`npm run playtest:browser`

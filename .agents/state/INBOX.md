@@ -16,6 +16,28 @@
 - 1 (P2): `junctionTrims` in `road-paint.ts` walks the whole WA + OR graph at every city-scene start; cache it per graph or compute only the junctions of the chunks in use.
 - 2 (P2): `findParked` caches `parkedDrawn` (15 m / 2 m) while `syncTrafficColliders` re-picks floor and nearest 12 every tick: on stacked roads a car can get a collider without being drawn. Keep the drawn set and the collider set from the same position.
 - Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+
+## 2026-12-31 21:30 · from Claude planning chat (the user's answer and PC measurements) · done d745ff6 (T1 to T5; T6 = the PC)
+
+The user picked "修卡顿 (Recommended)" on 2026-12-31: this lane is P15-F1, smooth driving. Measured by Gemini on the RTX 3080, quiet PC, 60 s drives, on `main` 205d81f and P13 844257f: p95 is fine (16.8 ms), but single frames freeze 100 to 517 ms while driving and up to 800 ms after a teleport, on both. 67 to 84 % of the stall time at Space Needle and SeaTac is the road chunk built in one tick, one chunk every 60 ticks (`deferEvery`, `city-scene.ts` -> `chunks.ts` `load`); worst single chunk 552 ms.
+
+Write the tasks P15-F1-T1 to T5 in `docs/Tasks.md` and `tasks.json`, then build them in this order, one commit each, output identical unless said (compare meshes, walls and heights of several chunks before and after, bit for bit):
+
+1. T1 `chunks.ts` `load` / `mount`: split a deferred chunk over ticks: region mesh in small batches with a work budget, then the Rapier trimesh and boxes, then `onLoad`. The chunk under the car (`immediateM` = 50 m) stays synchronous. Determinism: the budget counts work (edges, nodes), never milliseconds, so replays stay the same.
+2. T2 `corridor.ts` `makeHeights` / `handOver` (878 ms self in 60 s): unit vectors once per segment instead of two square roots per call; a flag that skips `nodeJoint`; reuse heights of shared vertices in `makeMesh`.
+3. T3 `soft-edges.ts` `cells`, `curbAt`, `squareAt`: compare squared distances first; no arrays made per call (garbage collection pauses were 171 to 261 ms).
+4. T4 `sidewalk.ts` `motorwayShoulders` and `splitStrip`: one `edgesNear` per chunk, not per line segment or triangle.
+5. T5 `roadgraph.ts` `Grid.within` and `corridor.ts` `regionWallBoxes`: number keys instead of strings, no new Set per call.
+
+- Headless check for the lane: a benchmark over the chunks of the Space Needle drive: most work in one tick before and after (count and time), at least 4 times less; all unit and locked acceptance tests green. The frame times on the GPU are measured on the PC afterwards (target: no frame over 50 ms while driving): mark that task `needs PC`.
+- Not here: `profile.ts` (PR #26), `landmarks.ts`, trees and facades (PR #29).
+- Status 2026-12-31 23:00 (cloud, scheduled run 03:52 UTC): tasks P15-F1-T1 to T6 written (T6 = the GPU measurement, `needs PC`). T1 done: most work in one tick 605 ms -> 64 ms in the cloud container (counted work 14.6 times less), chunks bit for bit as before. Entry stays open for T2 to T5.
+- Status 2026-12-31 23:35 (same run): T2 done (same bits; about 8 % less chunk work in the cloud, the most in one tick unchanged). Left: T3, T4, T5, then T6 on the PC.
+- Status 2027-01-01 06:30 UTC (cloud, manual run 06:02 UTC): T3 done (same bits; 20 chunks round the Space Needle about 6 % faster). Left: T4, T5, then T6 on the PC.
+- Status 2027-01-01 06:48 UTC (same run): T4 done (`motorwayShoulders` 53 -> 9 ms for the worst chunk by the Space Needle in the cloud, same output). Left: T5, then T6 on the PC.
+- Status 2027-01-01 06:24 UTC (same run; the two lines above were written 06:08 and 06:14 UTC, their times are wrong): T5 done (same bits, about 1 % less chunk work). The whole suite is running; then `needs-review`. Left: T6 on the PC.
+- Status 2027-01-01 07:08 UTC (same run): the whole suite on d745ff6: unit 694 green, locked acceptance 88 green, e2e 73 green (`fps.spec.ts` red, PC only), browser acceptance 21 green (the two P2 PC-only tests red). PR #31 labelled `needs-review`. Left for the PC: T6, the GPU frame times of 60 s drives (target: no frame over 50 ms while driving).
+
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.

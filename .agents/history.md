@@ -10,6 +10,15 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC) · claude/p15-f1-stalls
+- Done: P15-F1-T3 (`soft-edges.ts`: `cells` without arrays per call, `squareAt` number keys, `curbAt` squared distance first; about 6 % less chunk work), T4 (`motorwayShoulders` asks `edgesNear` once a chunk instead of once a white line: 53 -> 9 ms for the worst chunk by the Space Needle; `splitStrip` without strings per triangle; new `sidewalk-same.test.ts`), T5 (`Grid` cells by number, `within` without a Set; wall ends in `regionWallBoxesSteps` by numbers). All with the same output, bit for bit
+- Decisions: none (implementation only; detail in the tasks' notes)
+- Next: P15-F1-T6 on the PC (GPU frame times of 60 s drives); review of PR #31
+
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC) · claude/p15-f1-stalls
+- Done: wrote tasks P15-F1-T1 to T6 (inbox 2026-12-31 21:30). T1: a streamed road chunk is built over about 40 ticks (`Corridor.regionSteps`, `RoadChunkIndex.build`, `deferBudget`); on a 60 s drive from the Space Needle the most work in one tick went from 605 to 64 ms in the cloud container, the chunks are bit for bit the old ones. T2: `makeHeights` and `makeMesh` compute less (same bits, about 8 % less chunk work)
+- Decisions: see docs/decisions.md (2026-12-31, P15-F1-T1)
+- Next: P15-F1-T3 (`soft-edges.ts`), T4, T5; T6 on the PC
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
 
 - Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.

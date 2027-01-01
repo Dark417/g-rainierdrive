@@ -244,6 +244,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       immediateM: 50,
       deferEvery: 60,
       deferFrom: 120, // the steps in which the shell lets the car settle: two squares built there held up the first frame by a second
+      // P15-F1-T1: a streamed square is built over many steps, this much counted work in each (about 2 ms on the PC; a
+      // whole square in one step froze the picture for 100 to 550 ms, once a second)
+      deferBudget: 6_000,
       render: view?.addRemovableMesh && view?.addRemovableLines3d
         ? {
             onLoad(chunk, shiftedPos, shiftedLines) {

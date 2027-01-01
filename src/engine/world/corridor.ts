@@ -69,6 +69,12 @@ export interface Corridor extends WorldConstraint {
   } | null;
   /** The squares (ci, cj) that have road. */
   regionKeys?(): [number, number][];
+  /**
+   * P15-F1-T1: `region` cut into steps, for callers that spread the build over ticks. Each `next()` does a piece of
+   * the work and yields what it cost (counted work, not time); the return value is what `region` returns, bit for bit.
+   * Anything else asked of the corridor meanwhile still answers (it finishes what it needs at once).
+   */
+  regionSteps?(ci: number, cj: number): Generator<number, ReturnType<NonNullable<Corridor['region']>>>;
   /** With `areas` (P10-F1-T2): the surface group each area joined, in input order; null = left out (see `buildCorridor`). */
   readonly areaGroups?: (number | null)[];
 }
@@ -87,6 +93,17 @@ const OVERRUN = 0.5;
 const TILE = 100;
 /** Layered: the corridor is built in squares this size (m), each on first use; equals the road chunk size (P6-2). */
 export const REGION_M = 1_000;
+// P15-F1-T1: what the steps of a region build cost, in one unit for all (about a microsecond on a desktop CPU of 2026;
+// only their ratios matter). Counted work, so a build cut by a budget of these is cut at the same places on every machine.
+const UNION_COST = 12; // per ring vertex going into one union
+const STRIP_COST = 60; // per point of an edge whose soft strip is cut, and per node
+const RING_COST = 1; // per ring segment coordinate indexed
+const EDGE_MESH_COST = 150; // per point of an edge meshed
+const NODE_MESH_COST = 500; // per node fan meshed
+const WALL_COST = 4; // per wall coordinate (`buildWalls`)
+const BOX_COST = 40; // per wall box
+const BOX_BATCH = 32;
+const LINE_COST = 2; // per wall coordinate (`regionLines`)
 const WALL_HEIGHT = 2;
 /** Half thickness of a wall box (R10). Each box is shifted outward by this, so its inner face lies on the ring edge. */
 const WALL_HALF = 0.5;
@@ -315,7 +332,26 @@ function nearOnSeg(x: number, z: number, a: Vec3, b: Vec3): { s: number; d: numb
   return { s, d: Math.hypot(x - (a.x + s * dx), z - (a.z + s * dz)) };
 }
 
+/** Runs a build that is cut into steps (P15-F1-T1) to its end; each step yields its cost, in work counted, never in time. */
+function drain<T>(steps: Generator<number, T>): T {
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/** Ring vertices of a batch: what one union of it costs. */
+function vertexCount(batch: MultiPolygon[]): number {
+  let n = 0;
+  for (const m of batch) for (const poly of m) for (const ring of poly) n += ring.length;
+  return n;
+}
+
 function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
+  return drain(safeUnionSteps(list));
+}
+
+/** `safeUnion`, yielding after every union of a batch. */
+function* safeUnionSteps(list: (Polygon | MultiPolygon)[]): Generator<number, MultiPolygon> {
   if (list.length === 0) return [];
   if (list.length === 1) {
     const first = list[0];
@@ -333,6 +369,7 @@ function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
       }
       try {
         next.push(polygonClipping.union(batch[0], ...batch.slice(1)));
+        yield vertexCount(batch) * UNION_COST;
       } catch {
         // Fallback: split the batch in half; two parts that still fail are joined as they are only when their boxes do
         // not overlap (then they are disjoint), otherwise the build fails: overlapping rings would leave walls inside
@@ -350,7 +387,7 @@ function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
           next.push([...batch[0], ...batch[1]]);
         } else {
           const mid = Math.floor(batch.length / 2);
-          next.push(safeUnion(batch.slice(0, mid)), safeUnion(batch.slice(mid)));
+          next.push(yield* safeUnionSteps(batch.slice(0, mid)), yield* safeUnionSteps(batch.slice(mid)));
         }
       }
     }
@@ -364,6 +401,11 @@ function safeUnion(list: (Polygon | MultiPolygon)[]): MultiPolygon {
  * `parts` receives the same area as overlapping polygons of at most about 2 km each (see `Corridor.drawPolygons`).
  */
 function unionRings(pieces: Polygon[], parts?: Pair[][][]): Pair[][][] {
+  return drain(unionRingsSteps(pieces, parts));
+}
+
+/** `unionRings`, yielding inside its unions. */
+function* unionRingsSteps(pieces: Polygon[], parts?: Pair[][][]): Generator<number, Pair[][][]> {
   // Quantize to 1 mm so nearly-coincident vertices never trigger polygon-clipping sweep-line loops.
   const q = (v: number): number => Math.round(v * 1000) / 1000;
   const tiles = new Map<string, Polygon[]>();
@@ -379,11 +421,12 @@ function unionRings(pieces: Polygon[], parts?: Pair[][][]): Pair[][][] {
   for (const [k, l] of tiles) {
     const [tx, tz] = k.split(',').map(Number);
     const mk = `${Math.floor(tx / 20)},${Math.floor(tz / 20)}`;
-    const part = safeUnion(l);
+    const part = yield* safeUnionSteps(l);
     const arr = macro.get(mk);
     if (arr) arr.push(part); else macro.set(mk, [part]);
   }
-  const macroParts = [...macro.values()].map((arr) => safeUnion(arr));
+  const macroParts: MultiPolygon[] = [];
+  for (const arr of macro.values()) macroParts.push(yield* safeUnionSteps(arr));
   const bigHole = (h: Pair[]): boolean => h.length >= 3 && Math.abs(signedArea(h)) >= MIN_HOLE_AREA;
   for (const part of parts ? macroParts : []) {
     for (const poly of part) {
@@ -391,7 +434,7 @@ function unionRings(pieces: Polygon[], parts?: Pair[][][]): Pair[][][] {
       if (outer.length >= 3) parts!.push([outer, ...poly.slice(1).map(simplify).filter(bigHole)]);
     }
   }
-  const merged: MultiPolygon = safeUnion(macroParts);
+  const merged: MultiPolygon = yield* safeUnionSteps(macroParts);
   // simplify rings, drop holes under 20 m^2 (R5).
   const rings2d: Pair[][][] = [];
   for (const poly of merged) {
@@ -789,13 +832,14 @@ export function buildCorridor(
     const handOver = (a: number, b: number, x: number, z: number): number => {
       const p = a * SEG_FIELDS, n = b * SEG_FIELDS;
       const jx = x - segs[n], jz = z - segs[n + 1];
-      const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * Math.sqrt(segs[p + 6]) + (jx * segs[n + 3] + jz * segs[n + 4]) * Math.sqrt(segs[n + 6])) / 2;
+      const q = ((jx * segs[p + 3] + jz * segs[p + 4]) * invL[a] + (jx * segs[n + 3] + jz * segs[n + 4]) * invL[b]) / 2;
       return smooth((q + JOINT_M) / (2 * JOINT_M));
     };
     // The same where a road goes on into the next edge: at a node of just two edges (a way cut in two,
     // or a bridge that starts; two groups blend fully on the disc of such a node, so their weights add up). Per segment, the
     // joint at its start and at its end: position, and the mean of the two directions, pointing out of this segment.
     // (made full length: filled here and there from the far end, V8 keeps an array as a slow hash table)
+    const hasNodeJoint = new Uint8Array(segGroupArr.length); // P15-F1-T2: most segments have none, and skip the loop
     const nodeJoint: [(number[] | undefined)[], (number[] | undefined)[]] = [new Array(segGroupArr.length).fill(undefined), new Array(segGroupArr.length).fill(undefined)];
     {
       const at = new Map<number, [number, boolean][]>();
@@ -819,6 +863,8 @@ export function buildCorridor(
         const c = graph.nodes.get(n)!.pos, mx = (a.x - b.x) / 2, mz = (a.z - b.z) / 2;
         nodeJoint[a.side][a.k] = [c.x, c.z, mx, mz];
         nodeJoint[b.side][b.k] = [c.x, c.z, -mx, -mz];
+        hasNodeJoint[a.k] = 1;
+        hasNodeJoint[b.k] = 1;
       }
     }
     // the 10 m grid is filled one region at a time, on the first lookup there; edges in ascending order, so every
@@ -861,6 +907,10 @@ export function buildCorridor(
       }
     };
     const segs = new Float64Array(segsArr);
+    // P15-F1-T2: 1 / length per segment, once (`handOver` took two square roots a call); the products keep their order,
+    // so the heights keep their bits
+    const invL = new Float64Array(segGroupArr.length);
+    for (let k = 0; k < invL.length; k++) invL[k] = Math.sqrt(segs[k * SEG_FIELDS + 6]);
     // per group: index, and the weight and weighted height summed at the current point
     const groupIds = [...new Set(groupOf)].sort((p, q) => p - q);
     const slot = new Map(groupIds.map((q, k) => [q, k]));
@@ -935,7 +985,7 @@ export function buildCorridor(
         const w0 = w;
         if (nextJoint[k] === 1) w *= 1 - handOver(k, k + 1, x, z);
         if (k > 0 && nextJoint[k - 1] === 1) w *= handOver(k - 1, k, x, z);
-        for (const side of nodeJoint) {
+        if (hasNodeJoint[k] === 1) for (const side of nodeJoint) {
           const j = side[k];
           if (j) w *= 1 - smooth(((x - j[0]) * j[2] + (z - j[1]) * j[3] + JOINT_M) / (2 * JOINT_M));
         }
@@ -1190,7 +1240,16 @@ export function buildCorridor(
       const l = groupOf[i];
       const half = halfOf(i);
       /** Centre and half-width vector of the section at s: mitred at the edge's inner points (at most 2x). */
-      const section = (s: number): { x: number; y: number; z: number; wx: number; wz: number } => {
+      // P15-F1-T2: `along`, `across` and the rows ask for the same sections and the same vertices of them again and
+      // again; each is worked out once a part (a vertex is a height lookup)
+      type Section = { x: number; y: number; z: number; wx: number; wz: number; verts: Map<number, [number, number, number]> };
+      const sections = new Map<number, Section>();
+      const section = (s: number): Section => {
+        let c = sections.get(s);
+        if (!c) sections.set(s, (c = makeSection(s)));
+        return c;
+      };
+      const makeSection = (s: number): Section => {
         let j = 1;
         while (j < pts.length - 1 && cum[j] < s) j++;
         const a = pts[j - 1], b = pts[j];
@@ -1206,12 +1265,15 @@ export function buildCorridor(
           if (nl < 1e-9) { nx = n1.x; nz = n1.z; } else { nx /= nl; nz /= nl; }
           scale = Math.min(2, 1 / Math.max(0.5, nx * n1.x + nz * n1.z));
         }
-        return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: a.z + u * (b.z - a.z), wx: nx * half * scale, wz: nz * half * scale };
+        return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: a.z + u * (b.z - a.z), wx: nx * half * scale, wz: nz * half * scale, verts: new Map() };
       };
-      type Section = ReturnType<typeof section>;
       const vert = (c: Section, q: number): [number, number, number] => {
-        const x = c.x + c.wx * q, z = c.z + c.wz * q;
-        return [x, yOf(l, x, z, c.y), z];
+        let v = c.verts.get(q);
+        if (!v) {
+          const x = c.x + c.wx * q, z = c.z + c.wz * q;
+          c.verts.set(q, (v = [x, yOf(l, x, z, c.y), z]));
+        }
+        return v;
       };
       const probes = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
       // sections: an interval is halved while a line along it (at any of 9 offsets) misses the height
@@ -1263,10 +1325,17 @@ export function buildCorridor(
     /** A round piece of surface: the fewest rings (ring j has 12 j sides) whose lines follow the height. */
     const fan = (c: Vec3, R: number, l: number): void => {
       /** Point of ring j (of k rings) at a fraction f of the turn. */
+      const pts = new Map<number, Map<number, [number, number, number]>>(); // P15-F1-T2: each point once (by k * 64 + j, then f)
       const ptOf = (k: number, j: number, f: number): [number, number, number] => {
-        const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
-        const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
-        return [x, yOf(l, x, z, c.y), z];
+        let ring = pts.get(k * 64 + j);
+        if (!ring) pts.set(k * 64 + j, (ring = new Map()));
+        let p = ring.get(f);
+        if (!p) {
+          const ang = f * 2 * Math.PI + JUNCTION_TURN, rad = (R * j) / k;
+          const x = c.x + rad * Math.cos(ang), z = c.z + rad * Math.sin(ang);
+          ring.set(f, (p = [x, yOf(l, x, z, c.y), z]));
+        }
+        return p;
       };
       // ring j (of k) has 12 j vertices, plus its first again at the end, so neighbouring rings can be zipped
       const ring = (k: number, j: number): [number, number, number][] =>
@@ -1428,9 +1497,25 @@ export function buildCorridor(
    */
   const SEAM_GROW = 1;
   function regionAt(ci: number, cj: number): Region {
+    return regions.get(cellKey(ci, cj)) ?? drain(regionAtSteps(ci, cj));
+  }
+  /** Region builds that were begun in steps and are not at their end yet. */
+  const regionBuilds = new Map<number, Generator<number, Region>>();
+  /** `regionAt` in steps. Whoever asks for the region meanwhile (`regionAt`, another stepped build) carries the same build on. */
+  function* regionAtSteps(ci: number, cj: number): Generator<number, Region> {
     const key = cellKey(ci, cj);
-    const done = regions.get(key);
-    if (done) return done;
+    for (;;) {
+      const done = regions.get(key);
+      if (done) return done;
+      let b = regionBuilds.get(key);
+      if (!b) regionBuilds.set(key, (b = buildRegion(ci, cj)));
+      const r = b.next();
+      if (r.done) regionBuilds.delete(key);
+      else yield r.value;
+    }
+  }
+  function* buildRegion(ci: number, cj: number): Generator<number, Region> {
+    const key = cellKey(ci, cj);
     const byGroup = regionPieces.get(key);
     if (!byGroup) {
       const e = emptyRegion(ci, cj);
@@ -1457,8 +1542,14 @@ export function buildCorridor(
       const add = (g: number, list: Polygon[]): void => {
         for (const p of list) if (touches(p)) { const l = strips.get(g); if (l) l.push(p); else strips.set(g, [p]); }
       };
-      for (const i of regionEdges!.get(key) ?? []) add(groupOf[i], soft.edgePieces(i));
-      for (const n of regionNodes!.get(key) ?? []) add(nodeLayers.get(n)![0], soft.nodePieces(n));
+      for (const i of regionEdges!.get(key) ?? []) {
+        add(groupOf[i], soft.edgePieces(i));
+        yield graph.edges[i].points.length * STRIP_COST;
+      }
+      for (const n of regionNodes!.get(key) ?? []) {
+        add(nodeLayers.get(n)![0], soft.nodePieces(n));
+        yield STRIP_COST;
+      }
     }
     for (const g of groups) {
       // a road piece that an uncut strip covers is left out: half the pieces to join
@@ -1466,7 +1557,7 @@ export function buildCorridor(
         const { edge, node } = pieceOf.get(p)!;
         return edge !== undefined ? !soft.wholeEdge(edge) : node !== undefined ? !soft.wholeNode(node) : true; // an area: kept
       });
-      const u = unionRings([...road, ...(strips.get(g) ?? [])]);
+      const u = yield* unionRingsSteps([...road, ...(strips.get(g) ?? [])]);
       let clipped: MultiPolygon;
       try {
         clipped = polygonClipping.intersection(u as MultiPolygon, box);
@@ -1487,6 +1578,7 @@ export function buildCorridor(
         if (!seam(all[k], all[k + 1], all[k + 2], all[k + 3])) real.push(all[k], all[k + 1], all[k + 2], all[k + 3]);
       }
       edge.set(g, new SegIndex(new Float32Array(real)));
+      yield all.length * RING_COST;
     }
     // walls: a second stage, built on first use (neighbours often need only the rings)
     let w: { walls: Float32Array; wallLayer: number[]; wallY: Float32Array; wallIdx: SegIndex } | null = null;
@@ -1795,18 +1887,28 @@ export function buildCorridor(
   }
 
   function regionWallBoxes(reg: Region): StaticBox[] {
+    return reg.boxes ?? drain(regionWallBoxesSteps(reg));
+  }
+  function* regionWallBoxesSteps(reg: Region): Generator<number, StaticBox[]> {
     if (reg.boxes) return reg.boxes;
     if (!regionEdges) fileEdgesAndNodes();
     const walls = reg.walls, wallLayer = reg.wallLayer;
     const n = walls.length / 4;
     const wy = reg.wallY;
     // neighbours along a ring: the wall of the same group that ends where this one starts, and the one that starts where it ends
-    const key = (x: number, z: number): string => `${x},${z}`;
-    const startsAt = new Map<string, number>();
-    const endsAt = new Map<string, number>();
+    // by layer, x and z as numbers (P15-F1-T5: a string of two floats per wall end cost more than the lookup)
+    type ByPoint = Map<number, Map<number, Map<number, number>>>;
+    const put = (at: ByPoint, l: number, x: number, z: number, k: number): void => {
+      let byX = at.get(l);
+      if (!byX) at.set(l, (byX = new Map()));
+      let byZ = byX.get(x);
+      if (!byZ) byX.set(x, (byZ = new Map()));
+      byZ.set(z, k);
+    };
+    const startsAt: ByPoint = new Map(), endsAt: ByPoint = new Map();
     for (let k = 0; k < n; k++) {
-      startsAt.set(`${wallLayer[k]}:${key(walls[k * 4], walls[k * 4 + 1])}`, k);
-      endsAt.set(`${wallLayer[k]}:${key(walls[k * 4 + 2], walls[k * 4 + 3])}`, k);
+      put(startsAt, wallLayer[k], walls[k * 4], walls[k * 4 + 1], k);
+      put(endsAt, wallLayer[k], walls[k * 4 + 2], walls[k * 4 + 3], k);
     }
     // Coarse 50 m cell index of which groups' roads exist nearby, so per-wall checks skip distant groups.
     // Rasterize per edge segment (not per union polygon bbox, which spans 500x250 km on statewide networks!).
@@ -1832,6 +1934,7 @@ export function buildCorridor(
     }
     const boxes: StaticBox[] = [];
     for (let k = 0; k < n; k++) {
+      if (k > 0 && k % BOX_BATCH === 0) yield BOX_BATCH * BOX_COST;
       const l = wallLayer[k];
       const own = { inside: (x: number, z: number): boolean => insideAt(l, x, z) };
       const ax = walls[k * 4], az = walls[k * 4 + 1], bx = walls[k * 4 + 2], bz = walls[k * 4 + 3];
@@ -1842,7 +1945,7 @@ export function buildCorridor(
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       let nx = -tz, nz = tx;
       if (own.inside(mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
-      const prev = endsAt.get(`${l}:${key(ax, az)}`), next = startsAt.get(`${l}:${key(bx, bz)}`);
+      const prev = endsAt.get(l)?.get(ax)?.get(az), next = startsAt.get(l)?.get(bx)?.get(bz);
       const back = prev !== undefined && (ax - walls[prev * 4]) * nx + (az - walls[prev * 4 + 1]) * nz > 0 ? WALL_HALF : 0;
       const ahead = next !== undefined && (walls[next * 4 + 2] - bx) * nx + (walls[next * 4 + 3] - bz) * nz < 0 ? WALL_HALF : 0;
       // other groups whose road may lie within a box's reach of this wall
@@ -1910,8 +2013,8 @@ export function buildCorridor(
         rotation: { x: sy * sp, y: sy * cp, z: cy * sp, w: cy * cp },
       });
     }
-    reg.boxes = boxes;
-    return boxes;
+    // a caller that could not wait built them meanwhile: the same boxes, keep the ones handed out
+    return (reg.boxes ??= boxes);
   }
   let globalBoxes: StaticBox[] | null = null;
   /** All regions' wall boxes (builds every region: tools and tests only; the city loads them per chunk). */
@@ -1922,6 +2025,9 @@ export function buildCorridor(
   const nodeMeshes = new Map<number, ReturnType<typeof makeMesh>>();
   /** Surface triangles whose centroid lies in the region, from the parts of the edges and nodes that reach it. */
   function regionMesh(reg: Region): NonNullable<Region['mesh']> {
+    return reg.mesh ?? drain(regionMeshSteps(reg));
+  }
+  function* regionMeshSteps(reg: Region): Generator<number, NonNullable<Region['mesh']>> {
     if (reg.mesh) return reg.mesh;
     if (!regionEdges) fileEdgesAndNodes();
     const key = cellKey(reg.ci, reg.cj);
@@ -1954,7 +2060,10 @@ export function buildCorridor(
     };
     for (const i of regionEdges!.get(key) ?? []) {
       let m = edgeMeshes.get(i);
-      if (!m) edgeMeshes.set(i, (m = makeMesh([i], [])));
+      if (!m) {
+        edgeMeshes.set(i, (m = makeMesh([i], [])));
+        yield graph.edges[i].points.length * EDGE_MESH_COST;
+      }
       take(m);
     }
     for (let k = 0; k < joined.length; k++) {
@@ -1963,9 +2072,13 @@ export function buildCorridor(
     }
     for (const n of regionNodes!.get(key) ?? []) {
       let m = nodeMeshes.get(n);
-      if (!m) nodeMeshes.set(n, (m = makeMesh([], [n])));
+      if (!m) {
+        nodeMeshes.set(n, (m = makeMesh([], [n])));
+        yield NODE_MESH_COST;
+      }
       take(m);
     }
+    if (reg.mesh) return reg.mesh; // a caller that could not wait built it meanwhile: the same mesh
     reg.overlap = { positions: new Float32Array(oPos), indices: new Uint32Array(oIdx) };
     const roadIndices = idx.length;
     for (const v of sIdx) idx.push(v);
@@ -2022,6 +2135,30 @@ export function buildCorridor(
     return { positions: new Float32Array(pos), indices: new Uint32Array(idx), grassIndices };
   }
 
+  /**
+   * What `region` hands out, built in steps. `warm`: the rings of the 8 squares around it come first, each in steps
+   * of its own (the heights, walls and boxes of this square ask for some of them, and would build them in one go).
+   */
+  function* regionDataSteps(ci: number, cj: number, warm: boolean) {
+    if (!regionPieces.has(cellKey(ci, cj))) return null;
+    const reg = yield* regionAtSteps(ci, cj);
+    if (warm) {
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) yield* regionAtSteps(ci + di, cj + dj);
+    }
+    const m = yield* regionMeshSteps(reg);
+    const { roadIndices, ...road } = m;
+    const walls = reg.walls; // builds them
+    yield walls.length * WALL_COST;
+    const boxes = yield* regionWallBoxesSteps(reg);
+    const edgeLines = soft ? regionLines(reg) : null;
+    yield walls.length * LINE_COST;
+    return {
+      ...road, boxes, walls, wallY: reg.wallY, overlap: reg.overlap,
+      ...(soft ? { roadIndices, edgeLines: edgeLines! } : {}),
+      ...(opts.softStrip?.medians && soft ? { median: regionMedian(reg) } : {}),
+    };
+  }
+
   function layeredColliders(world: PhysicsWorld): void {
     const s = surface();
     world.addStaticTrimesh(s.positions, s.indices);
@@ -2039,19 +2176,8 @@ export function buildCorridor(
     surface,
     wallBoxes: layered ? layeredWallBoxes : undefined,
     regionSize: layered ? regionM : undefined,
-    region: layered
-      ? (ci: number, cj: number) => {
-        if (!regionPieces.has(cellKey(ci, cj))) return null;
-        const reg = regionAt(ci, cj);
-        const m = regionMesh(reg);
-        const { roadIndices, ...road } = m;
-        return {
-          ...road, boxes: regionWallBoxes(reg), walls: reg.walls, wallY: reg.wallY, overlap: reg.overlap,
-          ...(soft ? { roadIndices, edgeLines: regionLines(reg) } : {}),
-          ...(opts.softStrip?.medians && soft ? { median: regionMedian(reg) } : {}),
-        };
-      }
-      : undefined,
+    region: layered ? (ci: number, cj: number) => drain(regionDataSteps(ci, cj, false)) : undefined,
+    regionSteps: layered ? (ci: number, cj: number) => regionDataSteps(ci, cj, true) : undefined,
     regionKeys: layered ? () => [...regionCells.values()] : undefined,
     areaGroups: layered && opts.areas ? areaGroups : undefined,
     surfaceHeight,

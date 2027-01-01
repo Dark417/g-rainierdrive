@@ -33,6 +33,11 @@ export interface RoadChunkIndex {
   readonly chunkSize: number;
   readonly chunks: ReadonlyMap<string, RoadChunkData>;
   readonly total: number;
+  /**
+   * P15-F1-T1: `chunks.get(key)` cut into steps (chunks built on demand only). Each `next()` does a piece of the work
+   * and yields its cost (counted work, not time); it returns the chunk `chunks.get(key)` returns, bit for bit.
+   */
+  build?(key: string): Generator<number, RoadChunkData | undefined>;
 }
 
 export interface ChunkRenderHooks {
@@ -54,6 +59,13 @@ export interface RoadChunkManagerOptions {
   immediateM?: number;
   /** `update` calls between two deferred loads (default 1). */
   deferEvery?: number;
+  /**
+   * P15-F1-T1: a deferred chunk is built over several `update` calls, at most this much work in each (the costs the
+   * index's `build` yields: counted work, so the same calls do the same work on every machine); then its road collider,
+   * its wall boxes and `onLoad` take one call each. The next deferred chunk waits for it. A chunk the car comes within
+   * `immediateM` of is finished in that call. Default Infinity: a deferred chunk loads whole in one call.
+   */
+  deferBudget?: number;
   /** `update` calls before the first of those is counted (default 0): the steps a scene takes before its first frame. */
   deferFrom?: number;
   /** P10-F2-T1: more static boxes (world space, default friction) mounted and removed with chunk `key`, e.g. buildings. */
@@ -87,12 +99,24 @@ export function chunkKey(cx: number, cz: number): string {
 class LazyChunks implements ReadonlyMap<string, RoadChunkData> {
   private readonly built = new Map<string, RoadChunkData>();
   private readonly keysWithRoad: Set<string>;
-  constructor(private readonly make: (key: string) => RoadChunkData | null, keysWithRoad: ReadonlySet<string>) {
+  constructor(private readonly make: (key: string, stepped: boolean) => Generator<number, RoadChunkData | null>, keysWithRoad: ReadonlySet<string>) {
     this.keysWithRoad = new Set(keysWithRoad);
   }
   get(key: string): RoadChunkData | undefined {
     if (!this.built.has(key) && this.keysWithRoad.has(key)) {
-      const d = this.make(key);
+      const steps = this.make(key, false);
+      let r = steps.next();
+      while (!r.done) r = steps.next();
+      if (r.value) this.built.set(key, r.value);
+      else this.keysWithRoad.delete(key);
+    }
+    return this.built.get(key);
+  }
+  /** `get` in steps; a `get` of the same key meanwhile builds the chunk at once, and the steps then end with that chunk. */
+  *steps(key: string): Generator<number, RoadChunkData | undefined> {
+    if (!this.built.has(key) && this.keysWithRoad.has(key)) {
+      const d = yield* this.make(key, true);
+      if (this.built.has(key)) return this.built.get(key);
       if (d) this.built.set(key, d);
       else this.keysWithRoad.delete(key);
     }
@@ -130,10 +154,11 @@ export function partitionCorridorChunks(corridor: Corridor, chunkSize = DEFAULT_
   // A corridor built per region of the same size hands out chunks lazily: nothing is built until a chunk is asked for.
   if (corridor.region && corridor.regionKeys && corridor.regionSize === chunkSize) {
     const region = corridor.region.bind(corridor);
+    const regionSteps = corridor.regionSteps?.bind(corridor);
     const keys = new Set(corridor.regionKeys().map(([cx, cz]) => chunkKey(cx, cz)));
-    const make = (key: string): RoadChunkData | null => {
+    const make = function* (key: string, stepped: boolean): Generator<number, RoadChunkData | null> {
       const [cx, cz] = key.split(',').map(Number);
-      const r = region(cx, cz);
+      const r = stepped && regionSteps ? yield* regionSteps(cx, cz) : region(cx, cz);
       if (!r) return null;
       const lines: number[] = [];
       if (r.edgeLines) for (let k = 0; k < r.edgeLines.length; k++) lines.push(r.edgeLines[k] + (k % 3 === 1 ? LINE_LIFT : 0));
@@ -142,7 +167,8 @@ export function partitionCorridorChunks(corridor: Corridor, chunkSize = DEFAULT_
       }
       return { key, cx, cz, positions: r.positions, indices: r.indices, boxes: r.boxes, lines: new Float32Array(lines), overlap: r.overlap, roadIndices: r.roadIndices, median: r.median };
     };
-    return { chunkSize, chunks: new LazyChunks(make, keys), total: keys.size };
+    const chunks = new LazyChunks(make, keys);
+    return { chunkSize, chunks, total: keys.size, build: regionSteps ? (key) => chunks.steps(key) : undefined };
   }
   const s = corridor.surface();
   const triBuckets = new Map<string, { cx: number; cz: number; tris: number[]; boxes: StaticBox[]; lines: number[] }>();
@@ -262,11 +288,76 @@ export function createRoadChunkManager(
     const S = index.chunkSize;
     return Math.hypot(Math.max(px * S - x, 0, x - (px + 1) * S), Math.max(pz * S - z, 0, z - (pz + 1) * S));
   };
+  const budget = opts.deferBudget ?? Infinity;
+  /**
+   * The deferred chunk being built over several calls: `stage` 0 = its data (`steps`), 1 = road collider, 2 = wall
+   * boxes, 3 = `onLoad`; `part` = what is mounted of it so far.
+   */
+  let building: {
+    px: number; pz: number; key: string; stage: number; steps: Generator<number, RoadChunkData | undefined>;
+    data?: RoadChunkData; shiftedPos?: Float32Array; part?: LoadedChunk;
+  } | null = null;
+  /** A deferred load came due while another chunk was being built: it starts when that one is done. */
+  let due = false;
+  /** One step of `building`; its cost, or -1 when the chunk is loaded (or has no road). */
+  const step = (): number => {
+    const b = building!;
+    if (b.stage === 0) {
+      const r = b.steps.next();
+      if (!r.done) return r.value;
+      if (!r.value) return -1;
+      b.data = r.value;
+      b.stage = 1;
+      return budget; // the colliders and `onLoad` take a call each
+    }
+    const data = b.data!;
+    if (b.stage === 1) {
+      b.shiftedPos = shiftFloat3(data.positions, origin);
+      b.part = { data, trimesh: data.indices.length > 0 ? physics.addStaticTrimesh(b.shiftedPos, data.indices) : -1, walls: -1, extras: -1 };
+      b.stage = 2;
+      return budget;
+    }
+    if (b.stage === 2) {
+      b.part!.walls = data.boxes.length > 0 ? physics.addStaticBoxes(shiftBoxes(data.boxes, origin), { friction: 0 }) : -1;
+      b.part!.extras = mountExtras(data.key);
+      b.stage = 3;
+      return budget;
+    }
+    if (opts.render) {
+      const d = opts.render.onLoad(data, b.shiftedPos!, shiftFloat3(data.lines, origin));
+      if (typeof d === 'function') b.part!.disposeRender = d;
+    }
+    loaded.set(b.key, b.part!);
+    return -1;
+  };
+  /** Builds on for one call's budget (`all`: to the end). */
+  const advance = (all: boolean): void => {
+    for (let spent = 0; building && (all || spent < budget);) {
+      const c = step();
+      if (c < 0) building = null;
+      else spent += c;
+    }
+  };
+  /** Drops the chunk being built, with what is mounted of it (the corridor keeps what it built). */
+  const abandon = (): void => {
+    if (building?.part) unmount(building.part);
+    building = null;
+  };
   const load = (px: number, pz: number): void => {
     const key = chunkKey(px, pz);
     if (loaded.has(key)) return;
+    if (building?.key === key) return advance(true);
     const data = index.chunks.get(key);
     if (data) loaded.set(key, mount(data));
+  };
+  /** Starts the nearest pending chunk: whole at once without a budget (or an index that cannot build in steps). */
+  const loadDeferred = (): void => {
+    due = false;
+    const [px, pz] = pending.shift()!;
+    if (Number.isFinite(budget) && index.build && !loaded.has(chunkKey(px, pz))) {
+      building = { px, pz, key: chunkKey(px, pz), stage: 0, steps: index.build(chunkKey(px, pz)) };
+      advance(false);
+    } else load(px, pz);
   };
   let origin: Vec3 = { x: 0, y: 0, z: 0 };
   let lastCx = Number.NaN;
@@ -303,17 +394,18 @@ export function createRoadChunkManager(
       const cx = Math.floor(worldPos.x / index.chunkSize);
       const cz = Math.floor(worldPos.z / index.chunkSize);
       if (cx === lastCx && cz === lastCz) {
-        if (!pending.length) return;
+        if (!pending.length && !building) return;
         // pending chunks the car came near load now; otherwise one every `every` calls, nearest first
         pending = pending.filter(([px, pz]) => {
           if (gap(worldPos.x, worldPos.z, px, pz) > nowM) return true;
           load(px, pz);
           return false;
         });
-        if (pending.length && ++calls > 0 && calls % every === 0) {
-          const [px, pz] = pending.shift()!;
-          load(px, pz);
-        }
+        if (pending.length && ++calls > 0 && calls % every === 0) due = true;
+        if (building) {
+          if (gap(worldPos.x, worldPos.z, building.px, building.pz) > nowM) advance(false);
+          else advance(true);
+        } else if (due && pending.length) loadDeferred();
         return;
       }
       lastCx = cx;
@@ -327,19 +419,23 @@ export function createRoadChunkManager(
         }
       }
 
+      if (building && Math.max(Math.abs(building.px - cx), Math.abs(building.pz - cz)) > unloadR) abandon();
+
       // 2. Load nearby chunks (farther than nowM from the car: queued, nearest first)
       pending = [];
       for (let dx = -loadR; dx <= loadR; dx++) {
         for (let dz = -loadR; dz <= loadR; dz++) {
           const px = cx + dx, pz = cz + dz;
           if (loaded.has(chunkKey(px, pz)) || !index.chunks.has(chunkKey(px, pz))) continue;
-          if (gap(worldPos.x, worldPos.z, px, pz) > nowM) pending.push([px, pz]);
-          else load(px, pz);
+          if (gap(worldPos.x, worldPos.z, px, pz) <= nowM) load(px, pz);
+          else if (building?.key !== chunkKey(px, pz)) pending.push([px, pz]);
         }
       }
       pending.sort((a, b) => gap(worldPos.x, worldPos.z, a[0], a[1]) - gap(worldPos.x, worldPos.z, b[0], b[1]));
+      if (!pending.length) due = false;
     },
     rebase(newOrigin) {
+      if (building && building.stage > 1) advance(true); // partly mounted at the old origin: finished there, then moved with the rest
       origin = { x: newOrigin.x, y: newOrigin.y, z: newOrigin.z };
       for (const [key, item] of loaded) {
         unmount(item);
@@ -358,6 +454,8 @@ export function createRoadChunkManager(
     dispose() {
       for (const item of loaded.values()) unmount(item);
       loaded.clear();
+      abandon();
+      due = false;
       pending = [];
       lastCx = Number.NaN;
       lastCz = Number.NaN;

@@ -23,6 +23,160 @@
 
 
 
+## 2027-01-01 01:08 · P15-F1 hand-off · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done, the lane's cloud work is finished; T6 needs PC. This run: T3 (`soft-edges.ts`, about 6 % less chunk work), T4 (`motorwayShoulders` 53 -> 9 ms for the worst chunk by the Space Needle), T5 (`Grid` and wall ends by numbers, about 1 %); every chunk bit for bit as before P15. The inbox entry of 2026-12-31 21:30 is done
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 needs-review since 07:08 UTC (base claude/p13-plan) · Base: claude/p13-plan@c53bd69 (that lane is now 32 commits further, 2aa834a: not merged in yet)
+- Verified: d745ff6 (T5; only docs after it) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (129 files, 694 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx playwright test tests/acceptance` → 21 green, P2 "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: needs-review (PR #31, since 07:08 UTC)
+- Next: merge `origin/claude/p13-plan` (2aa834a) into this lane and run the whole suite again (this run starts it if its time allows; see the entry above this one if there is one); then P15-F1-T6 on the PC: `npm run playtest:browser`, GPU frame times of 60 s drives from the Space Needle and SeaTac, no frame over 50 ms while driving
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: the entries of this run before this one carry times up to 25 minutes ahead of the real ones (this one is right). PR #31 can merge only after PR #26 (its base); after that: merge `origin/main` in (never rebase), change the PR base to `main`. What is left in one tick after T1 to T5: one polygon union that cannot be cut (about 65 ms in the cloud) and the road collider of a big chunk (about 36 ms): if T6 still shows frames over 50 ms on the PC, these two are next (a new task, the user's approval)
+- For the user: nothing to decide. On the PC: T6 (measure the frame times), and the review of PR #31
+
+## 2027-01-01 00:24 · P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T5 done; T6 needs PC. T5 (this commit): `Grid` cells by number, `within` without a Set per call; wall ends in `regionWallBoxesSteps` looked up by numbers, not strings; same bits; about 1 % less chunk work in the cloud. Running now in this session: the whole suite on this commit (unit, locked acceptance, e2e, browser acceptance); the hand-off entry follows with the results
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts tests/unit/sidewalk-same.test.ts` → green (23). Whole unit suite, e2e and locked tests: started 06:25 UTC, not finished
+- Review: n.a. (the whole suite first, then `needs-review`)
+- Next: when the whole suite is green (but `fps.spec.ts`, `light.spec.ts` shadows and the two P2 browser tests, PC only): mark the inbox entry of 2026-12-31 21:30 done, label PR #31 `needs-review` with the time in its body; then P15-F1-T6 on the PC
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: a session runs the whole suite on this head from 06:25 UTC for about 45 minutes: do not start a second one before 07:15 UTC. The T3 and T4 entries of this run carry times about 25 minutes ahead (real: 06:08 and 06:14 UTC). Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
+## 2027-01-01 00:19 · Start mark: P15-F1-T5 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T5 (T1 to T4 done, T4 = the commit before this one). Steps: [ ] `roadgraph.ts` `Grid`: number keys for the cells; `within` marks ids in one array kept by the grid instead of a new Set, and sorts only when needed (same ids, ascending, each once); [ ] `corridor.ts` `regionWallBoxesSteps`: `startsAt` / `endsAt` by numbers (layer, x, z) instead of strings made from floats; [ ] `chunk-steps.test.ts` checksums unchanged, `roadgraph.test.ts` green; [ ] the whole suite: unit, e2e, locked tests; hand-off
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: the commit before this one (T4) · `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts` → green (6); whole suite not run since 95c8b04
+- Review: n.a. (lane not done: T5 left)
+- Next: P15-F1-T5 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: the clock: the T3 and T4 entries of this run (00:30, 00:48; "06:30 UTC", "06:48 UTC" in the inbox) are about 25 minutes ahead of the real time (they were written 06:08 and 06:14 UTC); this entry's time is right. This run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
+## 2027-01-01 00:48 · P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T4 done; T5 todo; T6 needs PC. T4 (this commit): `motorwayShoulders` asks `edgesNear` once a chunk instead of once a white line (3,000 to 4,500 a chunk): 53 -> 9 ms for the worst chunk by the Space Needle in the cloud; `splitStrip` without strings and arrays per triangle; same output (new `sidewalk-same.test.ts`)
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts` → green (6). Whole unit suite, e2e and locked tests: not run since 95c8b04 (once after T5)
+- Review: n.a. (lane not done: T5 left)
+- Next: P15-F1-T5 `roadgraph.ts` `Grid.within` and `corridor.ts` `regionWallBoxes`: number keys, no new Set per call; start mark, then check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts`; after it the whole suite (unit, e2e, locked tests) and the hand-off
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs. `splitStrip` still asks `edgesNear` per 50 m square in chunks where town and country meet: do not replace it by one list for the chunk (the roads of a square come from the graph's grid; with more roads the nearest one differs for wide roads)
+- For the user: none
+
+## 2027-01-01 00:34 · Start mark: P15-F1-T4 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T4 (T1 to T3 done, T3 = the commit before this one). Steps: [ ] `motorwayShoulders`: one `edgesNear` for the box of all lines, then per line only the roads whose box holds it (the same first road as before: ascending ids); [ ] `splitStrip`: number keys and the last square kept, no `subarray` per triangle (it asks `edgesNear` once per 50 m square already; which roads a square gets must stay as the grid gives them, or the split changes); [ ] a new test that compares both with the plain versions of before on several chunks, bit for bit; [ ] `sidewalk.test.ts` unchanged and green
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: the commit before this one (T3) · `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` → green (10); whole suite not run since 95c8b04
+- Review: n.a. (lane not done: T4, T5 left)
+- Next: P15-F1-T4 the steps above; check `npx vitest run tests/unit/sidewalk.test.ts tests/unit/sidewalk-same.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs
+- For the user: none
+
+## 2027-01-01 00:30 · P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 to T3 done; T4, T5 todo; T6 needs PC. T3 (this commit): `soft-edges.ts` `cells` makes no arrays per call (the mappings set two shared numbers), `squareAt` has number keys and keeps the last square, `curbAt` compares squared distances before the square root; same bits; 20 chunks round the Space Needle about 6 % faster in the cloud
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` → green (10); `npx vitest run tests/unit/sidewalk.test.ts tests/unit/median.test.ts tests/unit/curb.test.ts` → green (13). Whole unit suite, e2e and locked tests: not run on this commit (once after T5)
+- Review: n.a. (lane not done: T4, T5 left)
+- Next: P15-F1-T4 `sidewalk.ts` `motorwayShoulders`, `splitStrip`: one `edgesNear` per chunk; start mark, then check `npx vitest run tests/unit/sidewalk.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: this run works only on claude/p15-f1-stalls. Never edit `src/` while vitest or Playwright runs. A profile with function names: bundle a small script with `npx esbuild --bundle --platform=node --format=esm --packages=external` into `node_modules/.cache/` and run it with `node --cpu-prof` (vitest workers and tsx give no names)
+- For the user: none
+
+## 2027-01-01 00:06 · Start mark: P15-F1-T3 · Claude Code (Fable 5.2) on Cloud (manual run 06:02 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T3 (T1 9557836 and T2 95c8b04 done). Steps: [ ] measure `cells`, `curbAt`, `squareAt` in the chunk work of the drive; [ ] squared distances first, no arrays per call, same bits; [ ] `chunk-steps.test.ts` checksums unchanged, `soft-edges.test.ts` unchanged and green; [ ] unit, e2e, locked tests (once for T3 to T5 when they follow quickly)
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: 95c8b04 · not run (start mark; the head before it: see the 23:36 entry, unit 692 green, locked acceptance vitest 88 green, e2e 73 green, `fps.spec.ts` red PC only)
+- Review: n.a. (lane not done: T3 to T5 left)
+- Next: P15-F1-T3 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: this run works only on claude/p15-f1-stalls; other sessions are on claude/p13-plan and claude/p14-f1-zones. Never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here: `nohup` and poll
+- For the user: none
+
+## 2026-12-31 23:36 · P15-F1-T2, handoff · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 and T2 done; T3, T4, T5 todo; T6 needs PC. T1 (9557836): a streamed road chunk is built over about 40 ticks; most work in one tick on a 60 s drive from the Space Needle 605 ms -> 64 ms in the cloud container. T2 (this commit): `makeHeights` keeps `sqrt(invL2)` per segment and skips the `nodeJoint` loop by a flag; `makeMesh` computes each section, vertex and fan point once; same bits, about 8 % less chunk work. Stopped: the 2-hour run limit
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts` → green (10); `npx vitest run tests/unit` → green (692); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx playwright test tests/acceptance` → 21 green, P2 "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: n.a. (lane not done: T3 to T5 left)
+- Next: P15-F1-T3 `soft-edges.ts` `cells`, `curbAt`, `squareAt`: squared distances first, no arrays per call; start mark, then check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts` (the six checksums in `chunk-steps.test.ts` must not change; its log line prints the chunk work of the drive: now about 3,790 ms whole, 3,030 ms in steps)
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives from the Space Needle and SeaTac; target no frame over 50 ms)
+- Watch out: never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here and acceptance 10: chain them in one `nohup` script and poll; wait a few seconds between two Playwright runs (the second could not start its server). What is left in one tick after T1: one polygon union that cannot be cut (65 ms in the cloud), the road collider of a big chunk (about 36 ms), and `onLoad` in the browser (not measured headless; T4)
+- For the user: nothing to decide. Two things outside this lane still wait: (1) PR #26 finding 2: your answer A is recorded, but the patch is not applied on `claude/p13-plan` yet (the inbox gives it to that lane's session); (2) PR #27 is labelled `reviewed` but is still a draft and got commits at 03:29 UTC, so no cloud session merged it
+
+## 2026-12-31 23:02 · Start mark: P15-F1-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T2 (T1 done, commit 9557836). Steps: [ ] `makeHeights`: `sqrt(invL2)` kept per segment and used in `handOver` (same bits); [ ] a flag per segment that skips the `nodeJoint` loop; [ ] `makeMesh`: a section and a vertex of it are computed once a part (`along`, `across` and the rows ask for the same ones again), ring points of a fan once; [ ] `chunk-steps.test.ts` checksums unchanged, less total time; [ ] unit, e2e, locked tests
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: 9557836 · `npx vitest run tests/unit` → green (692); e2e 73 green (`fps.spec.ts` red, PC only); locked acceptance vitest 88 green, browser 21 green (the two P2 PC-only tests red)
+- Review: n.a. (lane not done)
+- Next: P15-F1-T2 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: bit for bit: do not store unit vectors (`jx*ux + jz*uz` rounds differently from `(jx*dx + jz*dz) * invL`). Never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here: `nohup` and poll
+- For the user: none
+
+## 2026-12-31 23:00 · P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: P15-F1-T1 done: a streamed road chunk is built over about 40 ticks instead of one (`Corridor.regionSteps`, `RoadChunkIndex.build`, `deferBudget: 6_000` in the city scene; all add-only, decision row 2026-12-31). Most work in one tick on a 60 s drive from the Space Needle: 605 ms -> 64 ms in the cloud container, counted work 14.6 times less; the six chunks checked are bit for bit the ones from before
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/chunk-steps.test.ts` → green (3); `npx vitest run tests/unit` → green (128 files, 692 tests); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/acceptance` → 21 green, the two P2 browser tests "shows terrain" and "Downtown has its buildings" red (PC only)
+- Review: n.a. (lane not done)
+- Next: P15-F1-T2 `corridor.ts` `makeHeights`: keep `sqrt(invL2)` per segment (multiply by it in `handOver`, same bits; do not store unit vectors: `(jx*dx + jz*dz) * invL` and `jx*ux + jz*uz` round differently), a flag per segment that skips the `nodeJoint` loop, then shared vertex heights in `makeMesh`; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts` (the checksums must not change)
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: never edit `src/` while vitest or Playwright runs (files are transformed when a test first needs them). The largest piece of a chunk that cannot be cut is one polygon union (65 ms in the cloud, 95,696 units against a budget of 6,000); `onLoad` in the browser is still one tick (T4). Unit tests take 15 minutes here: run them with `nohup` and poll
+- For the user: none
+
+## 2026-12-31 22:40 · WIP P15-F1-T1: built, unit and e2e green, locked tests running · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T1. Steps: [x] `corridor.ts`: `regionSteps` (one build, `region` runs it to its end); [x] `chunks.ts`: `deferBudget`, `RoadChunkIndex.build`; [x] `city-scene.ts`: `deferBudget: 6_000`; [x] `tests/unit/chunk-steps.test.ts` 3/3 (stepped = whole bit for bit = checksums of before P15; drive: 605 -> 64 ms and 14 times less counted work in one tick); [x] unit 128 files / 692 tests green; [x] e2e 73 passed, only `fps.spec.ts` red (PC only); [ ] locked acceptance tests (running); [ ] `passes: true`, board
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: working tree of this commit · `npx vitest run tests/unit` → green (692); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only)
+- Review: n.a.
+- Next: P15-F1-T1: `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`, then `npx playwright test tests/acceptance`; green: set `passes: true`, run `python3 scripts/task-board.py`, commit `P15-F1-T1: ...`; then T2
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: the start mark above is stamped 22:20 but was written at about 21:58 (clock misread). The largest piece that cannot be cut is one polygon union (65 ms in the cloud); `chunk-steps.test.ts` holds checksums of six chunks from before P15 (Node 22, Linux)
+- For the user: none
+
+## 2026-12-31 22:20 · Start mark: P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T1. Tasks P15-F1-T1 to T6 written (`docs/Tasks.md` section 18, `tasks.json`, board). Steps: [ ] `corridor.ts`: the region build as a generator (`regionSteps`: rings per union batch, mesh per edge and node, walls, boxes in batches, lines, median), the old calls drain it; [ ] `chunks.ts`: `deferBudget`, one deferred chunk stepped per `update`, finished at once when the car comes within `immediateM`; then trimesh and boxes, then `onLoad`, each in its own tick; [ ] `city-scene.ts` sets the budget; [ ] `tests/unit/chunk-steps.test.ts` (bit for bit, 4 times less per tick); [ ] full unit tests and locked tests
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: P15-F1-T1 build it (steps above)
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: measured in the cloud container: a chunk near the Space Needle costs 300 to 740 ms; the largest piece that cannot be cut today is one group's polygon union (80 to 165 ms), so `unionRings` / `safeUnion` must yield between their batches too. Budgets count work, never milliseconds
+- For the user: none
+
+## 2026-12-31 21:30 · Planner commit: new lane P15-F1, driving stalls · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: measured causes and five steps are in the inbox; tasks not written yet; no code changed
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: see GitHub (draft, base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: the open inbox entry of 2026-12-31 21:30: write P15-F1-T1 to T5, then T1
+- Blocked: none (the GPU measurement at the end needs the PC)
+- Watch out: work budgets count edges, not milliseconds (replays must stay the same); other sessions are on claude/p13-plan (`profile.ts`) and claude/p14-f1-zones
 ## 2027-01-01 00:40 · handoff: Fix #26 round 3 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
