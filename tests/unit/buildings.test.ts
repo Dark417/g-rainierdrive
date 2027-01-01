@@ -1,6 +1,6 @@
 // Tasks P2-9: pure unit tests for OSM building extrusion (L-shape with hole, outward wall normals, default heights).
 import { describe, expect, it } from 'vitest';
-import { extrudeBuilding, resolveBuildingHeight } from '../../src/engine/scenery';
+import { buildBuildingChunkData, extrudeBuilding, lowestGround, resolveBuildingHeight } from '../../src/engine/scenery';
 
 describe('OSM building extrusion (P2-9)', () => {
   it('extrudes an L-shaped footprint with an inner courtyard hole: expected vertex/triangle counts and outward normals', () => {
@@ -58,5 +58,43 @@ describe('OSM building extrusion (P2-9)', () => {
     expect(resolveBuildingHeight({ kind: 'yes' })).toBe(9);
     expect(resolveBuildingHeight({})).toBe(9);
     expect(resolveBuildingHeight({ h: 45, kind: 'house' })).toBe(45);
+  });
+
+  // P14-F5-T1: on a bluff the ground under a wall can lie far below the ground at the building's corners.
+  it('a building over a gully: the walls go down to the lowest ground under the footprint, the roof stays', () => {
+    const ground = (x: number, z: number): number => (x > 8 && x < 14 ? -9 + z * 0.01 : 0); // a gully 9 m deep crosses the footprint
+    const b = { id: 7, h: 12, kind: 'yes', ring: [0, 0, 22, 0, 22, 16, 0, 16] };
+    const atCorners = Math.min(...[0, 2, 4, 6].map((i) => ground(b.ring[i], b.ring[i + 1])));
+    expect(atCorners).toBe(0);
+    const low = lowestGround(b.ring, ground);
+    expect(low).toBeLessThanOrEqual(-8.8);
+    expect(low).toBeGreaterThanOrEqual(-9);
+    const g = buildBuildingChunkData([b], () => atCorners, (q) => lowestGround(q.ring, ground));
+    const ys = Array.from({ length: g.positions.length / 3 }, (_, i) => g.positions[i * 3 + 1]);
+    // every wall's foot is under the ground along it: sampled every metre
+    const foot = Math.min(...ys);
+    for (let x = 0; x <= 22; x++) for (const z of [0, 16]) expect(foot).toBeLessThan(ground(x, z));
+    expect(Math.max(...ys)).toBe(12); // the roof where it was
+    // on level ground nothing changes, bit for bit
+    const flat = buildBuildingChunkData([b], () => 0, (q) => lowestGround(q.ring, () => 0));
+    const before = buildBuildingChunkData([b], () => 0);
+    expect(Buffer.from(flat.positions.buffer).equals(Buffer.from(before.positions.buffer))).toBe(true);
+    expect(Buffer.from(flat.uvs.buffer).equals(Buffer.from(before.uvs.buffer))).toBe(true);
+    // the wall above the old foot keeps its windows where they were: v = 0 at the old foot
+    const old = extrudeBuilding(b, 0), deep = extrudeBuilding(b, 0, low);
+    expect(deep.uvs[5]).toBeCloseTo(old.uvs[5], 6); // v at the top of the first wall
+    expect(deep.uvs[1]).toBeLessThan(0);
+  });
+
+  it('lowestGround looks inside a wide footprint too, and costs at most a few hundred samples', () => {
+    let calls = 0;
+    const pit = (x: number, z: number): number => { calls++; return Math.hypot(x - 50, z - 40) < 12 ? -6 : 0; }; // a hollow in the middle
+    expect(lowestGround([0, 0, 100, 0, 100, 80, 0, 80], pit)).toBe(-6);
+    expect(calls).toBeLessThanOrEqual(400);
+    calls = 0;
+    lowestGround([0, 0, 600, 0, 600, 500, 0, 500], pit);
+    expect(calls).toBeLessThanOrEqual(400);
+    expect(lowestGround([0, 0, 1, 0], pit)).toBe(0); // not a footprint: its corners
+    expect(lowestGround([0, 0, 10, 0, 10, 10], () => Number.NaN)).toBe(Infinity); // no ground known
   });
 });

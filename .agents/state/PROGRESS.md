@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:33 · P14-F5-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T1 done: building walls reach under the lowest ground below the footprint (`lowestGround`), roof and facades unchanged. Done before in this run: P14-F3-T1 (Paradise), P14-F5-T5 (gables)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/buildings.test.ts` → green (4/4), also facades and the building and scenery tests (37/37), typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T2 (street trees clear of shelters, signs, lamps, walls; no conifers on city sidewalks), then T4 (lit windows), T3 (skirt)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`)
+- For the user: none
+
 ## 2026-12-31 22:25 · P14-F5-T5 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)

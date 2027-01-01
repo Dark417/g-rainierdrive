@@ -100,6 +100,45 @@ export function orientRing(r: number[], positive: boolean): number[] {
   return out;
 }
 
+/**
+ * P14-F5-T1: the lowest ground under a footprint (flat ring x0, z0, ...): at its corners, along its walls and inside,
+ * every `step` m; the step grows so that at most about 300 places are asked. Infinity when no place has ground.
+ */
+export function lowestGround(ring: number[], groundAt: (x: number, z: number) => number, step = 4): number {
+  const n = ring.length >> 1;
+  let low = Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, around = 0;
+  const ask = (x: number, z: number): void => {
+    const y = groundAt(x, z);
+    if (y < low) low = y;
+  };
+  for (let i = 0; i < n; i++) {
+    const ax = ring[i * 2], az = ring[i * 2 + 1], bx = ring[((i + 1) % n) * 2], bz = ring[((i + 1) % n) * 2 + 1];
+    x0 = Math.min(x0, ax); x1 = Math.max(x1, ax); z0 = Math.min(z0, az); z1 = Math.max(z1, az);
+    around += Math.hypot(bx - ax, bz - az);
+  }
+  if (n < 3) {
+    for (let i = 0; i < n; i++) ask(ring[i * 2], ring[i * 2 + 1]);
+    return low;
+  }
+  const s = Math.max(step, around / 150, Math.sqrt(((x1 - x0) * (z1 - z0)) / 150));
+  for (let i = 0; i < n; i++) {
+    const ax = ring[i * 2], az = ring[i * 2 + 1], bx = ring[((i + 1) % n) * 2], bz = ring[((i + 1) % n) * 2 + 1];
+    const parts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / s));
+    for (let k = 0; k < parts; k++) ask(ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts);
+  }
+  for (let x = x0 + s / 2; x < x1; x += s) {
+    for (let z = z0 + s / 2; z < z1; z += s) {
+      let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const az = ring[i * 2 + 1], bz = ring[j * 2 + 1];
+        if ((az > z) !== (bz > z) && x < ring[i * 2] + ((z - az) / (bz - az)) * (ring[j * 2] - ring[i * 2])) inside = !inside;
+      }
+      if (inside) ask(x, z);
+    }
+  }
+  return low;
+}
+
 function appendBuilding(
   b: BuildingInput,
   baseY: number,
@@ -108,11 +147,14 @@ function appendBuilding(
   uvs: number[],
   col: number[],
   idx: number[],
+  footY = baseY,
 ): void {
   if (b.ring.length < 6) return;
   const h = resolveBuildingHeight(b);
   const minH = typeof b.minH === 'number' && Number.isFinite(b.minH) && b.minH > 0 ? b.minH : 0;
-  const y0 = baseY + minH - (minH === 0 ? BURY_M : 0);
+  const yFoot = baseY + minH - (minH === 0 ? BURY_M : 0);
+  // a building that stands on the ground reaches under the lowest ground below it (P14-F5-T1), not only under `baseY`
+  const y0 = minH === 0 && footY < baseY ? footY - BURY_M : yFoot;
   const y1 = baseY + h;
   if (y1 <= y0 + 0.1) return;
 
@@ -128,8 +170,8 @@ function appendBuilding(
   // 1. Extrude walls for outer ring (area > 0 -> outward normal = (dz, 0, -dx)) and holes (area < 0 -> normal into hole)
   const addWallRing = (ring: number[]): void => {
     const n = ring.length / 2;
-    const heightSpan = y1 - y0;
-    const vTop = heightSpan / FLOOR_H;
+    // v = 0 at `yFoot`: the wall above it looks the same however far down its foot goes
+    const vFoot = (y0 - yFoot) / FLOOR_H, vTop = (y1 - yFoot) / FLOOR_H;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const ax = ring[i * 2], az = ring[i * 2 + 1];
@@ -144,7 +186,7 @@ function appendBuilding(
       // a0, b0, b1, a1
       pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az);
       nor.push(nx, 0, nz, nx, 0, nz, nx, 0, nz, nx, 0, nz);
-      uvs.push(0, 0, uSpan, 0, uSpan, vTop, 0, vTop);
+      uvs.push(0, vFoot, uSpan, vFoot, uSpan, vTop, 0, vTop);
       col.push(rC, gC, bC, rC, gC, bC, rC, gC, bC, rC, gC, bC);
       // (a0, a1, b0) and (b0, a1, b1): cross((a1-a0), (b0-a0)) = (dy*dz, 0, -dy*dx) = outward
       idx.push(base, base + 3, base + 1, base + 1, base + 3, base + 2);
@@ -187,9 +229,9 @@ function appendBuilding(
 }
 
 /** Pure extrusion of a single building into vertex arrays (for unit tests). */
-export function extrudeBuilding(b: BuildingInput, baseY = 0): ExtrudedGeometryData {
+export function extrudeBuilding(b: BuildingInput, baseY = 0, footY = baseY): ExtrudedGeometryData {
   const pos: number[] = [], nor: number[] = [], uvs: number[] = [], col: number[] = [], idx: number[] = [];
-  appendBuilding(b, baseY, pos, nor, uvs, col, idx);
+  appendBuilding(b, baseY, pos, nor, uvs, col, idx, footY);
   return {
     positions: new Float32Array(pos),
     normals: new Float32Array(nor),
@@ -199,13 +241,17 @@ export function extrudeBuilding(b: BuildingInput, baseY = 0): ExtrudedGeometryDa
   };
 }
 
-/** Merges a list of buildings into one BufferGeometry payload (pure, testable in Node). */
+/**
+ * Merges a list of buildings into one BufferGeometry payload (pure, testable in Node). `footYOf` (P14-F5-T1): the lowest
+ * ground under a building, where that is lower than `baseYOf`: its walls reach under it; the roof stays on `baseYOf`.
+ */
 export function buildBuildingChunkData(
   list: BuildingInput[],
   baseYOf: (b: BuildingInput) => number,
+  footYOf?: (b: BuildingInput) => number,
 ): ExtrudedGeometryData {
   const pos: number[] = [], nor: number[] = [], uvs: number[] = [], col: number[] = [], idx: number[] = [];
-  for (const b of list) appendBuilding(b, baseYOf(b), pos, nor, uvs, col, idx);
+  for (const b of list) appendBuilding(b, baseYOf(b), pos, nor, uvs, col, idx, footYOf?.(b));
   return {
     positions: new Float32Array(pos),
     normals: new Float32Array(nor),
@@ -270,6 +316,7 @@ export interface BuildingCellChunk {
 export function createBuildingCellChunk(
   list: BuildingInput[],
   baseYOf: (b: BuildingInput) => number,
+  footYOf?: (b: BuildingInput) => number,
 ): BuildingCellChunk {
   const lowPlain: BuildingInput[] = [];
   const lowTall: BuildingInput[] = [];
@@ -287,7 +334,7 @@ export function createBuildingCellChunk(
   const group = new Group();
   const disposables: { dispose(): void }[] = [];
   const make = (items: BuildingInput[], textured: boolean): Mesh | null => {
-    const m = toMesh(buildBuildingChunkData(items, baseYOf), textured);
+    const m = toMesh(buildBuildingChunkData(items, baseYOf, footYOf), textured);
     if (m) {
       group.add(m);
       disposables.push(m.geometry, m.material as MeshLambertMaterial);

@@ -42,7 +42,7 @@ export type { BackdropJson } from './backdrop';
 export type { HighHorizonJson } from './high-horizon';
 export { createOpenDataScenery } from './open-data';
 export type { OpenDataScenery, OpenDataSceneryOptions, RoadHeightSample } from './open-data';
-export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, parseBuildingColour, resolveBuildingHeight } from './buildings';
+export { buildBuildingChunkData, createBuildingCellChunk, extrudeBuilding, lowestGround, parseBuildingColour, resolveBuildingHeight } from './buildings';
 export type { BuildingCellChunk, BuildingInput, ExtrudedGeometryData } from './buildings';
 export { FACADE_BUDGET_MS, FACADE_MAX_DEPTH, FACADE_RADIUS_M, FACADE_STYLES, FACADE_TILE_M, GABLE_MAX_H, appendFacade, buildFacadeData, createFacadeBuilder, createFacadeLayer, facadeStyle, gableRing, indexFacadeTiles } from './facades';
 export type { FacadeBuilder, FacadeLayer, FacadeStyle, FacadeTile } from './facades';

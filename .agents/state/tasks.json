@@ -2306,7 +2306,7 @@
       "id": "P14-F5-T1",
       "phase": "P14",
       "title": "Buildings on a slope: the walls go down to the lowest ground under the footprint, no flat bottom in the air (Elliott Way bluff)",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F4-T1"
       ],
@@ -2314,8 +2314,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t1",
       "check": "npx vitest run tests/unit/buildings.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): found: the base of a building already was the lowest DEM height at its corners, with 2 m of wall under it; the flat bottom shows where the ground along a wall or inside the footprint lies lower than at every corner (a bluff crossing the building). New `lowestGround(ring, groundAt, step = 4)` (buildings.ts, exported): corners, every 4 m along the walls and inside; the step grows so that at most about 300 places are asked (100 x 80 m: under 400 calls; 600 x 500 m too). `appendBuilding`, `extrudeBuilding`, `buildBuildingChunkData`, `createBuildingCellChunk` take an optional foot height (add only): where it is lower than the base the walls start 2 m under it; the roof, the facades and the collision boxes stay on the base; wall v = 0 stays at the old foot, so windows do not move. `open-data.ts` passes `lowestGround(b.ring, sampleDemLocal)`. Test first (buildings.test.ts, 2 new): a gully 9 m deep across a 22 x 16 m building: every wall's foot under the ground along it (with the old two-argument call the foot is at -2 m, 7 m above the gully's floor); level ground: positions and uvs the same bit for bit. buildings 4/4, facades 29/29 (golden hash unchanged), the 8 building and scenery test files 37/37, typecheck. NOT seen: whether the drawn terrain there matches the DEM sample (PC pictures); cost on the PC of up to 300 samples a building (a cell of 300 buildings: at most 90,000 bilinear samples once per cell load)."
     },
     {
       "id": "P14-F5-T2",
@@ -2397,6 +2397,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 149,
+  "done": 150,
   "total": 164
 }

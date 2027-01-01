@@ -11,7 +11,7 @@ import {
   Texture,
 } from 'three';
 import type { Vec3 } from '../sim';
-import { createBuildingCellChunk, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { createBuildingCellChunk, lowestGround, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
 import { FACADE_RADIUS_M, createFacadeLayer } from './facades';
 import type { BackdropJson } from './backdrop';
 import type { HighHorizonJson } from './high-horizon';
@@ -711,7 +711,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           baseYs.set(b, y);
           return y;
         };
-        const chunk = createBuildingCellChunk(filtered, baseYOf);
+        // the walls reach under the lowest ground below the footprint: along a bluff that is lower than at its corners
+        const chunk = createBuildingCellChunk(filtered, baseYOf, (b) => lowestGround(b.ring, sampleDemLocal));
         facadeLayer.add(filtered, baseYOf);
         buildingsGroup.add(chunk.group);
         // parts held up above the ground (minH, e.g. a skybridge) are left out: a car passes under them
