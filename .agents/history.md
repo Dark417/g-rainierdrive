@@ -10,6 +10,12 @@
 
 
 
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 9 by Codex on the PC, 1 P1); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in 91bcf81: the traffic `check` refuses a recording whose `parked.at` is not a finite place on or near the road network (`"Infinity"` made the parked car lookup loop for ever); missing and `null` stay allowed. Checks: tsc green, unit 711 of 712 (one timeout, green alone), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: round 9).
+- Next: the PC review of PR #26 (round 10); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
 ## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC) · claude/p13-plan
 
 - Done: PR #26 was `needs-fixes` (review round 8 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in 45b83c6: `crossingsIn` filters each whole group of overlapping crosswalks once, so neighbouring road squares choose the same ones (a chain A-B-C across a square edge lost B and C before). Checks: tsc green, unit 708 of 709 (one timeout, green alone), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
