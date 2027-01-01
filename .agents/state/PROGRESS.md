@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 13:50 · handoff: Fix #26 round 8 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 8 done: finding 1, P2, confirmed in the code and by a red test first (45b83c6: `crossingsIn` in `src/engine/scenery/road-paint.ts` gathers each whole group of overlapping crosswalks, however far out of the square it reaches, filters it once in node then edge order and emits by owning square; `tests/unit/road-paint-overlap-groups.test.ts`). Report and the inbox entry of 18:50 marked. PR #26 labelled `needs-review` at 19:50 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 45b83c6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 708 of 709 (134 files), the one red a 120 s timeout in `playtest-scenarios.test.ts` ("a missing bridge surface strip is caught..."), that file alone green (16 of 16, 102 s); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 9 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout (it takes 100 s alone): run the file alone. The fix changes no crossing of the real city (2289 in 576 squares of 250 m, before and after; 65 ms before, 98 ms after for all of them). 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 14 minutes, locked acceptance 12: run them in the background with a log. After e2e wait a moment before the next Playwright run: the dev server's lock made the second run fail to start once. `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f, 5f84c87 and 45b83c6 yet: they get them with `main` after the merge of #26. PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 9); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
 ## 2027-01-01 13:05 · Fix #26: crosswalk overlap groups are filtered whole (round 8 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
