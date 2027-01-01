@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 18:50 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 8.md`, 0 P1, 1 P2.
+
+- 1 (P2): `crossingsIn` filters overlapping crosswalks per square on its own; with a chain A-B-C across a square edge, B's square keeps A and drops B, C's square keeps B and drops C, so B and C (and their stop lines) vanish. Filter each whole overlap group once, then emit by owning square. `src/engine/scenery/road-paint.ts:343-346`
+- Verify it (a red test first: a chain of overlaps across a square edge), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
 ## 2027-01-01 16:35 · from PC review job (Codex) · done 5f84c87, 993fd77
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 7.md`, 0 P1, 1 P2, 1 P3.
