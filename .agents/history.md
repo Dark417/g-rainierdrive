@@ -10,7 +10,12 @@
 
 
 
-## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC) · claude/p13-plan
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 7 by Codex on the PC, 1 P2, 1 P3); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. Both findings confirmed in the code and with a red test, then fixed: 5f84c87 (the two road paint meshes carry `userData.__noCastShadow`: they take shadows and cast none), 993fd77 (add-only `RoadPaintLayer.dispose()`, called when the city scene is taken down; the same lines as 43ae784 on `claude/p15-f1-stalls`). Full check: unit 707, locked acceptance 88, e2e 79 with the two PC-only red, browser acceptance 21 with the two PC-only red. Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: two rows, round 7).
+- Next: the PC review of PR #26 (round 8); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
 
 - Done: PR #26 was `needs-fixes` (review round 6 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed with a red test and fixed in fe7ce1f: a recording without `traffic` never reached `restoreTraffic`, so it played with today's parked cars; `replay()` now calls `Scene.replayWithoutTraffic()` and the city scene switches them off until `endReplay`. Full check as before (unit 705, locked acceptance 88, e2e 79 with the two PC-only red, browser acceptance 21 with the two PC-only red). Report and inbox marked, PR #26 labelled `needs-review`.
 - Decisions: see docs/decisions.md (2027-01-01: `Scene.replayWithoutTraffic`, add only).

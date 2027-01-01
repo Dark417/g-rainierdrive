@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 11:30 · handoff: Fix #26 round 7 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 7 done, each finding confirmed in the code and by a red test first: finding 1, P2 (5f84c87: both road paint meshes carry `userData.__noCastShadow`; `tests/unit/road-paint-shadow.test.ts`); finding 2, P3 (993fd77: add-only `RoadPaintLayer.dispose()`, called in `city-scene.ts`; `tests/unit/road-paint-dispose.test.ts`; the same lines as 43ae784 on `claude/p15-f1-stalls`). Report and the inbox entry of 16:35 marked. PR #26 labelled `needs-review` at 17:30 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 993fd77 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (133 files, 707 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 8 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: `light.spec.ts:88` in the cloud (SwiftShader) gave 4.0 to 4.2 where over 5 is wanted, with and without 5f84c87 (measured 4.18 without, 3.98 with): the paint fix does not move it, but the PC should run that test once on this head, since the fix touches shadows. 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11: run them in the background with a log. `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f and 5f84c87 yet: they get them with `main` after the merge of #26; 993fd77 is already on #31 as 43ae784 (the same lines). PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 8); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
 ## 2027-01-01 11:06 · Fix #26: road paint layer disposes its last geometry and material (round 7 finding 2) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
