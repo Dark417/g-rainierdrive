@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 16:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 7.md`, 0 P1, 1 P2, 1 P3.
+
+- 1 (P2): the road paint meshes cast shadows (no `userData.__noCastShadow`), giving offset dark stripes in low sun and adding 9 squares of paint to the shadow pass. Set `__noCastShadow` on both meshes before `view.attach()`. `src/engine/scenery/road-paint-layer.ts:30-33`
+- 2 (P3): `RoadPaintLayer` has no `dispose()`; its last two geometries and two materials leak when the city scene is destroyed. Add `dispose()` and call it from `city-scene.ts` `dispose()`. `src/engine/scenery/road-paint-layer.ts:97-99`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
 ## 2027-01-01 08:15 · from PC review job (Codex) · done fe7ce1f
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 6.md`, 0 P1, 1 P2.
