@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 03:32 · Fix #26 round 5 finding 2: a plain refresh keeps the parked car lookup · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. ✅ finding 1 (bdac366): `trafficOff` keeps the parked cars. ✅ finding 2 (this commit), confirmed by a red test first (after a drive of 3 to 15 m, `refresh()` moved `trafficSnapshot().parked.at` to the player): `refresh()` in `src/games/rainier-drive/city-scene.ts` no longer forces the lookup; `syncTrafficColliders` looks the cars up with the threshold of `ParkedView.update` (15 m in plan, half a level in height), so a teleport still gets its own lookup. ⬜ locked acceptance, e2e, inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → 131 files, 704 tests: green (with `--maxWorkers=3` on the 2 cores three tests ran into their timeout, `median`, `paraglider`, `playtest-scenarios`; those three files alone with `--maxWorkers=1`: 28/28 green). Acceptance and e2e not run yet on this commit
+- Review: needs-fixes (round 5: both findings fixed and marked in `reports/review/Codex Review PR26 2027-01-01 Round 5.md`; the label changes after the full check)
+- Next: `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`, then `npx playwright test tests/e2e`, then `npx playwright test tests/acceptance`; green (but the PC-only tests): mark the inbox entry of 08:45 `done`, label PR #26 `needs-review`, handoff
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. The cloud container has 2 cores: run vitest with `--maxWorkers=2`, never 3. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
 ## 2027-01-01 02:58 · Fix #26 round 5 finding 1: `trafficOff` keeps the parked cars · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
 
 - Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged

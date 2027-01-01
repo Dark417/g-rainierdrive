@@ -922,7 +922,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         followOrigin(pose.position);
         drawPlayer();
         if (hasTraffic) {
-          findParked(pose.position, true);
+          // the parked cars are looked up again only past the threshold of `ParkedView.update`: a refresh at the end of a
+          // replay keeps the recording's lookup (review PR26 round 5 finding 2)
           syncTrafficColliders(pose.position);
           drawTraffic();
         }

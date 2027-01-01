@@ -219,4 +219,22 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     expect(along(s.active.state().pose.position)).toBeLessThan(-3); // stopped at the parked car
     expect(s.trafficStats!()).toEqual({ vehicles: 0, pedestrians: 0 }); // no moving NPC
   }, 120_000);
+
+  it('a plain `refresh()` (as at the end of a replay) keeps the parked car lookup under 15 m from it (review PR26 round 5 finding 2)', async () => {
+    const a = await freshCity();
+    for (let t = 0; t < 240; t++) a.step({ throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
+    const p = a.active.state().pose.position;
+    const at = (a.trafficSnapshot!() as TrafficSnapshot).parked!.at!;
+    const moved = Math.hypot(p.x - at.x, p.z - at.z);
+    expect(moved).toBeGreaterThan(3);
+    expect(moved).toBeLessThan(15);
+    a.refresh!(); // the recording went on from here with the lookup at `at`; so must the game after its replay
+    expect((a.trafficSnapshot!() as TrafficSnapshot).parked!.at).toEqual(at);
+    // moved further than the threshold without a step (a teleport): looked up at the new place
+    const pose = a.active.state().pose;
+    a.active.spawn({ ...pose, position: { ...pose.position, x: pose.position.x + 40 } }, 0);
+    a.refresh!();
+    const now = (a.trafficSnapshot!() as TrafficSnapshot).parked!.at!;
+    expect(Math.hypot(now.x - (pose.position.x + 40), now.z - pose.position.z)).toBeLessThan(0.01);
+  }, 120_000);
 });
