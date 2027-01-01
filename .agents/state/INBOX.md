@@ -3,6 +3,26 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:25 · from Claude planning chat (the user's answers and PC results) · open
+
+The user picked "修卡顿", "修画面瑕疵" and "写下一阶段计划" on 2026-12-31. This lane (PR #29) gets the Paradise places and the picture flaws; the stalls are the lane `claude/p15-f1-stalls`.
+
+1. **P14-F3-T1 is free: the Paradise places from OSM** (Washington extract, read on the PC 2026-12-29; rings are lat, lon without the closing point):
+   - Paradise Inn (way 122743040, 3 levels, hotel): 46.7869275,-121.7339988 · 46.7869556,-121.7340555 · 46.7866529,-121.7343751 · 46.7865321,-121.734131 · 46.7867276,-121.7339247 · 46.7865671,-121.7336005 · 46.786596,-121.73357 · 46.7866296,-121.7335346 · 46.786682,-121.7334792 · 46.7868347,-121.7337876 · 46.7871361,-121.7334693 · 46.7872366,-121.7336724
+   - Paradise Inn Annex (way 122743038, 6 levels): 46.786551,-121.7335845 · 46.7865059,-121.733497 · 46.7865396,-121.73346 · 46.7864884,-121.7333607 · 46.7861706,-121.7337101 · 46.7862669,-121.7338968
+   - Jackson Visitor Center (way 180649580, 2 levels): 46.7858975,-121.7371237 · 46.7860163,-121.7364535 · 46.7859933,-121.7364448 · 46.7859384,-121.7364241 · 46.785848,-121.7363899 · 46.7857516,-121.7369338 · 46.7857292,-121.7370601
+   - Paradise Ranger Station (way 301305099, 2 levels): 46.7862152,-121.7353229 · 46.7861353,-121.7353608 · 46.786143,-121.7353955 · 46.7861521,-121.7354365 · 46.786232,-121.7353986 · 46.7862238,-121.7353618
+   - Climbing Information Center (way 100309379, 2 levels): 46.7864354,-121.7355788 · 46.7864421,-121.7355201 · 46.7864711,-121.7352629 · 46.7865643,-121.7352853 · 46.7865286,-121.7356012
+2. **New feature P14-F5, picture flaws** (Gemini looked at 14 pictures of `844257f`). Write one task each in `docs/Tasks.md` and `tasks.json`, with a headless check that is red before the fix, then build them:
+   - T1: a building on the Elliott Way bluff at Pike Place shows its flat bottom floating over the slope: walls go down to the lowest ground under the footprint.
+   - T2: street trees stand in bus shelters, signs, lamp posts and walls: no tree within its crown radius of them; city sidewalks get compact round trees with a high trunk, no wide conifers.
+   - T3: a dark trench between the raised sidewalk and the building bases or the terrain: close it with a skirt or terrain that meets the sidewalk's outer edge.
+   - T4: at night every window is black: light a fixed share of them, seeded by the OSM id.
+   - T5: a wide low commercial block gets a tall gable roof: limit the gable by footprint (or by the `roofShape` tag).
+3. Then the proposal for the next phase (`docs/proposals/`, no code), with cards.
+
+New pictures of this lane (after the building refetch) come from the PC tonight; do not take the picture tasks.
+
 ## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).

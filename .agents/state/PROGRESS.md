@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 21:25 · Planner commit: Paradise places from OSM, new feature P14-F5 (picture flaws) · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P14 more zones, and the flaws seen in the pictures (user, 2026-12-31)
+- Status: P14-F3-T1 is no longer blocked (places in the inbox); P14-F5 is approved by the user and not written into the tasks yet; no code changed
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: the open inbox entry of 2026-12-31 21:25: P14-F3-T1, then P14-F5
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC (Gemini, running tonight)
+- Watch out: PR #26 is being finished on claude/p13-plan, driving stalls on claude/p15-f1-stalls: do not touch `chunks.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: none
+
 ## 2026-12-30 18:40 · P14-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
 
 - Goal: P14 more zones (approved 2026-12-29); P14-F4-T1 = card Z3 = B: building cache gets 3 optional fields (`roofShape`, `material`, `colour`); facades and gable roofs use them when present
