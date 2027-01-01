@@ -1640,7 +1640,12 @@
 | P14-F3-T1 | Paradise：Paradise Inn 和游客中心在真实的位置，屋顶有雪；没有模型在路上 | P14-F2-T1 | Sonnet | P14-F3 |
 | P14-F3-T2 | Paradise 中午、黄昏、夜晚的图（needs PC） | P14-F3-T1 | Sonnet | P14-F3 |
 | P14-F4-T1 | 楼的 tag（Z3 = B）：PC 重新拿楼，带 `roof:shape`、`building:material`、`building:colour`（缓存多 3 个可选字段）；立面和屋顶有就用 | P13-F4-T2 | Opus | P14-F4 |
-| P14-F4-T2 | 区域检查和 P14 评审：PC 上每个区域的帧时间和内存（25 ms、1.5 GB）、试玩 PASS、另一家模型评审；你每个区域开 5 分钟 | P14-F1-T3、P14-F2-T2、P14-F3-T2、P14-F4-T1 | Sonnet | P14-F4 |
+| P14-F5-T1 | 坡上的楼：墙一直到楼脚下最低的地面，底面不悬空（Pike Place 的 Elliott Way 陡坡） | P14-F4-T1 | Sonnet | P14-F5 |
+| P14-F5-T2 | 街树的树冠不碰公交站、路牌、路灯和墙；城里人行道上是紧凑的圆树、高树干，没有宽的针叶树 | P14-F5-T1 | Sonnet | P14-F5 |
+| P14-F5-T3 | 抬高的人行道和楼脚、地形之间没有黑沟：人行道外沿往下有一圈裙边 | P14-F5-T2 | Opus | P14-F5 |
+| P14-F5-T4 | 夜里有亮的窗：每栋楼固定比例的窗亮着，由 OSM id 决定 | P14-F5-T3 | Opus | P14-F5 |
+| P14-F5-T5 | 人字顶只给窄的楼：又宽又矮的商业楼保持平顶，除非 `roofShape` tag 说是坡顶 | P14-F5-T4 | Sonnet | P14-F5 |
+| P14-F4-T2 | 区域检查和 P14 评审：PC 上每个区域的帧时间和内存（25 ms、1.5 GB）、试玩 PASS、另一家模型评审；你每个区域开 5 分钟 | P14-F1-T3、P14-F2-T2、P14-F3-T2、P14-F4-T1、P14-F5-T5 | Sonnet | P14-F4 |
 
 ### P14-F1-T1
 
@@ -1688,6 +1693,38 @@
 
 - **目标**：楼的缓存多 3 个可选字段（`roofShape`、`material`、`colour`），PC 跑 `npm run fetch:scenery` 重新拿；`facades.ts` 和人字顶有 tag 就用 tag，没有就用今天的规则。
 - **验收**：`tests/unit/facades.test.ts` 加：旧缓存（没有字段）画出来逐位不变；有 `roof:shape=flat` 的小楼没有人字顶；有 `building:colour` 的楼用那个颜色。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+> P14-F5 画面瑕疵（2026-12-31 用户批准，inbox 21:25）：Gemini 看了 `844257f` 的 14 张图。每个任务先有一个改之前红的无头检查；图在 PC 上重拍。
+
+### P14-F5-T1
+
+- **目标**：楼的墙从楼脚下最低的地面开始（今天从一个高度开始，坡上露出平的底面）。屋顶高度不变。
+- **验收**：`tests/unit/buildings.test.ts` 加：坡上的一栋楼，每个墙角的墙底不高于那里的地面（改之前红）；平地上的楼和今天一样。
+- **检查命令**：`npx vitest run tests/unit/buildings.test.ts`
+
+### P14-F5-T2
+
+- **目标**：街树离公交站、路牌、路灯、墙至少一个树冠半径；城里人行道旁只有街树的三种（紧凑的圆树冠、树干高于 2.2 m），没有冷杉和雪松。
+- **验收**：`tests/unit/street-furniture.test.ts` 加：Space Needle 和 Downtown 周围，没有一棵街树的树冠碰到公交站、路牌、路灯或墙（改之前红）；人行道 6 m 内没有针叶树（改之前红）。
+- **检查命令**：`npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts`
+
+### P14-F5-T3
+
+- **目标**：人行道外沿往下加一圈裙边（或让地形接到外沿），从上面看不到缝。
+- **验收**：`tests/unit/sidewalk.test.ts` 加：Downtown 一个 chunk 里，人行道外沿的每一段下面都有裙边，一直到比路面低的地方（改之前红）；路面和碰撞不变。
+- **检查命令**：`npx vitest run tests/unit/sidewalk.test.ts`
+
+### P14-F5-T4
+
+- **目标**：夜里每栋楼固定比例（约三分之一）的窗亮着，哪些亮由楼的 OSM id 决定，每次一样；白天不亮。
+- **验收**：`tests/unit/facades.test.ts` 加：有窗的楼里亮窗的比例在 20% 到 45% 之间，同一个 id 两次一样，不同 id 不一样（改之前红：没有亮窗）；白天的几何不变（金哈希不变）。
+- **检查命令**：`npx vitest run tests/unit/facades.test.ts`
+
+### P14-F5-T5
+
+- **目标**：没有 `roofShape` 的楼，只有短边不超过 12 m 才有人字顶；有 tag 的按 tag。
+- **验收**：`tests/unit/facades.test.ts` 加：30 x 50 m、6 m 高、没有 tag 的楼没有人字顶（改之前红）；8 x 12 m 的仍有；有 `roofShape: gabled` 的宽楼仍有。
 - **检查命令**：`npx vitest run tests/unit/facades.test.ts`
 
 ### P14-F4-T2

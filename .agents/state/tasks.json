@@ -2303,6 +2303,81 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30 (cloud): code done: `buildingTags()` in tools/lib/scenery-plan.ts, optional fields in BuildingInput / CachedBuilding, gable / style / colour use them (decision row 2026-12-30); facades.test.ts +5 tests, the old-cache golden hash recorded before the change (86c575dc facades, 1afd9672 walls). Left for the PC: `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (Overpass, all building cells again), then look at the zones; done as the first step of P14-F4-T2."
     },
     {
+      "id": "P14-F5-T1",
+      "phase": "P14",
+      "title": "Buildings on a slope: the walls go down to the lowest ground under the footprint, no flat bottom in the air (Elliott Way bluff)",
+      "status": "todo",
+      "depends": [
+        "P14-F4-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t1",
+      "check": "npx vitest run tests/unit/buildings.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+    },
+    {
+      "id": "P14-F5-T2",
+      "phase": "P14",
+      "title": "Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T1"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t2",
+      "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+    },
+    {
+      "id": "P14-F5-T3",
+      "phase": "P14",
+      "title": "No dark trench between the raised sidewalk and the building bases or the terrain: a skirt from the sidewalk's outer edge down",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T2"
+      ],
+      "tier": "hard",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t3",
+      "check": "npx vitest run tests/unit/sidewalk.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+    },
+    {
+      "id": "P14-F5-T4",
+      "phase": "P14",
+      "title": "Lit windows at night: a fixed share of the windows of every building, seeded by its OSM id",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T3"
+      ],
+      "tier": "hard",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t4",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+    },
+    {
+      "id": "P14-F5-T5",
+      "phase": "P14",
+      "title": "Gable roofs only on narrow footprints: a wide low block stays flat unless its `roofShape` tag says pitched",
+      "status": "todo",
+      "depends": [
+        "P14-F5-T4"
+      ],
+      "tier": "normal",
+      "group": "P14-F5",
+      "spec": "docs/Tasks.md#p14-f5-t5",
+      "check": "npx vitest run tests/unit/facades.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+    },
+    {
       "id": "P14-F4-T2",
       "phase": "P14",
       "title": "Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone",
@@ -2311,7 +2386,8 @@
         "P14-F1-T3",
         "P14-F2-T2",
         "P14-F3-T2",
-        "P14-F4-T1"
+        "P14-F4-T1",
+        "P14-F5-T5"
       ],
       "tier": "normal",
       "group": "P14-F4",
@@ -2322,5 +2398,5 @@
     }
   ],
   "done": 148,
-  "total": 159
+  "total": 164
 }

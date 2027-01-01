@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:20 · Planner commit: P14-F5 tasks T1 to T5 (picture flaws) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones, and the flaws seen in the pictures (P14-F5, approved by the user 2026-12-31)
+- Status: P14-F3-T1 done (Paradise). P14-F5-T1 to T5 written in `docs/Tasks.md` (section 17) and `tasks.json`, one headless check each that is red before the fix; no code in this commit
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a. (lane not done)
+- Next: P14-F5-T5 first (gable only on narrow footprints: the smallest), then T1 (walls down to the lowest ground), T2 (trees), T4 (lit windows), T3 (skirt); the order in `tasks.json` is T1 to T5, none depends on another's code
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`: do it after PR #31 or agree in the inbox)
+- For the user: none
+
 ## 2026-12-31 22:14 · P14-F3-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14 more zones: Paradise (places from OSM, inbox 2026-12-31 21:25)
