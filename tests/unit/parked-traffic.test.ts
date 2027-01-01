@@ -110,6 +110,31 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     expect(withCars.passes).toBeGreaterThanOrEqual(0.9 * without.passes);
   }, 300_000);
 
+  it('no NPC appears inside or within 0.4 m of a parked car: cars in the places where NPCs would appear (review PR26 round 4 finding 2)', () => {
+    const fill = (kerb: NpcVehicle[]) => {
+      const traffic = createTrafficSystem(graph, { maxVehicles: 36, maxPedestrians: 0, models: TRAFFIC_MODELS });
+      const first = new Map<number, NpcVehicle>();
+      for (let t = 0; t < 600; t++) {
+        traffic.step(DT, needle, 0, 0, kerb.length > 0 ? { kerb } : undefined);
+        for (const v of traffic.vehicles()) if (!first.has(v.id)) first.set(v.id, { ...v, position: { ...v.position } });
+      }
+      return [...first.values()];
+    };
+    // where NPCs appear with no parked cars; then a car 0.8 m to the right of each of those places, as one parked on a bend
+    const plain = fill([]);
+    expect(plain.length).toBeGreaterThan(20);
+    const kerb = plain.map((v, i): NpcVehicle => ({
+      ...v, id: (1 << 24) + i, speed: 0, lane: -1,
+      position: { x: v.position.x + Math.cos(v.heading) * 0.8, y: v.position.y, z: v.position.z + Math.sin(v.heading) * 0.8 },
+    }));
+    let closest = Infinity;
+    for (const v of fill(kerb)) for (const k of kerb) {
+      if (Math.abs(k.position.x - v.position.x) > 7 || Math.abs(k.position.z - v.position.z) > 7 || Math.abs(k.position.y - v.position.y) >= 3) continue;
+      closest = Math.min(closest, boxDist(v, k));
+    }
+    expect(closest).toBeGreaterThanOrEqual(KERB_CLEAR_M);
+  }, 60_000);
+
   it('a recording from before P13 that drives through a place now taken ends where it ended; with parked cars the car stops there', async () => {
     // a taken place near the Space Needle, and a start 25 m behind it in its strip, facing it
     const v = finder.near(needle, 400).sort((a, b) => a.id - b.id)[0];
@@ -159,4 +184,25 @@ describe('traffic beside parked cars (P13-F3-T2)', () => {
     for (let t = 0; t < TICKS; t++) c.step(drive());
     expect(along(c.active.state().pose.position)).toBeLessThan(-3);
   }, 300_000);
+
+  it('a recording carries the place of the last parked car lookup, and a replay starts from it (review PR26 round 4 finding 1)', async () => {
+    const a = await freshCity();
+    a.active.spawn(a.active.state().pose, 0);
+    a.refresh!(); // looked up here
+    for (let t = 0; t < 240; t++) a.step({ throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
+    const p = a.active.state().pose.position;
+    const snap: TrafficSnapshot = JSON.parse(JSON.stringify(a.trafficSnapshot!()));
+    const at = snap.parked!.at!;
+    const moved = Math.hypot(p.x - at.x, p.z - at.z);
+    expect(moved).toBeGreaterThan(3); // the lookup is behind the player
+    expect(moved).toBeLessThan(15);
+    // restored with the player where the recording starts: the lookup is the recording's, not the player's place
+    a.restoreTraffic!(snap);
+    expect((a.trafficSnapshot!() as TrafficSnapshot).parked!.at).toEqual(at);
+    // a recording without it (made before this fix): looked up at the player
+    delete snap.parked!.at;
+    a.restoreTraffic!(snap);
+    const now = (a.trafficSnapshot!() as TrafficSnapshot).parked!.at!;
+    expect(Math.hypot(p.x - now.x, p.z - now.z)).toBeLessThan(0.01);
+  }, 120_000);
 });

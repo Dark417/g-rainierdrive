@@ -20,6 +20,18 @@
 - Done: P14-F4-T1 (card Z3 = B) code side: optional `roofShape`, `material`, `colour` in the building cache and `BuildingInput`; gable, facade style and colours use them; `RD_REFETCH_BUILDINGS=1` for the PC refetch; `npm run verify` green except `fps.spec.ts`
 - Decisions: see docs/decisions.md (2026-12-30 row P14-F4-T1)
 - Next: PC refetch of the buildings, Paradise footprints, picture tasks; the user's card "corridor-real 1388977292"
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC) · claude/p13-plan
+
+- Done: at the start no task was free (PR #26, #31, #32 waited for the PC review); waited for the other session's suite on `claude/p15-f1-stalls` instead of running a second one, and corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B). At 07:32 UTC the PC review came (round 4: 1 P1, 1 P2; PR #31 `reviewed`). Both confirmed with a red test and fixed: 9c0df07 (`trySpawn` keeps 0.4 m from parked cars), fc5f9b4 (a replay looks the parked cars up where its recording did; `parked.at` in the traffic snapshot). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
+- Decisions: see docs/decisions.md (2027-01-01: `parked.at`, add only).
+- Next: the PC review of PR #26 (round 5); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and the P16 direction B tasks.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01, two rows).
+- Next: the PC reviews PR #26 (round 4); merge on `reviewed` or after 60 minutes without a review. P15-F1-T3 is with another cloud session.
+
 ## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p13-plan
 
 - Done: Fix #26 finding 2 finished (acffe9c): the prepared patch (NPC lanes by the painted cross-section, smoothing without bias at junctions, car mass from the first tick, a new controller per spawn) and node 1388977292 in `KNOWN` (user's card = A). Report and four inbox entries marked; PR #26 labelled `needs-review`. PR #27 (P10-F12, `reviewed`) merged into `main` (cc0d34a).

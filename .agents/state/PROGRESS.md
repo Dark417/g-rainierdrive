@@ -334,6 +334,138 @@
 - Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (Fix #26 finding 2) is fixed by another session on claude/p13-plan: this lane does not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
 - Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): the cloud checks counts and bounds, pictures come from the PC
 - For the user: none
+## 2027-01-01 02:09 · handoff: Fix #26 round 4 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 4 done: finding 1, P1 (fc5f9b4: the traffic snapshot carries the place of the last parked car lookup, a replay starts from it) and finding 2, P2 (9c0df07: no NPC appears in or within 0.4 m of a parked car). Report and inbox entry marked. PR #26 labelled `needs-review` at 08:10 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: fc5f9b4 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 5 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed` since 07:32 UTC) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: run `npx playwright test tests/acceptance` a few seconds after the e2e run has ended, or its dev server on port 5183 is still there and the run stops at once. A recording made before fc5f9b4 has no `parked.at`: it replays with the lookup at the player, as before. PR #32 (gemini) is `needs-fixes`: Gemini's lane
+- For the user: nothing to decide. PR #26 waits for the PC review (round 5); PR #31 is reviewed and waits for #26
+
+## 2027-01-01 01:56 · Fix #26 round 4: whole suite running · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4: both findings fixed (9c0df07 finding 2, fc5f9b4 finding 1). The whole suite runs on fc5f9b4 since 07:36 UTC: unit green (131 files, 702 tests); locked acceptance, e2e and browser acceptance still running (until about 08:25 UTC). Steps: [x] finding 2; [x] finding 1; [x] unit suite; [ ] locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fc5f9b4 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests). The rest: running
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: when the rest is green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane and runs the suite: do not start a second one before 08:30 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:35 · Fix #26 round 4 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 1 (P1) confirmed and fixed in this commit: the traffic snapshot's `parked` carries `at`, the place of the last parked car lookup (`ParkedView.centre`, add only), and `restoreTraffic` looks the cars up there first, then at the player, so the cars NPCs keep clear of are the recording's; a recording without `at` is looked up at the player as before (decision row). Two tests, red before: the view (`parked-view.test.ts`) and the city scene (`parked-traffic.test.ts`). Finding 2 (P2) fixed in the commit before. Steps: [x] finding 2; [x] finding 1; [ ] unit suite, locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green (11). The whole suite: starts now, about 45 minutes
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: the whole suite on this commit; when green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:35 · Fix #26 round 4 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 2 (P2) confirmed and fixed in this commit: `trySpawn` (`vehicles.ts`) now refuses a place where the new car's box is in or within 0.4 m of a parked car's box on its level (`clearOfKerb`, separating axes of both boxes); the test puts a parked car 0.8 m beside every place an NPC appeared at (red before: distance 0). Steps: [x] finding 2; [ ] finding 1 (P1, fixed in the working tree, next commit); [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green. The whole suite: not run yet
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: commit finding 1, then the whole suite
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:40 · Fix #26 round 4 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4 (`reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2; PR #26 is `needs-fixes` since 07:32 UTC). Steps: [ ] finding 1 (P1): confirm with a red test that a replay started with the parked view's centre behind the player differs; fix (`city-scene.ts` `restoreTraffic`, `createParkedView`); [ ] finding 2 (P2): red test with an NPC spawned inside a parked car's box; fix in `vehicles.ts` `trySpawn`; [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · whole suite green but the PC-only tests (entry of 01:18 below); nothing run yet in this round
+- Review: needs-fixes (round 4)
+- Next: finding 1, then finding 2, one commit each `Fix #26: <finding>`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:18 · handoff: PR #26 waits for the PC review (no 60-minute merge) · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: no code changed since 1a827d5. This entry corrects the "Next" of the entry below: PR #26 is **not** merged after 60 minutes without a review. The user's answer of 2027-01-01 (inbox 00:15; `docs/decisions.md` 2027-01-01: P16 Plan N1 as recommended = B for #26 only) says: #26 merges only after its PC review; the 60-minute rule holds for the other pull requests. PR #26 is `needs-review` since 06:40 UTC; PR #31 (P15-F1, done) is `needs-review` since 07:08 UTC; PR #32 (gemini) is `needs-review`. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests. Not run again in this session
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. Only on `reviewed`: make it ready and merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #29 and #31 merge `main` in and take `main` as base; #31 may then merge on `reviewed` or 60 minutes after its label (07:08 UTC) on green, label `review-pending`; then P14-F5-T3 on `claude/p14-f1-zones` (it needs P15-F1's build steps on `main`), then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main` (a third unmerged phase on one branch is refused)
+- Watch out: the history entry of the 05:55 UTC run also says "or after 60 minutes": wrong for #26. A cloud session that finds #26 still `needs-review` has no task: it stops without changes
+- For the user: PR #26 needs the PC review job (Codex) to run; everything in the cloud waits for it (#29, #31, P14-F5-T3, P16)
+
+## 2027-01-01 00:40 · handoff: Fix #26 round 3 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 3 done: finding 1 (bf9391a: `junctionTrimsNear`, no walk over all edges at scene start) and finding 2 (1a827d5: `createParkedView`, parked cars drawn from the position the colliders are picked from). Report and inbox entry marked. PR #26 labelled `needs-review` at 06:40 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only; the shadow test since the user's answer of 2027-01-01, commit f15ef4c); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review (from 06:40 UTC): merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again); then PR #29 and #31 merge `main` in and take `main` as base, then #30 (order from the inbox entry of 2027-01-01 00:15)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another cloud session (manual run 06:02 UTC) works on claude/p15-f1-stalls (P15-F1-T3): do not take that task. The times of the two entries below are about 15 minutes fast (the check started 06:02 UTC, not 06:21)
+- For the user: nothing to decide (the card "light.spec shadows in the cloud" is answered: A, PC only)
+
+## 2027-01-01 00:20 · Fix #26 round 3 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1 (junction trims per cell, the commit before this one); [x] finding 2: `createParkedView` sets the drawn parked cars from the current position at every call, the range query stays cached; [ ] full check running now in this session: `npm run verify` parts and the locked tests; then label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-levels.test.ts tests/unit/parked.test.ts` → green (8). Full check not finished (started 06:21 UTC)
+- Review: needs-fixes (round 3: both findings fixed, check running)
+- Next: when the full check is green (unit, e2e but `fps.spec.ts` and `light.spec.ts:88`, locked acceptance but the two PC-only P2 browser tests): label PR #26 `needs-review`, mark the inbox entry of 23:40 done
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: a session is running the full check on this head since 06:21 UTC (about 40 minutes): do not start a second one before 07:10 UTC. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2027-01-01 00:08 · Fix #26 round 3 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1: `junctionTrimsNear` (trims per 200 m cell on first use) in the paint layer and the parked car finder, no walk over all edges at scene start; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/junction-trims-start.test.ts tests/unit/road-paint.test.ts tests/unit/parked.test.ts tests/unit/parked-traffic.test.ts tests/unit/parked-levels.test.ts` → green (17). Full check not run yet (after finding 2)
+- Review: needs-fixes (round 3: finding 1 fixed, finding 2 open)
+- Next: Fix #26 round 3 finding 2 (`src/games/rainier-drive/city-scene.ts` `findParked`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2026-12-31 23:59 · Fix #26 round 3, start mark · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3 (`reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 2 P2). Steps: [ ] finding 1: junction trims looked up per 200 m cell instead of a walk over the whole graph at scene start (measured: 24,997 edges, 14 to 20 ms per walk, two walks per start: paint layer and parked cars); red test first; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] report marked, `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 6dd7d00 · not run (start mark; the head before it: see the 23:11 entry)
+- Review: needs-fixes (round 3: 0 P1, 2 P2)
+- Next: Fix #26 finding 1 (`src/engine/scenery/road-paint.ts`, `road-paint-layer.ts`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2026-12-31 23:11 · handoff: PR #26 needs-review, main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 finding 2 done (acffe9c and the report commit); `origin/main` cc0d34a (PR #27) merged in (5703dd2). PR #26 is `needs-review` (label set 04:35 UTC); no cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: the head before the merge of `main`: typecheck, unit 128 files / 690 tests green, e2e 73 passed and `fps.spec.ts` red (PC only), locked acceptance green except the two PC-only P2 browser tests. This head's code, together with P14, was checked on claude/p14-f1-zones ed7ba1e: unit 133 files / 731 tests green, e2e 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (red on `main` alone too in the cloud), locked acceptance green except the same two. Not run on this head alone
+- Review: needs-review (round 3 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review: run `npm run verify` and the locked tests on this head, then merge; then PR #29 and #31 take `main` as base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones; the user's call whether it is PC only). One browser test beside a vitest acceptance run runs the container out of memory
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
 ## 2026-12-31 22:36 · origin/main (PR #27) merged in, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged

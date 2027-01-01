@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import type { Vec3 } from '../sim';
 import type { RoadEdge, RoadGraph } from '../world';
-import { crossingsIn, junctionTrims, paintMesh, quadMesh, stripsIn, type PaintQuad, type PaintStrip } from './road-paint';
+import { crossingsIn, junctionTrimsNear, paintMesh, quadMesh, stripsIn, type PaintQuad, type PaintStrip } from './road-paint';
 
 export interface RoadPaintLayer {
   /** World-space group (attach it to the view). */
@@ -20,7 +20,7 @@ const WHITE = 0xe8e8e8;
 
 /** `town`: streets that get crosswalks and stop lines at their junctions (P13-F1-T2); without it, none. */
 export function createRoadPaintLayer(graph: RoadGraph, squareM: number, town?: (e: RoadEdge) => boolean): RoadPaintLayer {
-  const trims = junctionTrims(graph);
+  const trims = junctionTrimsNear(graph);
   const group = new Group();
   group.name = 'road-paint';
   const material = (color: number) =>

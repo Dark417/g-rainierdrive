@@ -34,7 +34,7 @@ import {
   type SignLayerHandle,
   type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
-import { createParkedCarFinder, createTrafficColliders, createTrafficSystem, drawOrder, onLevel, PARKED_LEVEL_M, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
+import { createParkedCarFinder, createParkedView, createTrafficColliders, createTrafficSystem, onLevel, type DrawnParkedCar, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
   MAX_BUILDING_BOXES_PER_CHUNK,
@@ -509,22 +509,23 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const parkedFinder = hasTraffic ? createParkedCarFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), models: TRAFFIC_MODELS, keepClear: nearJoinedArea(world) ?? undefined }) : null;
     const parkedColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
     let parkedOn = parkedFinder !== null;
+    const parkedView = parkedFinder ? createParkedView(parkedFinder, { range: PARKED_R, moveM: PARKED_MOVE_M, max: PARKED_DRAWN }) : null;
     let parkedAround: NpcVehicle[] = [];
-    let parkedDrawn: (NpcVehicle & { lamps: false })[] = [];
-    let parkedAt: Vec3 | null = null;
-    /** The parked cars round `p`, looked up again when the player is PARKED_MOVE_M from the last place (or `again`). */
+    let parkedDrawn: DrawnParkedCar[] = [];
+    /**
+     * The parked cars round `p`, looked up again when the player is PARKED_MOVE_M from the last place (or `again`).
+     * The drawn ones are set from `p` at every call: cars on another road level (under or on a viaduct) come after
+     * those on the player's (review PR26 finding 1), and a car that gets a collider is always drawn (round 3 finding 2).
+     */
     const findParked = (p: Vec3, again = false): void => {
-      if (!parkedFinder || !parkedOn) {
+      if (!parkedView || !parkedOn) {
+        parkedView?.clear();
         parkedAround = parkedDrawn = [];
-        parkedAt = null;
         return;
       }
-      if (!again && parkedAt && Math.hypot(p.x - parkedAt.x, p.z - parkedAt.z) < PARKED_MOVE_M && Math.abs(p.y - parkedAt.y) < PARKED_LEVEL_M / 2) return;
-      parkedAt = { ...p };
-      const d2 = (v: NpcVehicle) => (v.position.x - p.x) ** 2 + (v.position.z - p.z) ** 2;
-      parkedAround = parkedFinder.near(p, PARKED_R).sort((a, b) => d2(a) - d2(b) || a.id - b.id);
-      // review PR26 finding 1: cars on another road level (under or on a viaduct) are drawn after those on the player's
-      parkedDrawn = drawOrder(parkedAround, p).slice(0, PARKED_DRAWN).map((v) => ({ ...v, lamps: false as const }));
+      parkedView.update(p, again);
+      parkedAround = parkedView.around();
+      parkedDrawn = parkedView.drawn();
     };
     /** Draws the NPCs, the parked cars and the people. */
     const drawTraffic = (): void => {
@@ -845,7 +846,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       trafficStats: () => (highUp ? null : traffic?.stats()) ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
       trafficSnapshot: () => (traffic?.snapshot
-        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot() } } : {}) }
+        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot(), at: parkedView!.centre() } } : {}) }
         : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
@@ -858,7 +859,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const parkedHistory = (s as TrafficSnapshot).parked?.colliders ?? null;
         // a recording from before P13 has no parked cars: it plays without them (P13-F3)
         parkedOn = parkedFinder !== null && (s as TrafficSnapshot).parked !== undefined;
-        findParked(pose.position, true);
+        // the cars NPCs keep clear of come from the recording's last lookup, up to PARKED_MOVE_M behind the player (review PR26 round 4 finding 1)
+        const lookedAt = (s as TrafficSnapshot).parked?.at ?? null;
+        if (lookedAt) findParked(lookedAt, true);
+        findParked(pose.position, !lookedAt);
         trafficColliders!.restore(history && { ...history, lastRel: [] });
         parkedColliders!.restore(parkedHistory && { ...parkedHistory, lastRel: [] });
         syncTrafficColliders(pose.position);

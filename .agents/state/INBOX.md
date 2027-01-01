@@ -46,6 +46,28 @@ New pictures of this lane (after the building refetch) come from the PC tonight;
 ## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
+
+## 2027-01-01 01:30 · from PC review job (Codex) · done fc5f9b4
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2.
+
+- 1 (P1): Replay does not start from the recorded parked-car query centre: at record start the `createParkedView` centre can be up to ~15 m behind the player, but `restoreTraffic` re-queries at the current pose. Near the 120 m edge an NPC can see a parked car in the recording but not in the replay (or the reverse), changing braking, yielding and later collisions. Save and restore the query centre, or make the parked set that NPCs use depend only on the current pose. `src/games/rainier-drive/city-scene.ts:848`
+- 2 (P2): `trySpawn` checks same-lane cars and the player's parked car, not `around.kerb`: on a bend or a neighbouring road an NPC can spawn inside a parked car's box, and the brake branch (`f0 > hl`) then never stops it. Check the 0.4 m gap (both headings and sizes) before accepting a spawn; add a test with an initial overlap. Misses the gap acceptance of P13-F3-T2 (`docs/Tasks.md:1595-1596`). `src/engine/traffic/vehicles.ts:615-618`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+
+## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
+
+- "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
+- "先合并，再做去 Rainier 的沿路小镇": **P16 Plan N0 = A, then B** (N1, N2 as recommended; `docs/proposals/P16 Plan.md` on `claude/p14-f1-zones`). Order: PR #26 after its PC review, then #29 and #31 (merge `main` in, base to `main`), then #30. When #26 is on `main`, the session of `claude/p14-f1-zones` writes the tasks of P16 direction B and starts it.
+- This lane: finish round 3, label PR #26 `needs-review`.
+
+## 2026-12-31 23:40 · from PC review job (Codex) · done 1a827d5
+
+**Fix these first** (PR #26, round 3): `reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): `junctionTrims` in `road-paint.ts` walks the whole WA + OR graph at every city-scene start; cache it per graph or compute only the junctions of the chunks in use.
+- 2 (P2): `findParked` caches `parkedDrawn` (15 m / 2 m) while `syncTrafficColliders` re-picks floor and nearest 12 every tick: on stacked roads a car can get a collider without being drawn. Keep the drawn set and the collider set from the same position.
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
 ## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
