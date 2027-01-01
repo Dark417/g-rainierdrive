@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:25 · P14-F5-T5 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T5 done: a gable only on footprints up to 12 m wide unless `roofShape` says pitched. Done before in this run: P14-F3-T1 (Paradise)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` → green (29/29; the new test was red before the fix); the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T1 (walls down to the lowest ground under the footprint), then T2, T4, T3
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts` (P14-F5-T3 needs `sidewalk.ts`)
+- For the user: none
+
 ## 2026-12-31 22:20 · Planner commit: P14-F5 tasks T1 to T5 (picture flaws) · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14 more zones, and the flaws seen in the pictures (P14-F5, approved by the user 2026-12-31)

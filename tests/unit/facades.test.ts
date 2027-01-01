@@ -135,6 +135,10 @@ describe('facades (P13-F4-T1)', () => {
     { name: '4 corners, concave (dart)', b: { id: 24, h: 7, kind: 'house', ring: [0, 0, 10, 0, 3, 3, 0, 10] }, gable: false },
     { name: '5 corners', b: { id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8] }, gable: false },
     { name: 'a square with a hole', b: { id: 26, h: 7, kind: 'house', ring: rect(0, 0, 20, 20), holes: [rect(8, 8, 4, 4)] }, gable: false },
+    // P14-F5-T5: a wide low block stays flat, unless its tag says pitched
+    { name: 'wide low block 30 x 50, 6 m', b: { id: 28, h: 6, kind: 'commercial', ring: rect(0, 0, 30, 50) }, gable: false },
+    { name: 'long shed 12 x 60', b: { id: 29, h: 6, kind: 'yes', ring: rect(0, 0, 12, 60) }, gable: true },
+    { name: 'wide block 30 x 50 tagged gabled', b: { id: 30, h: 6, kind: 'commercial', ring: rect(0, 0, 30, 50), roofShape: 'gabled' }, gable: true },
     { name: '4 corners and a straight one (5 points)', b: { id: 27, h: 7, kind: 'house', ring: [0, 0, 5, 0, 10, 0, 10, 8, 0, 8] }, gable: true },
   ];
   const ringArea = (r: number[]): number => {

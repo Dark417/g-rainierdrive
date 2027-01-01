@@ -2366,7 +2366,7 @@
       "id": "P14-F5-T5",
       "phase": "P14",
       "title": "Gable roofs only on narrow footprints: a wide low block stays flat unless its `roofShape` tag says pitched",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F5-T4"
       ],
@@ -2374,8 +2374,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t5",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): `gableRing` (facades.ts): without a `roofShape` tag the shorter pair of walls must be at most `GABLE_MAX_WIDTH` = 12 m (mean of the two); with a pitched tag any size, as before. Test first: 'wide low block 30 x 50, 6 m stays flat' was red (it got a 4 m gable), green after; a 12 x 60 shed keeps its gable, a 30 x 50 block tagged `gabled` too. facades.test.ts 29/29 (the golden hash of the old facades unchanged), buildings 2/2, typecheck. NOT seen: the pictures (PC)."
     },
     {
       "id": "P14-F4-T2",
@@ -2397,6 +2397,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 148,
+  "done": 149,
   "total": 164
 }

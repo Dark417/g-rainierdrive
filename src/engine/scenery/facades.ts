@@ -272,6 +272,8 @@ export function appendFacade(b: BuildingInput, baseY: number, B: Buffers): void 
 
 /** Gable roofs (P13-F4-T2, card S5 = A): only on footprints with 4 corners (convex) and at most this high (m). */
 export const GABLE_MAX_H = 12;
+/** Without a `roofShape` tag a gable also needs a narrow footprint (P14-F5-T5): its shorter pair of walls is at most this long (m). */
+export const GABLE_MAX_WIDTH = 12;
 /** Roof pitch of a gable (rise over half the width) and its highest rise (m). */
 const GABLE_PITCH = Math.tan((30 * Math.PI) / 180);
 const GABLE_MAX_RISE = 4;
@@ -282,7 +284,7 @@ const PITCHED = new Set(['gabled', 'hipped', 'half-hipped', 'side_hipped', 'gamb
 
 /**
  * The cleaned outer ring when the building gets a gable roof (4 corners, convex), else null. Without `roofShape` only
- * up to 12 m; with it only a pitched shape, at any height.
+ * up to 12 m high and 12 m wide (a wide low block is a flat shop or hall); with it only a pitched shape, at any size.
  */
 export function gableRing(b: BuildingInput): number[] | null {
   if (b.ring.length < 8) return null;
@@ -295,6 +297,10 @@ export function gableRing(b: BuildingInput): number[] | null {
     const turn = (r[p] - r[a]) * (r[c + 1] - r[p + 1]) - (r[p + 1] - r[a + 1]) * (r[c] - r[p]);
     // With the ring oriented as `buildings.ts` extrudes it, every corner of a convex footprint turns this way.
     if (turn <= 0) return null;
+  }
+  if (b.roofShape === undefined) {
+    const len = (i: number): number => Math.hypot(r[((i + 1) % 4) * 2] - r[i * 2], r[((i + 1) % 4) * 2 + 1] - r[i * 2 + 1]);
+    if (Math.min(len(0) + len(2), len(1) + len(3)) / 2 > GABLE_MAX_WIDTH) return null;
   }
   return r;
 }
