@@ -16,6 +16,172 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-31 21:25 · handoff: Fix #27 round 3 P2 done, origin/main merged, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: finish PR #27 review round 3 (`reports/review/Codex Review PR27 2026-12-29 Round 3.md`), merge `origin/main`, pass full `npm run verify`, mark report and inbox, push, and relabel PR #27 `needs-review`.
+- Status: ✅ Round 3 P2 fixed (`1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4 green); uncapped RTX 3080 D3D11 before → after: `physics` mean 0.77 → 0.71 ms (p95 1.10 → 1.00 ms), `city-tiles-off` 420.7 → 521.6 fps (rdP95 2.60 → 2.10 ms), `city-scenery` 256.6 → 286.3 fps (rdP95 4.40 → 4.30 ms), 10k-node walk 0.262 → 0.000 ms/frame. ✅ Merged `origin/main` (`09539f3`, PR #28) via merge commit `68c5548` (regenerated `docs/Task Board.md` via `scripts/task-board.py`, 135/138 done). ✅ Full verify green after merge (`typecheck`, `vitest --maxWorkers=4` 120/120 files 643/643 tests, `RD_TEST_PORT=5195 npm run test:e2e` 81/81 tests on D3D11). ✅ Report and inbox marked done; PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@09539f3
+- Verified: 68c5548 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 120/120 files (643/643 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 81/81 green on D3D11
+- Review: needs-review (PR #27 round 3 P2 marked fixed `1a30ead` in `reports/review/Codex Review PR27 2026-12-29 Round 3.md`, inbox entry marked `done 1a30ead`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #27 round 3 P2 fix is merged with `origin/main`, verified green (643 unit + 81 e2e), and labelled `needs-review`
+
+## 2026-12-31 21:11 · Fix #27 (round 3 P2): tag shadows on mesh add instead of walking scene every frame · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 3 finding 1 (P2) in `reports/review/Codex Review PR27 2026-12-29 Round 3.md` — remove the per-frame `syncShadows(scene)` traversal in `render()` and tag shadow flags once when meshes/subtrees are added.
+- Status: ✅ Round 3 P2 fixed: extracted `tagShadows(obj)` into `src/engine/render/shadows.ts` (re-exported via `src/engine/render/index.ts`), removed `syncShadows(scene)` from `view.ts` `render()` (0 per-frame scene visits), tagged on add in `view.ts` (`addBox`, `addCar`, `setAppearance`, `addPolygons`, `addMesh`, `addRemovableMesh`, `attach`) and in streamed scenery (`open-data.ts` far terrain / terrain tiles / building chunks / `addLayer`, `signs.ts` `buildNode`, `trees.ts` `room`). Added red-before-fix `tests/unit/shadows.test.ts` (3/3 streamed-scenery tests failed before the fix, 4/4 pass after). Uncapped RTX 3080 D3D11 frame times before → after: `physics` mean 0.77 → 0.71 ms (p95 1.10 → 1.00 ms); `city-tiles-off` 420.7 → 521.6 fps (rdP95 2.60 → 2.10 ms, mean 1.91 → 1.88 ms); `city-scenery` 256.6 → 286.3 fps (rdP95 4.40 → 4.30 ms, mean 6.46 → 6.37 ms); 10,000-node scene walk cost 0.262 ms/frame → 0.000 ms/frame. ⬜ Next: merge `origin/main`, run full `npm run verify`, mark report and inbox, push, relabel PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/shadows.test.ts tests/unit/boundaries.test.ts --maxWorkers=4` 7/7 green; `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green
+- Review: needs-fixes (PR #27 round 3 P2 fixed; merge `origin/main` and full `npm run verify` next)
+- Next: `git fetch` + `git merge origin/main`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), mark report and inbox, push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
+## 2026-12-29 18:06 · handoff: Fix #27 round 2 P1 & P2 done, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: fix both findings of PR #27 review round 2 (`reports/review/Codex Review PR27 2026-12-29.md`), run full verify, mark report and inbox, push, and relabel PR #27 `needs-review`.
+- Status: ✅ Round 2 P1 fixed (`ee96e9e`): check `EXT_color_buffer_float || EXT_color_buffer_half_float` before enabling `EffectComposer` and fall back to the direct render path (`logarithmicDepthBuffer: true`, `reversedDepthBuffer: false`, `msaaSamples: 0`, `gtao: false`, `syncShadows` before direct `renderer.render`), with add-only `composer: boolean` on `ViewRenderInfo` and red-before-fix e2e test. ✅ Round 2 P2 fixed (`ecf7698`): derive `light.spec.ts` default-path and GTAO expectations from real WebGL2 renderer and extensions via `probeWebGlCaps(page)`, run GTAO on/off comparison only where reversed depth is supported, and added red-before-fix regression test simulating unexpected software WebGL fallback on Windows without `RD_SWIFTSHADER=1`. ✅ Report & inbox marked done; ✅ verify green (`typecheck`, `vitest --maxWorkers=4` 116/116 files 625/625 tests, `test:e2e` 80/81 + `fps.spec.ts` 1/1 on rerun after one transient 48.2 ms p95 jitter frame, `light.spec.ts` 7/7 on both D3D11 and SwiftShader); PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: ecf7698 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 80/81 + `fps.spec.ts` 1/1 rerun green (all 81/81 green on D3D11, `light.spec.ts` 7/7); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green
+- Review: needs-review (PR #27 round 2, both findings marked fixed in `reports/review/Codex Review PR27 2026-12-29.md`, inbox entry marked `done ee96e9e, ecf7698`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: PR #27 round 2 P1 & P2 fixes are verified and labelled `needs-review`
+
+## 2026-12-29 17:53 · Fix #27 (round 2 P2): derive light.spec expectations from actual WebGL capabilities · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 2 finding 2 (P2) in `reports/review/Codex Review PR27 2026-12-29.md` — stop inferring hardware GL or `EXT_clip_control` from `process.platform` / `--use-angle=d3d11`; derive expectations from the real WebGL2 renderer and extensions, and run the GTAO on/off comparison only where reversed depth is supported.
+- Status: ✅ Round 2 P2 fixed: removed `IS_SWIFTSHADER`/`LIGHT_FULL` environment guessing from `tests/e2e/light.spec.ts`, added `probeWebGlCaps(page)` + `expectedRenderInfo(caps, forceFullLight)` to inspect the actual WebGL2 renderer string, `EXT_clip_control`, `EXT_color_buffer_float`, `EXT_color_buffer_half_float`, and `MAX_SAMPLES`; gated the GTAO on/off pixel comparison on `expected.reversedDepth` (and AA transition check on `expected.msaaSamples > 0`), passed `&light=full` explicitly on S1 feature tests, and added a regression test simulating an unexpected software WebGL fallback on Windows without `RD_SWIFTSHADER=1`. Verified RED before the fix (old `IS_SWIFTSHADER` branch expected `softwareGl: false, fullLight: true, reversedDepth: true, gtao: true` while app fell back to software direct render), then GREEN on both D3D11 (7/7) and SwiftShader (7/7). ⬜ Next: run full `npm run verify`, mark report and inbox, push, relabel PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check before fix failed on `unexpected software WebGL fallback`; after fix: D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green (1.0 m); SwiftShader `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 7/7 green (1.4 m)
+- Review: needs-fixes (PR #27 round 2: both P1 and P2 fixed; full verify next)
+- Next: mark findings in `reports/review/Codex Review PR27 2026-12-29.md` and `.agents/state/INBOX.md`, run full `npm run verify` (`vitest --maxWorkers=4`, `RD_TEST_PORT=5195`), push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
+## 2026-12-29 17:49 · Fix #27 (round 2 P1): fall back to direct render without renderable half-float target · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review round 2 finding 1 (P1) in `reports/review/Codex Review PR27 2026-12-29.md` — check half-float colour-attachment support (`EXT_color_buffer_float` / `EXT_color_buffer_half_float`) before enabling `EffectComposer` and fall back to the direct render path otherwise.
+- Status: ✅ Round 2 P1 fixed: `createView` now probes `EXT_color_buffer_float || EXT_color_buffer_half_float` before creating `WebGLRenderer`/`EffectComposer`, skips the composer (keeping `logarithmicDepthBuffer: true`, `reversedDepthBuffer: false`, `msaaSamples: 0`, `gtao: false`, and running `syncShadows` before direct `renderer.render` when shadows are on) when neither extension is available, and limits MSAA on `RGBA16F` targets to contexts with `EXT_color_buffer_float`; added add-only `composer: boolean` to `ViewRenderInfo`. Added regression test in `tests/e2e/light.spec.ts` hiding both extensions: verified RED before the fix (`reversedDepth: true, gtao: true, msaaSamples: 4`), then GREEN after the fix (`composer: false, reversedDepth: false, logarithmicDepth: true, gtao: false, msaaSamples: 0`, noon sky > 150, road > 20, 0 errors). ⬜ Next: round 2 P2 (`light.spec.ts` expectations from real WebGL renderer and extensions).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check before fix failed on `half-float target fallback`; after fix: `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts -g "half-float target fallback"` 1/1 green (12.0 s)
+- Review: needs-fixes (PR #27 round 2: P1 fixed, P2 next)
+- Next: Fix #27 round 2 P2 — derive `light.spec.ts` default-path and GTAO expectations from actual WebGL renderer and extensions
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195`
+- For the user: none
+
+## 2026-12-29 17:08 · handoff: Fix #27 P1 & P2 done, full verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: fix both findings of `reports/review/Codex Review PR27 2026-12-24.md` (P1 software-GL fps regression, P2 GTAO on/off + `EXT_clip_control` fallback tests), run full verify, and relabel PR #27 `needs-review`.
+- Status: ✅ P1 fixed (`a3a8c45`): software WebGL (SwiftShader/llvmpipe) skips `EffectComposer`, `GTAOPass`, MSAA, and sun shadow map by default, rendering directly with `logarithmicDepthBuffer` + `NeutralToneMapping`; SwiftShader `fps.spec.ts` uncapped rate improved 4.04 → 40.10 fps (~10× faster, matching pre-S1 42.4 fps baseline). ✅ P2 fixed (`7d120bf`): added add-only `setGtao(on)`, rewrote GTAO test to compare GTAO on vs off on identical pixels from the same paused camera (`weather=fog`), and added `EXT_clip_control` fallback test (`reversedDepth: false, logarithmicDepth: true, gtao: false`, 0 errors); verified RED without `composer.addPass(gtaoPass)` (`on=51.04, off=51.04, delta=0`), then GREEN on both D3D11 and SwiftShader. ✅ Report & inbox marked done; ✅ full verify green; PR #27 relabelled `needs-review` (removed `needs-fixes`).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: 7d120bf (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 79/79 green on D3D11 (includes `fps.spec.ts` 1/1, `light.spec.ts` 5/5); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green; `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts` 4.04 → 40.10 fps
+- Review: needs-review (PR #27, both findings marked fixed in `reports/review/Codex Review PR27 2026-12-24.md`, inbox entry marked `done a3a8c45, 7d120bf`)
+- Next: PC review job (Codex) re-reviews PR #27 and merges into `main`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` when parallel lanes run on this PC
+- For the user: PR #27 P1 and P2 fixes are verified and labelled `needs-review`
+
+## 2026-12-29 16:54 · Fix #27 (P2): same-camera GTAO on/off and EXT_clip_control fallback tests · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review finding P2 (`reports/review/Codex Review PR27 2026-12-24.md`) — compare GTAO on vs off from the same camera, add an `EXT_clip_control` fallback test, prove red with GTAO removed then green.
+- Status: ✅ P2 fixed: added add-only `setGtao(on)` on `View` + `DebugApi`, rewrote the GTAO test in `tests/e2e/light.spec.ts` to compare GTAO on vs off on identical pixels from the same paused camera (`weather=fog`, overcast with no moving rain, checking both left/right contact darkening > 1.5 luma and stronger than open-road delta, plus restore), and added a dedicated `EXT_clip_control` fallback test (`reversedDepth: false, logarithmicDepth: true, gtao: false`, 0 errors, bright sky, no-op toggle). Verified RED with `composer.addPass(gtaoPass)` commented out (`on=51.04, off=51.04, delta=0`, expected `> 1.5`), then GREEN on both D3D11 (5/5) and SwiftShader (5/5). ⬜ Next: update review report + inbox, run full verify, label PR #27 `needs-review`.
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; red-check without `composer.addPass(gtaoPass)` failed with `on=51.04, off=51.04, delta=0`; restored: D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green (50.0 s); SwiftShader `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 5/5 green (1.2 m)
+- Review: needs-fixes (PR #27, both P1 & P2 fixed; full verify next before `needs-review`)
+- Next: mark both findings in `reports/review/Codex Review PR27 2026-12-24.md`, mark inbox entry done, run full `npm run verify` (vitest `--maxWorkers=4`), push, relabel PR #27 `needs-review`
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` while other jobs run on this PC
+- For the user: none
+
+## 2026-12-29 16:50 · Fix #27 (P1): cut per-frame render cost on software WebGL · Gemini on PC (RTX 3080)
+
+- Goal: fix PR #27 review findings (`reports/review/Codex Review PR27 2026-12-24.md`: P1 software-GL fps regression, P2 GTAO test + `EXT_clip_control` fallback test), run full verify, and relabel PR #27 `needs-review`.
+- Status: ✅ P1 fixed: `createView` now probes WebGL2 renderer string before constructing `WebGLRenderer`; on software WebGL (SwiftShader/llvmpipe) it skips `EffectComposer`, `GTAOPass`, MSAA, and the shadow map by default and renders directly with `logarithmicDepthBuffer` + `NeutralToneMapping`. Added `?light=full` (`ViewOptions.fullLight`) and add-only `renderInfo()` so `light.spec.ts` still exercises shadows/GTAO/AA under SwiftShader while verifying the default software path. SwiftShader `fps.spec.ts` uncapped rate improved from 4.04 fps (before) to 40.10 fps (after, ~10× faster, back to pre-S1 baseline). ⬜ P2 next (GTAO on/off from same camera + `EXT_clip_control` fallback test).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts`: 4.04 fps before -> 40.10 fps after (PC-only 55 fps target); `RD_SWIFTSHADER=1 RD_TEST_PORT=5195 npx playwright test tests/e2e/light.spec.ts` 4/4 green; D3D11 `RD_TEST_PORT=5195 npx playwright test tests/e2e/fps.spec.ts tests/e2e/light.spec.ts` 5/5 green
+- Review: needs-fixes (PR #27, fixing P1 first, then P2)
+- Next: Fix #27 P2 — compare GTAO on vs off from the same camera, add `EXT_clip_control` fallback test, prove red without GTAO then green
+- Blocked: none
+- Watch out: run `vitest` with `--maxWorkers=4` and Playwright with `RD_TEST_PORT=5195` while other jobs run on this PC
+- For the user: none
+
+## 2026-12-24 19:26 · handoff: P10-F12-T1 & T2 done, PC-only tests & verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
+
+- Goal: finish lane `gemini/p10-f12-frames` (Detail Plan S0 `P10-F12-T1`, S1 `P10-F12-T2`, PC-only `fps.spec.ts` + P2 browser acceptance tests, full verify, label PR #27 `needs-review`).
+- Status: ✅ `P10-F12-T1` (26f37e0) & `P10-F12-T2` (6461cd7) done (`tasks.json` both `passes: true`, `docs/Task Board.md` 131/138); ✅ PC-only tests green (`tests/e2e/fps.spec.ts` 1/1, `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3); ✅ full verify green on RTX 3080 (`origin/main@205d81f`, no new commits on main); PR #27 labelled `needs-review` (2026-12-25 01:26 UTC).
+- Branch: gemini/p10-f12-frames · PR: #27 needs-review · Base: main@205d81f
+- Verified: 61d1032 (no code changed since) · `npm run typecheck` green; `npx vitest run tests/unit --maxWorkers=4` 116/116 files (625/625 tests) green; `RD_TEST_PORT=5195 npm run test:e2e` 77/77 green (includes `fps.spec.ts` 1/1 and `light.spec.ts` 3/3); `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 green; RTX 3080 5-spot S0 & S1 measurements in `reports/light-s0.md`, `reports/light-s1.md`, `reports/light-s1/{before,after}-{noon,dusk,night}.png` (all 5 spots p50=16.7 ms, p95=16.7–16.8 ms <= 25 ms budget, JS heap 746–1114 MB <= 1.5 GB budget, 0 console errors)
+- Review: needs-review (PR #27, labelled 2026-12-25 01:26 UTC)
+- Next: PC review job (Codex, skill `review-code`) reviews PR #27, then merge into `main`
+- Blocked: none
+- Watch out: this PC's `data/cache` (junctioned from main checkout into this worktree) is from 2026-12-12 (missing Dec 15–16 Rainier/Mount Si/Tiger Mountain site tiles), so `playtest:browser`'s 2 P12 flight checkpoints (`fly-snoqualmie`, `fly-tiger`) land early until `npm run fetch:scenery` is refreshed in the main checkout; `vitest run tests/unit` with unbounded workers can hit 5 s timeouts when parallel PC lanes compete for CPU (`--maxWorkers=4` passes 625/625 cleanly)
+- For the user: PR #27 is ready for review (`needs-review`); optionally run `npm run fetch:scenery` in the main checkout so `data/cache` includes the Dec 15–16 Rainier / Mount Si / Tiger Mountain terrain tiles
+
+## 2026-12-24 19:09 · P10-F12: PC-only fps.spec and P2 browser tests green · Gemini on PC (RTX 3080)
+
+- Goal: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main` and run full `npm run verify`.
+- Status: ✅ PC-only tests green on RTX 3080: `tests/e2e/fps.spec.ts` 1/1 (12.0 s), `tests/acceptance/P2/browser.acceptance.spec.ts` 3/3 (13.3 s, 11.8 s, 15.5 s), `tests/e2e/light.spec.ts` 3/3 (35.5 s). Updated `playwright.config.ts` to use hardware WebGL (`--use-angle=d3d11`) on Windows unless `RD_SWIFTSHADER=1` (matching `tools/playtest/browser.ts`; Linux/cloud stays SwiftShader; documented in `AGENTS.md` §4 and `docs/decisions.md`). Next: `git fetch`, merge `origin/main`, run full `npm run verify`.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npx playwright test tests/e2e/fps.spec.ts tests/e2e/light.spec.ts tests/acceptance/P2/browser.acceptance.spec.ts` 7/7 green on RTX 3080 (also verified `light.spec.ts` 3/3 and `P2/browser.acceptance.spec.ts` 3/3 green under SwiftShader; under SwiftShader `fps.spec.ts` is 3.9 fps, PC-only by design)
+- Review: n.a.
+- Next: `git fetch`, merge `origin/main` (no rebase), run full `npm run verify`, update history + chat log, label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `vitest run tests/unit` under heavy parallel PC CPU contention may need `--maxWorkers=4` if another lane is active; will check full `npm run verify` cleanly
+- For the user: none
+
+## 2026-12-24 19:05 · P10-F12-T2 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (D6 = B first), tone mapping (`NeutralToneMapping`), and 4× MSAA antialiasing within the <= 25 ms/frame p95 and <= 1.5 GB budget.
+- Status: ✅ P10-F12-T2 done (`tasks.json` `passes: true`, task board 131/138). Implemented in `src/engine/render/view.ts` (`reversedDepthBuffer` + Float32 depth, texel-snapped 150 m `PCFSoftShadowMap`, half-res `GTAOPass` reusing scene depth with 100–180 m fadeout, `NeutralToneMapping` at 1.12 exposure, 4× WebGL2 MSAA; lighter buffer sizes on software GL with all passes active) and `src/shell.ts` (skip redundant renders behind initial `#loading` overlay). Logged in `docs/decisions.md` and `reports/light-s1.md`; before/after shots at Space Needle (noon, dusk `16:00`, night `22:00`) in `reports/light-s1/`. RTX 3080 5-spot after-S1 metrics: all 5 spots p50=16.7 ms, p95=16.7–16.8 ms (<= 25 ms budget), JS heap 746–1114 MB (<= 1.5 GB budget), 0 console errors.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx playwright test tests/e2e/light.spec.ts` 3/3; `city.spec.ts` 5/5; `backdrop.spec.ts` 4/4; `environment.spec.ts` 4/4; `smoke.spec.ts` 2/2; RTX 3080 5-spot GPU probe 0 errors, all <= 16.8 ms p95
+- Review: n.a.
+- Next: step 3 of lane brief — run PC-only `tests/e2e/fps.spec.ts` and `tests/acceptance/P2/browser.acceptance.spec.ts`, then merge `origin/main`, run full `npm run verify`, and label PR #27 `needs-review`
+- Blocked: none
+- Watch out: `tests/e2e/fps.spec.ts` runs under Playwright's default SwiftShader config (not GPU); will test and report honestly in step 3
+- For the user: none
+
+## 2026-12-24 18:40 · in progress: P10-F12-T2 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T2 (Detail Plan S1) — shadows within 150 m following the car, Three.js GTAO (card D6 = B first), tone mapping (`NeutralToneMapping`), and antialiasing (4× MSAA) within the <= 25 ms/frame p95 and <= 1.5 GB budget.
+- Status: in progress P10-F12-T2. ⬜ 1. switch renderer to `reversedDepthBuffer` (fallback `logarithmicDepthBuffer`), add texel-snapped 150 m sun shadow map + `EffectComposer` (4× MSAA Float32 depth + half-res `GTAOPass` reusing scene depth + `OutputPass` with `NeutralToneMapping`) in `src/engine/render/view.ts` ⬜ 2. write `tests/e2e/light.spec.ts` and capture after-S1 noon/dusk/night screenshots + GPU timings on RTX 3080 ⬜ 3. verify `light.spec.ts`, `environment.spec.ts`, and `npm run verify`
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: 26f37e0 (P10-F12-T1 done)
+- Review: n.a.
+- Next: implement S1 lighting in `src/engine/render/view.ts`
+- Blocked: none
+- Watch out: keep `tests/e2e/environment.spec.ts` green (lamp head colour `0xffdfa8` stays within tolerance under `NeutralToneMapping`, noon physics `ahead` vs `beside` stays within 15 luma); do not touch P13 files in `src/engine/scenery/`
+- For the user: none
+
+## 2026-12-24 18:36 · P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12-T1 (Detail Plan S0) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 and confirm the S1 budget.
+- Status: ✅ P10-F12-T1 done (`tasks.json` unblocked & `passes: true`, task board 130/138). Added 5-spot S0 measurement table (`Fixed Spots (S0)`) to `tools/playtest/browser.ts` + `browser-report.ts` and unit test in `tests/unit/playtest-browser.test.ts`. Recorded RTX 3080 baseline in `reports/playtest/261224-1828/Report.md`, `reports/light-s0.md`, and `tasks.json` notes: Space Needle 16.7/16.7 ms (737 MB), Pike Place 16.7/16.7 ms (775 MB), I-5 Boeing Field 16.7/16.8 ms (1012 MB), SeaTac 16.7/16.8 ms (807 MB), Paradise 16.7/16.7 ms (968 MB); 3×60 s autopilot drives all `frameBudget=pass` (p95 16.7 ms); `EXT_clip_control=true` on both RTX 3080 and SwiftShader; before-S1 shots saved to `reports/light-s1/before-{noon,dusk,night}.png`. Confirmed S1 budget (D5 = A): <= 25 ms/frame p95, <= 1.5 GB tab memory.
+- Branch: gemini/p10-f12-frames · PR: #27 draft · Base: main@205d81f
+- Verified: this commit · `npm run typecheck` green; `npx vitest run tests/unit/playtest-browser.test.ts` 8/8; `RD_TEST_PORT=5195 npm run playtest:browser` ran on RTX 3080 (`frameBudget=pass`, 0 drive errors, 5/5 spots recorded; overall verdict FAIL due to 2 P12 flight checkpoints `fly-snoqualmie`/`fly-tiger` landing early on the PC's stale 2026-12-12 `data/cache`); `fps.spec.ts` baseline under default Playwright SwiftShader: 42.4 fps (< 55).
+- Review: n.a.
+- Next: P10-F12-T2 (Detail Plan S1: shadows near the car within 150 m, Three.js GTAO, tone mapping, antialiasing) within the <= 25 ms budget
+- Blocked: none
+- Watch out: PC's `data/cache` was fetched 2026-12-12 (missing Dec 15-16 Rainier/Mount Si/Tiger Mountain site tiles), so `fly-snoqualmie` and `fly-tiger` land early in `playtest:browser`; `playwright.config.ts` forces SwiftShader so `fps.spec.ts` is CPU-bound there.
+- For the user: `data/cache` on this PC is from 2026-12-12; running `npm run fetch:scenery` in the main checkout will add the Rainier/Mount Si/Tiger Mountain terrain tiles for P12 flights.
+
+## 2026-12-24 18:22 · in progress: P10-F12-T1 · Gemini on PC (RTX 3080)
+
+- Goal: P10-F12 (Detail Plan S0 and S1) — measure frame time and memory at 5 fixed spots on this PC's RTX 3080 (`P10-F12-T1`), then implement S1 lighting (`P10-F12-T2`) within budget, and run PC-only `fps.spec.ts` + P2 browser tests.
+- Status: in progress P10-F12-T1. ⬜ 1. add 5-spot GPU frame-time & memory measurement to `playtest:browser` and run S0 baseline on RTX 3080 ⬜ 2. run `fps.spec.ts` baseline ⬜ 3. write numbers to `tasks.json` notes and `reports/`, unblock & pass `P10-F12-T1`
+- Branch: gemini/p10-f12-frames · PR: draft (opening now) · Base: main@205d81f
+- Verified: not yet
+- Review: n.a.
+- Next: P10-F12-T1 S0 GPU measurement on RTX 3080, then P10-F12-T2 S1 lighting
+- Blocked: P10-F12-T2 waits for P10-F12-T1
+- Watch out: worktree links `data/cache` via junction to main checkout so real terrain & buildings are measured; dev-server port `RD_TEST_PORT=5195`; do not touch P13 files owned by `claude/p13-plan`
 ## 2026-12-30 09:50 · P10-F2-T2 done: building collision regression; lane done, PR #28 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
 
 - Goal: P10 F2: building collision must not break P9 endurance, health-check or the city start time

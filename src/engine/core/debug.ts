@@ -106,6 +106,19 @@ export interface DebugApi {
   searchPlaces(query: string): { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
   /** Searches and teleports to the top matching WA/OR place or street (P9-3). */
   teleportToPlace(query: string): boolean;
+  /** Active renderer capabilities and S1 lighting passes (null when unavailable). */
+  renderInfo?(): {
+    softwareGl: boolean;
+    fullLight: boolean;
+    reversedDepth: boolean;
+    logarithmicDepth: boolean;
+    shadows: boolean;
+    gtao: boolean;
+    gtaoEnabled: boolean;
+    msaaSamples: number;
+  } | null;
+  /** Toggle GTAO pass on/off and redraw the current frame (no-op when GTAO is not active). */
+  setGtao?(on: boolean): void;
 }
 
 const AUTOPILOT_MAX_OFF = 15; // m from the route beyond which the autopilot first puts the car on it
@@ -303,6 +316,17 @@ export interface DebugDeps {
   audio?: () => { running: boolean; muted: boolean; volume: number; mix: object | null };
   searchPlaces?: (query: string) => { id: string; name: string; state: string; kind: string; lat: number; lon: number }[];
   teleportToPlace?: (query: string) => boolean;
+  renderInfo?: () => {
+    softwareGl: boolean;
+    fullLight: boolean;
+    reversedDepth: boolean;
+    logarithmicDepth: boolean;
+    shadows: boolean;
+    gtao: boolean;
+    gtaoEnabled: boolean;
+    msaaSamples: number;
+  } | null;
+  setGtao?: (on: boolean) => void;
 }
 
 /**
@@ -439,6 +463,11 @@ export function createDebugApi(deps: DebugDeps): DebugApi {
         deps.drawFrame?.();
       }
       return ok;
+    },
+    renderInfo: () => deps.renderInfo?.() ?? null,
+    setGtao(on) {
+      deps.setGtao?.(on);
+      deps.drawFrame?.();
     },
     setSeed() {
       throw notYet('setSeed');
