@@ -236,6 +236,19 @@ export function siteCovered(before: boolean, wanted: readonly string[], active: 
   return wanted.length > 0 && (before || wanted.every((t) => active.has(t)));
 }
 
+/**
+ * P14-F5-T6: the lowest the ground can be drawn at a place, for the foot of a building's walls. Within reach of a road
+ * `buildTileGeometry` bends the terrain towards the road (flat beside it, then ROAD_BLEND m of bank), by an amount
+ * that depends on the tile's zoom; where the road lies lower than the DEM (a cut in a slope) the drawn ground is
+ * lower than the DEM, at most down to the road less ROAD_SINK.
+ */
+export function lowGroundNearRoads(demAt: (x: number, z: number) => number, roadHeight?: (x: number, z: number) => RoadHeightSample | null): (x: number, z: number) => number {
+  return (x, z) => {
+    const y = demAt(x, z), rh = roadHeight?.(x, z);
+    return rh ? Math.min(y, rh.h - ROAD_SINK) : y;
+  };
+}
+
 /** Builds the 33x33 grid + 4 downward edge skirts geometry for a terrain tile. */
 export function buildTileGeometry(
   id: TileId,
@@ -674,6 +687,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
     return heightAt(x, z) ?? 0;
   };
 
+  const lowGround = lowGroundNearRoads(sampleDemLocal, opts.roadHeight);
+
   const loadBuildingCell = (cell: BuildingCellState): void => {
     if (cell.loading || cell.loaded) return;
     cell.loading = true;
@@ -731,7 +746,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           return y;
         };
         // the walls reach under the lowest ground below the footprint: along a bluff that is lower than at its corners
-        const chunk = createBuildingCellChunk(filtered, baseYOf, (b) => lowestGround(b.ring, sampleDemLocal));
+        // (P14-F5-T6: and beside a road cut into the slope, where the ground is drawn down to the road)
+        const chunk = createBuildingCellChunk(filtered, baseYOf, (b) => lowestGround(b.ring, lowGround));
         tagShadows(chunk.group);
         facadeLayer.add(filtered, baseYOf);
         buildingsGroup.add(chunk.group);
