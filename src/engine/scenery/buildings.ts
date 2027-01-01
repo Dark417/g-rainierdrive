@@ -26,6 +26,8 @@ export interface BuildingInput {
   roofShape?: string;
   material?: string;
   colour?: string;
+  /** Stands in a fine zone (a town centre), set when its cell is loaded (P14-F5-T7): there only low houses get a gable. */
+  town?: boolean;
 }
 
 export interface ExtrudedGeometryData {
@@ -37,7 +39,7 @@ export interface ExtrudedGeometryData {
 }
 
 const RESIDENTIAL = new Set(['residential', 'house', 'apartments', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory']);
-const COMMERCIAL = new Set(['commercial', 'retail', 'office', 'industrial', 'warehouse', 'hotel', 'supermarket', 'civic', 'public', 'hospital', 'university', 'school', 'transportation']);
+export const COMMERCIAL = new Set(['commercial', 'retail', 'office', 'industrial', 'warehouse', 'hotel', 'supermarket', 'civic', 'public', 'hospital', 'university', 'school', 'transportation']);
 
 /** Muted architectural palette picked deterministically by building id. */
 const PALETTE = [

@@ -2396,7 +2396,7 @@
       "id": "P14-F5-T7",
       "phase": "P14",
       "title": "In the fine zones a building of 3 or more storeys, or with a commercial tag, stays flat unless its `roofShape` says pitched",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F5-T5"
       ],
@@ -2404,8 +2404,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t7",
       "check": "npx vitest run tests/unit/facades.test.ts",
-      "passes": false,
-      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31)."
+      "passes": true,
+      "notes": "2027-01-01: from the inbox entry of 02:50 (picture flaws round 2: Gemini's pictures of 77e2aad; part of P14-F5, approved by the user 2026-12-31). | 2027-01-01 cloud (08:55 UTC run): `BuildingInput.town` (optional, add only), set in `open-data.ts` when a cell is loaded for every building whose middle lies in a fine zone (`fineBoxes`); `gableRing`: with `town` and no `roofShape`, a building from `TOWN_FLAT_FROM_H` = 9 m (3 storeys; also the 9 m an untagged building gets) or of a `COMMERCIAL` kind (now exported from buildings.ts) stays flat. Test first (facades.test.ts, 1 new; red before: the 10 x 8 m, 9.6 m block got a gable): in a fine zone 3 storeys, an untagged block and a 6 m shop stay flat; a 7 m house and a tagged `gabled` / `hipped` keep the gable; outside nothing changes (golden hashes unchanged). facades 34/34, buildings green, typecheck. NOT tested: the loop in `open-data.ts` that sets `town` (needs the building cache; read only). NOT seen: the pictures (PC)."
     },
     {
       "id": "P14-F5-T8",
@@ -2461,6 +2461,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 154,
+  "done": 155,
   "total": 168
 }

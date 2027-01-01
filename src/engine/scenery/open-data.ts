@@ -698,6 +698,16 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
           await Promise.all(dems);
         }
         if (disposed) return;
+        // P14-F5-T7: a building whose middle lies in a fine zone is a town building (its gable rule is stricter)
+        if (opts.toLatLon && fineBoxes.length > 0) {
+          for (const b of raw) {
+            let cx = 0, cz = 0;
+            for (let i = 0; i < b.ring.length; i += 2) { cx += b.ring[i]; cz += b.ring[i + 1]; }
+            const n = b.ring.length / 2;
+            const at = opts.toLatLon({ x: cx / n, y: 0, z: cz / n });
+            if (fineBoxes.some((f) => at.lat >= f[0] && at.lat <= f[2] && at.lon >= f[1] && at.lon <= f[3])) b.town = true;
+          }
+        }
         const filtered = opts.excludeBuilding
           ? raw.filter((b) => {
             let cx = 0, cz = 0;

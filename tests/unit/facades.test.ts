@@ -381,6 +381,25 @@ describe('building tags (P14-F4-T1)', () => {
     expect(gableRing({ id: 25, h: 7, kind: 'house', ring: [0, 0, 10, 0, 10, 8, 5, 11, 0, 8], roofShape: 'gabled' })).toBeNull();
   });
 
+  it('fine zones (P14-F5-T7): 3 storeys or more, or a commercial kind, stay flat; a tagged pitched roof and a low house keep the gable', () => {
+    const three: BuildingInput = { id: 40, h: 9.6, kind: 'yes', ring: rect(0, 0, 10, 8) };
+    // outside the fine zones nothing changes
+    expect(gableRing(three)).not.toBeNull();
+    expect(gableRing({ ...three, town: true })).toBeNull();
+    expect(above({ ...three, town: true })).toBe(0);
+    // an untagged building (9 m by default) counts as 3 storeys; a house of 2 storeys keeps its gable
+    expect(gableRing({ id: 41, kind: 'yes', ring: rect(0, 0, 10, 8), town: true })).toBeNull();
+    expect(gableRing({ ...house, town: true })).not.toBeNull();
+    expect(above({ ...house, town: true })).toBe(above(house));
+    // a low shop stays flat in a fine zone, and has a gable outside
+    const shop: BuildingInput = { id: 42, h: 6, kind: 'retail', ring: rect(0, 0, 10, 8) };
+    expect(gableRing(shop)).not.toBeNull();
+    expect(gableRing({ ...shop, town: true })).toBeNull();
+    // the tag wins
+    expect(gableRing({ ...three, town: true, roofShape: 'gabled' })).not.toBeNull();
+    expect(gableRing({ ...shop, town: true, roofShape: 'hipped' })).not.toBeNull();
+  });
+
   it('building:colour: the walls and the window skin take that colour; a bad value keeps the old look', () => {
     const block: BuildingInput = { id: 1, h: 14, kind: 'commercial', ring: rect(0, 0, 24, 12) };
     const want = parseBuildingColour('#336699')!;

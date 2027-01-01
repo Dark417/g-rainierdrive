@@ -7,7 +7,7 @@
 // outer ring only (courtyard walls stay plain); their corners are mitred, so neighbouring pieces share their edges.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, type Group, type Material } from 'three';
 import { tagShadows } from '../render';
-import { FLOOR_H, orientRing, parseBuildingColour, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
+import { COMMERCIAL, FLOOR_H, orientRing, parseBuildingColour, resolveBuildingHeight, type BuildingInput, type ExtrudedGeometryData } from './buildings';
 
 export type FacadeStyle = 'glass' | 'brick' | 'wood' | 'warehouse';
 export const FACADE_STYLES: readonly FacadeStyle[] = ['glass', 'brick', 'wood', 'warehouse'];
@@ -340,6 +340,8 @@ export function appendLitWindows(b: BuildingInput, baseY: number, L: LitBuffers)
 export const GABLE_MAX_H = 12;
 /** Without a `roofShape` tag a gable also needs a narrow footprint (P14-F5-T5): its shorter pair of walls is at most this long (m). */
 export const GABLE_MAX_WIDTH = 12;
+/** In a fine zone (`town`) a building from this height (3 storeys; also the 9 m of an untagged one) stays flat without a `roofShape` tag (P14-F5-T7). */
+export const TOWN_FLAT_FROM_H = 9;
 /** Roof pitch of a gable (rise over half the width) and its highest rise (m). */
 const GABLE_PITCH = Math.tan((30 * Math.PI) / 180);
 const GABLE_MAX_RISE = 4;
@@ -351,10 +353,12 @@ const PITCHED = new Set(['gabled', 'hipped', 'half-hipped', 'side_hipped', 'gamb
 /**
  * The cleaned outer ring when the building gets a gable roof (4 corners, convex), else null. Without `roofShape` only
  * up to 12 m high and 12 m wide (a wide low block is a flat shop or hall); with it only a pitched shape, at any size.
+ * In a fine zone (`town`) without the tag: also under 3 storeys and no commercial kind.
  */
 export function gableRing(b: BuildingInput): number[] | null {
   if (b.ring.length < 8) return null;
   if (b.roofShape !== undefined ? !PITCHED.has(b.roofShape) : resolveBuildingHeight(b) > GABLE_MAX_H) return null;
+  if (b.town && b.roofShape === undefined && (resolveBuildingHeight(b) >= TOWN_FLAT_FROM_H || COMMERCIAL.has(b.kind ?? 'yes'))) return null;
   if ((b.holes ?? []).some((h) => h.length >= 6)) return null;
   const r = cleanRing(orientRing(b.ring, true));
   if (r.length !== 8) return null;
