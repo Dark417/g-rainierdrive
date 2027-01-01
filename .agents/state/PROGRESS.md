@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 02:52 · Status: in progress Fix #26 round 5 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. Steps: ⬜ finding 1 (P2): `trafficOff` keeps parked cars (query, colliders, meshes), red test first, one commit. ⬜ finding 2 (P2): a plain `scene.refresh()` keeps the parked query centre within the threshold of `ParkedView.update`, red test first, one commit. ⬜ full check, report and inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fc5f9b4 (docs only since) · `npx vitest run tests/unit` → green (131 files, 702 tests); nothing run in this session yet
+- Review: needs-fixes (round 5: `reports/review/Codex Review PR26 2027-01-01 Round 5.md`, 0 P1, 2 P2)
+- Next: Fix #26 finding 1: confirm it in `src/games/rainier-drive/city-scene.ts` (about line 497), write the red test, fix
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md); run `npx playwright test tests/acceptance` a few seconds after the e2e run has ended
+- For the user: none
+
 ## 2027-01-01 02:09 · handoff: Fix #26 round 4 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
