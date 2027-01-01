@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:56 · Fix #26 round 4: whole suite running · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4: both findings fixed (9c0df07 finding 2, fc5f9b4 finding 1). The whole suite runs on fc5f9b4 since 07:36 UTC: unit green (131 files, 702 tests); locked acceptance, e2e and browser acceptance still running (until about 08:25 UTC). Steps: [x] finding 2; [x] finding 1; [x] unit suite; [ ] locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fc5f9b4 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests). The rest: running
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: when the rest is green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane and runs the suite: do not start a second one before 08:30 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
 ## 2027-01-01 01:35 · Fix #26 round 4 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
