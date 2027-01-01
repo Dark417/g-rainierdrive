@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 04:07 · the 08:55 run ends; the lane stays with the session of 09:55 UTC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
+
+- Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
+- Status: in progress: P14-F5-T6 to T9, the full check, by the cloud session started 09:55 UTC (its start mark of 03:58, below): this lane is still taken by that session until its handoff entry. The entry of 04:07 under this one says "the lane is free": that was written before this run saw the take-over and is not true. This run (08:55 UTC) stops here and changes nothing more. What it leaves: ✅ T7 ✅ T9 ✅ T8, T6 `todo` (needs PC), and its check of da6dd9b (before the merge of Fix #26 round 5): `tsc` green; unit 741 of 745, the 4 red are timeouts on 2 CPUs (`street-furniture.test.ts` 2, `median.test.ts` 1, `playtest-scenarios.test.ts` "a missing bridge surface strip" 1), each file green alone; e2e 79 passed, `fps.spec.ts` and the shadow test of `light.spec.ts` red (PC only); locked acceptance (vitest) 88 of 88. ⬜ the check of the merge with round 5 (4a6f822): the 09:55 session
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan, no label · Base: claude/p13-plan@2ae1bfd
+- Verified: da6dd9b · as in Status. This commit (the merge of origin's 4a6f822 with this run's docs) · nothing run
+- Review: n.a. (lane not done)
+- Next: the 09:55 session: the full check of the merge with round 5, then its handoff. Then the PC: new pictures; T6 with the object's id if the strip still hangs
+- Blocked: P14-F5-T6: needs PC. P14-F5-T3: PR #31 on `main`. The merges of PR #29 and #31: PR #26 (`needs-review`, only after the PC review). Picture tasks: the PC
+- Watch out: why the take-over happened: this run pushed nothing for 50 minutes while the full check ran (no Progress line before the long check). A red `street-furniture` or `median` test in a full unit run on 2 CPUs: run that file alone first (4.6 s of a 5 s limit, also before this run's changes). Do not touch `chunks.ts`, `soft-edges.ts`, `corridor.ts`
+- For the user: nothing to decide. On the PC: the pictures
+
 ## 2027-01-01 04:07 · handoff: picture flaws round 2, T7 to T9 done, T6 needs the PC · Claude Code (Fable 5.2) on Cloud (scheduled 08:55 UTC)
 
 - Goal: P14 more zones without visible flaws: the open inbox entry of 2027-01-01 02:50 (P14-F5-T6 to T9)
