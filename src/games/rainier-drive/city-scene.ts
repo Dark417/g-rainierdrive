@@ -216,7 +216,7 @@ function getChunkIndex(corridor: Corridor): RoadChunkIndex {
  * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
  */
 export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
-  return async ({ physics, view, tilesOff, landHeight }) => {
+  return async ({ physics, view, tilesOff, landHeight, trafficOff }) => {
     const { enu, graph, corridor } = world;
     const fo = createFloatingOrigin();
     const chunkIndex = getChunkIndex(corridor);
@@ -499,7 +499,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const roadSigns = extractRoadSigns(graph);
     const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
     const hasTraffic = graph.edges.length >= 10;
-    const traffic = hasTraffic ? createTrafficSystem(graph, {
+    const traffic = hasTraffic && !trafficOff ? createTrafficSystem(graph, {
           maxVehicles: 36,
           maxPedestrians: 44,
           models: TRAFFIC_MODELS,

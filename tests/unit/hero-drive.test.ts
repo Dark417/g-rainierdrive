@@ -10,7 +10,7 @@ afterEach(() => { world?.dispose(); world = null; });
 describe('hero drive (P10-F10-T5)', () => {
   it('168 km, every metre, 0 violations', async () => {
     world = await createPhysicsWorld();
-    const scene = await game.scenes.city({ physics: world, view: null });
+    const scene = await game.scenes.city({ physics: world, view: null, trafficOff: true }); // card B (2026-12-29): the route is the road, not the traffic
     const { enu } = cityWorld();
     const bot = followRoute(game.routes.hero.map((p) => enu.toLocal(p)));
     scene.active.spawn(scene.safePoses!.spaceNeedle, 0);

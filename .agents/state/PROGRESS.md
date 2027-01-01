@@ -286,6 +286,42 @@
 - Blocked: P14-F1-T3, F2-T2, F3-T2, F4-T1, F4-T2: need the PC. PR #26 (Fix #26 finding 2) is fixed by another session on claude/p13-plan: this lane does not touch `vehicles.ts`, `hero-drive.test.ts`, `median.test.ts`; merge claude/p13-plan in when it lands
 - Watch out: landmarks are drawn only with the scenery cache (`tiles=off` hides them): the cloud checks counts and bounds, pictures come from the PC
 - For the user: none
+## 2026-12-31 22:33 · Fix #26 finding 2 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: Fix #26 finding 2 done (code in acffe9c, this commit marks the report and the inbox): both findings of review round 2 are fixed. PR #26 is labelled `needs-review` from this commit on
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@09539f3 (`origin/main` is now cc0d34a: PR #27 merged by this run; not merged in here yet)
+- Verified: acffe9c · typecheck green; `npx vitest run tests/unit` 128 files, 690 tests green; `npx playwright test tests/e2e` 73 passed, 1 failed (`fps.spec.ts`, PC only); locked acceptance: vitest 15 files, 88 tests green; Playwright 21 passed, 2 failed (P2 "shows terrain", "Downtown has its buildings": PC only)
+- Review: needs-review (round 3 by the PC job)
+- Next: after the review: `git merge origin/main` (cc0d34a), run `npm run verify` and the locked tests again, then merge PR #26; then PRs #29 and #31 take `main` as their base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: PR #29 and #31 are stacked on this lane; `origin/main` moved (PR #27 touches `view.ts`, `shell.ts`, `open-data.ts`, `trees.ts`, `signs.ts`)
+- For the user: none
+
+## 2026-12-31 22:13 · WIP Fix #26 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: in progress Fix #26 finding 2. Steps: [x] applied `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch` [x] node 1388977292 in `KNOWN` (`corridor-real.test.ts`, card = A) [x] typecheck and unit tests green (128 files, 690 tests, 845 s) [ ] `npx playwright test tests/e2e` (running) [ ] locked acceptance tests [ ] mark the report, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: this commit · `npm run verify:logic` → green; e2e and acceptance not finished
+- Review: needs-fixes (finding 2 open until the checks are through)
+- Next: when e2e and the locked tests are green: mark finding 2 fixed in `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, close the inbox entries of 12-25, 12-29 (2) and 12-31 21:20, label PR #26 `needs-review`, merge this lane into claude/p14-f1-zones
+- Blocked: P13-F4-T3, P13-F5-T2: the PC
+- Watch out: the start mark above says 22:05; it was made at 21:56 (clock read wrong). The same run works on claude/p14-f1-zones (P14-F3-T1, P14-F5); another scheduled run has claude/p15-f1-stalls
+- For the user: none
+
+## 2026-12-31 22:05 · Fix #26 finding 2 (start mark) · Claude Code, scheduled cloud run (Fable 5.2)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: in progress Fix #26 finding 2. Steps: [ ] apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch` [ ] node 1388977292 into `KNOWN` [ ] `npm run verify` [ ] locked acceptance tests [ ] mark the report, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: not run yet
+- Review: needs-fixes (finding 2 open)
+- Next: finish the steps above
+- Blocked: P13-F4-T3, P13-F5-T2: the PC
+- Watch out: the same scheduled run also works on claude/p15-f1-stalls (in a second folder); PR #29 and #31 are stacked on this lane
+- For the user: none
+
 ## 2026-12-31 21:20 · Planner commit: card 1388977292 = A, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P13 street detail: PR #26 to `needs-review`

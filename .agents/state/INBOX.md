@@ -28,13 +28,13 @@ New pictures of this lane (after the building refetch) come from the PC tonight;
 ## 2026-12-30 14:12 · from PC review job (Codex) · done 308fcc3 (on claude/p10-f3-eval, PR #30)
 
 Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/review/Codex Review PR28 2026-12-30 Merged.md`. 1 P2: the 400-box cap per road chunk keeps the first-loaded building cells, not the largest boxes (`city-scene.ts:518-519`). Verify it, write the failing test first, fix, and mark the finding in the report (fixed, rejected with the reason, or needs the user).
-## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
 
 - **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
 - New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
 - Other sessions: `claude/p14-f1-zones` (Paradise, picture flaws) and `claude/p15-f1-stalls` (driving stalls: `chunks.ts`, `soft-edges.ts`, `corridor.ts`, `roadgraph.ts`, `sidewalk.ts`). Keep this lane to finding 2.
 
-## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · open
+## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · done acffe9c
 
 **The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.
 
@@ -47,14 +47,14 @@ Fix these first: review of merged PR #28 (P10-F1 off-road areas), `reports/revie
 - Status 2026-12-30 00:45 (cloud, scheduled run 23:55 UTC): 9 of the 14 reds had one cause outside `profile.ts`, now fixed on the branch: the car had mass 0 on its first tick (Rapier sets added mass only in a step; the first `applyInput` runs the controller before it), so with a wheel on the road at the start its velocity went NaN and Rapier disabled it (decision row 2026-12-30). With that fix and a better window (a straight line fitted over the old +-30 m window, taken at the point: same smoothing, no bias at the ends) the hero drive, on-foot, replay-on-foot, replay-jumps, motorcycle, npc-lanes and boundaries are green. **Still red (3)**: `corridor-real` node 1388977292 (e1506/e4103, wall at 2141.1, 3397.7: the narrow edge 10 leaving 30003827 at a small angle, the KNOWN pattern); `median` 1st Avenue South upright 0.943 (wanted 0.95); `replay-traffic` replay off by 1.33 m. Patch without the car fix: `reports/review/Fix 26 Round 2 Finding 2 WIP 3.patch`. Entry stays open.
 - Status 2026-12-30 01:45 (cloud, scheduled run 00:55 UTC): `replay-traffic` and `median` fixed (WIP 4 patch: a spawn builds a new vehicle controller, wheel state leaked; the median test now spawns at the ride height). `corridor-real` 1388977292 is the KNOWN pattern, the new height is the raw data; adding it to KNOWN is the user's call (card in Progress). With it the full check is green. Entry stays open.
 
-## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · done acffe9c (card B and finding 2; P14 runs on claude/p14-f1-zones)
 
 - **Card "NPC lanes vs tests that drive through traffic" = B.** The user picked "B 这两个测试关掉车流 (Recommended)": `hero-drive.test.ts` and the median test run with NPC traffic off (unit tests only, no locked test). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, finish finding 2, `npm run verify`, mark the report, label PR #26 `needs-review`.
 - **P14 is approved.** The user picked "批准，Z0–Z5 按推荐 (Recommended)", with Z0 = A (more zones), Z1 = A (Downtown, SeaTac, Paradise), Z2 = A (no parked cars on the avenues), Z3 = B (the PC fetches the building tags), Z4 = A (own plain lettering), Z5 = B (light in parallel). After PR #26 is labelled, write the P14 tasks and start F1 in a lane stacked on this one (`claude/p14-f1-zones`). Never wait for the review.
 - Status 2026-12-29 23:00 (cloud): card B applied, `median.test.ts` green, `hero-drive.test.ts` still red with traffic off (a crest in the road heights at 5th Avenue and University Street, not the NPCs); new card in Progress, finding 2 not labelled. P14 tasks written and F1 started in `claude/p14-f1-zones` (stacked on this lane).
 - On the PC right now: road data and area data (lane `codex/p10-f1-areas`), the fixes of PR #27 and the P13-F4-T3 pictures (Gemini). Do not take those; when `data/areas.json` lands, P10-F1-T2 is free for the cloud.
 
-## 2026-12-25 14:10 · from PC review job (Codex) · open
+## 2026-12-25 14:10 · from PC review job (Codex) · done acffe9c (both findings fixed, report marked)
 
 **Fix these first** (PR #26, label `needs-fixes`, round 2): `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, 0 P1, 2 P2, 0 P3.
 
