@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:40 · WIP P15-F1-T1: built, unit and e2e green, locked tests running · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T1. Steps: [x] `corridor.ts`: `regionSteps` (one build, `region` runs it to its end); [x] `chunks.ts`: `deferBudget`, `RoadChunkIndex.build`; [x] `city-scene.ts`: `deferBudget: 6_000`; [x] `tests/unit/chunk-steps.test.ts` 3/3 (stepped = whole bit for bit = checksums of before P15; drive: 605 -> 64 ms and 14 times less counted work in one tick); [x] unit 128 files / 692 tests green; [x] e2e 73 passed, only `fps.spec.ts` red (PC only); [ ] locked acceptance tests (running); [ ] `passes: true`, board
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: working tree of this commit · `npx vitest run tests/unit` → green (692); `npx playwright test tests/e2e` → 73 green, `fps.spec.ts` red (PC only)
+- Review: n.a.
+- Next: P15-F1-T1: `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`, then `npx playwright test tests/acceptance`; green: set `passes: true`, run `python3 scripts/task-board.py`, commit `P15-F1-T1: ...`; then T2
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: the start mark above is stamped 22:20 but was written at about 21:58 (clock misread). The largest piece that cannot be cut is one polygon union (65 ms in the cloud); `chunk-steps.test.ts` holds checksums of six chunks from before P15 (Node 22, Linux)
+- For the user: none
+
 ## 2026-12-31 22:20 · Start mark: P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
