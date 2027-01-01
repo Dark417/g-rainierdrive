@@ -2321,7 +2321,7 @@
       "id": "P14-F5-T2",
       "phase": "P14",
       "title": "Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers",
-      "status": "todo",
+      "status": "done",
       "depends": [
         "P14-F5-T1"
       ],
@@ -2329,8 +2329,8 @@
       "group": "P14-F5",
       "spec": "docs/Tasks.md#p14-f5-t2",
       "check": "npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts",
-      "passes": false,
-      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f)."
+      "passes": true,
+      "notes": "2026-12-31: from the inbox entry of 21:25 (user approved P14-F5, picture flaws; Gemini looked at 14 pictures of 844257f). | 2026-12-31 cloud (03:55 UTC run): causes found: (1) street trees stood 12 m apart from `free0 + 6`, furniture 24 m apart from 12, so on streets whose first junction clearance is 6 mod 12 a tree and a bus shelter shared a place; crowns were 2.6 to 4.2 m wide a half at 0.4 m behind the sidewalk; (2) the building rule knew only the landmarks (the OSM buildings load after the trees of a place are made); (3) firs and cedars stood from 2.5 m behind a sidewalk (`treeClear`). Changes: `street-furniture.ts`: compact crowns (maple, oak 7 to 10 m high, radius 0.24 of it; cherry 5.5 to 7.5 m, 0.3), building clearance = the crown radius (at least 1 m), new option `obstacles` and `streetTreeObstacles(furniture, lamps)` (bus shelter as a 2.5 m disc, lamp post 0.3 m), `createFootprintIndex` (outlines by 50 m square; inside or within r of a wall); `trees.ts`: `TREE_CROWN_FROM` (maple, oak 0.36, cherry 0.42 of the height: trunk bare for 2.3 m or more), tiers raised to match; `forest.ts`: `forest(..., town)` keeps conifers `TOWN_CONIFER_BACK_M` = 6 m behind a town sidewalk; `city-scene.ts`: lamp and furniture finders shared with the tree rule, building outlines from `onBuildings` filter the street trees when drawn (trees are drawn again when a cell of buildings arrives). The sequence of random numbers per place is unchanged, so rows stay where they were. Tests first (street-furniture.test.ts, 3 new): under the old rules red (crown 2.70 m > 2.5; a cedar 2.96 m behind the sidewalk of South Massachusetts Street), green after: round the Space Needle, Pike Place and the stadiums no crown reaches a bus stop, lamp post or building; 16,950 conifers from the Needle to SeaTac, none within 6 m of a town sidewalk (6,870 pairs within 20 m checked). street-furniture 13/13, trees, forest-above, street-lamps, boundaries green. Card \"street trees and buildings\" = A (recommended, decisions.md). NOT seen: with real buildings how many trees are left downtown (no building data in the cloud); signs other than road signs (street name plates) are not in the rule."
     },
     {
       "id": "P14-F5-T3",
@@ -2397,6 +2397,6 @@
       "notes": "2026-12-29: from the approved P14 plan (user: Z0 = A, Z1 = A, Z2 = A, Z3 = B, Z4 = A, Z5 = B; inbox 2026-12-29 16:55). 2026-12-30: first `RD_REFETCH_BUILDINGS=1 npm run fetch:scenery` (P14-F4-T1 tag fields)."
     }
   ],
-  "done": 150,
+  "done": 151,
   "total": 164
 }

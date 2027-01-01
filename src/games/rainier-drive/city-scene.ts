@@ -15,7 +15,9 @@ import {
   createBarrierLayer,
   createTreeFinder,
   createStreetTreeFinder,
+  createFootprintIndex,
   createFurnitureFinder,
+  streetTreeObstacles,
   createFurnitureLayer,
   type FurnitureLayer,
   createTreeLayer,
@@ -24,6 +26,7 @@ import {
   type BarrierLayer,
   type RoadPaintLayer,
   type StreetLampLayer,
+  type Tree,
   type TreeLayer,
   type ValleyHaze,
   type RoadHeightSample,
@@ -239,6 +242,8 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     let groundsBuilt = 0; // counts up: what stands on the ground is placed again
     /** P10-F2-T1: the boxes of the buildings that touch a drivable area, by road chunk; filled as building cells load. */
     const buildingBoxes = new Map<string, StaticBox[]>();
+    /** P14-F5-T2: the outlines of the buildings loaded so far: a street tree whose crown would reach one is not drawn. */
+    const footprints = createFootprintIndex();
     const chunks = createRoadChunkManager(chunkIndex, physics, {
       extraBoxes: (key) => buildingBoxes.get(key) ?? [],
       immediateM: 50,
@@ -581,12 +586,14 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const open = createOpenDataScenery(enu, {
           roadHeight,
           excludeBuilding,
-          onBuildings: (footprints) => {
+          onBuildings: (found) => {
             const drivable = (x: number, z: number): boolean => corridor.surfaceHeight({ x, y: 5_000, z }) !== null;
-            for (const [key, boxes] of buildingBoxesByChunk(footprints, drivable, chunkIndex.chunkSize)) {
+            for (const [key, boxes] of buildingBoxesByChunk(found, drivable, chunkIndex.chunkSize)) {
               buildingBoxes.set(key, [...(buildingBoxes.get(key) ?? []), ...boxes].slice(0, MAX_BUILDING_BOXES_PER_CHUNK));
             }
             chunks.reloadExtras();
+            footprints.add(found.map((f) => f.ring));
+            updateTrees(scene.active.state().pose.position, true);
           },
           toLatLon: (p) => enu.toLatLon(p),
           fineZones: FINE_ZONES,
@@ -635,15 +642,22 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       signLayer = createSignLayer(roadSigns, 250);
       signLayer.update(start.position);
       view.attach(signLayer.group);
-      lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
+      const lampFinder = createLampFinder(graph, onRoad);
+      lampLayer = createStreetLampLayer(lampFinder);
       view.attach(lampLayer.group);
       paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize, (e) => curbed(e) && !SIDEWALK.hard!(e));
       view.attach(paintLayer.group);
       paintLayer.update(start.position);
       // P13-F2-T1: the forest, and rows of city trees behind the sidewalks of town streets (of the buildings only the landmarks are known here)
-      const woods = createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken));
-      const streetTrees = createStreetTreeFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), signs: roadSigns, building: (x, z) => taken(x, z) });
-      treeLayer = createTreeLayer({ near: (p, r) => [...woods.near(p, r), ...streetTrees.near(p, r)] }, (t) => {
+      const townStreet = (e: RoadEdge): boolean => curbed(e) && !SIDEWALK.hard!(e);
+      const furnitureFinder = createFurnitureFinder(graph, { street: townStreet });
+      const woods = createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken, townStreet));
+      const streetTrees = createStreetTreeFinder(graph, {
+        street: townStreet, signs: roadSigns, building: (x, z) => taken(x, z), obstacles: streetTreeObstacles(furnitureFinder, lampFinder),
+      });
+      // the buildings arrive later than the trees of a place: those in a building are left out when drawn
+      const offBuildings = (t: Tree): boolean => !footprints.near(t.x, t.z, t.radius);
+      treeLayer = createTreeLayer({ near: (p, r) => [...woods.near(p, r), ...streetTrees.near(p, r).filter(offBuildings)] }, (t) => {
         const S = chunkIndex.chunkSize;
         const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
         return ground ?? t.roadY - GROUND_DROP;
@@ -653,7 +667,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad));
       view.attach(railLayer.group);
       railLayer.update(start.position);
-      furnitureLayer = createFurnitureLayer(createFurnitureFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e) }));
+      furnitureLayer = createFurnitureLayer(furnitureFinder);
       view.attach(furnitureLayer.group);
       furnitureLayer.update(start.position);
       trafficMesh = createTrafficMesh(44 + PARKED_DRAWN, 56);

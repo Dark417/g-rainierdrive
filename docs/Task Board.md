@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 150 / 164**
+**Done 151 / 164**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -197,7 +197,7 @@
   - [ ] **P13-F5** (1/2)
     - [x] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
     - [ ] `P13-F5-T2` Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop
-- [ ] **P14** (7/14)
+- [ ] **P14** (8/14)
   - [ ] **P14-F1** (2/3)
     - [x] `P14-F1-T1` Pike Place Market corner: arcade along Pike Place, the market sign with our own plain lettering and the clock over the corner of Pike Street; at most 15,000 triangles
     - [x] `P14-F1-T2` Great Wheel: 42 gondolas, paired spokes, light rings, merged by colour; at most 15,000 triangles
@@ -211,9 +211,9 @@
   - [ ] **P14-F4** (1/2)
     - [x] `P14-F4-T1` Building tags: the PC fetches the buildings again with roof:shape, building:material, building:colour (card Z3 = B; 3 optional cache fields); facades and roofs use them where present
     - [ ] `P14-F4-T2` Zone checks and P14 review: frame time and memory per zone on the PC (25 ms, 1.5 GB), play-test PASS, review by another vendor; you drive each zone
-  - [ ] **P14-F5** (2/5)
+  - [ ] **P14-F5** (3/5)
     - [x] `P14-F5-T1` Buildings on a slope: the walls go down to the lowest ground under the footprint, no flat bottom in the air (Elliott Way bluff)
-    - [ ] `P14-F5-T2` Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers
+    - [x] `P14-F5-T2` Street trees keep their crown clear of bus shelters, signs, lamp posts and walls; city sidewalks get compact round trees with a high trunk, no wide conifers
     - [ ] `P14-F5-T3` No dark trench between the raised sidewalk and the building bases or the terrain: a skirt from the sidewalk's outer edge down
     - [ ] `P14-F5-T4` Lit windows at night: a fixed share of the windows of every building, seeded by its OSM id
     - [x] `P14-F5-T5` Gable roofs only on narrow footprints: a wide low block stays flat unless its `roofShape` tag says pitched

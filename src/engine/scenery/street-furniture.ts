@@ -4,6 +4,7 @@ import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Matrix4, MeshLambert
 import { createRng } from '../core';
 import type { Vec3 } from '../sim';
 import type { RoadEdge, RoadGraph } from '../world';
+import type { LampFinder } from './street-lamps';
 import type { Tree, TreeFinder, TreeKind } from './trees';
 
 /** The three kinds of city tree (trees.ts draws them). */
@@ -16,6 +17,8 @@ export interface StreetTreeOptions {
   signs?: readonly { x: number; z: number }[];
   /** Whether a building stands within `r` m of (x, z); absent = not known (no building data loaded). */
   building?(x: number, z: number, r: number): boolean;
+  /** P14-F5-T2: what stands within `reach` m of (x, z), each with its radius: a crown touches none of them. */
+  obstacles?(x: number, z: number, reach: number): { x: number; z: number; r: number }[];
 }
 
 /** Trees stand this far (m) from the road's edge: behind the sidewalk's wall, so no car can reach a trunk. */
@@ -24,8 +27,13 @@ export const STREET_TREE_M = 3.2;
 export const STREET_TREE_STEP = 12;
 /** No tree this close (m) to a road sign. */
 export const SIGN_CLEAR = 15;
-/** No tree this close (m) to a building. */
+/** No tree this close (m) to a building, and none whose crown reaches one (P14-F5-T2). */
 export const BUILDING_CLEAR = 1;
+/** The largest crown radius of a street tree (m). */
+export const STREET_CROWN_MAX = 2.5;
+/** Half the length of a bus shelter (m), for `streetTreeObstacles`. */
+const SHELTER_HALF_M = 2.5;
+const LAMP_POST_M = 0.3;
 const END_CLEAR = 6; // m past the widest road at a junction, so no tree stands in the corner of two sidewalks
 const CELL = 200;
 
@@ -85,10 +93,14 @@ export function createStreetTreeFinder(graph: RoadGraph, opts: StreetTreeOptions
             // right of the direction (ux, uz) is (-uz, ux): x = east, z = south
             const x = a.x + (b.x - a.x) * t - uz * d * side, z = a.z + (b.z - a.z) * t + ux * d * side;
             if (Math.floor(x / CELL) !== cx || Math.floor(z / CELL) !== cz) continue;
-            if (!clearOfRoads(segs, x, z) || nearSign(x, z) || opts.building?.(x, z, BUILDING_CLEAR)) continue;
+            if (!clearOfRoads(segs, x, z) || nearSign(x, z)) continue;
+            // compact crowns (P14-F5-T2): 1.7 to 2.4 m across a half, on a trunk bare for 2.3 m or more (`TREE_CROWN_FROM`)
             const kind = STREET_TREE_KINDS[k];
-            const height = kind === 'cherry' ? 5 + size * 2 : 8 + size * 5;
-            out.push({ kind, x, z, roadY: a.y + (b.y - a.y) * t, height, radius: height * (kind === 'cherry' ? 0.4 : 0.32), turn, shade });
+            const height = kind === 'cherry' ? 5.5 + size * 2 : 7 + size * 3;
+            const radius = height * (kind === 'cherry' ? 0.3 : 0.24);
+            if (opts.building?.(x, z, Math.max(BUILDING_CLEAR, radius))) continue;
+            if (opts.obstacles?.(x, z, radius + 4).some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (radius + o.r) ** 2)) continue;
+            out.push({ kind, x, z, roadY: a.y + (b.y - a.y) * t, height, radius, turn, shade });
           }
           s += len;
         }
@@ -110,6 +122,62 @@ export function createStreetTreeFinder(graph: RoadGraph, opts: StreetTreeOptions
       }
       return out;
     },
+  };
+}
+
+/** `StreetTreeOptions.obstacles` from the street's own furniture: bus shelters (as a disc over their length) and lamp posts. */
+export function streetTreeObstacles(furniture: FurnitureFinder, lamps: LampFinder): NonNullable<StreetTreeOptions['obstacles']> {
+  return (x, z, reach) => [
+    ...furniture.near({ x, z }, reach + SHELTER_HALF_M).filter((f) => f.kind === 'busStop').map((f) => ({ x: f.x, z: f.z, r: SHELTER_HALF_M })),
+    ...lamps.near({ x, y: 0, z }, reach + LAMP_POST_M, 16).map((l) => ({ x: l.foot.x, z: l.foot.z, r: LAMP_POST_M })),
+  ];
+}
+
+/**
+ * Building outlines (flat rings x0, z0, ...) by 50 m square, for `StreetTreeOptions.building` and for leaving out trees
+ * once the buildings of a place are known (P14-F5-T2). An outline added twice is kept once.
+ */
+export function createFootprintIndex(): { add(rings: readonly number[][]): void; near(x: number, z: number, r: number): boolean; readonly size: number } {
+  const S = 50;
+  const cells = new Map<string, number[][]>();
+  const seen = new Set<string>();
+  return {
+    add(rings) {
+      for (const ring of rings) {
+        if (ring.length < 6) continue;
+        const id = `${ring.length}:${ring[0]},${ring[1]},${ring[2]},${ring[3]}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (let i = 0; i < ring.length; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); z0 = Math.min(z0, ring[i + 1]); z1 = Math.max(z1, ring[i + 1]); }
+        for (let i = Math.floor(x0 / S); i <= Math.floor(x1 / S); i++) {
+          for (let j = Math.floor(z0 / S); j <= Math.floor(z1 / S); j++) {
+            const l = cells.get(`${i},${j}`);
+            if (l) l.push(ring); else cells.set(`${i},${j}`, [ring]);
+          }
+        }
+      }
+    },
+    near(x, z, r) {
+      for (let i = Math.floor((x - r) / S); i <= Math.floor((x + r) / S); i++) {
+        for (let j = Math.floor((z - r) / S); j <= Math.floor((z + r) / S); j++) {
+          for (const ring of cells.get(`${i},${j}`) ?? []) {
+            let inside = false;
+            const n = ring.length / 2;
+            for (let a = 0, b = n - 1; a < n; b = a++) {
+              const ax = ring[a * 2], az = ring[a * 2 + 1], bx = ring[b * 2], bz = ring[b * 2 + 1];
+              if ((az > z) !== (bz > z) && x < ax + ((z - az) / (bz - az)) * (bx - ax)) inside = !inside;
+              const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+              const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+              if ((x - ax - t * dx) ** 2 + (z - az - t * dz) ** 2 < r * r) return true;
+            }
+            if (inside) return true;
+          }
+        }
+      }
+      return false;
+    },
+    get size() { return seen.size; },
   };
 }
 

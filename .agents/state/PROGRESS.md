@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:17 · P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: P14-F5-T2 done: compact street trees whose crown keeps clear of bus shelters, lamp posts and buildings; conifers 6 m behind town sidewalks. Done before in this run: P14-F3-T1 (Paradise), P14-F5-T5 (gables), P14-F5-T1 (walls down to the ground)
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@c53bd69
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts` → green (the new tests red under the old rules), typecheck; the full `npm run verify` not run yet (at the end of the run)
+- Review: n.a. (lane not done)
+- Next: P14-F5-T4 (lit windows at night, seeded by the OSM id), then T3 (skirt; needs `sidewalk.ts` or `city-scene.ts` only: see Watch out)
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC
+- Watch out: another scheduled run has P15-F1-T1 on claude/p15-f1-stalls: do not touch `chunks.ts`, `corridor.ts`, `soft-edges.ts`, `roadgraph.ts`, `sidewalk.ts`
+- For the user: card "street trees and buildings" took A (recommended): the rows stay behind the sidewalk and a tree that would touch a building, shelter or lamp is left out; B = trees on the sidewalk, not solid; C = on the sidewalk and solid. Say so if you want B or C (`docs/decisions.md`, 2026-12-31)
+
 ## 2026-12-31 22:13 · Start mark: P14-F5-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14-F5 picture flaws (approved by the user 2026-12-31)
