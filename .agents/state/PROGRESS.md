@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:02 · Start mark: P15-F1-T2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T2 (T1 done, commit 9557836). Steps: [ ] `makeHeights`: `sqrt(invL2)` kept per segment and used in `handOver` (same bits); [ ] a flag per segment that skips the `nodeJoint` loop; [ ] `makeMesh`: a section and a vertex of it are computed once a part (`along`, `across` and the rows ask for the same ones again), ring points of a fan once; [ ] `chunk-steps.test.ts` checksums unchanged, less total time; [ ] unit, e2e, locked tests
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: 9557836 · `npx vitest run tests/unit` → green (692); e2e 73 green (`fps.spec.ts` red, PC only); locked acceptance vitest 88 green, browser 21 green (the two P2 PC-only tests red)
+- Review: n.a. (lane not done)
+- Next: P15-F1-T2 the steps above; check `npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts`
+- Blocked: P15-F1-T6: needs PC (GPU frame times of 60 s drives)
+- Watch out: bit for bit: do not store unit vectors (`jx*ux + jz*uz` rounds differently from `(jx*dx + jz*dz) * invL`). Never edit `src/` while vitest or Playwright runs. Unit tests take 15 minutes here: `nohup` and poll
+- For the user: none
+
 ## 2026-12-31 23:00 · P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
