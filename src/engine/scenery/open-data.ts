@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
-import { createBuildingCellChunk, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { createBuildingCellChunk, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
 import type { BackdropJson } from './backdrop';
 import type { HighHorizonJson } from './high-horizon';
 import { createBackdropLayer } from './backdrop-layer';
@@ -55,6 +55,8 @@ export interface OpenDataSceneryOptions {
   roadHeight?: (x: number, z: number) => RoadHeightSample | null;
   /** Returns true when a building footprint centre should be skipped (e.g. inside the road corridor or a landmark). */
   excludeBuilding?: (x: number, z: number) => boolean;
+  /** P10-F2-T1: the footprints of each building cell as it loads (the drawn ones, standing on the ground), for collision. */
+  onBuildings?: (footprints: { ring: number[]; baseY: number; height: number }[]) => void;
   /** Ridges on the horizon (data/backdrop.json), drawn from 30 km on; absent = far terrain at every distance, as before P10-F7. */
   backdrop?: BackdropJson;
   /** The land round the launch places (data/high-horizon.json), drawn instead of those ridges after `fromAbove(true)`. */
@@ -707,6 +709,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
         const chunk = createBuildingCellChunk(filtered, baseYOf);
         tagShadows(chunk.group);
         buildingsGroup.add(chunk.group);
+        // parts held up above the ground (minH, e.g. a skybridge) are left out: a car passes under them
+        opts.onBuildings?.(filtered.filter((b) => (b.minH ?? 0) <= 2).map((b) => ({ ring: b.ring, baseY: baseYOf(b), height: resolveBuildingHeight(b) })));
         cell.chunk = chunk;
         cell.loaded = true;
       } catch {
