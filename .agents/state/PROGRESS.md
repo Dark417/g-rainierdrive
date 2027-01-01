@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 00:20 · Fix #26 round 3 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1 (junction trims per cell, the commit before this one); [x] finding 2: `createParkedView` sets the drawn parked cars from the current position at every call, the range query stays cached; [ ] full check running now in this session: `npm run verify` parts and the locked tests; then label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-levels.test.ts tests/unit/parked.test.ts` → green (8). Full check not finished (started 06:21 UTC)
+- Review: needs-fixes (round 3: both findings fixed, check running)
+- Next: when the full check is green (unit, e2e but `fps.spec.ts` and `light.spec.ts:88`, locked acceptance but the two PC-only P2 browser tests): label PR #26 `needs-review`, mark the inbox entry of 23:40 done
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: a session is running the full check on this head since 06:21 UTC (about 40 minutes): do not start a second one before 07:10 UTC. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
 ## 2027-01-01 00:08 · Fix #26 round 3 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
