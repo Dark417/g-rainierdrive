@@ -315,7 +315,26 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     return true;
   };
 
-  const trySpawn = (playerPos: Vec3, allowInner: boolean, parked: readonly Vec3[]): boolean => {
+  /** Whether a car box (width `w`, length `l`) at `p` with `heading` keeps KERB_CLEAR_M in plan from every box of `kerb` on its level (an axis that separates them by that much). */
+  const clearOfKerb = (p: Vec3, heading: number, w: number, l: number, kerb: NonNullable<TrafficAround['kerb']>): boolean => {
+    const ax = Math.sin(heading), az = -Math.cos(heading);
+    for (const k of kerb) {
+      const dx = k.position.x - p.x, dz = k.position.z - p.z;
+      if (dx * dx + dz * dz > 100 || Math.abs(k.position.y - p.y) >= 3) continue; // two car boxes 10 m apart never touch
+      const bx = Math.sin(k.heading), bz = -Math.cos(k.heading), kw = k.visualSize[0] / 2, kl = k.visualSize[2] / 2;
+      let apart = false;
+      // the four axes of the two boxes: forward (x, z) and right (-z, x) of each
+      for (const [x, z] of [[ax, az], [-az, ax], [bx, bz], [-bz, bx]]) {
+        const ra = Math.abs(ax * x + az * z) * (l / 2) + Math.abs(-az * x + ax * z) * (w / 2);
+        const rb = Math.abs(bx * x + bz * z) * kl + Math.abs(-bz * x + bx * z) * kw;
+        if (Math.abs(dx * x + dz * z) - ra - rb >= KERB_CLEAR_M) { apart = true; break; }
+      }
+      if (!apart) return false;
+    }
+    return true;
+  };
+
+  const trySpawn = (playerPos: Vec3, allowInner: boolean, parked: readonly Vec3[], kerb: NonNullable<TrafficAround['kerb']>): boolean => {
     const cx = Math.floor(playerPos.x / GRID_CELL);
     const cz = Math.floor(playerPos.z / GRID_CELL);
     const rCells = Math.ceil(spawnRadius / GRID_CELL);
@@ -365,6 +384,9 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       } else {
         color = CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)];
       }
+      // P13-F3-T2: never appear in or within KERB_CLEAR_M of a car parked at the side (a bend, a neighbouring road): the
+      // brake for parked cars only works for one ahead (review PR26 round 4 finding 2)
+      if (kerb.length > 0 && !clearOfKerb(sample.position, sample.heading, visualSize[0], visualSize[2], kerb)) continue;
       list.push({
         id: nextId++,
         edgeId,
@@ -535,7 +557,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         const allowInner = list.length < Math.min(12, maxVehicles);
         const batch = list.length < 10 ? 4 : 1;
         for (let k = 0; k < batch && list.length < maxVehicles; k++) {
-          if (!trySpawn(playerPos, allowInner, parked)) break;
+          if (!trySpawn(playerPos, allowInner, parked, kerb)) break;
         }
         spawnCooldown = list.length < 10 ? 0.05 : 0.25;
       }

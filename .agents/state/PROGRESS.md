@@ -23,6 +23,18 @@
 
 
 
+## 2027-01-01 01:35 · Fix #26 round 4 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 2 (P2) confirmed and fixed in this commit: `trySpawn` (`vehicles.ts`) now refuses a place where the new car's box is in or within 0.4 m of a parked car's box on its level (`clearOfKerb`, separating axes of both boxes); the test puts a parked car 0.8 m beside every place an NPC appeared at (red before: distance 0). Steps: [x] finding 2; [ ] finding 1 (P1, fixed in the working tree, next commit); [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green. The whole suite: not run yet
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: commit finding 1, then the whole suite
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
 ## 2027-01-01 01:40 · Fix #26 round 4 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
 
 - Goal: P13 street detail: PR #26 reviewed and merged
