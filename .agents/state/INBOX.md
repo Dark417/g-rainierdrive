@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 23:11 · from cloud run 03:55 UTC (Claude Code) · open
+
+**`tests/e2e/light.spec.ts:88` (shadows) is red in the cloud on `main` since PR #27** (merged by this run, cc0d34a; green on the PC's GPU). Measured with SwiftShader: on `main` alone "i5 shadow contrast" left 59.2, right 54.2 = 4.99 (wanted over 5); on this lane 3.92. The physics-scene half of the test passes. Not caused by P13 or P14.
+
+- Card "light.spec shadows in the cloud" (the user's: it is a gate for merges from the cloud). A (recommended): the test joins the PC-only list of `AGENTS.md` section 9 (with `fps.spec.ts`): it reads pixels of GPU shadows. B: make it hold on SwiftShader (lower the bound to 3, or sample a wider strip); Gemini's lane, about one session. C: leave it; every cloud check then shows one more red.
+- Until answered: cloud runs report it as red and do not merge a lane because of it alone.
+
 ## 2026-12-31 21:25 · from Claude planning chat (the user's answers and PC results) · open
 
 The user picked "修卡顿", "修画面瑕疵" and "写下一阶段计划" on 2026-12-31. This lane (PR #29) gets the Paradise places and the picture flaws; the stalls are the lane `claude/p15-f1-stalls`.

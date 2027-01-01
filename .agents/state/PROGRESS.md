@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 23:11 · handoff: P14 cloud tasks done but F5-T3, full check run · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P14 more zones and P14-F5 picture flaws (approved by the user 2026-12-31)
+- Status: done in this run: P14-F3-T1 (Paradise), P14-F5-T1, T2, T4, T5, the P16 proposal; P14-F5-T3 left (design in its notes, after PR #31). `origin/main` cc0d34a (PR #27, merged by this run) and claude/p13-plan 5703dd2 (Fix #26 finding 2) are merged in. Run stopped: every task left on this lane is blocked or needs the PC
+- Branch: claude/p14-f1-zones (stacked on claude/p13-plan) · PR: #29 draft, base claude/p13-plan · Base: claude/p13-plan@5703dd2
+- Verified: ed7ba1e (same code as this commit: only docs and two merges of equal edits since) · typecheck green; `npx vitest run tests/unit` 133 files, 731 tests green; `npx playwright test tests/e2e` 79 passed, 2 failed: `fps.spec.ts` (PC only) and `light.spec.ts:88` shadows (red on `main` alone too in the cloud: 4.99 where over 5 is wanted; 3.92 here); locked acceptance: vitest 15 files, 88 tests green; Playwright 21 passed, 2 failed (the two PC-only P2 browser tests)
+- Review: n.a. (lane not done; PR #26 below it is `needs-review`)
+- Next: P14-F5-T3 once PR #31 (P15-F1) is in: the skirt from the region's wall segments in the chunk's build steps, as the task's notes say. On the PC: the pictures (P14-F1-T3, F2-T2, F3-T2), the zone checks (F4-T2), and a look at the new things at night and on the bluff
+- Blocked: picture tasks P14-F1-T3, F2-T2, F3-T2, F4-T2: the PC. P14-F5-T3: needs P15-F1's build steps (`corridor.ts`, `chunks.ts`, claimed by PR #31)
+- Watch out: one browser test beside a vitest acceptance run runs the container out of memory: run them one after the other. With shadows on, P13's layers that add meshes while driving (road paint, furniture, parked cars) are not tagged by `tagShadows`; the facades are. The Progress entries of this run between "22:05" and "22:33" carry wrong times (made 21:56 to 22:12)
+- For the user: (1) `docs/proposals/P16 Plan.md`, card N0: what comes after P15 (recommended A land the stack, then B the towns on the road to Rainier). (2) Card "light.spec shadows in the cloud" (inbox, top entry): recommended A, the test joins the PC-only list; it is a merge gate, so it waits for you. (3) Card "street trees and buildings" took A (recommended): the rows stay behind the sidewalk, a tree that would touch a building, shelter or lamp is left out; say so if you want the trees on the sidewalk. (4) PR #27 was merged on the PC's checks (643 unit, 81 e2e on the GPU) and the `reviewed` label; the locked acceptance tests ran after the merge, on this lane: green
+
 ## 2026-12-31 22:55 · in progress: full check of the lane with main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
 
 - Goal: P14 more zones and P14-F5 picture flaws: the lane checked as a whole

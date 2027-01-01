@@ -10,6 +10,12 @@
 
 
 
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p14-f1-zones
+
+- Done: P14-F3-T1 (Paradise Inn, annex, visitor centre, ranger station, climbing centre from their OSM outlines, snow on stepped roofs). P14-F5 written as five tasks; T1 (walls under the lowest ground), T2 (compact street trees clear of shelters, lamps, buildings; conifers 6 m behind town sidewalks), T4 (30 % of windows lit at night by OSM id), T5 (gables only on narrow footprints) done, each with a test that was red first; T3 (skirt) tried and left for after PR #31, design in its notes. `docs/proposals/P16 Plan.md` (cards N0 to N4). PR #27 merged into `main`; `main` and claude/p13-plan (Fix #26 finding 2) merged in; full check green except the PC-only tests and `light.spec.ts` shadows.
+- Decisions: see docs/decisions.md (2026-12-31: Paradise from outlines; card "street trees and buildings" = A, recommended option).
+- Next: the PC reviews PR #26; pictures on the PC; P14-F5-T3 after PR #31; the user answers cards N0 and "light.spec shadows in the cloud".
+
 ## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 17:55 UTC) · claude/p14-f1-zones
 - Done: P14-F4-T1 (card Z3 = B) code side: optional `roofShape`, `material`, `colour` in the building cache and `BuildingInput`; gable, facade style and colours use them; `RD_REFETCH_BUILDINGS=1` for the PC refetch; `npm run verify` green except `fps.spec.ts`
 - Decisions: see docs/decisions.md (2026-12-30 row P14-F4-T1)
