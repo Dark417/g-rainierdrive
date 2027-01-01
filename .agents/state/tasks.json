@@ -2181,8 +2181,96 @@
       "check": "npm run playtest",
       "passes": false,
       "notes": "2026-12-24: from the approved P13 plan (cards S1 to S8 = A, inbox 18:22)."
+    },
+    {
+      "id": "P15-F1-T1",
+      "phase": "P15",
+      "title": "A deferred road chunk is built over several ticks (work budget, not milliseconds); the chunk under the car stays synchronous",
+      "status": "todo",
+      "depends": [],
+      "tier": "hard",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t1",
+      "check": "npx vitest run tests/unit/chunk-steps.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+    },
+    {
+      "id": "P15-F1-T2",
+      "phase": "P15",
+      "title": "corridor.ts makeHeights / handOver: unit vectors once per segment, skip nodeJoint by flag, shared vertex heights once in makeMesh",
+      "status": "todo",
+      "depends": [
+        "P15-F1-T1"
+      ],
+      "tier": "hard",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t2",
+      "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/corridor.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+    },
+    {
+      "id": "P15-F1-T3",
+      "phase": "P15",
+      "title": "soft-edges.ts cells, curbAt, squareAt: squared distances first, no arrays per call",
+      "status": "todo",
+      "depends": [
+        "P15-F1-T2"
+      ],
+      "tier": "normal",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t3",
+      "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/soft-edges.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+    },
+    {
+      "id": "P15-F1-T4",
+      "phase": "P15",
+      "title": "sidewalk.ts motorwayShoulders and splitStrip: one edgesNear per chunk",
+      "status": "todo",
+      "depends": [
+        "P15-F1-T3"
+      ],
+      "tier": "normal",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t4",
+      "check": "npx vitest run tests/unit/sidewalk.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+    },
+    {
+      "id": "P15-F1-T5",
+      "phase": "P15",
+      "title": "roadgraph.ts Grid.within and corridor.ts regionWallBoxes: number keys, no new Set per call",
+      "status": "todo",
+      "depends": [
+        "P15-F1-T4"
+      ],
+      "tier": "normal",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t5",
+      "check": "npx vitest run tests/unit/chunk-steps.test.ts tests/unit/roadgraph.test.ts",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
+    },
+    {
+      "id": "P15-F1-T6",
+      "phase": "P15",
+      "title": "needs PC: GPU frame times of 60 s drives, no frame over 50 ms while driving",
+      "status": "todo",
+      "depends": [
+        "P15-F1-T5"
+      ],
+      "tier": "normal",
+      "group": "P15-F1",
+      "spec": "docs/Tasks.md#p15-f1-t6",
+      "check": "npm run playtest:browser",
+      "passes": false,
+      "notes": "2026-12-31: from the inbox entry of 2026-12-31 21:30 (user approved P15-F1)."
     }
   ],
   "done": 129,
-  "total": 150
+  "total": 156
 }

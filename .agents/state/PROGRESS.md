@@ -23,6 +23,18 @@
 
 
 
+## 2026-12-31 22:20 · Start mark: P15-F1-T1 · Claude Code (Fable 5.2) on Cloud (scheduled 03:52 UTC)
+
+- Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)
+- Status: in progress P15-F1-T1. Tasks P15-F1-T1 to T6 written (`docs/Tasks.md` section 18, `tasks.json`, board). Steps: [ ] `corridor.ts`: the region build as a generator (`regionSteps`: rings per union batch, mesh per edge and node, walls, boxes in batches, lines, median), the old calls drain it; [ ] `chunks.ts`: `deferBudget`, one deferred chunk stepped per `update`, finished at once when the car comes within `immediateM`; then trimesh and boxes, then `onLoad`, each in its own tick; [ ] `city-scene.ts` sets the budget; [ ] `tests/unit/chunk-steps.test.ts` (bit for bit, 4 times less per tick); [ ] full unit tests and locked tests
+- Branch: claude/p15-f1-stalls (stacked on claude/p13-plan) · PR: #31 draft (base claude/p13-plan) · Base: claude/p13-plan@c53bd69
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: P15-F1-T1 build it (steps above)
+- Blocked: P15-F1-T6: needs PC (GPU frame times)
+- Watch out: measured in the cloud container: a chunk near the Space Needle costs 300 to 740 ms; the largest piece that cannot be cut today is one group's polygon union (80 to 165 ms), so `unionRings` / `safeUnion` must yield between their batches too. Budgets count work, never milliseconds
+- For the user: none
+
 ## 2026-12-31 21:30 · Planner commit: new lane P15-F1, driving stalls · Claude planning chat (cloud container, linked to the PC)
 
 - Goal: P15-F1 smooth driving: no frame over 50 ms while driving (approved by the user 2026-12-31)

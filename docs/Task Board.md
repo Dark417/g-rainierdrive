@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 143 / 150**
+**Done 143 / 156**
 
 - [x] **P0** (18/18)
   - [x] `P0-1` Skeleton: Vite + TS, npm scripts, Vitest, Playwright, boundaries test
@@ -197,3 +197,11 @@
   - [ ] **P13-F5** (1/2)
     - [x] `P13-F5-T1` Space Needle from its foot: curved legs, window ring, lifts, at most 15,000 triangles
     - [ ] `P13-F5-T2` Play-test and P13 evaluation: noon, dusk, night pictures of the slice; user decides more zones or stop
+- [ ] **P15** (0/6)
+  - [ ] **P15-F1** (0/6)
+    - [ ] `P15-F1-T1` A deferred road chunk is built over several ticks (work budget, not milliseconds); the chunk under the car stays synchronous
+    - [ ] `P15-F1-T2` corridor.ts makeHeights / handOver: unit vectors once per segment, skip nodeJoint by flag, shared vertex heights once in makeMesh
+    - [ ] `P15-F1-T3` soft-edges.ts cells, curbAt, squareAt: squared distances first, no arrays per call
+    - [ ] `P15-F1-T4` sidewalk.ts motorwayShoulders and splitStrip: one edgesNear per chunk
+    - [ ] `P15-F1-T5` roadgraph.ts Grid.within and corridor.ts regionWallBoxes: number keys, no new Set per call
+    - [ ] `P15-F1-T6` needs PC: GPU frame times of 60 s drives, no frame over 50 ms while driving
