@@ -224,7 +224,9 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
       for (let k = 1; k < n; k++) y[v[k]] = a[n] > 0 ? y0 + (y1 - y0) * (a[k] / a[n]) : y0;
       return;
     }
-    // 4. smoothing: mean of the piecewise-linear raw profile over +-30 m (clamped to the edge), ends fixed
+    // 4. smoothing: over +-30 m of the piecewise-linear raw profile (clamped to the edge), ends fixed. The value is a
+    // straight line fitted to the window, taken at the point: the same as the window's mean where the window is whole,
+    // and no bias on a slope where an end cuts it (a plain mean there pulls a slope down or up next to a junction).
     const r = raw[i].slice();
     r[0] = y0;
     r[n] = y1;
@@ -236,15 +238,20 @@ export function applyProfile(edges: ProfileEdge[], raw: number[][], nodeY: Map<n
       const hi = Math.min(a[n], a[k] + SMOOTH_HALF);
       if (hi <= lo) continue;
       while (j0 < n - 1 && a[j0 + 1] <= lo) j0++;
+      const c = (lo + hi) / 2;
       let area = 0;
+      let moment = 0; // integral of (x - c) * f
       for (let j = j0; j < n && a[j] < hi; j++) {
         const x0 = Math.max(lo, a[j]);
         const x1 = Math.min(hi, a[j + 1]);
         if (x1 <= x0) continue;
         const f = (x: number): number => (a[j + 1] > a[j] ? r[j] + (r[j + 1] - r[j]) * ((x - a[j]) / (a[j + 1] - a[j])) : r[j]);
-        area += (x1 - x0) * (f(x0) + f(x1)) / 2;
+        const f0 = f(x0), f1 = f(x1), u0 = x0 - c, u1 = x1 - c;
+        area += (x1 - x0) * (f0 + f1) / 2;
+        moment += (x1 - x0) * (2 * u0 * f0 + u0 * f1 + u1 * f0 + 2 * u1 * f1) / 6;
       }
-      s[k] = area / (hi - lo);
+      const L = hi - lo;
+      s[k] = area / L + (moment / (L ** 3 / 12)) * (a[k] - c);
     }
     // grade limit: clamp from the start, then from the end. When the fixed ends are steeper than 12% apart, the limit
     // is their own grade, so the edge becomes a straight ramp instead of one steep step next to an end.

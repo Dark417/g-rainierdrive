@@ -26,7 +26,7 @@ function graphOf(nodes: Record<number, [number, number]>, ways: W[]): RoadGraph 
   const hs = { meta: { step: 20, source: 'test', fetchedAt: '' }, ways: Object.fromEntries(ways.map((w) => [w.id, [100, 100]])) } as unknown as LoopHeightsJson;
   return buildRoadGraph(data, enu, { heights: hs });
 }
-const soft = (g: RoadGraph): Corridor => buildCorridor(g, { spawnY: 0.6, layered: true, softStrip: { width: STRIP } });
+const soft = (g: RoadGraph, regionSize?: number): Corridor => buildCorridor(g, { spawnY: 0.6, layered: true, softStrip: { width: STRIP }, regionSize });
 
 const planDist = (e: RoadEdge, x: number, z: number): number => {
   let best = Infinity;
@@ -147,8 +147,8 @@ describe('soft edges on the Seattle loop data', () => {
   const points: [number, number][] = [];
   beforeAll(() => {
     graph = buildRoadGraph(roads as unknown as LoopRoadsJson, enu, { heights: heights as unknown as LoopHeightsJson });
-    plain = buildCorridor(graph, { spawnY: 0.6, layered: true });
-    c = soft(graph);
+    plain = buildCorridor(graph, { spawnY: 0.6, layered: true, regionSize: 2_000 }); // square (0, 0) is downtown's 2 km
+    c = soft(graph, 2_000);
     const rng = createRng(5);
     for (let i = 0; i < 60_000; i++) points.push([square.x0 + 10 + rng() * 1980, square.z0 + 10 + rng() * 1980]);
   }, 120_000);

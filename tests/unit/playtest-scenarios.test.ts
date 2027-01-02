@@ -216,6 +216,7 @@ describe('city scenarios (P2-6)', () => {
     };
 
     let removedCount = 0;
+    const holey = new Map<string, ReturnType<NonNullable<typeof corridor.region>>>();
     const holeyCorridor = {
       ...corridor,
       surface() {
@@ -225,13 +226,20 @@ describe('city scenarios (P2-6)', () => {
         return { ...s, indices: out };
       },
       // the city loads its road per region (chunks), so the strip goes from those meshes too
+      // once per square, as the corridor itself builds each once (1 km squares are asked for more often)
       region: corridor.region
         ? (ci: number, cj: number) => {
+          const key = `${ci},${cj}`;
+          if (holey.has(key)) return holey.get(key)!;
           const r = corridor.region!(ci, cj);
-          if (!r) return r;
-          const { out, removed } = stripBridge(r.positions, r.indices);
-          removedCount += removed;
-          return { ...r, indices: out };
+          let out = r;
+          if (r) {
+            const { out: kept, removed } = stripBridge(r.positions, r.indices);
+            removedCount += removed;
+            out = { ...r, indices: kept };
+          }
+          holey.set(key, out);
+          return out;
         }
         : undefined,
     };

@@ -9,6 +9,177 @@
 > - Next: <next task>
 
 
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 10 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in c13796c: getting out (`E`) beside a parking strip no longer puts the person into the parked car at the driver's door; `getInOut` hands the parked cars to `exitSpot` with the NPCs. Checks: tsc green, unit 713/713 (136 files), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: round 10).
+- Next: the PC review of PR #26 (round 11); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 9 by Codex on the PC, 1 P1); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in 91bcf81: the traffic `check` refuses a recording whose `parked.at` is not a finite place on or near the road network (`"Infinity"` made the parked car lookup loop for ever); missing and `null` stay allowed. Checks: tsc green, unit 711 of 712 (one timeout, green alone), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: round 9).
+- Next: the PC review of PR #26 (round 10); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 8 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed in the code and with a red test, then fixed in 45b83c6: `crossingsIn` filters each whole group of overlapping crosswalks once, so neighbouring road squares choose the same ones (a chain A-B-C across a square edge lost B and C before). Checks: tsc green, unit 708 of 709 (one timeout, green alone), locked acceptance 88/88, e2e 79 passed and browser acceptance 21 passed (only the PC-only tests red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: round 8).
+- Next: the PC review of PR #26 (round 9); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 7 by Codex on the PC, 1 P2, 1 P3); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. Both findings confirmed in the code and with a red test, then fixed: 5f84c87 (the two road paint meshes carry `userData.__noCastShadow`: they take shadows and cast none), 993fd77 (add-only `RoadPaintLayer.dispose()`, called when the city scene is taken down; the same lines as 43ae784 on `claude/p15-f1-stalls`). Full check: unit 707, locked acceptance 88, e2e 79 with the two PC-only red, browser acceptance 21 with the two PC-only red. Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: two rows, round 7).
+- Next: the PC review of PR #26 (round 8); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
+
+- Done: PR #26 was `needs-fixes` (review round 6 by Codex on the PC, 1 P2); #31 is `reviewed` but stacked on #26, #32 is Gemini's, #29 and #30 have only PC work left. The finding confirmed with a red test and fixed in fe7ce1f: a recording without `traffic` never reached `restoreTraffic`, so it played with today's parked cars; `replay()` now calls `Scene.replayWithoutTraffic()` and the city scene switches them off until `endReplay`. Full check as before (unit 705, locked acceptance 88, e2e 79 with the two PC-only red, browser acceptance 21 with the two PC-only red). Report and inbox marked, PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01: `Scene.replayWithoutTraffic`, add only).
+- Next: the PC review of PR #26 (round 7); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and P16 direction B.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC) · claude/p13-plan
+
+- Done: PR #26 was `needs-fixes` (review round 5 by Codex on the PC, 2 P2); the other lanes were Gemini's (#32), waiting for #26 (#31 `reviewed`, stacked) or without a label. Both findings confirmed with a red test and fixed: bdac366 (`trafficOff` switches off only the moving NPCs; parked cars keep their lookup, boxes and meshes, and the 168 km hero drive and the median test stay green with them), acc1db6 (`refresh()` no longer forces a new parked car lookup, so the end of a replay keeps the recording's). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
+- Decisions: none (no interface changed; `trafficOff` now does what its comment in `game.ts` says).
+- Next: the PC review of PR #26 (round 6); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then the P14 inbox tasks and P16 direction B.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC) · claude/p13-plan
+
+- Done: at the start no task was free (PR #26, #31, #32 waited for the PC review); waited for the other session's suite on `claude/p15-f1-stalls` instead of running a second one, and corrected the hand-off: PR #26 merges only after its PC review (the user's N1 = B). At 07:32 UTC the PC review came (round 4: 1 P1, 1 P2; PR #31 `reviewed`). Both confirmed with a red test and fixed: 9c0df07 (`trySpawn` keeps 0.4 m from parked cars), fc5f9b4 (a replay looks the parked cars up where its recording did; `parked.at` in the traffic snapshot). Whole suite green but the four PC-only tests; PR #26 `needs-review` again.
+- Decisions: see docs/decisions.md (2027-01-01: `parked.at`, add only).
+- Next: the PC review of PR #26 (round 5); on `reviewed` the merges in the order of the inbox entry of 2027-01-01 00:15 (#26, #31, #29), then P14-F5-T3 and the P16 direction B tasks.
+
+## 2027-01-01 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 round 3 (Codex, 2 P2), both confirmed first. Finding 1: the junction trims are worked out per 200 m cell on first use (`junctionTrimsNear`), so the paint layer and the parked car finder no longer walk all 24,997 edges at scene start. Finding 2: `createParkedView` keeps only the range query and sets the drawn parked cars from the current position at every call, so no car has a collider without being drawn. Each with a test that was red first. Full check green but the known PC-only reds and `light.spec.ts:88`; PR #26 labelled `needs-review`.
+- Decisions: see docs/decisions.md (2027-01-01, two rows).
+- Next: the PC reviews PR #26 (round 4); merge on `reviewed` or after 60 minutes without a review. P15-F1-T3 is with another cloud session.
+
+## 2026-12-31 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC) · claude/p13-plan
+
+- Done: Fix #26 finding 2 finished (acffe9c): the prepared patch (NPC lanes by the painted cross-section, smoothing without bias at junctions, car mass from the first tick, a new controller per spawn) and node 1388977292 in `KNOWN` (user's card = A). Report and four inbox entries marked; PR #26 labelled `needs-review`. PR #27 (P10-F12, `reviewed`) merged into `main` (cc0d34a).
+- Decisions: see docs/decisions.md (2026-12-31, written by the planning chat).
+- Next: the PC reviews PR #26; before its merge: merge `origin/main` (cc0d34a) in and run the check again. Picture tasks P13-F4-T3 and P13-F5-T2 on the PC.
+
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 12:55 UTC) · claude/p13-plan, claude/p14-f1-zones
+- Done: merged main (PR #28) into claude/p13-plan, fixed the one red it made (parked cars blocked a lot's way in: `keepClear`), merged that into claude/p14-f1-zones; `npm run verify` green on both except `fps.spec.ts`; checked that finding 2's WIP 4 patch still applies and that 1388977292 is still red on the new road data
+- Decisions: parked cars keep 2 m off joined off-road areas (docs/decisions.md)
+- Next: the user's card "corridor-real 1388977292"; PC tasks (P14 Paradise places, pictures, road data, PR #28 review)
+
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 00:55 UTC) · claude/p13-plan
+- Done: Fix #26 finding 2: two more causes found and fixed in the WIP 4 patch (a spawn kept the wheel state of the vehicle controller; the median test spawned the car with its floor on the road); the last red, `corridor-real` 1388977292, is the KNOWN split-ramp pattern; with it in KNOWN the full check is green (not committed: the user's call)
+- Decisions: none committed; card "corridor-real 1388977292" in Progress
+- Next: the user's answer to the card, then apply WIP 4 and label PR #26 `needs-review`
+
+## 2026-12-30 · Claude Code (Opus 5.5) on Cloud (scheduled 23:55 UTC) · claude/p13-plan
+- Done: Fix #26 finding 2 groundwork: `createCar` sets the mass before the first controller update (a NaN at the start disabled the car once the road heights moved); new window in `profile.ts` tried (fitted line), 3 unit tests still red, kept as WIP 3 patch
+- Decisions: see docs/decisions.md (2026-12-30, car mass)
+- Next: the 3 reds of WIP 3 (replay-traffic, median, corridor-real), then label PR #26 `needs-review`
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled 19:55 UTC) · claude/p13-plan
+- Done: nothing runnable; rechecked branches, main (205d81f), PR #26 and #27 (no comment, review or label change), INBOX (no new entry); no code change
+- Decisions: none
+- Next: the user's answer on card "NPC lanes vs tests that drive through traffic" (PR #26 finding 2), the P14 plan, PC runs (P13-F4-T3, P10-F1-T1)
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled 18:55 UTC) · claude/p13-plan
+- Done: nothing runnable; rechecked branches, main (205d81f), PR #26 and #27 (no comment, review or label change), INBOX (no new entry); no code change
+- Decisions: none
+- Next: the user's answer on card "NPC lanes vs tests that drive through traffic" (PR #26 finding 2), the P14 plan, PC runs (P13-F4-T3, P10-F1-T1)
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled 10:55 UTC) · claude/p13-plan
+- Done: nothing runnable; rechecked branches, PR #26 and #27 (no comment, review or label change), INBOX (no new entry); no code change
+- Decisions: none
+- Next: the user's answer on card "NPC lanes vs tests that drive through traffic" (PR #26 finding 2), the P14 plan, PC runs (P13-F4-T3, P10-F1-T1)
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled run, 08:55 UTC) · claude/p13-plan
+
+- Done: session start only; no new commit, comment, review, label or INBOX entry since 05:55 UTC.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (PR #26 finding 2) and on P14; PC runs for P13-F4-T3 and P10-F1-T1.
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled run, 05:55 UTC) · claude/p13-plan
+
+- Done: session start only; no new commit, comment, review, label or INBOX entry since 02:55 UTC.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (PR #26 finding 2) and on P14; PC runs for P13-F4-T3 and P10-F1-T1.
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55 UTC) · claude/p13-plan
+
+- Done: session start only; no new commit, comment, review, label or INBOX entry since 00:55 UTC.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (PR #26 finding 2) and on P14; PC runs for P13-F4-T3 and P10-F1-T1.
+
+## 2026-12-29 · Claude Code (Opus 5.5) on Cloud (scheduled run, 00:55 UTC) · claude/p13-plan
+- Done: session start only; nothing changed since the 23:55 UTC run (no commit on any branch, no PR #26/#27 comment or label change, no new INBOX entry); every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the PR #26 finding 2 card (B recommended); then apply the WIP patch and verify.
+
+## 2026-12-28 · Claude Code (Opus 5.5) on Cloud (scheduled run, 18:55 UTC) · claude/p13-plan
+- Done: session start only; nothing changed since the 16:55 UTC run (no commit on any branch, no PR #26/#27 comment or label change, no new INBOX entry); every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the PR #26 finding 2 card (B recommended); then apply the WIP patch and verify.
+
+## 2026-12-28 · Claude Code (Opus 5.5) on Cloud (scheduled run, 16:55 UTC) · claude/p13-plan
+- Done: session start only; nothing changed since the 14:55 UTC run (no commit on any branch, no PR #26/#27 comment or label change, no new INBOX entry); every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the PR #26 finding 2 card (B recommended); then apply the WIP patch and verify.
+
+## 2026-12-28 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55 UTC) · claude/p13-plan
+- Done: session start only; nothing changed since the 11:55 UTC run (no commit on any branch, no PR #26/#27 comment or label change, no new INBOX entry); every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the PR #26 finding 2 card (B recommended); then apply the WIP patch and verify.
+
+## 2026-12-28 · Claude Code (Opus 5.5) on Cloud (scheduled run, 11:55 UTC) · claude/p13-plan
+- Done: session start only; nothing changed since the 09:55 UTC run; every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (recommended B), or P14 approval, or a PC run.
+
+## 2026-12-27 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
+- Done: session start only; every open task is blocked (user card, PC, PR #27). Docs only.
+- Decisions: none.
+- Next: the user's answer on the NPC-lanes card (recommended B), or P14 approval, or a PC run.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 15:55 UTC) · claude/p13-plan
+- Done: redid Fix #26 round 2 in parallel with the 14:55 run (which had made no commit for an hour); dropped its own copy when the other run pushed. New fact for finding 2: the lane fix also turns `median.test.ts` red (1st Avenue South), not only the hero drive. Docs only.
+- Decisions: none; the card in Progress now names both tests.
+- Next: the user's answer on the card (recommended B: driving tests without NPC traffic), then finding 2.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 14:55 UTC) · claude/p13-plan
+- Done: Fix #26 round 2 finding 1 (P2): parked cars come back when an old replay ends (`Scene.endReplay`); unit 675/675, e2e 73/74 (`fps.spec`, PC-only). Finding 2 (P2) confirmed in part and fixed in a patch kept in `reports/review/`, since it turns the hero drive red: traced to a crest at 5th Avenue and University Street that throws the unslowed bot 2.57 m up (no NPC involved); the old traffic only happened to slow it.
+- Decisions: `endReplay` in a `finally`; see `docs/decisions.md`.
+- Next: the user's crest card (A road data, B bot slows on crests, C slower hero drive), then apply the finding 2 patch, PR #26 back to `needs-review`.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 07:55 UTC) · claude/p13-plan
+- Done: full check on cc71b6c (unit 673/673, e2e 73/74, acceptance 88/88 and 21/23; red only PC-only tests). Fix #26 finding 1 (P2): parked cars on another road level no longer take the collider slots (`onLevel`, `drawOrder`), two-level test `parked-levels.test.ts`; unit 675/675, e2e 73/74. PR #26 back to `needs-review`.
+- Decisions: 4 m height band for parked-car colliders; see `docs/decisions.md`.
+- Next: PC re-review of PR #26, P13-F4-T3, P13-F5-T2; the user's answer on P14.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 06:55 UTC) · claude/p13-plan
+- Done: P13-F4-T1 facades (`scenery/facades.ts`: 4 styles; closed bands for shop fronts, window skin and roof edge at most 0.3 m in front of the wall, a door box; 200 m squares within 600 m built in 4 ms slices in `open-data.ts`). P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m. P13-F5-T1 Space Needle (curved legs, halo, mullions, lifts; 6,008 triangles, 10 draw calls via `mergeByColor`). P14 plan proposal (cards Z0 to Z5). Unit 673/673, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only). PR #26 labelled `needs-review`.
+- Decisions: facades in squares, not per building cell (cells are about 5 km); gable on top of the flat roof; landmark parts merged by colour only for the Needle. See `docs/decisions.md`.
+- Next: PC review of PR #26 and the P13 pictures (F4-T3, Needle), then P13-F5-T2; the user answers card Z0.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 04:55 UTC) · claude/p13-plan
+- Done: P13-F3-T1 parked cars (`traffic/parked.ts`: places every 6.5 m in the parking strips of `crossSection`, 60 % taken by seed; drawn by the traffic mesh, a second pool of 12 boxes; 100 hits at 25 m/s, 0 flips, 0 through). P13-F3-T2 NPCs beside them (`TrafficAround.kerb`: pull over only to 0.4 m of a parked car, stop before one in the lane; a recording without `parked` replays with none). Unit 648/648, acceptance headless 88/88, e2e city 5/5.
+- Decisions: parked cars on town streets only; snapshot field `parked`; NPC clearance from boxes, not the 3.2 m `parked` list. See `docs/decisions.md`.
+- Next: P13-F4-T1 facades.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 02:55 UTC) · claude/p13-plan
+- Done: its own copy of P13-F0-T1 (a faster `ROLL_FREE`) and F1-T1 dropped: the 01:55 run had pushed both while this one ran its checks. P13-F2-T1 street trees (maple, oak, cherry behind the sidewalks of town streets, `street-furniture.ts`, `trees.ts` add only). P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; 4 draw calls, not solid).
+- Decisions: trees keep 15 m from every sign on all sides; the 1 m building rule is a hook that knows only the landmarks until footprints are queryable. See `docs/decisions.md`.
+- Next: P13-F3-T1 parked cars.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 01:55 UTC) · claude/p13-plan
+- Done: P13-F0-T1 finished: the red P7 drive was a pinch between two NPC boxes that rolled the car over (chaos chose it with 1 km squares); a car beside an NPC box now has a fast roll damped (`car.ts`, `car-roll.test.ts`). P13-F1-T1 road paint (cross-section rule, centre, lane and parking lines; 2 meshes round the car). P13-F1-T2 crosswalks and stop lines at town junctions. Unit 631/632 (one load timeout), acceptance headless 88/88 (before the last small change), e2e 73/74 (`fps.spec`, PC-only).
+- Decisions: roll damping only beside NPC boxes (ungated it slowed the sidewalk test less); paint drawn per 3 x 3 squares (2 draw calls); dashes 3 on 9 off. See `docs/decisions.md`.
+- Next: P13-F2-T1 street trees.
+
+## 2026-12-25 · Claude Code (Opus 5.5) on Cloud (scheduled run, 00:14 UTC) · claude/p13-plan
+- Done: P13 tasks written (12, section 16 of `docs/Tasks.md`). P13-F0-T1 built but not done: road squares of 1 km (start 7.4 → 6.1 s), unit and e2e green, the locked P7 drive to Bellingham red (the car tips over on Aurora Avenue at tick 25,711).
+- Decisions: the load window stays 2 squares (2 km of road ahead instead of 4 km), because the locked P6 and P7 tests want fewer than 40 loaded squares; `buildCorridor` takes an optional `regionSize` (tests only). See `docs/decisions.md`.
+- Next: find why the P7 drive tips over with 1 km squares, fix it without touching the test, then P13-F1-T1.
 ## 2026-12-31 (round 3) · Gemini on PC (RTX 3080) · gemini/p10-f12-frames
 - Done: fixed PR #27 round 3 Codex review finding 1 (P2, `1a30ead`): extracted `tagShadows` into `src/engine/render/shadows.ts`, removed per-frame `syncShadows(scene)` from `view.ts` `render()`, tagged meshes on add in `view.ts` and streamed scenery (`open-data.ts`, `signs.ts`, `trees.ts`), added red-before-fix `tests/unit/shadows.test.ts` (4/4), and measured before/after frame times on RTX 3080 D3D11 (`city-tiles-off` 420.7 → 521.6 fps, `city-scenery` 256.6 → 286.3 fps, 10k-node walk 0.262 → 0.000 ms/frame). Merged `origin/main` (`68c5548`), passed full verify (`typecheck`, `vitest` 120/120 files 643/643 tests, `test:e2e` 81/81 tests), marked report and inbox done, pushed, and relabelled PR #27 `needs-review`.
 - Decisions: add-only `tagShadows` export from `src/engine/render/index.ts`.

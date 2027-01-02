@@ -13,6 +13,7 @@ import {
 import { tagShadows } from '../render';
 import type { Vec3 } from '../sim';
 import { createBuildingCellChunk, resolveBuildingHeight, type BuildingCellChunk, type BuildingInput } from './buildings';
+import { FACADE_RADIUS_M, createFacadeLayer } from './facades';
 import type { BackdropJson } from './backdrop';
 import type { HighHorizonJson } from './high-horizon';
 import { createBackdropLayer } from './backdrop-layer';
@@ -394,6 +395,8 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
   if (backdrop) root.add(backdrop.group);
   root.add(terrainGroup);
   root.add(buildingsGroup);
+  // P13-F4: facades of the buildings near the player, built in slices (one material, a mesh per 200 m square).
+  const facadeLayer = createFacadeLayer(buildingsGroup);
 
   let farReady = false;
   const cuts = createCuts();
@@ -698,16 +701,23 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
             return !opts.excludeBuilding!(cx / n, cz / n);
           })
           : raw;
+        // Kept per building: the facades are built later, when the DEM tiles of this cell may be gone, on the same ground.
+        const baseYs = new Map<BuildingInput, number>();
         const baseYOf = (b: BuildingInput): number => {
+          const known = baseYs.get(b);
+          if (known !== undefined) return known;
           let minY = Infinity;
           for (let i = 0; i < b.ring.length; i += 2) {
             const y = sampleDemLocal(b.ring[i], b.ring[i + 1]);
             if (y < minY) minY = y;
           }
-          return Number.isFinite(minY) ? minY : 0;
+          const y = Number.isFinite(minY) ? minY : 0;
+          baseYs.set(b, y);
+          return y;
         };
         const chunk = createBuildingCellChunk(filtered, baseYOf);
         tagShadows(chunk.group);
+        facadeLayer.add(filtered, baseYOf);
         buildingsGroup.add(chunk.group);
         // parts held up above the ground (minH, e.g. a skybridge) are left out: a car passes under them
         opts.onBuildings?.(filtered.filter((b) => (b.minH ?? 0) <= 2).map((b) => ({ ring: b.ring, baseY: baseYOf(b), height: resolveBuildingHeight(b) })));
@@ -739,6 +749,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       if (cell.chunk.high.mesh) { cell.chunk.high.mesh.visible = showHigh; if (showHigh) visible += cell.chunk.high.count; }
     }
     buildingCount = visible;
+    facadeLayer.update(cameraPos.x, cameraPos.z, FACADE_RADIUS_M * scale);
   };
 
   /** A part of the coarse terrain that belongs to a site is drawn until the finer tiles there are. */
@@ -929,6 +940,7 @@ export function createOpenDataScenery(enu: TileProjector, opts: OpenDataSceneryO
       texCache.clear();
       demCache.clear();
       for (const cell of buildingCells) { cell.chunk?.dispose(); cell.chunk = null; }
+      facadeLayer.dispose();
     },
   };
 }

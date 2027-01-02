@@ -9,14 +9,20 @@ import {
   createOpenDataScenery,
   createLampFinder,
   createSignLayer,
+  createRoadPaintLayer,
   createStreetLampLayer,
   createBarrierFinder,
   createBarrierLayer,
   createTreeFinder,
+  createStreetTreeFinder,
+  createFurnitureFinder,
+  createFurnitureLayer,
+  type FurnitureLayer,
   createTreeLayer,
   createValleyHaze,
   createWideForestFinder,
   type BarrierLayer,
+  type RoadPaintLayer,
   type StreetLampLayer,
   type TreeLayer,
   type ValleyHaze,
@@ -25,7 +31,7 @@ import {
   type SignLayerHandle,
   type BackdropJson, type HighHorizonJson,
 } from '../../engine/scenery';
-import { createTrafficColliders, createTrafficSystem, type TrafficSnapshot } from '../../engine/traffic';
+import { createParkedCarFinder, createParkedView, createTrafficColliders, createTrafficSystem, onLevel, type DrawnParkedCar, type NpcVehicle, type TrafficSnapshot } from '../../engine/traffic';
 import { createCharacter, createParaglider, DEFAULT_CHARACTER, LANDING_HEIGHT, type Air, type Vehicle } from '../../engine/vehicle';
 import {
   MAX_BUILDING_BOXES_PER_CHUNK,
@@ -46,7 +52,7 @@ import { TRAFFIC_MODELS } from './cars';
 import { poseOnRoute } from './corridor-scene';
 import { createLandmarks, createP3Landmarks, isInsideLandmark, nearbyLandmarkLabels, resolveLandmarkLabels } from './landmarks';
 import { SPAWN_POSE } from './physics-scene';
-import { FINE_ZONES, type RoadWorld } from './roads';
+import { AREAS, FINE_ZONES, type RoadWorld } from './roads';
 import { extractRoadSigns, nearbySigns } from './signs';
 import { roadLabel } from './hud';
 import { canGetIn, exitSpot, GET_OUT_SPEED, inParkedCar, PERSON_HEIGHT, startSpot } from './on-foot';
@@ -62,6 +68,10 @@ const FOG_FAR_OFF = 1500;
 const FOG_NEAR_CITY = 25_000;
 const FOG_FAR_CITY = 180_000;
 const LINE_LIFT = 0.05; // m; edge lines above the road surface
+/** P13-F3-T1: parked cars are looked up this far (m) round the player, again after PARKED_MOVE_M; the nearest PARKED_DRAWN are drawn. */
+const PARKED_R = 120;
+const PARKED_MOVE_M = 15;
+const PARKED_DRAWN = 40;
 const ROAD_NAME_EVERY = 6; // steps between nearest-edge lookups for the road name
 const FALL_RESET = 5; // m below the road surface: the car is put back on the road
 const PERSON = { originHeight: PERSON_HEIGHT, jacket: 0x2f6f9f, trousers: 0x33383f };
@@ -157,6 +167,37 @@ export function makeRoadHeightQuery(graph: RoadGraph, surfaceHeight: (p: Vec3) =
 }
 
 const chunkCache = new WeakMap<Corridor, RoadChunkIndex>();
+/** A parked car keeps this far (m) from the outline of an off-road area the corridor joined, so it never blocks the way in. */
+const AREA_PARK_CLEAR_M = 2;
+
+/**
+ * True at (x, z) inside, or within AREA_PARK_CLEAR_M of, an area of data/areas.json that `world`'s corridor joined
+ * (merge of P10-F1-T2 and P13-F3-T1: a car parked at a lot's frontage blocked the way in). Null when the corridor has no areas.
+ */
+function nearJoinedArea(world: RoadWorld): ((x: number, z: number) => boolean) | null {
+  const groups = world.corridor.areaGroups;
+  if (!groups || groups.length !== AREAS.length) return null;
+  const m = AREA_PARK_CLEAR_M;
+  const rings = AREAS.filter((_, i) => groups[i] !== null).map((a) => {
+    const pts = a.ring.map(([lat, lon]) => world.enu.toLocal({ lat, lon }));
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    return { pts, x0: x0 - m, x1: x1 + m, z0: z0 - m, z1: z1 + m };
+  });
+  return (x, z) => rings.some((r) => {
+    if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) return false;
+    let inside = false;
+    for (let i = 0, j = r.pts.length - 1; i < r.pts.length; j = i++) {
+      const a = r.pts[i], b = r.pts[j];
+      if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+      const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2));
+      if (Math.hypot(x - a.x - t * dx, z - a.z - t * dz) < m) return true;
+    }
+    return inside;
+  });
+}
+
 function getChunkIndex(corridor: Corridor): RoadChunkIndex {
   let idx = chunkCache.get(corridor);
   if (!idx) {
@@ -172,7 +213,7 @@ function getChunkIndex(corridor: Corridor): RoadChunkIndex {
  * relative to a D6 floating origin (5 km threshold, P6-2/P6-3).
  */
 export function createCityScene(world: RoadWorld, teleports: Record<string, LatLon>, route?: LatLon[]): (ctx: EngineContext) => Promise<Scene> {
-  return async ({ physics, view, tilesOff, landHeight }) => {
+  return async ({ physics, view, tilesOff, landHeight, trafficOff }) => {
     const { enu, graph, corridor } = world;
     const fo = createFloatingOrigin();
     const chunkIndex = getChunkIndex(corridor);
@@ -453,19 +494,49 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
     const roadSigns = extractRoadSigns(graph);
     const landmarkLabels = resolveLandmarkLabels(enu, corridor, spawnY);
     const hasTraffic = graph.edges.length >= 10;
-    const traffic = hasTraffic ? createTrafficSystem(graph, {
+    const traffic = hasTraffic && !trafficOff ? createTrafficSystem(graph, {
           maxVehicles: 36,
           maxPedestrians: 44,
           models: TRAFFIC_MODELS,
         }) : null;
     const trafficColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
+    // P13-F3-T1: parked cars on the parking streets of towns (cards S3, S4 = A); off while a recording from before P13 plays
+    const parkedFinder = hasTraffic ? createParkedCarFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), models: TRAFFIC_MODELS, keepClear: nearJoinedArea(world) ?? undefined }) : null;
+    const parkedColliders = hasTraffic ? createTrafficColliders(physics, 12) : null;
+    let parkedOn = parkedFinder !== null;
+    const parkedView = parkedFinder ? createParkedView(parkedFinder, { range: PARKED_R, moveM: PARKED_MOVE_M, max: PARKED_DRAWN }) : null;
+    let parkedAround: NpcVehicle[] = [];
+    let parkedDrawn: DrawnParkedCar[] = [];
+    /**
+     * The parked cars round `p`, looked up again when the player is PARKED_MOVE_M from the last place (or `again`).
+     * The drawn ones are set from `p` at every call: cars on another road level (under or on a viaduct) come after
+     * those on the player's (review PR26 finding 1), and a car that gets a collider is always drawn (round 3 finding 2).
+     */
+    const findParked = (p: Vec3, again = false): void => {
+      if (!parkedView || !parkedOn) {
+        parkedView?.clear();
+        parkedAround = parkedDrawn = [];
+        return;
+      }
+      parkedView.update(p, again);
+      parkedAround = parkedView.around();
+      parkedDrawn = parkedView.drawn();
+    };
+    /** Draws the NPCs, the parked cars and the people. */
+    const drawTraffic = (): void => {
+      // with `trafficOff` there is no moving NPC; the parked cars are still drawn (review PR26 round 5 finding 1)
+      if (traffic) trafficMesh?.sync(parkedDrawn.length > 0 ? [...traffic.vehicles(), ...parkedDrawn] : traffic.vehicles(), traffic.pedestrians());
+      else if (parkedView) trafficMesh?.sync(parkedDrawn, []);
+    };
     let scenery: Scenery = createFlatScenery();
     let disposeLandmarks: (() => void) | null = null;
     let signLayer: SignLayerHandle | null = null;
     let trafficMesh: TrafficMeshHandle | null = null;
     let lampLayer: StreetLampLayer | null = null;
+    let paintLayer: RoadPaintLayer | null = null;
     let treeLayer: TreeLayer | null = null;
     let railLayer: BarrierLayer | null = null;
+    let furnitureLayer: FurnitureLayer | null = null;
     let treeGround = '';
     /** Trees around the car; placed again at once when the ground under them was built or got finer. */
     const updateTrees = (p: Vec3, changed = false): void => {
@@ -569,7 +640,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       view.attach(signLayer.group);
       lampLayer = createStreetLampLayer(createLampFinder(graph, onRoad));
       view.attach(lampLayer.group);
-      treeLayer = createTreeLayer(createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken)), (t) => {
+      paintLayer = createRoadPaintLayer(graph, chunkIndex.chunkSize, (e) => curbed(e) && !SIDEWALK.hard!(e));
+      view.attach(paintLayer.group);
+      paintLayer.update(start.position);
+      // P13-F2-T1: the forest, and rows of city trees behind the sidewalks of town streets (of the buildings only the landmarks are known here)
+      const woods = createTreeFinder(graph, forest((p) => enu.toLatLon(p), taken));
+      const streetTrees = createStreetTreeFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e), signs: roadSigns, building: (x, z) => taken(x, z) });
+      treeLayer = createTreeLayer({ near: (p, r) => [...woods.near(p, r), ...streetTrees.near(p, r)] }, (t) => {
         const S = chunkIndex.chunkSize;
         const ground = (tileCovered?.(t.x, t.z) ? scenery.heightAt(t.x, t.z) : null) ?? grounds.get(`${Math.floor(t.x / S)},${Math.floor(t.z / S)}`)?.at(t.x, t.z);
         return ground ?? t.roadY - GROUND_DROP;
@@ -579,7 +656,10 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       railLayer = createBarrierLayer(createBarrierFinder(graph, barrierRule, onRoad));
       view.attach(railLayer.group);
       railLayer.update(start.position);
-      trafficMesh = createTrafficMesh(44, 56);
+      furnitureLayer = createFurnitureLayer(createFurnitureFinder(graph, { street: (e) => curbed(e) && !SIDEWALK.hard!(e) }));
+      view.attach(furnitureLayer.group);
+      furnitureLayer.update(start.position);
+      trafficMesh = createTrafficMesh(44 + PARKED_DRAWN, 56);
       view.attach(trafficMesh.object3d);
       carBox.setPose({ position: fo.toLocal(start.position), rotation: start.rotation });
     }
@@ -624,17 +704,21 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       } else updateTrees(p);
       if (!highUp) signLayer?.update(p, heading);
       lampLayer?.update(p);
+      paintLayer?.update(p);
       railLayer?.update(p);
+      if (!flying()) furnitureLayer?.update(p);
     };
 
     const syncTrafficColliders = (worldPlayerPos: Vec3): void => {
-      if (!traffic || !trafficColliders) return;
+      if (!trafficColliders) return;
+      findParked(worldPlayerPos);
       const o = fo.origin();
       if (o.x === 0 && o.z === 0) {
-        trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+        if (traffic) trafficColliders.sync(traffic.vehicles(), worldPlayerPos);
+        parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos), worldPlayerPos); // colliders only for the player's level (review PR26 finding 1)
       } else {
-        const localCars = traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) }));
-        trafficColliders.sync(localCars, fo.toLocal(worldPlayerPos));
+        if (traffic) trafficColliders.sync(traffic.vehicles().map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
+        parkedColliders!.sync(onLevel(parkedAround, worldPlayerPos).map((nv) => ({ ...nv, position: fo.toLocal(nv.position) })), fo.toLocal(worldPlayerPos));
       }
     };
 
@@ -713,7 +797,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
           const s = worldCar.state();
           if (Math.hypot(s.velocity.x, s.velocity.z) > GET_OUT_SPEED) return 'Stop the car first';
           if (!s.onGround) return 'Put the car back on its wheels first (R)';
-          const spot = exitSpot(s, corridor, traffic?.vehicles() ?? []);
+          const spot = exitSpot(s, corridor, [...(traffic?.vehicles() ?? []), ...parkedAround]); // not into a parked car either (review PR26 round 10 finding 1)
           if (!spot) return 'No room to get out here';
           person.spawn(spot);
           scene.possess(person);
@@ -748,7 +832,9 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
       vehicleAppearance: () => carBox.appearance(),
       trafficStats: () => (highUp ? null : traffic?.stats()) ?? { vehicles: 0, pedestrians: 0 },
       chunkStats: () => ({ ...chunks.stats(), originShifts: fo.shifts(), origin: fo.origin() }),
-      trafficSnapshot: () => (traffic?.snapshot ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot() } : null),
+      trafficSnapshot: () => (traffic?.snapshot
+        ? { ...traffic.snapshot(), colliders: trafficColliders!.snapshot(), ...(parkedOn ? { parked: { colliders: parkedColliders!.snapshot(), at: parkedView!.centre() } } : {}) }
+        : null),
       checkTraffic: (s) => (traffic?.check ? traffic.check(s) : null),
       restoreTraffic(s) {
         if (!traffic?.restore) return;
@@ -757,10 +843,36 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         // History before the sync (no jump against the old traffic, cars without a box stay so) and after it (the next
         // step compares with the recorded tick, not with this extra sync).
         const history = (s as TrafficSnapshot).colliders ?? null;
+        const parkedHistory = (s as TrafficSnapshot).parked?.colliders ?? null;
+        // a recording from before P13 has no parked cars: it plays without them (P13-F3)
+        parkedOn = parkedFinder !== null && (s as TrafficSnapshot).parked !== undefined;
+        // the cars NPCs keep clear of come from the recording's last lookup, up to PARKED_MOVE_M behind the player (review PR26 round 4 finding 1)
+        const lookedAt = (s as TrafficSnapshot).parked?.at ?? null;
+        if (lookedAt) findParked(lookedAt, true);
+        findParked(pose.position, !lookedAt);
         trafficColliders!.restore(history && { ...history, lastRel: [] });
+        parkedColliders!.restore(parkedHistory && { ...parkedHistory, lastRel: [] });
         syncTrafficColliders(pose.position);
         if (history) trafficColliders!.restore(history);
-        trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        if (parkedHistory) parkedColliders!.restore(parkedHistory);
+        drawTraffic();
+      },
+      replayWithoutTraffic() {
+        // with `trafficOff` (tests only) no recording has a snapshot, and its parked cars were there: they stay
+        if (!traffic || !parkedOn) return;
+        parkedOn = false;
+        const { pose } = scene.active.state();
+        parkedColliders!.restore(null);
+        syncTrafficColliders(pose.position);
+        drawTraffic();
+      },
+      endReplay() {
+        if (parkedOn || !parkedFinder) return;
+        parkedOn = true; // the player drives on in today's world, with its parked cars
+        const { pose } = scene.active.state();
+        findParked(pose.position, true);
+        syncTrafficColliders(pose.position);
+        drawTraffic();
       },
       step(input) {
         const v = scene.active;
@@ -768,10 +880,12 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         syncOriginAndChunks(prev.pose.position, true);
         if (v === wing) lookDown(prev.pose.position);
         if (traffic && !highUp) {
-          if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true });
-          else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed);
+          findParked(prev.pose.position);
+          const kerb = parkedAround.length > 0 ? parkedAround : undefined; // P13-F3-T2: NPCs keep clear of the parked cars
+          if (parked) traffic.step(SIM_DT, prev.pose.position, prev.heading, undefined, { parked: [parked.position], onFoot: true, kerb });
+          else traffic.step(SIM_DT, prev.pose.position, prev.heading, prev.speed, kerb && { kerb });
           syncTrafficColliders(prev.pose.position);
-        }
+        } else if (!traffic && !highUp) syncTrafficColliders(prev.pose.position); // `trafficOff`: the parked cars stay solid
         if (v === wing) {
           if (waiting) standAtLaunch();
           else if (landedFor === 0) {
@@ -798,7 +912,7 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
             return;
           }
           drawPlayer();
-          if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+          drawTraffic();
           if (++steps % ROAD_NAME_EVERY === 0) followPlayer(p, s.heading);
           return;
         }
@@ -809,16 +923,18 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         const { pose, speed } = v.state();
         walked += speed * SIM_DT;
         drawPlayer();
-        if (traffic) trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+        drawTraffic();
         if (++steps % ROAD_NAME_EVERY === 0) followPlayer(pose.position, scene.active.state().heading);
       },
       refresh() {
         const { pose } = scene.active.state();
         followOrigin(pose.position);
         drawPlayer();
-        if (traffic) {
+        if (hasTraffic) {
+          // the parked cars are looked up again only past the threshold of `ParkedView.update`: a refresh at the end of a
+          // replay keeps the recording's lookup (review PR26 round 5 finding 2)
           syncTrafficColliders(pose.position);
-          trafficMesh?.sync(traffic.vehicles(), traffic.pedestrians());
+          drawTraffic();
         }
         followPlayer(pose.position, scene.active.state().heading);
       },
@@ -836,10 +952,13 @@ export function createCityScene(world: RoadWorld, teleports: Record<string, LatL
         chunks.dispose();
         trafficMesh?.dispose();
         trafficColliders?.dispose();
+        parkedColliders?.dispose();
         signLayer?.dispose();
         lampLayer?.dispose();
+        paintLayer?.dispose();
         treeLayer?.dispose();
         railLayer?.dispose();
+        furnitureLayer?.dispose();
         disposeLandmarks?.();
         scenery.dispose?.();
         figure?.dispose();

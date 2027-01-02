@@ -104,6 +104,17 @@ const TYRE_GRIP = 5;
  */
 const AIR_DAMPING = 3;
 
+/**
+ * A car on the ground that touches an NPC box while rolling fast, or did in the last ROLL_HOLD ticks, rolls (about its length)
+ * freely up to ROLL_FREE rad/s; above it the extra is damped at ROLL_DAMPING 1/s. Pinched between two NPC boxes
+ * (kinematic, they never give way) on Aurora Avenue at 7 m/s, the push from both sides set the car rolling at 1.7 rad/s,
+ * and it went on over onto its side after the boxes had let go (P7 Bellingham drive with 1 km road squares,
+ * P13-F0-T1). Only there: kerbs and the sidewalk roll a car as fast, and their bumps are part of how it slows there.
+ */
+const ROLL_FREE = 0.5;
+const ROLL_DAMPING = 20;
+const ROLL_HOLD = 60;
+
 /** A motorcycle comes upright at this rate, 1/s, and its lean follows its turn at this one. */
 const BIKE_UPRIGHT = 10;
 const BIKE_LEAN = 6;
@@ -145,11 +156,12 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
   // Rounded edges (radius CHASSIS_ROUND): a sharp box corner caught the end face of the next wall box at the seams of
   // the compound wall collider and stopped a sliding car dead (playtest P1 F2 follow-up, Requirements F5.3).
   const r = CHASSIS_ROUND;
-  raw.createCollider(RAPIER.ColliderDesc.roundCuboid(h.x - r, h.y / 2 - r, h.z - r, r).setTranslation(0, comY, 0).setDensity(0).setFriction(0.3).setRestitution(0), body);
+  const chassis = raw.createCollider(RAPIER.ColliderDesc.roundCuboid(h.x - r, h.y / 2 - r, h.z - r, r).setTranslation(0, comY, 0).setDensity(0).setFriction(0.3).setRestitution(0), body);
 
-  const ctrl = raw.createVehicleController(body);
-  ctrl.indexUpAxis = 1;
-  ctrl.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
+  // Rapier sets the mass only in the next physics step; the first applyInput runs the controller before it. With a
+  // wheel already on the road, a mass of 0 made its impulse NaN and Rapier disabled the body for good (Fix #26: the car
+  // stood still at the start once the road heights there changed by 0.1 m).
+  body.recomputeMassPropertiesFromColliders();
   const wx = spec.bike?.wheelX ?? h.x - 0.1;
   const wz = spec.bike?.wheelZ ?? h.z - 0.9;
   const wy = -h.y + 0.45;
@@ -160,15 +172,23 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     { x: -wx, y: wy, z: wz },
     { x: wx, y: wy, z: wz },
   ];
-  for (let i = 0; i < 4; i++) {
-    ctrl.addWheel(wheels[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, spec.suspensionRest, spec.wheelRadius);
-    ctrl.setWheelSuspensionStiffness(i, spec.suspensionStiffness);
-    ctrl.setWheelSuspensionCompression(i, spec.suspensionDamping);
-    ctrl.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
-    ctrl.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
-    ctrl.setWheelMaxSuspensionForce(i, spec.massKg * 100);
-    ctrl.setWheelFrictionSlip(i, TYRE_GRIP);
+  /** A new controller: wheels at rest, no rotation, impulse or suspension state from earlier steps. */
+  function createController(): RAPIER.DynamicRayCastVehicleController {
+    const c = raw.createVehicleController(body);
+    c.indexUpAxis = 1;
+    c.setIndexForwardAxis = 2; // +z local; the nose is -z, so drive forces are negated below
+    for (let i = 0; i < 4; i++) {
+      c.addWheel(wheels[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, spec.suspensionRest, spec.wheelRadius);
+      c.setWheelSuspensionStiffness(i, spec.suspensionStiffness);
+      c.setWheelSuspensionCompression(i, spec.suspensionDamping);
+      c.setWheelSuspensionRelaxation(i, spec.suspensionDamping);
+      c.setWheelMaxSuspensionTravel(i, spec.suspensionRest);
+      c.setWheelMaxSuspensionForce(i, spec.massKg * 100);
+      c.setWheelFrictionSlip(i, TYRE_GRIP);
+    }
+    return c;
   }
+  let ctrl = createController();
 
   let lean = 0;
   let st: VehicleState = read();
@@ -207,10 +227,42 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
     body.setAngvel({ x: w.x + add * bx + calm * rx, y: w.y + add * by + calm * ry, z: w.z + add * bz + calm * rz }, true);
   }
 
+  /** Ticks left in which a fast roll is damped (ROLL_HOLD after the last touch of an NPC box). */
+  let pinched = 0;
+  /** Whether the chassis touches a kinematic body (an NPC box) now: a contact with at least one point. */
+  function touchesNpc(): boolean {
+    let touch = false;
+    raw.contactPairsWith(chassis, (other) => {
+      if (touch || !other.parent()?.isKinematic()) return;
+      raw.contactPair(chassis, other, (m) => { if (m.numContacts() > 0) touch = true; });
+    });
+    return touch;
+  }
+  /**
+   * See ROLL_FREE: damps the part of a car's roll rate above ROLL_FREE, on the ground and near an NPC box's touch. The
+   * contacts are only asked for while the car rolls that fast (a query every tick made long drives 5 % slower).
+   */
+  function limitRoll(): void {
+    const q = body.rotation(), w = body.angvel();
+    const bx = 2 * (q.x * q.z + q.w * q.y), by = 2 * (q.y * q.z - q.w * q.x), bz = 1 - 2 * (q.x * q.x + q.y * q.y); // its back (+z)
+    const roll = w.x * bx + w.y * by + w.z * bz;
+    const excess = Math.abs(roll) - ROLL_FREE;
+    if (!(excess > 0)) {
+      if (pinched > 0) pinched--;
+      return;
+    }
+    if (touchesNpc()) pinched = ROLL_HOLD;
+    else if (pinched > 0) pinched--;
+    if (pinched === 0 || !st.onGround) return;
+    const cut = -Math.sign(roll) * excess * Math.min(1, ROLL_DAMPING * SIM_DT);
+    body.setAngvel({ x: w.x + cut * bx, y: w.y + cut * by, z: w.z + cut * bz }, true);
+  }
+
   return {
     kind: 'car',
     topSpeed: spec.topSpeed,
     spawn(pose, forwardSpeed = 0) {
+      pinched = 0;
       body.setEnabled(true); // Rapier disables a body whose velocity went NaN (F11); a spawn starts it afresh
       body.setTranslation(pose.position, true);
       body.setRotation(pose.rotation, true);
@@ -223,6 +275,11 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         z: -(1 - 2 * (q.x * q.x + q.y * q.y)) * v,
       }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      // The controller keeps each wheel's suspension, impulses and rotation from the last step, and the first step after
+      // a spawn uses them: a car spawned where it had stood went another way than a fresh one, so a replay of such a drive
+      // ended 1.3 m off (Fix #26, replay-traffic). A spawn starts with fresh wheels.
+      raw.removeVehicleController(ctrl);
+      ctrl = createController();
       steerAngle = 0;
       lean = 0;
       st = read();
@@ -288,6 +345,7 @@ export function createCar(world: PhysicsWorld, spec: CarPhysicsSpec): Vehicle {
         ctrl.updateVehicle(SIM_DT, undefined, undefined, (c) => !hidden.includes(c.handle));
       }
       if (spec.bike) holdUpright();
+      else limitRoll();
     },
     postStep() {
       if (spec.bike) {

@@ -1,6 +1,7 @@
 // Tasks P4-1: Pure RoadGraph-following NPC vehicle simulation (no three.js, deterministic PRNG).
 // Spawns in a ring around the player, follows lanes, turns at intersections, decelerates behind lead cars, despawns far away.
 import { createRngWithState } from '../core';
+import { crossSection } from '../scenery';
 import type { Vec3 } from '../sim';
 import { checkVehicleSnapshot } from './snapshot-check';
 import type { RoadEdge, RoadGraph } from '../world';
@@ -97,6 +98,10 @@ const WALKER_JAM_SEC = 8; // a person needs longer to cross, and sees the car cl
 const PARKED_CLEAR_M = 16; // no NPC appears this near a parked car
 const MAX_LOOK = 8; // edges after its own at most: short ones at a junction would branch on and on
 const PASSED_M = 6; // m behind the NPC at which the player has passed it
+/** P13-F3: an NPC keeps this far (m) from a car parked at the side (pulling over it keeps 1 cm more); it looks for them this far (m) ahead. */
+const KERB_CLEAR_M = 0.4;
+const KERB_ROOM_M = KERB_CLEAR_M + 0.01;
+const KERB_AHEAD_M = 25;
 const TURN_BLEND_M = 8; // m after a junction over which the drawn car eases from its old lane line onto the new one
 
 function baseCruiseSpeed(highway: string): number {
@@ -112,19 +117,27 @@ function baseCruiseSpeed(highway: string): number {
   }
 }
 
+/** How many lanes NPCs use on `edge`: on a one-way road with 2 or more painted lanes the two outer ones, else 1. */
+function npcLanes(edge: RoadEdge): number {
+  return edge.oneway ? Math.min(2, crossSection(edge).forward) : 1;
+}
+
+/**
+ * Lane count and offset (m, positive = right of the direction of travel) of NPC lane `lane` on `edge`: the middle of a
+ * lane of the painted cross-section, so NPCs keep off the lane lines and out of the parking strips (review PR26 round 2).
+ * One-way: at most the two outer lanes (a car in the middle lane met the player's line, hero drive). Two-way: the outer
+ * lane of the right half; under 6 m wide the middle of the road, as before.
+ */
 function laneCountAndOffset(edge: RoadEdge, lane: number): { lanes: number; offset: number } {
   const maxSafe = Math.max(0, edge.width / 2 - 1.35);
+  const cs = crossSection(edge);
   if (edge.oneway) {
-    if (edge.lanes >= 2 && edge.width >= 7) {
-      const idx = lane % 2;
-      const mag = Math.min(edge.width * 0.22, maxSafe);
-      return { lanes: 2, offset: idx === 0 ? -mag : mag };
-    }
-    return { lanes: 1, offset: 0 };
+    // NPC lane 0 = the painted lane on one side, 1 = the one on the other side (the middle lanes of a wider road stay free)
+    const n = npcLanes(edge), w = cs.drive / cs.forward, off = n === 1 ? 0 : (lane % 2 === 0 ? -1 : 1) * (cs.drive / 2 - w / 2);
+    return { lanes: n, offset: Math.sign(off) * Math.min(Math.abs(off), maxSafe) };
   }
-  // Two-way road: stay on the right side of the road relative to travel direction
-  const off = edge.width >= 6 ? Math.min(edge.width * 0.24, maxSafe) : 0;
-  return { lanes: 1, offset: off };
+  const w = cs.drive / 2 / cs.forward;
+  return { lanes: 1, offset: edge.width >= 6 ? Math.min(cs.drive / 2 - w / 2, maxSafe) : 0 };
 }
 
 /** Precomputed cumulative arc lengths for fast polyline sampling along a RoadEdge. */
@@ -223,6 +236,11 @@ export interface TrafficAround {
   parked?: readonly Vec3[];
   /** The player walks: an NPC brakes only for somebody in its own path, not for one on the sidewalk beside it. */
   onFoot?: boolean;
+  /**
+   * P13-F3: cars parked at the side of the street (their boxes: middle, heading, width x height x length). An NPC pulls
+   * over for the player only as far as it stays KERB_CLEAR_M from them, and stops where its own box would touch one.
+   */
+  kerb?: readonly Pick<NpcVehicle, 'position' | 'heading' | 'visualSize'>[];
 }
 
 export interface VehicleTrafficHandle {
@@ -297,7 +315,26 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
     return true;
   };
 
-  const trySpawn = (playerPos: Vec3, allowInner: boolean, parked: readonly Vec3[]): boolean => {
+  /** Whether a car box (width `w`, length `l`) at `p` with `heading` keeps KERB_CLEAR_M in plan from every box of `kerb` on its level (an axis that separates them by that much). */
+  const clearOfKerb = (p: Vec3, heading: number, w: number, l: number, kerb: NonNullable<TrafficAround['kerb']>): boolean => {
+    const ax = Math.sin(heading), az = -Math.cos(heading);
+    for (const k of kerb) {
+      const dx = k.position.x - p.x, dz = k.position.z - p.z;
+      if (dx * dx + dz * dz > 100 || Math.abs(k.position.y - p.y) >= 3) continue; // two car boxes 10 m apart never touch
+      const bx = Math.sin(k.heading), bz = -Math.cos(k.heading), kw = k.visualSize[0] / 2, kl = k.visualSize[2] / 2;
+      let apart = false;
+      // the four axes of the two boxes: forward (x, z) and right (-z, x) of each
+      for (const [x, z] of [[ax, az], [-az, ax], [bx, bz], [-bz, bx]]) {
+        const ra = Math.abs(ax * x + az * z) * (l / 2) + Math.abs(-az * x + ax * z) * (w / 2);
+        const rb = Math.abs(bx * x + bz * z) * kl + Math.abs(-bz * x + bx * z) * kw;
+        if (Math.abs(dx * x + dz * z) - ra - rb >= KERB_CLEAR_M) { apart = true; break; }
+      }
+      if (!apart) return false;
+    }
+    return true;
+  };
+
+  const trySpawn = (playerPos: Vec3, allowInner: boolean, parked: readonly Vec3[], kerb: NonNullable<TrafficAround['kerb']>): boolean => {
     const cx = Math.floor(playerPos.x / GRID_CELL);
     const cz = Math.floor(playerPos.z / GRID_CELL);
     const rCells = Math.ceil(spawnRadius / GRID_CELL);
@@ -322,7 +359,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       const g = geoms[edgeId];
       if (!g || g.edge.length < 14) continue;
       const dir: 1 | -1 = g.edge.oneway ? 1 : (rng() < 0.5 ? 1 : -1);
-      const laneChoice = g.edge.oneway && g.edge.lanes >= 2 && g.edge.width >= 7 ? (rng() < 0.5 ? 0 : 1) : 0;
+      const laneChoice = npcLanes(g.edge) === 2 ? (rng() < 0.5 ? 0 : 1) : 0;
       const { offset } = laneCountAndOffset(g.edge, laneChoice);
       const s = 4 + rng() * Math.max(1, g.edge.length - 8);
       if (!hasClearanceOnLane(edgeId, dir, laneChoice, s, clearance)) continue;
@@ -347,6 +384,9 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
       } else {
         color = CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)];
       }
+      // P13-F3-T2: never appear in or within KERB_CLEAR_M of a car parked at the side (a bend, a neighbouring road): the
+      // brake for parked cars only works for one ahead (review PR26 round 4 finding 2)
+      if (kerb.length > 0 && !clearOfKerb(sample.position, sample.heading, visualSize[0], visualSize[2], kerb)) continue;
       list.push({
         id: nextId++,
         edgeId,
@@ -399,7 +439,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   };
 
   const geomLen = (g: EdgeGeom): number => g.cum[g.cum.length - 1] || g.edge.length;
-  const laneOn = (edge: RoadEdge, lane: number): number => (edge.oneway && edge.lanes >= 2 && edge.width >= 7 ? lane % 2 : 0);
+  const laneOn = (edge: RoadEdge, lane: number): number => lane % npcLanes(edge);
 
   /** Drawn pose for the lane pose `sample` at `s`, eased from where the car was drawn leaving the previous edge (Fix #12). */
   const drawPoseAt = (c: InternalNpc, s: number, sample: { position: Vec3; heading: number }): { position: Vec3; heading: number } => {
@@ -502,6 +542,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
   return {
     step(dt, playerPos, playerHeading, around) {
       const parked = around?.parked ?? [];
+      const kerb = around?.kerb ?? [];
       const pfx = Math.sin(playerHeading), pfz = -Math.cos(playerHeading);
       // 1. Despawn vehicles outside despawnRadius
       for (let i = list.length - 1; i >= 0; i--) {
@@ -516,7 +557,7 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
         const allowInner = list.length < Math.min(12, maxVehicles);
         const batch = list.length < 10 ? 4 : 1;
         for (let k = 0; k < batch && list.length < maxVehicles; k++) {
-          if (!trySpawn(playerPos, allowInner, parked)) break;
+          if (!trySpawn(playerPos, allowInner, parked, kerb)) break;
         }
         spawnCooldown = list.length < 10 ? 0.05 : 0.25;
       }
@@ -574,12 +615,42 @@ export function createVehicleTraffic(graph: RoadGraph, opts: VehicleTrafficOptio
             jam ||= dx * dx + dz * dz < JAM_M * JAM_M;
           }
 
+          // P13-F3: the parked cars ahead: how much farther right it may go (room), and how far its own box is from one in its path
+          let room = Infinity;
+          const asideNow = c.aside ?? 0;
+          if (kerb.length > 0) {
+            const hw = c.visualSize[0] / 2, hl = c.visualSize[2] / 2;
+            for (const k of kerb) {
+              const dx = k.position.x - c.position.x, dz = k.position.z - c.position.z;
+              if (dx * dx + dz * dz > (KERB_AHEAD_M + 5) ** 2 || Math.abs(k.position.y - c.position.y) >= 3) continue;
+              // the parked box in this car's frame: along its heading (fwd) and to its right (lat)
+              const kf = Math.sin(k.heading), kz = -Math.cos(k.heading), khw = k.visualSize[0] / 2, khl = k.visualSize[2] / 2;
+              let f0 = Infinity, f1 = -Infinity, l0 = Infinity, l1 = -Infinity;
+              for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) {
+                const x = dx + kf * khl * a - kz * khw * b, z = dz + kz * khl * a + kf * khw * b;
+                const f = x * fx + z * fz, l = x * -fz + z * fx;
+                f0 = Math.min(f0, f); f1 = Math.max(f1, f); l0 = Math.min(l0, l); l1 = Math.max(l1, l);
+              }
+              if (f1 < -hl - KERB_CLEAR_M || f0 > KERB_AHEAD_M) continue;
+              // on its right and clear of its own lane line: it limits pulling over (negative = back towards the lane line)
+              if (l0 > 0 && l0 + asideNow >= hw + KERB_CLEAR_M) room = Math.min(room, l0 - hw - KERB_ROOM_M);
+              else if (l1 > -hw - KERB_CLEAR_M && l0 + asideNow < hw + KERB_CLEAR_M && f0 > hl) {
+                // in its path: stop short of it, as behind a car in its lane
+                const gap = f0 - hl - KERB_CLEAR_M;
+                targetSpeed = Math.min(targetSpeed, c.cruise * Math.max(0, gap / CAR_BRAKE_ZONE));
+                if (gap < 1) c.speed = 0;
+                jam ||= gap < JAM_M;
+              }
+            }
+          }
+
           // Pull over for an oncoming player in this car's path: the player on a two-lane road's centre line overlaps
           // both lanes, and a car stopped there is a wall it hits head-on (P6 drive, PR #12).
           const near = pdx * pdx + pdz * pdz < PULL_OVER_M * PULL_OVER_M;
           const aside = c.aside ?? 0;
           if (near || aside > 0) {
-            const want = near ? pullOver(c, playerPos, pfx, pfz) : 0;
+            let want = near ? pullOver(c, playerPos, pfx, pfz) : 0;
+            if (room !== Infinity) want = Math.max(0, Math.min(want, aside + room));
             const next = aside + Math.max(-PULL_OVER_RATE * dt, Math.min(PULL_OVER_RATE * dt, want - aside));
             c.aside = next > 0 ? next : undefined;
           }

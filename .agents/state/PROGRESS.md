@@ -16,6 +16,1295 @@
 > - For the user: <open questions> | none
 
 
+
+
+
+
+
+
+
+## 2027-01-01 17:40 · handoff: Fix #26 round 10 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 10 done: finding 1, P2, confirmed in the code and by a red test first (c13796c: `getInOut` in `src/games/rainier-drive/city-scene.ts` hands `parkedAround` to `exitSpot` with the NPCs, so `E` beside a parking strip puts the person on the free side, never into the parked car; `tests/unit/exit-parked.test.ts`). Report and the inbox entry of 22:35 marked. PR #26 labelled `needs-review` at 23:40 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: c13796c (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (136 files, 713 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests ("shows terrain", "Downtown has its buildings")
+- Review: needs-review (round 11 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout (it takes 100 to 120 s alone): run the file alone. 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 12 minutes, locked acceptance 14: run them in the background with a log. After e2e wait a moment before the next Playwright run. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md; `ffmpeg-1013` too). `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f, 5f84c87, 45b83c6, 91bcf81 and c13796c yet: they get them with `main` after the merge of #26. PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 11); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
+## 2027-01-01 17:05 · Fix #26: getting out never puts the player into a parked car (round 10 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress (the lane is taken by this session until the handoff entry). ✅ finding 1 (P2) confirmed in the code: `getInOut` in `src/games/rainier-drive/city-scene.ts` gave `exitSpot` only `traffic.vehicles()` ✅ red test first (`tests/unit/exit-parked.test.ts`: the person stood 0.65 m from the middle of the parked car at the driver's door) ✅ fix: `exitSpot` gets `parkedAround` too (world frame, as the NPCs; `exitSpot` already skips cars more than 2.5 m above or below) ✅ `npx tsc --noEmit`, the new test alone ⬜ unit, locked acceptance (running) ⬜ e2e and browser acceptance ⬜ report and the inbox entry of 22:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/exit-parked.test.ts` → green (red before the fix); `npx vitest run tests/unit --maxWorkers=2` and `tests/acceptance` → running, not known yet; e2e and browser acceptance → not run yet
+- Review: needs-fixes (round 10: 0 P1, 1 P2, fixed here; the label changes with the handoff)
+- Next: when unit, locked acceptance, e2e and browser acceptance show only the known reds (the `playtest-scenarios` timeout, alone green; PC only: `fps.spec.ts`, `light.spec.ts:88`, the two P2 browser tests): mark finding 1 `fixed (<this commit>)` in `reports/review/Codex Review PR26 2027-01-01 Round 10.md`, mark the inbox entry of 22:35 `done <this commit>`, history and chat log, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 17:00 · start mark: Fix #26 round 10 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 22:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 10 finding 1 (the lane is taken by this session until the handoff entry). Planned steps: ⬜ confirm finding 1 (P2) in the code: `exitSpot` in `src/games/rainier-drive/city-scene.ts` gets only the moving NPCs, not the parked cars ⬜ red test first: the left side taken by a parked car, the right side free → the player gets out on the right ⬜ fix: pass `parkedAround` (same height frame) to `exitSpot` too ⬜ tsc, unit, locked acceptance, e2e, browser acceptance ⬜ report and the inbox entry of 22:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 91bcf81 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 711 of 712 (135 files), the one red a 120 s timeout in `playtest-scenarios.test.ts`, that file alone green; `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests. Nothing run yet by this session
+- Review: needs-fixes (round 10 by the PC job: 0 P1, 1 P2, `reports/review/Codex Review PR26 2027-01-01 Round 10.md`)
+- Next: Fix #26 round 10 finding 1: the red test, then the fix, one commit `Fix #26: <finding>`; mark the finding in the report and the inbox entry of 22:35, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 15:50 · handoff: Fix #26 round 9 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 9 done: finding 1, P1, confirmed in the code and by a red test first (91bcf81: `check` in `src/engine/traffic/index.ts` refuses a `parked.at` that is not `{x, y, z}` of finite numbers or lies more than 1000 m outside the road network's box, before a replay moves the player; missing and `null` stay allowed; `tests/unit/parked-at-check.test.ts`). Report and the inbox entry of 20:40 marked. PR #26 labelled `needs-review` at 21:50 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 91bcf81 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 711 of 712 (135 files), the one red a 120 s timeout in `playtest-scenarios.test.ts` ("a missing bridge surface strip is caught..."), that file alone green (16 of 16, 120 s); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests ("shows terrain", "Downtown has its buildings")
+- Review: needs-review (round 10 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout (it takes 100 to 120 s alone): run the file alone. 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 14 minutes, locked acceptance 16: run them in the background with a log. After e2e wait a moment before the next Playwright run. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f, 5f84c87, 45b83c6 and 91bcf81 yet: they get them with `main` after the merge of #26. PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 10); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
+## 2027-01-01 15:32 · Fix #26: `parked.at` of a recording is checked before a replay (round 9 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress (the lane is taken by this session until the handoff entry). ✅ finding 1 (P1) confirmed in the code: `check` in `src/engine/traffic/index.ts` looked only at `parked.colliders`; `restoreTraffic` hands `parked.at` to the lookup, whose cell loop in `parked.ts` starts and ends at `Infinity` for `"Infinity"` and never advances ✅ red test first (`tests/unit/parked-at-check.test.ts`: 2 of 3 red before the fix) ✅ fix: `check` refuses a `parked.at` that is not `{x, y, z}` of finite numbers or lies more than 1000 m outside the road network's box; missing and `null` stay allowed ✅ tsc, unit, locked acceptance ⬜ e2e and browser acceptance (running) ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 711 of 712 (135 files), the one red the known 120 s timeout in `playtest-scenarios.test.ts` ("a missing bridge surface strip is caught..."), that file alone green (16 of 16, 120 s); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` and `tests/acceptance` → running, not known yet
+- Review: needs-fixes (round 9: 1 P1, fixed here; the label changes with the handoff)
+- Next: when e2e and browser acceptance show only the PC-only reds (`fps.spec.ts`, `light.spec.ts:88`, the two P2 browser tests): mark finding 1 `fixed (<this commit>)` in `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, mark the inbox entry of 20:40 `done <this commit>`, history and chat log, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log (unit 14 minutes, locked acceptance 16). e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 15:05 · start mark: Fix #26 round 9 finding 1 (in progress) · Claude Code (Fable 5.2) on Cloud (scheduled 20:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 9 finding 1 (P1, `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, inbox entry of 20:40). The lane is taken by this session. Steps: ⬜ confirm in the code (`check` in `src/engine/traffic/index.ts` does not look at `parked.at`; `near` in `parked.ts` loops over cells from it) ⬜ red test: a snapshot with `parked.at.x = "Infinity"` is refused by `check`, also a finite one far off the map; missing and `null` stay allowed ⬜ fix in `check` (finite numbers, inside the road network's box plus a margin) ⬜ `npx tsc --noEmit`, unit, locked acceptance, e2e ⬜ mark the report and the inbox entry, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 45b83c6 (docs only since; this commit is docs only) · see the entry below: unit 708 of 709 (one timeout, green alone), locked acceptance green, e2e 79 passed with the two PC-only reds
+- Review: needs-fixes (round 9: 1 P1, being fixed)
+- Next: Fix #26 round 9 finding 1: the red test in `tests/unit/replay-traffic.test.ts` (or a new file), then the fix in `src/engine/traffic/index.ts`, the checks, the report, the label `needs-review`
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout: run the file alone. vitest with `--maxWorkers=2`, in the background with a log. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 13:50 · handoff: Fix #26 round 8 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 8 done: finding 1, P2, confirmed in the code and by a red test first (45b83c6: `crossingsIn` in `src/engine/scenery/road-paint.ts` gathers each whole group of overlapping crosswalks, however far out of the square it reaches, filters it once in node then edge order and emits by owning square; `tests/unit/road-paint-overlap-groups.test.ts`). Report and the inbox entry of 18:50 marked. PR #26 labelled `needs-review` at 19:50 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 45b83c6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → 708 of 709 (134 files), the one red a 120 s timeout in `playtest-scenarios.test.ts` ("a missing bridge surface strip is caught..."), that file alone green (16 of 16, 102 s); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 9 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: a red `playtest-scenarios` test in a full unit run on 2 CPUs is a timeout (it takes 100 s alone): run the file alone. The fix changes no crossing of the real city (2289 in 576 squares of 250 m, before and after; 65 ms before, 98 ms after for all of them). 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 14 minutes, locked acceptance 12: run them in the background with a log. After e2e wait a moment before the next Playwright run: the dev server's lock made the second run fail to start once. `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f, 5f84c87 and 45b83c6 yet: they get them with `main` after the merge of #26. PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 9); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
+## 2027-01-01 13:05 · Fix #26: crosswalk overlap groups are filtered whole (round 8 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 8 (the lane is taken). Steps: ✅ finding 1 (P2) confirmed in the code and with a red test (`tests/unit/road-paint-overlap-groups.test.ts`: a chain A-B-C across a square edge gave only A, where A and C are wanted) ✅ `crossingsIn` (`src/engine/scenery/road-paint.ts`) gathers each whole group of overlapping crossings, however far out of the square it reaches, filters it once in node then edge order and emits by owning square; same signature ⬜ the full checks (unit and locked acceptance run in the background now, then e2e) ⬜ mark the report and the inbox entry of 18:50, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/road-paint-overlap-groups.test.ts tests/unit/road-paint.test.ts` → green (9 tests; the new one red before the fix). The full unit run, locked acceptance and e2e: not finished yet (last full green: 993fd77)
+- Review: needs-fixes (round 8, Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 8.md`)
+- Next: read the full unit and locked acceptance runs, run e2e; when green: mark finding 1 fixed in the report, the inbox entry of 18:50 `done <this commit>`, label PR #26 `needs-review`, hand off
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, never after 60 minutes: the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: the result on the real city is unchanged (2289 crossings in 576 squares of 250 m round the Space Needle, before and after; 65 ms before, 98 ms after for all of them, worst square 3 ms). 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). `light.spec.ts:88` and `fps.spec.ts` are PC only. PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 12:58 · start mark: Fix #26 round 8 finding 1 (crosswalk overlap groups across a square edge) · Claude Code (Fable 5.2) on Cloud (scheduled 18:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 8 (the lane is taken). Steps: ⬜ confirm finding 1 (P2) in the code and with a red test (a chain of overlapping crossings A-B-C across a square edge) ⬜ `crossingsIn` filters each whole group of overlapping crossings once, then emits by owning square ⬜ tsc, unit, locked acceptance, e2e ⬜ mark the report and the inbox entry of 18:50, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 993fd77 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (133 files, 707 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); nothing run yet by this session
+- Review: needs-fixes (round 8, Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 8.md`)
+- Next: Fix #26 round 8 finding 1 in `src/engine/scenery/road-paint.ts` (`crossingsIn`), red test first in `tests/unit/road-paint.test.ts`; then the checks, the marks and the label `needs-review`
+- Blocked: the merge of PR #26: the PC review (only on `reviewed`, never after 60 minutes: the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11: run them in the background with a log. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). `light.spec.ts:88` and `fps.spec.ts` are PC only. PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 11:30 · handoff: Fix #26 round 7 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 7 done, each finding confirmed in the code and by a red test first: finding 1, P2 (5f84c87: both road paint meshes carry `userData.__noCastShadow`; `tests/unit/road-paint-shadow.test.ts`); finding 2, P3 (993fd77: add-only `RoadPaintLayer.dispose()`, called in `city-scene.ts`; `tests/unit/road-paint-dispose.test.ts`; the same lines as 43ae784 on `claude/p15-f1-stalls`). Report and the inbox entry of 16:35 marked. PR #26 labelled `needs-review` at 17:30 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 993fd77 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (133 files, 707 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 8 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: `light.spec.ts:88` in the cloud (SwiftShader) gave 4.0 to 4.2 where over 5 is wanted, with and without 5f84c87 (measured 4.18 without, 3.98 with): the paint fix does not move it, but the PC should run that test once on this head, since the fix touches shadows. 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 10 minutes, locked acceptance 11: run them in the background with a log. `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f and 5f84c87 yet: they get them with `main` after the merge of #26; 993fd77 is already on #31 as 43ae784 (the same lines). PR #32 is Gemini's lane (`needs-fixes`)
+- For the user: nothing to decide. PR #26 waits for the PC review (round 8); PR #31 is reviewed and waits for #26. On the PC: `light.spec.ts` once on this head
+
+## 2027-01-01 11:06 · Fix #26: road paint layer disposes its last geometry and material (round 7 finding 2) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
+- Status: in progress Fix #26 round 7; the lane is taken. Steps: ✅ finding 1 (P2, 5f84c87): both road paint meshes carry `userData.__noCastShadow`; `tests/unit/road-paint-shadow.test.ts`, red first ✅ finding 2 (P3, this commit): add-only `RoadPaintLayer.dispose()`, called in `city-scene.ts`; `tests/unit/road-paint-dispose.test.ts`, red first; the same lines as 43ae784 on `claude/p15-f1-stalls` ⬜ typecheck, unit, locked acceptance, e2e (running; about 40 minutes) ⬜ inbox entry of 16:35 marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/road-paint-dispose.test.ts tests/unit/road-paint-shadow.test.ts` → green (2 tests). The whole check not run yet on this commit (last whole check: fe7ce1f, green except the PC-only tests)
+- Review: needs-fixes (round 7: both findings marked fixed in the report; the label changes after the whole check)
+- Next: the whole check on this commit (`npx vitest run tests/unit --maxWorkers=2`; `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`; `npx playwright test tests/e2e`; `npx playwright test tests/acceptance`); green except the PC-only tests: mark the inbox entry of 16:35 `done`, label PR #26 `needs-review` (remove `needs-fixes`)
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 9 minutes, locked acceptance 12. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 11:02 · Fix #26: road paint casts no shadow (round 7 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
+- Status: in progress Fix #26 round 7; the lane is taken. Steps: ✅ finding 1 (P2): both road paint meshes carry `userData.__noCastShadow` (`src/engine/scenery/road-paint-layer.ts`); new `tests/unit/road-paint-shadow.test.ts`, red first ⬜ finding 2 (P3): `RoadPaintLayer.dispose()`, called in `city-scene.ts`; the same code as 43ae784 on `claude/p15-f1-stalls`, so the later merge is clean ⬜ typecheck, unit, locked acceptance, e2e ⬜ inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/road-paint-shadow.test.ts tests/unit/road-paint.test.ts` → green (8 tests). The whole check not run yet on this commit (last whole check: fe7ce1f, green except the PC-only tests)
+- Review: needs-fixes (round 7: finding 2, P3, open)
+- Next: Fix #26 finding 2, the whole check, mark the inbox entry of 16:35, label `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 9 minutes, locked acceptance 12. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 10:58 · in progress: Fix #26 round 7 (2 findings) · Claude Code (Fable 5.2) on Cloud (scheduled 16:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged; round 7 of the PC review (0 P1, 1 P2, 1 P3), `reports/review/Codex Review PR26 2027-01-01 Round 7.md`
+- Status: in progress Fix #26 round 7; the lane is taken. Steps: ⬜ finding 1 (P2): the two road paint meshes get `userData.__noCastShadow`, red test first ⬜ finding 2 (P3): `RoadPaintLayer.dispose()`, called in `city-scene.ts`; the same code as 43ae784 on `claude/p15-f1-stalls`, so the later merge is clean ⬜ typecheck, unit, locked acceptance, e2e ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fe7ce1f (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only)
+- Review: needs-fixes (round 7: 1 P2, 1 P3 open)
+- Next: Fix #26 finding 1, then finding 2, the whole check, label `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; unit about 9 minutes, locked acceptance 12. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md). PR #32 is Gemini's lane
+- For the user: nothing to decide
+
+## 2027-01-01 09:36 · handoff: Fix #26 round 6 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: handed off; the lane is free. Fix #26 round 6 done: finding 1, P2 (fe7ce1f: a recording without `traffic` plays without parked cars; add-only `Scene.replayWithoutTraffic()`, the cars come back at `endReplay`), confirmed by a red test first. Report and the inbox entry of 08:15 marked. PR #26 labelled `needs-review` at 15:36 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: fe7ce1f (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 7 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`, never 3; unit about 9 minutes, locked acceptance 12: run them in the background with a log and push a Progress line first. A scene made with `trafficOff` records no traffic snapshot and keeps its parked cars in a replay (only tests use the option). `claude/p14-f1-zones` and `claude/p15-f1-stalls` do not have fe7ce1f yet: they get it with `main` after the merge of #26. PR #32 is Gemini's lane
+- For the user: nothing to decide. PR #26 waits for the PC review (round 7); PR #31 is reviewed and waits for #26
+
+## 2027-01-01 09:30 · Fix #26: a replay without a traffic snapshot plays without parked cars (round 6 finding 1) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: ✅ Fix #26 round 6 finding 1 (P2), confirmed by a red test first (a recording without `traffic` through a parking spot stopped 24 m before it in the replay). Add-only `Scene.replayWithoutTraffic()` (`src/engine/core/game.ts`), called by `replay()` in `src/engine/core/debug.ts` when the recording has no `traffic` (absent or null); the city scene (`city-scene.ts`) switches the parked cars off until `endReplay`. A `trafficOff` scene keeps its parked cars. Test in `tests/unit/parked-traffic.test.ts` ("round 6": during the replay, after it, and `traffic: null`). Report marked, a row in `docs/decisions.md`. ⬜ next commit: inbox entry marked, history, chat log, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes until the hand-off) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-fixes, fixed here (round 7 by the PC job follows the label)
+- Next: mark the inbox entry of 08:15 `done <this commit>`, label PR #26 `needs-review`, hand off
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`, never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; the unit suite takes about 9 minutes, locked acceptance 12, run them in the background with a log. e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide (one implementation detail logged in `docs/decisions.md`: `Scene.replayWithoutTraffic`, add only)
+
+## 2027-01-01 09:08 · Status: in progress Fix #26 round 6 (the long check runs) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 6, this lane is taken. Steps: ✅ red test (`tests/unit/parked-traffic.test.ts`, "round 6": the replay stopped at a parked car) ✅ fix written, not committed yet: add-only `Scene.replayWithoutTraffic()`, called by `replay()` when the recording has no `traffic`; the city scene switches the parked cars off until `endReplay` ✅ `npx tsc --noEmit` and the unit suite green (131 files, 705 tests) ⬜ locked acceptance and e2e (running, about 30 minutes) ⬜ commit, report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: the working tree of this session (not committed) · `npx tsc --noEmit` → green; `npx vitest run tests/unit --maxWorkers=2` → green (131 files, 705 tests); acceptance and e2e: running
+- Review: needs-fixes (round 6 by Codex on the PC: 0 P1, 1 P2)
+- Next: when the check is green: commit `Fix #26: ...`, mark the report and the inbox entry of 08:15, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: a session that finds this entry older than 25 minutes with no commit after it: the fix is not in git; redo it from the Status line (three source files, one test)
+- For the user: nothing to decide
+
+## 2027-01-01 09:02 · Status: in progress Fix #26 round 6 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 14:55 UTC)
+
+- Goal: P13 street detail: PR #26 review round 6 fixed (1 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 6, this lane is taken. Steps: ⬜ red test first: a recording without `traffic` that crosses a parking spot, replayed in a fresh city (during the replay and after it) ⬜ fix: the parking switch set at replay start, independent of the NPC snapshot (`src/engine/core/debug.ts`, `src/games/rainier-drive/city-scene.ts`) ⬜ the check ⬜ report and inbox marked, PR #26 labelled `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: acc1db6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 704 tests); locked acceptance green; e2e 79 passed, red only the PC-only tests (the 03:44 entry's run; nothing run yet by this session)
+- Review: needs-fixes (round 6 by Codex on the PC: 0 P1, 1 P2; `reports/review/Codex Review PR26 2027-01-01 Round 6.md`)
+- Next: Fix #26 round 6 finding 1: the red test in `tests/unit/parked-traffic.test.ts`, then the fix
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`, never after 60 minutes). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: 2 cores in the cloud: vitest with `--maxWorkers=2`; the unit suite takes about 11 minutes, run it in the background with a log. e2e needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: nothing to decide
+
+## 2027-01-01 03:44 · handoff: Fix #26 round 5 done and checked, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 5 done: finding 1, P2 (bdac366: `trafficOff` keeps the parked cars solid and drawn; only the moving NPCs are off) and finding 2, P2 (acc1db6: a plain `refresh()` keeps the parked car lookup within the threshold of `ParkedView.update`). Each confirmed by a red test first. Report and the inbox entry of 08:45 marked. PR #26 labelled `needs-review` at 09:45 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: acc1db6 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 704 tests; three tests that timed out under `--maxWorkers=3` are green alone); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 6 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed`) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 and the inbox tasks P14-F5-T6 to T9 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: the cloud container has 2 cores: vitest with `--maxWorkers=2`, never 3 (timeouts that look like red tests); the unit suite takes about 11 minutes, so run it in the background with a log. With `trafficOff` the scene gives no traffic snapshot, so a recording made with it carries no parked query centre (only tests use the option). PR #32 (gemini) is `needs-fixes`: Gemini's lane. `claude/p14-f1-zones` has an open inbox entry (picture flaws round 2) a free session can take
+- For the user: nothing to decide. PR #26 waits for the PC review (round 6); PR #31 is reviewed and waits for #26
+
+## 2027-01-01 03:32 · Fix #26 round 5 finding 2: a plain refresh keeps the parked car lookup · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. ✅ finding 1 (bdac366): `trafficOff` keeps the parked cars. ✅ finding 2 (this commit), confirmed by a red test first (after a drive of 3 to 15 m, `refresh()` moved `trafficSnapshot().parked.at` to the player): `refresh()` in `src/games/rainier-drive/city-scene.ts` no longer forces the lookup; `syncTrafficColliders` looks the cars up with the threshold of `ParkedView.update` (15 m in plan, half a level in height), so a teleport still gets its own lookup. ⬜ locked acceptance, e2e, inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → 131 files, 704 tests: green (with `--maxWorkers=3` on the 2 cores three tests ran into their timeout, `median`, `paraglider`, `playtest-scenarios`; those three files alone with `--maxWorkers=1`: 28/28 green). Acceptance and e2e not run yet on this commit
+- Review: needs-fixes (round 5: both findings fixed and marked in `reports/review/Codex Review PR26 2027-01-01 Round 5.md`; the label changes after the full check)
+- Next: `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`, then `npx playwright test tests/e2e`, then `npx playwright test tests/acceptance`; green (but the PC-only tests): mark the inbox entry of 08:45 `done`, label PR #26 `needs-review`, handoff
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. The cloud container has 2 cores: run vitest with `--maxWorkers=2`, never 3. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
+## 2027-01-01 02:58 · Fix #26 round 5 finding 1: `trafficOff` keeps the parked cars · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. ✅ finding 1 (P2), confirmed in the code first (with `trafficOff` the scene's `traffic` was null, so `step`, `syncTrafficColliders`, `drawTraffic` and `refresh` all skipped the parked cars). Now only the moving NPCs depend on `traffic`; the parked lookup, boxes and meshes run whenever the graph has parked cars (`src/games/rainier-drive/city-scene.ts`). New test in `tests/unit/parked-traffic.test.ts`, red first (the car drove 33 m past the parked car). ⬜ finding 2 (P2): a plain `scene.refresh()` keeps the parked query centre. ⬜ full check, inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/hero-drive.test.ts tests/unit/median.test.ts tests/unit/parked-traffic.test.ts --maxWorkers=2` → green (3 files, 9 tests): the 168 km hero drive and the median crossings hold with solid parked cars
+- Review: needs-fixes (round 5: `reports/review/Codex Review PR26 2027-01-01 Round 5.md`; finding 1 fixed, finding 2 open)
+- Next: Fix #26 finding 2: `refresh()` in `city-scene.ts` calls `findParked(pose.position, true)`; red test first (a move under 15 m then `refresh()` must keep `trafficSnapshot().parked.at`), then drop the force
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. With `trafficOff` the scene gives no traffic snapshot (no NPC state), so a recording made with it carries no parked query centre; only tests use the option. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md)
+- For the user: none
+
+## 2027-01-01 02:52 · Status: in progress Fix #26 round 5 (start mark) · Claude Code (Fable 5.2) on Cloud (scheduled 08:45 UTC)
+
+- Goal: P13 street detail: PR #26 review round 5 fixed (2 P2), so that PR #26 can be reviewed and merged
+- Status: in progress Fix #26 round 5. Steps: ⬜ finding 1 (P2): `trafficOff` keeps parked cars (query, colliders, meshes), red test first, one commit. ⬜ finding 2 (P2): a plain `scene.refresh()` keeps the parked query centre within the threshold of `ParkedView.update`, red test first, one commit. ⬜ full check, report and inbox marked, PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fc5f9b4 (docs only since) · `npx vitest run tests/unit` → green (131 files, 702 tests); nothing run in this session yet
+- Review: needs-fixes (round 5: `reports/review/Codex Review PR26 2027-01-01 Round 5.md`, 0 P1, 2 P2)
+- Next: Fix #26 finding 1: confirm it in `src/games/rainier-drive/city-scene.ts` (about line 497), write the red test, fix
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: only on `reviewed`). P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: this lane is taken by the cloud session started 08:45 UTC until its handoff entry. e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` with the 1255 symlinks (memory.md); run `npx playwright test tests/acceptance` a few seconds after the e2e run has ended
+- For the user: none
+
+## 2027-01-01 02:09 · handoff: Fix #26 round 4 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 4 done: finding 1, P1 (fc5f9b4: the traffic snapshot carries the place of the last parked car lookup, a replay starts from it) and finding 2, P2 (9c0df07: no NPC appears in or within 0.4 m of a parked car). Report and inbox entry marked. PR #26 labelled `needs-review` at 08:10 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: fc5f9b4 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (15 files, 88 tests); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 5 by the PC job)
+- Next: the PC job reviews PR #26. **Only on `reviewed`** (never after 60 minutes: the user's N1 = B for #26, inbox 2027-01-01 00:15): make it ready and merge it (`origin/main` is cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #31 (`reviewed` since 07:32 UTC) and #29 merge `main` in and take `main` as base; #31 merges when its check is green again; then P14-F5-T3 on `claude/p14-f1-zones`, then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review. P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main`
+- Watch out: run `npx playwright test tests/acceptance` a few seconds after the e2e run has ended, or its dev server on port 5183 is still there and the run stops at once. A recording made before fc5f9b4 has no `parked.at`: it replays with the lookup at the player, as before. PR #32 (gemini) is `needs-fixes`: Gemini's lane
+- For the user: nothing to decide. PR #26 waits for the PC review (round 5); PR #31 is reviewed and waits for #26
+
+## 2027-01-01 01:56 · Fix #26 round 4: whole suite running · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4: both findings fixed (9c0df07 finding 2, fc5f9b4 finding 1). The whole suite runs on fc5f9b4 since 07:36 UTC: unit green (131 files, 702 tests); locked acceptance, e2e and browser acceptance still running (until about 08:25 UTC). Steps: [x] finding 2; [x] finding 1; [x] unit suite; [ ] locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: fc5f9b4 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 702 tests). The rest: running
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: when the rest is green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane and runs the suite: do not start a second one before 08:30 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:35 · Fix #26 round 4 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 1 (P1) confirmed and fixed in this commit: the traffic snapshot's `parked` carries `at`, the place of the last parked car lookup (`ParkedView.centre`, add only), and `restoreTraffic` looks the cars up there first, then at the player, so the cars NPCs keep clear of are the recording's; a recording without `at` is looked up at the player as before (decision row). Two tests, red before: the view (`parked-view.test.ts`) and the city scene (`parked-traffic.test.ts`). Finding 2 (P2) fixed in the commit before. Steps: [x] finding 2; [x] finding 1; [ ] unit suite, locked acceptance, e2e, browser acceptance; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green (11). The whole suite: starts now, about 45 minutes
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: the whole suite on this commit; when green but the PC-only tests: mark both findings fixed in the report, the inbox entry of 2027-01-01 01:30 done, label PR #26 `needs-review`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:35 · Fix #26 round 4 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4. Finding 2 (P2) confirmed and fixed in this commit: `trySpawn` (`vehicles.ts`) now refuses a place where the new car's box is in or within 0.4 m of a parked car's box on its level (`clearOfKerb`, separating axes of both boxes); the test puts a parked car 0.8 m beside every place an NPC appeared at (red before: distance 0). Steps: [x] finding 2; [ ] finding 1 (P1, fixed in the working tree, next commit); [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-traffic.test.ts tests/unit/replay-traffic.test.ts` → green. The whole suite: not run yet
+- Review: needs-fixes (round 4: `reports/review/Codex Review PR26 2027-01-01 Round 4.md`)
+- Next: commit finding 1, then the whole suite
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; never edit `src/` while vitest or Playwright runs; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:40 · Fix #26 round 4 · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 4 (`reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2; PR #26 is `needs-fixes` since 07:32 UTC). Steps: [ ] finding 1 (P1): confirm with a red test that a replay started with the parked view's centre behind the player differs; fix (`city-scene.ts` `restoreTraffic`, `createParkedView`); [ ] finding 2 (P2): red test with an NPC spawned inside a parked car's box; fix in `vehicles.ts` `trySpawn`; [ ] unit suite, locked acceptance, e2e; [ ] mark the report and the inbox entry, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · whole suite green but the PC-only tests (entry of 01:18 below); nothing run yet in this round
+- Review: needs-fixes (round 4)
+- Next: finding 1, then finding 2, one commit each `Fix #26: <finding>`
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B: no 60-minute merge for #26). P13-F4-T3, P13-F5-T2: the PC
+- Watch out: this session (started 06:55 UTC) holds the lane until about 08:55 UTC; PR #31 is `reviewed` but stacked on this lane: it merges after #26
+- For the user: none
+
+## 2027-01-01 01:18 · handoff: PR #26 waits for the PC review (no 60-minute merge) · Claude Code (Fable 5.2) on Cloud (scheduled 06:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: no code changed since 1a827d5. This entry corrects the "Next" of the entry below: PR #26 is **not** merged after 60 minutes without a review. The user's answer of 2027-01-01 (inbox 00:15; `docs/decisions.md` 2027-01-01: P16 Plan N1 as recommended = B for #26 only) says: #26 merges only after its PC review; the 60-minute rule holds for the other pull requests. PR #26 is `needs-review` since 06:40 UTC; PR #31 (P15-F1, done) is `needs-review` since 07:08 UTC; PR #32 (gemini) is `needs-review`. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 (docs only since) · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests. Not run again in this session
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. Only on `reviewed`: make it ready and merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again). Then PR #29 and #31 merge `main` in and take `main` as base; #31 may then merge on `reviewed` or 60 minutes after its label (07:08 UTC) on green, label `review-pending`; then P14-F5-T3 on `claude/p14-f1-zones` (it needs P15-F1's build steps on `main`), then the P16 direction B tasks; #30 last
+- Blocked: the merge of PR #26: the PC review (the user's N1 = B). P13-F4-T3, P13-F5-T2: the PC (pictures). P14-F5-T3 and the P16 tasks: PR #26 and #31 on `main` (a third unmerged phase on one branch is refused)
+- Watch out: the history entry of the 05:55 UTC run also says "or after 60 minutes": wrong for #26. A cloud session that finds #26 still `needs-review` has no task: it stops without changes
+- For the user: PR #26 needs the PC review job (Codex) to run; everything in the cloud waits for it (#29, #31, P14-F5-T3, P16)
+
+## 2027-01-01 00:40 · handoff: Fix #26 round 3 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 round 3 done: finding 1 (bf9391a: `junctionTrimsNear`, no walk over all edges at scene start) and finding 2 (1a827d5: `createParkedView`, parked cars drawn from the position the colliders are picked from). Report and inbox entry marked. PR #26 labelled `needs-review` at 06:40 UTC. No cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: 1a827d5 · `npx tsc --noEmit` → green; `npx vitest run tests/unit` → green (131 files, 699 tests); `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` → green (88); `npx playwright test tests/e2e` → 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (both PC only; the shadow test since the user's answer of 2027-01-01, commit f15ef4c); `npx playwright test tests/acceptance` → 21 passed, red: the two PC-only P2 browser tests
+- Review: needs-review (round 4 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review (from 06:40 UTC): merge it (`origin/main` is still cc0d34a, already merged in; if it moved, merge it in and run the check again); then PR #29 and #31 merge `main` in and take `main` as base, then #30 (order from the inbox entry of 2027-01-01 00:15)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another cloud session (manual run 06:02 UTC) works on claude/p15-f1-stalls (P15-F1-T3): do not take that task. The times of the two entries below are about 15 minutes fast (the check started 06:02 UTC, not 06:21)
+- For the user: nothing to decide (the card "light.spec shadows in the cloud" is answered: A, PC only)
+
+## 2027-01-01 00:20 · Fix #26 round 3 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1 (junction trims per cell, the commit before this one); [x] finding 2: `createParkedView` sets the drawn parked cars from the current position at every call, the range query stays cached; [ ] full check running now in this session: `npm run verify` parts and the locked tests; then label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/parked-view.test.ts tests/unit/parked-levels.test.ts tests/unit/parked.test.ts` → green (8). Full check not finished (started 06:21 UTC)
+- Review: needs-fixes (round 3: both findings fixed, check running)
+- Next: when the full check is green (unit, e2e but `fps.spec.ts` and `light.spec.ts:88`, locked acceptance but the two PC-only P2 browser tests): label PR #26 `needs-review`, mark the inbox entry of 23:40 done
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: a session is running the full check on this head since 06:21 UTC (about 40 minutes): do not start a second one before 07:10 UTC. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2027-01-01 00:08 · Fix #26 round 3 finding 1 · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3. Steps: [x] finding 1: `junctionTrimsNear` (trims per 200 m cell on first use) in the paint layer and the parked car finder, no walk over all edges at scene start; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: this commit · `npx tsc --noEmit` → green; `npx vitest run tests/unit/junction-trims-start.test.ts tests/unit/road-paint.test.ts tests/unit/parked.test.ts tests/unit/parked-traffic.test.ts tests/unit/parked-levels.test.ts` → green (17). Full check not run yet (after finding 2)
+- Review: needs-fixes (round 3: finding 1 fixed, finding 2 open)
+- Next: Fix #26 round 3 finding 2 (`src/games/rainier-drive/city-scene.ts` `findParked`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2026-12-31 23:59 · Fix #26 round 3, start mark · Claude Code (Fable 5.2) on Cloud (scheduled 05:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: in progress Fix #26 round 3 (`reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 2 P2). Steps: [ ] finding 1: junction trims looked up per 200 m cell instead of a walk over the whole graph at scene start (measured: 24,997 edges, 14 to 20 ms per walk, two walks per start: paint layer and parked cars); red test first; [ ] finding 2: the draw order of the parked cars is set from the current position at every collider sync, only the range query is cached; red test first; [ ] report marked, `npm run verify` and locked tests, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@cc0d34a
+- Verified: 6dd7d00 · not run (start mark; the head before it: see the 23:11 entry)
+- Review: needs-fixes (round 3: 0 P1, 2 P2)
+- Next: Fix #26 finding 1 (`src/engine/scenery/road-paint.ts`, `road-paint-layer.ts`, `src/engine/traffic/parked.ts`)
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: another scheduled run may pick this lane too: `git fetch` before every commit. `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones)
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2026-12-31 23:11 · handoff: PR #26 needs-review, main merged in · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 finding 2 done (acffe9c and the report commit); `origin/main` cc0d34a (PR #27) merged in (5703dd2). PR #26 is `needs-review` (label set 04:35 UTC); no cloud task is left on this lane
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: the head before the merge of `main`: typecheck, unit 128 files / 690 tests green, e2e 73 passed and `fps.spec.ts` red (PC only), locked acceptance green except the two PC-only P2 browser tests. This head's code, together with P14, was checked on claude/p14-f1-zones ed7ba1e: unit 133 files / 731 tests green, e2e 79 passed, red: `fps.spec.ts` and `light.spec.ts:88` shadows (red on `main` alone too in the cloud), locked acceptance green except the same two. Not run on this head alone
+- Review: needs-review (round 3 by the PC job)
+- Next: the PC job reviews PR #26. On `reviewed`, or after 60 minutes without a review: run `npm run verify` and the locked tests on this head, then merge; then PR #29 and #31 take `main` as base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: `light.spec.ts` shadows is red in the cloud since PR #27 (card in the inbox of claude/p14-f1-zones; the user's call whether it is PC only). One browser test beside a vitest acceptance run runs the container out of memory
+- For the user: card "light.spec shadows in the cloud" (inbox of claude/p14-f1-zones): recommended A, PC only
+
+## 2026-12-31 22:36 · origin/main (PR #27) merged in, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 reviewed and merged
+- Status: Fix #26 finding 2 done and checked on the head before this merge (see the entry below); then `origin/main` cc0d34a (PR #27: light and shadows) merged in, so that PR #29 and #31 keep a clean base. Conflicts: `open-data.ts` (both lines kept), INBOX (both sides), Task Board (generated again). One line more: facade meshes are tagged for shadows (`facades.ts`: they take shadows, do not cast)
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@cc0d34a
+- Verified: this merge commit: typecheck green and facades, boundaries, shadows, open-data-terrain tests green (38/38) only; the full check ran on the head before the merge (unit 690/690, e2e 73 and `fps.spec.ts` red, locked tests green except the two PC-only P2 browser tests) and runs on claude/p14-f1-zones, which holds this code plus P14
+- Review: needs-review (round 3 by the PC job)
+- Next: before merging PR #26: `npm run verify` and the locked acceptance tests on this head (not run here after the merge); then merge, then PR #29 and #31 take `main` as base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: with shadows on (`main`), the layers of P13 that add meshes while driving (road paint per chunk, street furniture, parked cars) are not tagged by `tagShadows`; only the facades are, here. Look at it on the PC with the pictures
+- For the user: none
+
+## 2026-12-31 22:33 · Fix #26 finding 2 done, PR #26 needs-review · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: Fix #26 finding 2 done (code in acffe9c, this commit marks the report and the inbox): both findings of review round 2 are fixed. PR #26 is labelled `needs-review` from this commit on
+- Branch: claude/p13-plan · PR: #26 (draft, needs-review) · Base: main@09539f3 (`origin/main` is now cc0d34a: PR #27 merged by this run; not merged in here yet)
+- Verified: acffe9c · typecheck green; `npx vitest run tests/unit` 128 files, 690 tests green; `npx playwright test tests/e2e` 73 passed, 1 failed (`fps.spec.ts`, PC only); locked acceptance: vitest 15 files, 88 tests green; Playwright 21 passed, 2 failed (P2 "shows terrain", "Downtown has its buildings": PC only)
+- Review: needs-review (round 3 by the PC job)
+- Next: after the review: `git merge origin/main` (cc0d34a), run `npm run verify` and the locked tests again, then merge PR #26; then PRs #29 and #31 take `main` as their base
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (pictures)
+- Watch out: PR #29 and #31 are stacked on this lane; `origin/main` moved (PR #27 touches `view.ts`, `shell.ts`, `open-data.ts`, `trees.ts`, `signs.ts`)
+- For the user: none
+
+## 2026-12-31 22:13 · WIP Fix #26 finding 2 · Claude Code (Fable 5.2) on Cloud (scheduled 03:55 UTC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: in progress Fix #26 finding 2. Steps: [x] applied `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch` [x] node 1388977292 in `KNOWN` (`corridor-real.test.ts`, card = A) [x] typecheck and unit tests green (128 files, 690 tests, 845 s) [ ] `npx playwright test tests/e2e` (running) [ ] locked acceptance tests [ ] mark the report, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: this commit · `npm run verify:logic` → green; e2e and acceptance not finished
+- Review: needs-fixes (finding 2 open until the checks are through)
+- Next: when e2e and the locked tests are green: mark finding 2 fixed in `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, close the inbox entries of 12-25, 12-29 (2) and 12-31 21:20, label PR #26 `needs-review`, merge this lane into claude/p14-f1-zones
+- Blocked: P13-F4-T3, P13-F5-T2: the PC
+- Watch out: the start mark above says 22:05; it was made at 21:56 (clock read wrong). The same run works on claude/p14-f1-zones (P14-F3-T1, P14-F5); another scheduled run has claude/p15-f1-stalls
+- For the user: none
+
+## 2026-12-31 22:05 · Fix #26 finding 2 (start mark) · Claude Code, scheduled cloud run (Fable 5.2)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: in progress Fix #26 finding 2. Steps: [ ] apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch` [ ] node 1388977292 into `KNOWN` [ ] `npm run verify` [ ] locked acceptance tests [ ] mark the report, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: not run yet
+- Review: needs-fixes (finding 2 open)
+- Next: finish the steps above
+- Blocked: P13-F4-T3, P13-F5-T2: the PC
+- Watch out: the same scheduled run also works on claude/p15-f1-stalls (in a second folder); PR #29 and #31 are stacked on this lane
+- For the user: none
+
+## 2026-12-31 21:20 · Planner commit: card 1388977292 = A, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
+
+- Goal: P13 street detail: PR #26 to `needs-review`
+- Status: answer, rule and decision rows written (docs only); no code changed
+- Branch: claude/p13-plan · PR: #26 (draft, needs-fixes) · Base: main@09539f3
+- Verified: docs only, nothing run
+- Review: needs-fixes (finding 2 open)
+- Next: the open inbox entry of 2026-12-31 21:20
+- Blocked: P13-F4-T3, P13-F5-T2: the PC (Gemini takes the pictures tonight)
+- Watch out: PR #29 is stacked on this lane
+- For the user: none
+
+## 2026-12-30 14:15 · handoff (Fix #26 finding 2 waits for the card) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): PR #26 current with main and green
+- Status: ✅ merged origin/main@09539f3 (PR #28) in (2c23361); ✅ `Fix #26`: parked cars keep 2 m off joined off-road areas (8e5eeaf; `off-road-areas` seattleCenter was red after the merge); ✅ `npm run verify` green except `fps.spec.ts`. ⬜ finding 2 still waits for the card: with the WIP 4 patch (still applies) on the new road data, `corridor-real` 1388977292 is still the only red
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: 8e5eeaf · `npm run verify` → green except `fps.spec.ts` (unit 127 files / 689 tests, e2e 73 passed, 1 failed)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: after the card: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"`; A: add 1388977292 to `KNOWN` in `tests/unit/corridor-real.test.ts` with the reason, decision rows, locked acceptance tests (`--testTimeout=600000 --maxWorkers=2`), `npm run verify`, commit `Fix #26: finding 2`, label PR #26 `needs-review`; then merge this branch into `claude/p14-f1-zones`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: `claude/p14-f1-zones` (PR #29) is stacked here and already holds 8e5eeaf
+- For the user: card "corridor-real 1388977292" (I-5 northbound gore of ramp e10, Seattle): A (recommended) add the node to KNOWN in `corridor-real.test.ts`; B keep the old mean at small-angle gores (special case in `profile.ts`); C a corridor change (no ramp wall in the first 30 m), about one session
+
+## 2026-12-30 13:45 · Fix #26: parked cars keep off-road areas clear (merge of PR #28) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): PR #26 green again on top of main (PR #28)
+- Status: ✅ `createParkedCarFinder` takes `keepClear(x, z)`; the city scene passes the joined areas of `data/areas.json` grown by 2 m; `off-road-areas` (4) and the parked tests green, `tsc` green. ⬜ full `npm run verify` running next
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: this commit · `npx vitest run tests/unit/off-road-areas.test.ts tests/unit/parked*.test.ts` → green (12); `npm run verify` not yet
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: `npm run verify`; then merge this branch into `claude/p14-f1-zones` and verify there; check the WIP 4 patch of finding 2 still applies
+- Blocked: Fix #26 finding 2: the user's card "corridor-real 1388977292"; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: `npm run verify` takes about 25 minutes here; set `PLAYWRIGHT_BROWSERS_PATH` to the 1255 symlinks (memory.md)
+- For the user: card "corridor-real 1388977292" on PR #26 still open (A recommended)
+
+## 2026-12-30 13:35 · merge origin/main (PR #28) into claude/p13-plan · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): keep PR #26 current with main (PR #28: off-road areas, building collision, new road data)
+- Status: ✅ merged origin/main@09539f3; conflicts resolved: `buildCorridor` options (both `areas` and `regionSize`), `open-data.ts` imports (both `resolveBuildingHeight` and the facade layer), Task Board regenerated. `tsc` green. ⬜ `npm run verify:logic`: 1 red, `off-road-areas` seattleCenter 243503391 (a parked car of P13-F3-T1 blocks the lot's way in); fixed in the next commit
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@09539f3
+- Verified: this merge · `npm run verify:logic` → red (1 of 689: off-road-areas seattleCenter), fixed next commit
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: commit the parked-car fix, rerun `npm run verify`, then merge this branch into `claude/p14-f1-zones`
+- Blocked: Fix #26 finding 2: the user's card "corridor-real 1388977292"; P13-F4-T3, P13-F5-T2, road data: the PC
+- Watch out: the WIP 4 patch of finding 2 was made on the old road data; check it still applies after this merge
+- For the user: card "corridor-real 1388977292" on PR #26 still open (A recommended)
+
+## 2026-12-30 01:45 · Fix #26 finding 2 (handoff, waits for card "corridor-real 1388977292") · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: ⬜ Fix #26 finding 2 waits for the user. WIP 4 patch (`reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`: card B, NPC lanes, fitted window, and two new fixes) fixes 2 of the last 3 reds: ✅ `replay-traffic`: a spawn kept the vehicle controller's wheel state (suspension, impulses, rotation), so a car spawned where it had stood went another way than a fresh car (1 ulp at the first tick, 1.3 m after 2400 ticks); a spawn now builds a new controller (`car.ts`); the test warms up 1200 ticks (at 600 the drive met no NPC once NPCs keep to the painted lanes); ✅ `median`: the test spawned the car at 0.75 m, the body's floor on the road, which dug in on a 0.4% rise (upright 0.943); spawned at `CAR_RIDE_HEIGHT` every crossing is >= 0.993; ⬜ `corridor-real` node 1388977292: the new height of ramp e10 18 m from the gore (27.09 m) is the raw data (27.17; the old mean gave 27.44), so the ramp is 1.2 m above I-5 while its ribbon still covers I-5's centre line: exactly the KNOWN pattern of that test. With 1388977292 added to KNOWN (not committed): `npm run verify` green, unit 125 files / 676 tests, e2e 73 passed, 1 failed `fps.spec.ts` (PC-only)
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 4e8864c + WIP 4 patch + KNOWN 1388977292 · `npm run verify` → green except `fps.spec.ts`; the branch itself (without the patch) stays green as at a3f88cb. Locked acceptance tests not run with the patch
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: after the card: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"`; A: add 1388977292 to `KNOWN` in `tests/unit/corridor-real.test.ts` (with the reason) and decision rows (spawn = new controller, median spawn height, replay warm-up, window, KNOWN); run the locked acceptance tests (`--testTimeout=600000 --maxWorkers=2`), `npm run verify`, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: card below; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown (PC cache); P14 picture and building-tag tasks: the PC. No cloud task left
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one: merge this branch into it before its verify
+- For the user: card "corridor-real 1388977292" (I-5 northbound gore of ramp e10 at 30003827, Seattle): A (recommended) add the node to the KNOWN list of `corridor-real.test.ts`, the same split-ramp pattern as the 3 there; the heights are now the data, and with A the whole check is green. Cost: one more known spot where the ramp's side wall stands on I-5's centre line for about 15 m (it was there before, 0.35 m higher, and the test let it pass). B: keep the old plain mean where a link leaves a motorway at a small angle; cost: the bias the fix removes stays at such gores, special case in `profile.ts`. C: a corridor change (no ramp wall within its first 30 m beside the road it leaves); cost: a new task, about one session, risk to the other walled gores
+
+## 2026-12-30 01:25 · Fix #26 finding 2 (in progress, WIP 4) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: in progress Fix #26 finding 2. Steps: ✅ apply WIP 3 patch; ✅ `replay-traffic`: a spawn kept the wheel state of the vehicle controller (suspension, impulses, rotation), so a car spawned where it had stood went another way than a fresh one (first tick, 1 ulp, 1.3 m after 2400 ticks); a spawn now makes a new controller (`car.ts`). With the new NPC lanes the drive met no NPC at WARMUP 600, so the test warms up 1200 ticks; ✅ `median` 1st Avenue South: the test spawned the car at 0.75 m, its floor on the road, which dug in on a 0.4% rise (upright 0.943); at `CAR_RIDE_HEIGHT` every crossing is >= 0.993; ⬜ `corridor-real` 1388977292: the new value (27.09 m, raw 27.17) is the data, so the ramp e10 is 1.2 m above I-5 with its ribbon on I-5's centre line: the KNOWN pattern, card below; ⬜ `npm run verify` with all of it (running); ⬜ mark finding 2, label PR #26
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: a3f88cb · `npm run verify` → green except `fps.spec.ts` (PC-only), without the patch; WIP 4 not yet
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: Fix #26 finding 2: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch"` (all of the above), then the card
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one
+- For the user: card in the next entry
+
+## 2026-12-30 00:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20)
+- Status: in progress Fix #26 finding 2. Steps: ⬜ apply WIP 3 patch; ⬜ `replay-traffic` (first tick where record and replay differ); ⬜ `median` 1st Avenue South; ⬜ `corridor-real` 1388977292; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: a3f88cb · `npm run verify` → green except `fps.spec.ts` (PC-only), without the patch
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: Fix #26 finding 2: the steps above
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places unknown; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one. Another scheduled run may be on this lane: `git fetch` before every commit
+- For the user: none new
+
+## 2026-12-30 00:52 · Fix #26 finding 2 (part: car mass) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the hero drive's red comes from the one-sided smoothing window in `profile.ts`)
+- Status: ✅ found and fixed the cause of 9 of the 14 reds the window fix brought: the car had mass 0 on its first tick (Rapier sets added mass in the next step; `applyInput` runs the controller first), so with a wheel on the road at the start its velocity went NaN and Rapier disabled it (`car.ts`, one call). ⬜ Finding 2 still open: with this fix, card B and a new window (straight line fitted over the old +-30 m window, taken at the point) 3 unit tests stay red: `corridor-real` node 1388977292 (wall at 2141.1, 3397.7, the KNOWN split-edge pattern), `median` 1st Avenue South upright 0.943 (< 0.95), `replay-traffic` replay off by 1.33 m. Hero drive, on-foot, replay-jumps, replay-on-foot, motorcycle, npc-lanes, boundaries green with it
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 124 files / 675 tests green; e2e 73 passed, 1 failed `fps.spec.ts` (PC-only, allowed red in the cloud)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP 3.patch"` (card B + NPC lanes + the fitted window, without the car fix that is now committed), then the 3 reds: `replay-traffic` first (find the first tick where record and replay differ; a determinism leak, maybe in the parked/NPC collider restore of the patch), then `median` (the inbox says that spot alone gives 0.992: order between scenes), then `corridor-real` 1388977292 (edge 10 at (2144, 3397) is 27.09 m now, 27.44 before; e4103 at 25.7). No threshold or KNOWN-list change without the user
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14-F3-T1 Paradise: places of the inn and visitor centre unknown (needs the PC cache or a source with coordinates; Nominatim needs the user's OK in the cloud); P14 picture tasks: the PC
+- Watch out: `npm run verify` takes about 25 minutes here. Lane `claude/p14-f1-zones` (PR #29) is stacked on this one: merge this branch into it before its verify
+- For the user: none new (inbox 17:20 entry stays open with its status)
+
+## 2026-12-29 23:58 · Fix #26 finding 2 (in progress) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 finding 2 (inbox 2026-12-29 17:20: the cause is the one-sided smoothing window in `profile.ts`)
+- Status: in progress Fix #26 finding 2. Steps: ⬜ apply WIP 2 patch; ⬜ replace the symmetric window with a local linear fit over the old window (no bias on a slope, same smoothing); ⬜ hero-drive + the 14 tests the inbox lists; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: f27e82c · not run yet
+- Review: needs-fixes (finding 2 open)
+- Next: Fix #26 finding 2, steps above
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14 picture tasks: the PC
+- Watch out: `npm run verify` takes over 15 minutes here; uncommitted patch in the working tree until the WIP commit
+- For the user: none
+
+## 2026-12-29 23:25 · Fix #26 finding 2: card B rechecked, still blocked · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26; P14 (approved 2026-12-29) goes on in the stacked lane `claude/p14-f1-zones`
+- Status: ⬜ Fix #26 finding 2 blocked again. Rechecked (manual run 23:15 UTC): without the lanes patch, with traffic off only, `hero-drive.test.ts` fails the same way at the same tick (2.57 m, tick 5956), so the red is the road crest, not finding 2; PR #26 not labelled `needs-review` (verify cannot be green). Card B applied (patch updated, kept out of the branch): `median.test.ts` and `npc-lanes.test.ts` green, `hero-drive.test.ts` red with traffic off too ("ride height 2.57 m ... for 30 ticks", tick 5956, 47.60866 -122.33373, 5th Avenue and University Street). The crest in the road heights throws the bot whatever the NPC lanes; on `main` it passes only because NPCs slow the bot first
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change on the branch); with the patch: `npx vitest run tests/unit/npc-lanes.test.ts tests/unit/median.test.ts tests/unit/hero-drive.test.ts tests/unit/boundaries.test.ts` → 7/8, hero drive red
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on card "hero drive crest" below; with D: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, the bot eases off before a crest it reads from the route heights ahead (`src/engine/testkit/bots.ts`), `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: card "hero drive crest" (card B did not make it green): A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (PC; real fix, finding 2 waits for the next PC road run); D = the bot reads the route's heights ahead and eases off before a crest, as it already does on steep climbs (cloud, about 10 lines in `bots.ts`, every bot drive changes a little: rerun all playtests and acceptance); C = reject finding 2, NPC lanes stay as they are. Recommendation: A if the PC road run is within a week, else D now and A later. Answer in `.agents/state/INBOX.md` or on PR #26
+
+## 2026-12-29 23:00 · Fix #26 finding 2: card B tried, hero drive still red · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26; P14 (approved 2026-12-29) goes on in the stacked lane `claude/p14-f1-zones`
+- Status: ⬜ Fix #26 finding 2 blocked again. Card B applied (patch updated, kept out of the branch): `median.test.ts` and `npc-lanes.test.ts` green, `hero-drive.test.ts` red with traffic off too ("ride height 2.57 m ... for 30 ticks", tick 5956, 47.60866 -122.33373, 5th Avenue and University Street). The crest in the road heights throws the bot whatever the NPC lanes; on `main` it passes only because NPCs slow the bot first
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change on the branch); with the patch: `npx vitest run tests/unit/npc-lanes.test.ts tests/unit/median.test.ts tests/unit/hero-drive.test.ts tests/unit/boundaries.test.ts` → 7/8, hero drive red
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on card "hero drive crest" below; with D: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, the bot eases off before a crest it reads from the route heights ahead (`src/engine/testkit/bots.ts`), `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: card "hero drive crest" (card B did not make it green): A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (PC; real fix, finding 2 waits for the next PC road run); D = the bot reads the route's heights ahead and eases off before a crest, as it already does on steep climbs (cloud, about 10 lines in `bots.ts`, every bot drive changes a little: rerun all playtests and acceptance); C = reject finding 2, NPC lanes stay as they are. Recommendation: A if the PC road run is within a week, else D now and A later. Answer in `.agents/state/INBOX.md` or on PR #26
+
+## 2026-12-29 22:50 · Fix #26 finding 2 · Claude Code (Opus 5.5) on Cloud (scheduled run 22:40 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26, then P14 (approved 2026-12-29)
+- Status: in progress Fix #26 finding 2 (card = B). Steps: ⬜ apply the WIP patch (NPC lanes from `crossSection`); ⬜ `trafficOff` in the scene context for `hero-drive.test.ts` and `median.test.ts`; ⬜ `npm run verify`; ⬜ mark finding 2, label PR #26 `needs-review`; ⬜ P14 tasks, lane `claude/p14-f1-zones`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun yet
+- Review: needs-fixes (finding 2 in progress; finding 1 fixed)
+- Next: Fix #26 finding 2, then write the P14 tasks
+- Blocked: P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: none
+
+## 2026-12-29 21:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 20:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 19:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 20:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 18:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 19:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 18:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 17:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 18:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 17:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 13:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 14:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 13:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 12:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 13:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 12:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 10:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+
+## 2026-12-29 11:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 10:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 08:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 09:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 08:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 05:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 06:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 05:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 02:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 03:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 00:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 01:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 23:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-29 00:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 23:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 22:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 23:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 22:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 21:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 22:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 21:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 19:55 UTC run: no new commit on any branch or on main (205d81f), no comment, review or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 21:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 19:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 18:55 UTC run: no new commit on any branch or on main (205d81f), no comment or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 19:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 18:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 16:55 UTC run: no new commit on any branch or on main (205d81f), no comment or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 17:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 16:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 14:55 UTC run: no new commit on any branch or on main (205d81f), no comment or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 15:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 11:55 UTC run: no new commit on any branch or on main (205d81f), no comment or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 12:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 11:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 09:55 UTC run: no new commit on any branch or on main (205d81f), no comment or label change on PR #26 or #27, no new INBOX entry. Every open task stays blocked
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 10:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 09:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 04:55 UTC run: no new commit on any branch or on main (205d81f), no comment or review on PR #26 or #27, no new INBOX entry. Every open task stays blocked as in the entry below
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 05:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Rechecked since the 00:55 UTC run: no new commit on any branch or on main (205d81f), no comment or review on PR #26 or #27, no new INBOX entry. Every open task stays blocked as in the entry below
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27 (gemini, needs-fixes); P12-F5-T1, P10-F10-T6 as before; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-28 01:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 00:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Same as the 08:00 check on 2026-12-27, rechecked: no new commit on any branch, no comment or review on PR #26 or #27, no new INBOX entry. Fix #26 finding 2 waits for the user's card; P13-F4-T3 and P10-F1-T1 need the PC (P13-F5-T2, P10-F1-T2, F2-T1, F2-T2, F3-T3 depend on them); P10-F12-T1/T2 are claimed by PR #27 (gemini, needs-fixes); P12-F5-T1 and P10-F10-T6 blocked as before
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open; finding 1 fixed)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. Answer in `.agents/state/INBOX.md` or on PR #26. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-27 08:00 · session start: nothing runnable (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail (approved): finish Fix #26 and the P13 tasks the cloud can do
+- Status: ⬜ no task started. Every open task is blocked: Fix #26 finding 2 waits for the user's card; P13-F4-T3 needs the PC, P13-F5-T2 depends on it; P10-F1-T1 (area data) needs the PC, and P10-F1-T2, F2-T1, F2-T2, F3-T3 depend on it; P10-F12-T1/T2 are claimed by PR #27 (gemini, needs-fixes); P12-F5-T1 and P10-F10-T6 blocked as before. No user answer in INBOX or on PR #26 since 2026-12-25
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 61e15ec · `npm run verify` not rerun (no code change since 2026-12-25)
+- Review: needs-fixes (finding 2 open)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2: the card; P13-F4-T3, P13-F5-T2, P10-F1 to F3, road data: the PC; P10-F12: PR #27; P14: the user
+- Watch out: `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). `npm run verify` takes over 15 minutes here: run it in the background. Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC); B = run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines); C = keep NPC lanes as they are and reject finding 2 (no code). Recommendation: B, then A with the next PC road run. (3) PC: run P13-F4-T3 and the area data (P10-F1-T1) so the cloud has work again
+
+## 2026-12-25 16:35 · Fix #26 round 2: second look at finding 2 (docs only) · Claude Code (Opus 5.5) on Cloud (scheduled run 15:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1 (cb00a94, by the 14:55 run; this run did the same fix in parallel and dropped its copy). ⬜ finding 2 still blocked on the crest card, with one more fact: the lane fix (the patch, and an independent version of it from this run) also turns `tests/unit/median.test.ts` red ("1st Avenue South, gap 3.4 m ... never across"); without it the test is green (3/3). So two tests that drive the player through live NPC traffic pass or fail with where NPCs ride; card option B (the bot slows before crests) would fix only the hero drive. An independent check of the fix itself: 6,223 NPC places in 3 minutes round the Needle, old lanes 3,303 off a painted lane middle (Denny Way, 5th Avenue North: 3.36 m), new lanes 0
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 9a4480e · `npm run verify` not rerun (docs only); `npx vitest run tests/unit/median.test.ts` → green without the patch, red with it
+- Review: needs-fixes (finding 2 open)
+- Next: the user's answer on the card below; then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, make `hero-drive.test.ts` and `median.test.ts` green as the card says, `npm run verify`, mark finding 2, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2 waits for the card; P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: two scheduled runs worked on the same fix at once (14:55 and 15:55; the 14:55 run made no commit for 80 minutes): checkpoint every 20 minutes. `npm run verify` takes over 15 minutes for unit alone here: run it in the background. `vehicles.ts` must import `crossSection` from `../scenery` (boundaries test). Three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests)
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "NPC lanes vs tests that drive through traffic": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC; fixes the crest, not the median test); B = make the two driving tests independent of traffic: run `hero-drive.test.ts` and the median test with NPC traffic off (test-only, a few lines; they test the road and the car, not traffic); C = keep NPCs where they are and answer the reviewer "rejected: lane middles change two driving tests" (no code). Recommendation: B, then A with the next PC road run
+
+## 2026-12-25 16:30 · Fix #26 round 2: handoff · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1 fixed (cb00a94: `Scene.endReplay`, parked cars back after an old replay). ⬜ finding 2: the lane fix (`crossSection()` lane middles, one-way: the two outer lanes) is in `reports/review/Fix 26 Round 2 Finding 2 WIP.patch` with its track test; not applied because `hero-drive.test.ts` then fails. Traced: no NPC involved; the bot reaches the crest at 5th Avenue and University Street (47.6087, -122.3337) unslowed at 22 m/s and is thrown 2.57 m up for 30 ticks (on `main` about 1.6 m); the old traffic only happened to slow it before
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: cb00a94 · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU)
+- Review: needs-fixes (finding 2 open)
+- Next: decide the crest (card below), then `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, `npx vitest run tests/unit/npc-lanes.test.ts tests/unit/hero-drive.test.ts`, `npm run verify`, mark finding 2 in the report, label PR #26 `needs-review`
+- Blocked: Fix #26 finding 2 waits for the crest card; P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: the hero drive passes or fails on traffic luck at that crest; three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: (1) P14: approve or stop (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). (2) Card "crest on 5th Avenue": A = smooth road heights at junctions in `tools/fetch-roads.ts` and regenerate (needs PC, right fix, changes road data); B = the route bot slows before crests (test-only, about 20 lines in `testkit/bots.ts`, hides the bump); C = hero drive at cruise 18 m/s (one line, weakest). Recommendation: B now, A with the next PC road run
+
+## 2026-12-25 16:20 · Fix #26 round 2 finding 1 done, finding 2 WIP · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): the two P2 findings of the PC review round 2 on PR #26
+- Status: ✅ finding 1: a recording from before P13 turns parked cars off only while it plays (`Scene.endReplay`, add only, called by `replay()` in a `finally`); `parked-traffic.test.ts` now drives and records after such a replay (fails the old way). ⬜ finding 2 confirmed in part (Denny Way: NPC body 0.88 m over the lane line; no NPC in a parking strip): the fix is in `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, not in the code, because it turns `hero-drive.test.ts` red
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU)
+- Review: needs-fixes (finding 2 open)
+- Next: Fix #26 finding 2: `git apply "reports/review/Fix 26 Round 2 Finding 2 WIP.patch"`, then make `npx vitest run tests/unit/hero-drive.test.ts` green: the route bot is blind to traffic; at 5th Avenue and University Street (a crest, 0.7 m jump at 22 m/s, also on main) it lands on a slower NPC in the same lane (Cybertruck, lane 1, offset 3.5 m). The patch's test-side braking (`npcAhead`) did not stop it: find out why (is the NPC in the band before the crest?), or give the bot a speed cap there; then `npx vitest run tests/unit/npc-lanes.test.ts`, `npm run verify`, mark the report, label `needs-review`
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: the hero drive passes or fails on traffic luck (the old code fails at the same place with the two-way offset 0.25 instead of 0.24); three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5). Finding 2 changes how NPCs drive in every town (lane middles from the paint); if the hero drive needs traffic-aware braking in the bot, that is a test change the PC review should look at
+
+## 2026-12-25 15:05 · Fix #26 round 2: start mark · Claude Code (Opus 5.5) on Cloud (scheduled run 14:55 UTC)
+
+- Goal: P13 street detail (approved): fix the two P2 findings of the PC review round 2 on PR #26
+- Status: in progress Fix #26 round 2. Steps: [ ] finding 1: old replay leaves parked cars off (scene `endReplay`, called by `replay()`), test drive and record after it; [ ] finding 2: NPC lanes from `crossSection()` (`vehicles.ts`), test on parking streets; [ ] `npm run verify`; [ ] report marked, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: 31c16df · not run yet
+- Review: needs-fixes (PC, Codex round 2)
+- Next: the steps above
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P10 PC items and road data need the PC; P14 waits for the user
+- Watch out: three tests are red in the cloud by design (`fps.spec.ts`, two P2 scenery browser tests); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5)
+
+## 2026-12-25 09:20 · Fix #26 finding 1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): the PC review finding on PR #26 fixed; P13 now waits for the PC (pictures, playtest, re-review).
+- Status: ✅ Fix #26 finding 1 (P2): parked cars get collider slots only within 4 m in height of the player (`onLevel` in `engine/traffic/parked.ts`, add only), drawn on-level first (`drawOrder`), looked up again after 2 m of climb; `tests/unit/parked-levels.test.ts` reproduces the bug (plan-only pick drives through) and shows the fix; report marked fixed; PR #26 labelled `needs-review` again; task board 139/150
+- Branch: claude/p13-plan · PR: #26 needs-review · Base: main@205d81f
+- Verified: this commit · `npm run verify` → unit 675/675, e2e 73/74 (only `fps.spec.ts`, PC GPU) · at cc71b6c (before the fix): acceptance headless 88/88, browser 21/23 (only the P2 scenery tests "shows terrain" and "Downtown has its buildings", PC)
+- Review: needs-review (PC job, another vendor; round 2 of PR #26)
+- Next: on the PC: re-review PR #26 (skill `review-code`), P13-F4-T3 facade pictures from 3 places, Space Needle pictures at noon, dusk, night, then P13-F5-T2 playtest and P13 evaluation; the lane is not done until those pass, so no merge on the 60-minute rule
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F2, P10-F3-T3, P10-F10-T6, P10-F12 and road data need the PC (P10-F2 and F3-T3 depend on P10-F1-T1); P14 waits for the user
+- Watch out: three tests are red in the cloud by design (above); fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`, cards Z0 to Z5); until then the cloud has no approved task left
+
+## 2026-12-25 08:50 · in progress Fix #26 finding 1 · Claude Code (Opus 5.5) on Cloud (scheduled run 07:55 UTC)
+
+- Goal: P13 street detail: fix the PC review finding on PR #26 (P2, parked cars picked by horizontal distance only).
+- Status: in progress Fix #26 finding 1. Steps: [ ] confirm in code [ ] failing two-level test (a car on the player's level keeps a collider when cars on a viaduct are nearer) [ ] filter parked cars by height before the display and collider slots [ ] `npm run verify` [ ] mark the report, label `needs-review`
+- Branch: claude/p13-plan · PR: #26 needs-fixes · Base: main@205d81f
+- Verified: cc71b6c · `npm run verify` unit 673/673, e2e 73/74 (`fps.spec`, PC) · acceptance headless 88/88, browser 21/23 (P2 scenery, PC)
+- Review: needs-fixes (Codex, `reports/review/Codex Review PR26 2026-12-25.md`)
+- Next: Fix #26 finding 1 as above; then the PC: P13-F4-T3 and P13-F5-T2
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC; P14 waits for the user
+- Watch out: another scheduled run may start at 08:55 UTC: this start mark claims the fix; fetch before every commit
+- For the user: approve or stop P14 (`docs/proposals/P14 Plan.md`)
+
+## 2026-12-25 08:15 · handoff: P13 cloud tasks done, PR #26 needs-review · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): every cloud task done; the rest needs the PC.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs (eb626df) ✅ P13-F5-T1 Space Needle (307e7c7) ✅ P14 plan proposal (cc71b6c, cards Z0 to Z5) ✅ inbox 2026-12-24 18:22 done; task board 139/150. Stopped: every remaining task needs the PC or a card
+- Branch: claude/p13-plan · PR: #26 needs-review (labelled 08:15 UTC) · Base: main@205d81f
+- Verified: cc71b6c · `npm run verify` unit 673/673, e2e 73/74 (`fps.spec`, PC-only) · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · browser acceptance not run (PC)
+- Review: needs-review (PR #26, P13 F0 to F5-T1)
+- Next: PC: review PR #26 (skill `review-code`); P13-F4-T3 facade pictures from 3 places and Space Needle pictures at noon, dusk, night (`npm run playtest:browser`, before = main, after = this branch); P13-F5-T2 playtest and phase review. Cloud: fix review findings when PR #26 is `needs-fixes`; merge on `reviewed`, or on green when `needs-review` is older than 60 minutes (then `review-pending`)
+- Blocked: P13-F4-T3, P13-F5-T2 need the PC (scenery cache); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: facades and the Needle are unseen in the cloud (no scenery cache: buildings and landmarks are not drawn with `tiles=off`); e2e in the cloud needs `PLAYWRIGHT_BROWSERS_PATH` symlinks (memory); fetch before every commit
+- For the user: look at the P13 pictures when the PC has made them, then answer card Z0 in `docs/proposals/P14 Plan.md` (more zones, or stop; recommendation: fix the slice first if the pictures show gaps, else more zones)
+
+## 2026-12-25 07:36 · P13-F5-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): every cloud task of P13 done; F4-T3 pictures and the F5-T2 review need the PC.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs (eb626df) ✅ P13-F5-T1 Space Needle: curved legs, halo, window mullions, lifts; 6,008 triangles (was 1,088), 10 draw calls (was 20), same height and place; task board 139/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/landmarks.test.ts` 5/5 (unchanged) · `tests/unit/space-needle.test.ts` 4/4 · landmark, parts and boundary tests 56/56 · `npx tsc --noEmit` clean · `npm run verify:logic` 661/661 at da2edce
+- Review: n.a.
+- Next: on the PC: P13-F4-T3 facade pictures from 3 places (`npm run playtest:browser`), the Space Needle pictures at noon, dusk and night (before = main, after = this branch), then P13-F5-T2 playtest and phase review by another vendor; in the cloud: full `npm run verify` and acceptance once more, then label PR #26 `needs-review`
+- Blocked: P13-F4-T3 and P13-F5-T2 need the PC (scenery cache: buildings and landmarks are not drawn with `tiles=off`); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: landmarks are a layer of the open-data scenery, so headless cloud pictures show no Needle; fetch before every commit
+- For the user: nothing to decide. P13 waits for the PC: facade and Space Needle pictures, then the review
+
+## 2026-12-25 07:31 · in progress P13-F5-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F5 Space Needle that also looks right from its foot.
+- Status: in progress P13-F5-T1. Steps: [ ] `parts.ts` add only: `mergeByColor` on a compound model (one mesh per colour) [ ] `spaceNeedleParts`: curved legs, ties between paired legs, window mullions, halo ring, lift rails and cabins; same height (184 m) and place [ ] triangle count test (at most 15,000) [ ] `tests/unit/landmarks.test.ts` unchanged and green [ ] pictures at noon, dusk, night if headless allows
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: eb626df · `npx vitest run tests/unit/facades.test.ts` 21/21
+- Review: n.a.
+- Next: P13-F5-T1 as above; then P13-F5-T2 needs the PC review
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 07:29 · P13-F4-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 done in the cloud (F4-T3 pictures need the PC); F5 Space Needle next.
+- Status: ✅ P13-F4-T1 facades (da2edce) ✅ P13-F4-T2 gable roofs on convex 4-corner buildings up to 12 m, within 600 m (`facades.ts`); task board 138/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts` 21/21 · scenery and boundary unit tests (25 files) 163/163 · `npm run verify:logic` 661/661 at da2edce · `npx tsc --noEmit` clean
+- Review: n.a.
+- Next: P13-F5-T1 Space Needle: more and finer parts in `src/games/rainier-drive/landmarks.ts` (curved legs, window ring, lifts), same height and place, at most 15,000 triangles; check `npx vitest run tests/unit/landmarks.test.ts`
+- Blocked: P13-F4-T3 needs the PC (facade pictures, building data); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: every landmark part is its own mesh (one draw call each): more Needle parts means more draw calls unless parts of one colour are merged; fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 07:44 · in progress P13-F4-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 gable roofs.
+- Status: in progress P13-F4-T2. Steps: [ ] `gableRing` + gable in `facades.ts` (4 convex corners, at most 12 m, ridge over the shorter walls' middles, 30 degrees, at most 4 m) [ ] `tests/unit/facades.test.ts`: only those get one; roof covers the footprint, no gaps [ ] unit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: da2edce · `npm run verify:logic` 661/661
+- Review: n.a.
+- Next: P13-F4-T2 as above; then P13-F5-T1 Space Needle
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 07:40 · P13-F4-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades and roofs.
+- Status: ✅ P13-F4-T1 facades: 4 styles (glass, brick, wood, warehouse) by kind, height and id; shop fronts, window skin per floor, roof edge, a door; at most 0.3 m in front of the wall; 200 m squares within 600 m built in 4 ms slices (`src/engine/scenery/facades.ts`, `open-data.ts`); task board 137/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npm run verify:logic` 661/661 · `npx vitest run tests/unit/facades.test.ts` 13/13 · `npx playwright test tests/e2e/city.spec.ts` 5/5 (with `PLAYWRIGHT_BROWSERS_PATH` symlinks, see memory) · acceptance not run (no shared code path changed outside scenery)
+- Review: n.a.
+- Next: P13-F4-T2 gable roofs: 4 corners (convex), at most 12 m, in `facades.ts`; check `npx vitest run tests/unit/facades.test.ts` (only those get a gable; the roof covers the whole footprint, no gaps)
+- Blocked: P13-F4-T3 needs the PC (pictures from 3 places, building data); P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data: facades are tested on hand-made footprints and a synthetic cell only; the full unit run takes about 16 min here; fetch before every commit
+- For the user: nothing to decide. Facades need the PC's scenery cache to be seen; say so if a style looks wrong in the P13-F4-T3 pictures
+
+## 2026-12-25 07:08 · WIP P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.
+- Status: in progress P13-F4-T1. Steps: [x] `src/engine/scenery/facades.ts` (pure parts, builder in slices, layer) [x] `buildings.ts` add only (export `FLOOR_H`, `orientRing`) [x] `open-data.ts`: facade squares of 200 m within 600 m, 4 ms a frame; ground height kept per building [x] `tests/unit/facades.test.ts` 13/13 [ ] full unit run [ ] e2e city
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/facades.test.ts tests/unit/buildings.test.ts tests/unit/boundaries.test.ts` 18/18 · `npx tsc --noEmit` clean · full unit run started
+- Review: n.a.
+- Next: finish the P13-F4-T1 checks (`npm run verify:logic`, `npx playwright test tests/e2e/city.spec.ts`), mark it done; then P13-F4-T2 gable roofs
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data: the layer is tested with a synthetic 1 km cell only, the look is unseen until the PC pictures (P13-F4-T3)
+- For the user: nothing to decide
+
+## 2026-12-25 07:00 · in progress P13-F4-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 06:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F4 facades.
+- Status: in progress P13-F4-T1. Steps: [ ] `src/engine/scenery/facades.ts` (pure): 4 styles by kind, height, id; bands round the outer ring (shop front, window skin, roof edge) at most 0.3 m deep, a door box [ ] `buildings.ts` add only (export `FLOOR_H`, `orientRing`) [ ] `open-data.ts`: facades of buildings in 200 m tiles within 600 m, built in slices of a few ms per frame [ ] `tests/unit/facades.test.ts` (8 footprints, no gaps, faces outwards, cell time, slice time) [ ] unit, e2e city
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 2fcceca · `npm run verify:logic` 648/648 (previous run)
+- Review: n.a.
+- Next: P13-F4-T1 as above, then P13-F4-T2 gable roofs
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the cloud has no building data (scenery cache is on the PC): facades are tested on hand-made footprints only; fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 06:33 · handoff: P13-F3-T1 and F3-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F0 to F3 done; F4 facades next.
+- Status: ✅ P13-F3-T1 parked cars (d93645a) ✅ P13-F3-T2 NPCs keep 0.4 m from parked cars, pull over only as far as that allows, stop before one in their lane; old recordings without `parked` replay with none (`TrafficAround.kerb` in `vehicles.ts`, city scene); task board 136/150. Run stopped near its 2-hour limit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npm run verify:logic` 648/648 · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 (P2 lap, P4 unchanged) · `npx playwright test tests/e2e/city.spec.ts` 5/5 · `tests/unit/parked.test.ts` 4/4, `parked-traffic.test.ts` 2/2 · full e2e and browser acceptance not run
+- Review: n.a.
+- Next: P13-F4-T1 facades (tier hard): `src/engine/scenery/facades.ts` (new), `buildings.ts` add only (`appendBuilding`, `FLOOR_H` 3.2): 4 styles by kind, height and id within 600 m, parts at most 0.3 m in front of the wall; check `npx vitest run tests/unit/facades.test.ts` (8 hand-made footprints: hole, concave, 3 corners, thin; no gaps, faces outwards; cell build time at most 2x today)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: with the player on the middle line of a 14 m street NPCs do not pull over at all (offset 3.36 m > 2.4 m), so only a player in the oncoming lane tests the limit; the full unit run takes about 20 min and acceptance headless about 12 to 15 min here; fetch before every commit
+- For the user: nothing to decide. Town streets of 14 m or more now have parked cars that stop your car; NPCs keep clear of them. Say so if there are too many or too few (now about 60 % of the places)
+
+## 2026-12-25 05:56 · WIP P13-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 traffic beside parked cars.
+- Status: in progress P13-F3-T2. Steps: [x] `TrafficAround.kerb` in `vehicles.ts` [x] city scene passes the parked cars [x] `tests/unit/parked-traffic.test.ts` 2/2 [ ] full unit run [ ] acceptance headless (P2 lap, P4)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/parked-traffic.test.ts` 2/2 · full unit and acceptance running
+- Review: n.a.
+- Next: finish the P13-F3-T2 checks (`npm run verify:logic`, `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2`), then mark it done; then P13-F4-T1 facades
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: tasks.json and the board already say P13-F3-T2 passes; if the full checks are red, set it back
+- For the user: nothing to decide
+
+## 2026-12-25 05:49 · in progress P13-F3-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 traffic beside parked cars.
+- Status: in progress P13-F3-T2. Steps: [ ] `TrafficAround.kerb` in `vehicles.ts` (add only): pull over at most to 0.4 m of a parked car, stop where the own box would touch one [ ] city scene passes the parked cars [ ] `tests/unit/parked-traffic.test.ts` [ ] unit, acceptance (P2 lap, P4)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: d93645a · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · unit 646/646 (boundaries fixed)
+- Review: n.a.
+- Next: P13-F3-T2, then P13-F4-T1 facades
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the full unit run takes about 20 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 05:47 · P13-F3-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.
+- Status: ✅ P13-F3-T1: `src/engine/traffic/parked.ts` (new) puts parked cars every 6.5 m in the parking strips of `crossSection`, 10 m past each street end, 60 % taken by seed; city scene: town streets only, nearest 40 drawn by the traffic mesh (no lamps), a second pool of 12 boxes makes them solid; traffic snapshot field `parked` (absent = none, old recordings); task board 135/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/parked.test.ts` 4/4 · `npm run verify:logic` 645/646 then the one red (boundaries: import via `scenery/index`) fixed and green · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · `npx playwright test tests/e2e/city.spec.ts` 5/5
+- Review: n.a.
+- Next: P13-F3-T2 traffic beside parked cars: `TrafficAround.kerb` in `vehicles.ts` (pull-over limit, stop before touching), city scene passes it; test `tests/unit/parked-traffic.test.ts` (drafted, not committed)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: NPCs do not yet know of parked cars (T2): one pulled over for the player can drive through one; the full unit run takes about 20 min and acceptance headless about 15 min here
+- For the user: nothing to decide. Town streets of 14 m or more now have parked cars (NPC shapes); say so if there are too many or too few
+
+## 2026-12-25 05:12 · in progress P13-F3-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 04:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F3 parked cars.
+- Status: in progress P13-F3-T1. Steps: [ ] `src/engine/traffic/parked.ts` (places from `crossSection`, 6.5 m, 10 m clear, 60 % by seed, as NpcVehicle) [ ] `tests/unit/parked.test.ts` (100 hits at 25 m/s, same seed same cars, autopilot line free) [ ] city-scene: draw with the traffic mesh, 12-box pool, snapshot flag so old recordings run without them [ ] checks
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: f913fae · `npm run verify:logic` 642/642 (previous run)
+- Review: n.a.
+- Next: P13-F3-T1 parked cars, then P13-F3-T2
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the full unit run takes about 17 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide
+
+## 2026-12-25 04:46 · handoff: P13-F2-T1 and F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F0 to F2 done; F3 parked cars next.
+- Status: ✅ P13-F2-T1 street trees (5b42bc6) ✅ P13-F2-T2 street furniture (ab5b446); task board 134/150. Run stopped at its 2-hour limit
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: ab5b446 · `npm run verify:logic` 642/642 · `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` 88/88 · `npx playwright test tests/e2e/city.spec.ts` 5/5 · full e2e and browser acceptance not run (last full e2e by the 01:55 run: 73/74, `fps.spec` PC-only)
+- Review: n.a.
+- Next: P13-F3-T1 parked cars (tier hard): `src/engine/traffic/parked.ts`, places from `crossSection` in `road-paint.ts` (6.5 m each, 10 m clear at both ends, about 60 % taken by seed), drawn with `traffic-mesh.ts`, a pool of 12 boxes; check `npx vitest run tests/unit/parked.test.ts`
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene (street trees know only the landmarks); the full unit run takes about 17 min and acceptance headless about 15 min here; fetch before every commit
+- For the user: nothing to decide. City streets now have trees, benches, bins, hydrants and bus stops (simple boxes for now); say so if they look wrong
+
+## 2026-12-25 04:15 · P13-F2-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees and furniture done; F3 parked cars next.
+- Status: ✅ P13-F2-T1 (5b42bc6) ✅ P13-F2-T2: benches, bins, hydrants and bus stops 2.2 to 2.6 m from the road on town sidewalks, none within 10 m of a junction, not solid, 4 draw calls (`street-furniture.ts`, city-scene); task board 134/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts` 10/10 · city-land, forest-above, high-up, city-scene 19/19 · `npx playwright test tests/e2e/city.spec.ts` 5/5 · full unit run and acceptance headless of this tree not run (the last full unit run, before F2-T2 and the tree mesh-order fix, was 638/639)
+- Review: n.a.
+- Next: 1. full `npm run verify:logic` and `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` of this tree. 2. P13-F3-T1 parked cars (tier hard; `crossSection` in `road-paint.ts` says where the parking strips are)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene (street trees know only the landmarks); two runs on this lane at once today: fetch before every commit
+- For the user: nothing to decide. City streets now have trees, benches, bins, hydrants and bus stops (simple boxes for now); say so if they look wrong
+
+## 2026-12-25 04:10 · P13-F2-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees after F1 paint.
+- Status: ✅ P13-F2-T1: `street-furniture.ts` (new) puts rows of maple, oak and cherry 3.2 m behind the road edge of town streets, every 12 m, none within 15 m of a road sign or by a landmark; `trees.ts` (add only) draws the three kinds, one mesh each; city-scene feeds forest and street trees to the one tree layer; task board 133/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/street-furniture.test.ts tests/unit/trees.test.ts` 11/11 · tree-layer tests (city-land, forest-above, high-up) 24/24 · unit 638/639 before the mesh-order fix (red: city-land, fixed and rerun) · `npx playwright test tests/e2e/city.spec.ts` 5/5
+- Review: n.a.
+- Next: P13-F2-T2 street furniture (benches, bins, hydrants, bus stops; `street-furniture.ts`); full unit run and acceptance headless of this tree not yet run
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: real building footprints are not queryable in the city scene; the 1 m building rule only knows the landmarks until they are (decisions.md); two runs on this lane at once today: fetch before every commit
+- For the user: nothing to decide. City streets now have rows of trees; say so if they look too dense
+
+## 2026-12-25 03:47 · handoff: acceptance of the final tree green · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): faster start, then F1 paint.
+- Status: in progress P13-F2-T1 by the 02:55 UTC run (its entry below; it read inbox 03:08). This run (01:55): ✅ P13-F0-T1, P13-F1-T1, P13-F1-T2 done; task board 132/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 853fe27 · `npx vitest run tests/acceptance` 88/88 · unit 631/632 at 1449b2b (red: `playtest-scenarios` "missing bridge" timed out under 2-worker load; 78 s alone, green) · e2e 73/74 (red: `fps.spec`, PC-only)
+- Review: n.a.
+- Next: the 02:55 UTC run finishes P13-F2-T1 (street trees); a new run takes the task after it only once that run's newest entry is not in progress
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit, inbox entry of 03:08; paint flicker at 5, 50 and 200 m is not checked in pictures (PC GPU)
+- For the user: nothing to decide. Roads load 2 km ahead instead of 4 km; the yellow line breaks for about 9 m at driveway and alley nodes. Say so if either looks wrong when you drive
+## 2026-12-25 03:47 · in progress P13-F2-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): F2 street trees after F1 paint.
+- Status: in progress P13-F2-T1: ⬜ three city tree kinds in `trees.ts` (add only) ⬜ `street-furniture.ts` places them behind the sidewalk wall every 12 m ⬜ `tests/unit/street-furniture.test.ts` ⬜ `trees.test.ts` unchanged and green. The 02:55 run's own copy of F0-T1 and F1-T1 was dropped (the 01:55 run had them in 8c78ac7 and b811324)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 853fe27 by the 01:55 run (see its entry); full acceptance headless of 853fe27 was started by that run at 03:35, result not seen here
+- Review: n.a.
+- Next: P13-F2-T1 street trees, then P13-F2-T2 furniture
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: fetch before every commit (two runs on this lane at once today)
+- For the user: nothing to decide
+
+## 2026-12-25 03:40 · handoff: P13-F0-T1, F1-T1, F1-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail (approved, S1 to S8 = A): faster start, then F1 paint.
+- Status: ✅ P13-F0-T1 (8c78ac7) ✅ P13-F1-T1 (b811324) ✅ P13-F1-T2 (1449b2b, 7875bb8) ✅ this commit: the roll damping asks for contacts only while the car rolls faster than 0.5 rad/s (a query every tick made the long `playtest-scenarios` drive 5 % slower: 80 → 78 s alone, 77 s without the damping); task board 132/150
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit · `npx vitest run tests/unit/car-roll.test.ts tests/unit/sidewalk.test.ts` 5/5 · `npx vitest run tests/acceptance/P7` 3/3 · full acceptance headless of this tree started at 03:35, result in the next entry or not run (the one before, 8c78ac7: 88/88)
+- Review: n.a.
+- Next: 1. if the next entry has no acceptance result: `npx vitest run tests/acceptance --testTimeout=600000 --maxWorkers=2` (about 15 min). 2. P13-F2-T1 street trees. 3. PR #26 stays a draft until P13 F1 to F3 are in, or label it `needs-review` now (lane holds F0 and F1 = feature done)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit, inbox entry of 03:08; `playtest-scenarios.test.ts` "missing bridge" times out at 120 s when another heavy file runs beside it (78 s alone); paint flicker at 5, 50 and 200 m is not checked in pictures
+- For the user: nothing to decide. Roads load 2 km ahead instead of 4 km (faster start under the locked tests); the yellow line breaks for about 9 m at driveway and alley nodes. Say so if either looks wrong when you drive
+
+## 2026-12-25 03:35 · P13-F1-T2 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: ✅ P13-F1-T2: crosswalks (bars 0.5 m, band 3 m deep) and stop lines at town junctions of 3 or more streets on street ends over 25 m, none overlapping, none in a junction, no lane paint on them; in the white mesh (still 2 draw calls) · next: P13-F2-T1 street trees
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 1449b2b + this commit's tests · `npx vitest run tests/unit/road-paint.test.ts` 7/7 · `npx vitest run tests/unit` 631/632 (red: `playtest-scenarios.test.ts` "missing bridge" timed out at 120 s under 2 workers; 78 s alone, green) · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only)
+- Review: n.a.
+- Next: P13-F2-T1 street trees (3 city kinds behind the sidewalk wall, every 12 m)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: flicker of the paint at 5, 50 and 200 m is not checked in pictures (needs the PC GPU); two scheduled runs were on this lane at once (01:55 and 02:55 UTC), see inbox 03:08
+- For the user: nothing to decide
+
+## 2026-12-25 03:10 · WIP P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: in progress P13-F1-T2: ✅ `crossingsIn`, `crossingAt`, `quadsOverlap`, `quadMesh` in `road-paint.ts` (towns = `curbed` and not a hard edge; junctions of 3 or more streets; street ends over 25 m; a band 3 m deep 0.5 m past the junction, bars 0.5 m, stop line 0.5 m behind it over the lanes coming in; lane paint starts 0.5 m behind the stop line; a crosswalk that overlaps an earlier one, or bends back into the junction, is left out) ✅ drawn in the white mesh ✅ `tests/unit/road-paint.test.ts` 7/7 ✅ screenshot at the start shows them ⬜ full unit run ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: tsc green; `npx vitest run tests/unit/road-paint.test.ts` 7/7
+- Review: n.a.
+- Next: full unit run and e2e, then P13-F1-T2 done; then P13-F2-T1 street trees
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; inbox entry of 03:08. "No flicker at 5, 50, 200 m" is not checked in pictures yet
+- For the user: nothing yet
+
+## 2026-12-25 03:07 · in progress P13-F1-T2 · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: crosswalks and stop lines.
+- Status: in progress P13-F1-T2: ⬜ crosswalk bands and stop lines in `road-paint.ts` (towns only, junctions of 3 or more streets, street ends over 25 m; lane paint starts behind the stop line) ⬜ no two crosswalks overlap (test) ⬜ drawn in the white mesh ⬜ checks
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: P13-F1-T1 (b811324): unit 631/631, acceptance headless 88/88, e2e 73/74 (`fps.spec`, PC-only)
+- Review: n.a.
+- Next: finish P13-F1-T2, then P13-F2-T1 street trees
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; inbox entry of 03:08
+- For the user: nothing yet
+
+## 2026-12-25 03:10 · P13-F1-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, F1 paint: centre, lane and parking lines on every road.
+- Status: ✅ P13-F1-T1: one cross-section rule per street (`crossSection` in `src/engine/scenery/road-paint.ts`, for F3 too), yellow centre line on two-way roads, dashed white lane lines, white parking lines, paint stops before junctions; drawn as 2 meshes for the 3 x 3 squares round the car (`road-paint-layer.ts`, `city-scene.ts`); `tests/unit/road-paint.test.ts` 6/6 · next: P13-F1-T2 crosswalks and stop lines
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: same tree as the P13-F0-T1 commit plus nothing else · `npx vitest run tests/unit` 631/631 (one rerun alone) · `npx vitest run tests/acceptance` 88/88 · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only) · a screenshot at the start shows the paint
+- Review: n.a.
+- Next: P13-F1-T2 crosswalks and stop lines (only in towns, 3 or more streets, street ends over 25 m; town rule = `curbed` in `sidewalk.ts`)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: two scheduled runs were on this lane at once (01:55 and 02:55 UTC): fetch before every commit; see the open inbox entry of 03:08. The yellow line breaks for about 9 m at driveway and alley nodes (junction trim); draw time on the PC GPU not measured
+- For the user: nothing to decide. If the breaks of the yellow line at driveways look wrong when you drive, say so
+
+## 2026-12-25 03:05 · P13-F0-T1 done · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: ✅ P13-F0-T1: 1 km squares (start 7.4 → 6.1 s here) and a fix for the P7 tip-over they exposed: a pinch between two NPC boxes set the car rolling at 1.7 rad/s; a car touching an NPC box (and 1 s after) now has roll above 0.5 rad/s damped (`car.ts`, `tests/unit/car-roll.test.ts`, red without the fix) · next: P13-F1-T1 road paint (built, in the next commit)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: this commit's tree · `npx vitest run tests/unit` 630/631 + the one that timed out under load green alone (631) · `npx vitest run tests/acceptance` 88/88 · `npx playwright test tests/e2e` 73/74 (red: `fps.spec`, PC-only) · browser acceptance not run
+- Review: n.a.
+- Next: P13-F1-T1 road paint, then P13-F1-T2 crosswalks and stop lines
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the roll damping acts only beside NPC boxes (sidewalk bumps must keep slowing the car, `sidewalk.test.ts`); `playtest-scenarios.test.ts` can time out (120 s) when something else runs at the same time; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing to decide. Roads load 2 km ahead instead of 4 km (the price of the faster start under the locked tests); if that looks short when you drive, say so
+## 2026-12-25 03:00 · in progress P13-F0-T1: full checks of the roll limiter · Claude Code (Opus 5.5) on Cloud (scheduled run 02:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (9060b91) ✅ roll limiter in `car.ts` (711fdaf), P7 acceptance 3/3 ⬜ full unit run (running now) ⬜ acceptance headless P0 to P9 ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 711fdaf · tsc green; P7 acceptance 3/3; full runs running in this session
+- Review: n.a.
+- Next: finish the full unit run, acceptance headless and e2e; then P13-F0-T1 done (tick the board), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the 02:55 run is doing these checks; a run starting before 05:00 UTC should not redo them
+- For the user: nothing to decide
+
+## 2026-12-25 02:15 · WIP P13-F0-T1: roll limiter for the P7 tip-over · Claude Code (Opus 5.5) on Cloud (scheduled run 01:55 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (9060b91) ✅ cause of the red P7 drive: a pinch between NPC boxes 423 (stopped pickup) and 425 (turning SUV) at x 362, z -7888 set the car rolling at 1.7 rad/s; taking either box away, or a roll limiter switched on at tick 25,600, keeps it upright (0.86) ✅ `ROLL_FREE` 0.5 rad/s, `ROLL_DAMPING` 20/s in `car.ts`, new `tests/unit/car-roll.test.ts` (red without the fix) ✅ `npx vitest run tests/acceptance/P7` 3/3 ⬜ full unit run ⬜ acceptance headless P0 to P9 ⬜ e2e
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: tsc green; `tests/unit/car-roll.test.ts` green; P7 acceptance 3/3; full runs not yet
+- Review: n.a.
+- Next: full unit run, acceptance headless, e2e; then P13-F0-T1 done (tick the board), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the roll limiter changes car physics wherever a car on the ground rolls faster than 0.5 rad/s (kerb hits, landings); recordings that depend on exact physics may replay differently; the full unit run takes about 20 minutes here
+- For the user: nothing to decide
+
+## 2026-12-24 19:50 · handoff: P13-F0-T1 built, one locked drive red · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ 1 km squares (`REGION_M`, `DEFAULT_CHUNK_SIZE`), start median 7.4 → 6.1 s here ✅ unit 624/624 ✅ e2e 73/74 (red `fps.spec`, PC-only) ✅ acceptance in the browser 21/23 (red: the two PC-only P2 tests) ❌ acceptance headless 87/88: `tests/acceptance/P7/wa.acceptance.test.ts` "Seattle -> Bellingham" tips over (upright 0.29 at tick 25,711, Aurora Avenue North, x 361.6, z -7893.6, 6.6 m/s)
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: 9060b91 (code) · `npm run verify:logic` green · `npx playwright test tests/e2e` 73/74 · `npx vitest run tests/acceptance` 87/88 red
+- Review: n.a.
+- Next: 1. Find why the P7 drive tips over with 1 km squares (notes of P13-F0-T1 in `tasks.json`: compare with 2 km at that tick, NPC cars near it, the median of Aurora); fix the cause, never the test. 2. Rerun acceptance headless; then P13-F0-T1 is done (tick the board). 3. P13-F1-T1 paint (its notes hold a plan)
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the locked P6 and P7 tests want fewer than 40 loaded squares, so the load window stays 2 squares (2 km of road ahead instead of 4 km); the full unit run takes about 20 minutes and acceptance headless about 15 here; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing to decide. Roads now load 2 km ahead instead of 4 km (the price of the faster start under the locked tests); if that looks short when you drive, say so
+
+## 2026-12-24 19:05 · WIP P13-F0-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ `REGION_M` and `DEFAULT_CHUNK_SIZE` 1,000 (start median 7.4 → 6.1 s here; a 6,000-tick city drive 13.4 → 9.4 s) ✅ the 7 unit tests that used one 2 km square keep it (`regionSquare`, a `regionSize` build option for tests) ⬜ full unit run ⬜ e2e ⬜ acceptance P0 to P9
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: changed tests one by one green; `tsc` green; full run not yet
+- Review: n.a.
+- Next: full `npm run verify`, then acceptance P0 to P9, then P13-F1-T1
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the locked P6 and P7 tests want fewer than 40 loaded squares, so the load window stays 2 squares (now 2 km instead of 4 km); Playwright needs the symlink folder of `memory.md`
+- For the user: nothing yet
+
+## 2026-12-24 18:45 · in progress P13-F0-T1 · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail, card S8 = A: the city starts faster with road squares of 1 km.
+- Status: in progress P13-F0-T1: ✅ `REGION_M` and `DEFAULT_CHUNK_SIZE` 1,000 (start median 7.4 → 6.1 s here) ⬜ unit tests ⬜ e2e ⬜ acceptance P0 to P9 ⬜ docs and decisions
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: not yet
+- Review: n.a.
+- Next: finish P13-F0-T1, then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC; P12-F5-T1 waits for card G5; P10-F1, P10-F10-T6, P10-F12, road data need the PC
+- Watch out: the locked P6 and P7 tests want fewer than 40 loaded squares, so the load window stays 2 squares (now 2 km instead of 4 km); Playwright needs the symlink folder of `memory.md`
+- For the user: nothing yet
+
+## 2026-12-24 18:30 · P13 tasks written · Claude Code (Opus 5.5) on Cloud (scheduled run 00:14 UTC)
+
+- Goal: P13 street detail (approved 2026-12-24, cards S1 to S8 = A): turn the plan into tasks.
+- Status: ✅ 12 P13 tasks in `docs/Tasks.md` section 16 and `tasks.json`; task board 129/150 · next: in progress P13-F0-T1
+- Branch: claude/p13-plan · PR: #26 draft · Base: main@205d81f
+- Verified: docs only, no check needed
+- Review: n.a.
+- Next: P13-F0-T1 (road squares of 1 km, card S8), then P13-F1-T1 paint
+- Blocked: P13-F4-T3 needs the PC (building data); P12-F5-T1 (wingsuit, card G5) waits for the user; P10-F1, P10-F10-T6, P10-F12 and the road data of inbox 02:54 need the PC
+- Watch out: both acceptance runs together take about 21 minutes here; Playwright needs the symlink folder of `memory.md`
+- For the user: nothing new; G5 (how flying feels) is still open
 ## 2026-12-31 21:25 · handoff: Fix #27 round 3 P2 done, origin/main merged, verify green, PR #27 needs-review · Gemini on PC (RTX 3080)
 
 - Goal: finish PR #27 review round 3 (`reports/review/Codex Review PR27 2026-12-29 Round 3.md`), merge `origin/main`, pass full `npm run verify`, mark report and inbox, push, and relabel PR #27 `needs-review`.

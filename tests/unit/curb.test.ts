@@ -10,6 +10,7 @@ import type { Corridor, LoopHeightsJson, LoopRoadsJson, RoadGraph } from '../../
 import { cityWorld } from '../../src/games/rainier-drive';
 import { carPhysics } from '../../src/games/rainier-drive/car-physics';
 import { CURB_M, SIDEWALK, SIDEWALK_M } from '../../src/games/rainier-drive/sidewalk';
+import { regionSquare } from './region-square';
 
 const ORIGIN = { lat: 47.6205, lon: -122.3493 };
 const enu = createEnu(ORIGIN);
@@ -132,7 +133,7 @@ describe('curb', () => {
 
   it('300 hits at 25 m/s on the walls behind downtown sidewalks: the curb does not trip the car', async () => {
     const { corridor } = cityWorld();
-    const r = corridor.region!(0, 0)!, W = r.walls;
+    const r = regionSquare(corridor), W = r.walls;
     physics = await createPhysicsWorld();
     physics.addStaticTrimesh(r.positions, r.indices);
     physics.addStaticBoxes(r.boxes, { friction: 0 });
@@ -165,7 +166,7 @@ describe('curb', () => {
   it('downtown: the road mesh is the same to the bit, and no curb stands on a road', () => {
     const { graph, corridor } = cityWorld();
     const plain = buildCorridor(graph, { spawnY: 0.6, layered: true });
-    const m = corridor.region!(0, 0)!, base = plain.region!(0, 0)!;
+    const m = regionSquare(corridor), base = regionSquare(plain);
     expect(m.roadIndices).toBe(base.indices.length);
     for (let k = 0; k < base.indices.length; k++) {
       for (let a = 0; a < 3; a++) if (m.positions[m.indices[k] * 3 + a] !== base.positions[base.indices[k] * 3 + a]) expect.fail(`road vertex ${k} moved`);

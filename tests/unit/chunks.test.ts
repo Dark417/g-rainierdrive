@@ -102,7 +102,7 @@ describe('engine/world/chunks (P6-2)', () => {
   it('a lazily built chunk index keeps ReadonlyMap behaviour: has, size and iteration agree (review PR12 round 2)', () => {
     let builds = 0;
     const fake = {
-      regionSize: 2_000,
+      regionSize: 1_000,
       regionKeys: () => [[0, 0], [1, 0], [5, 5]] as [number, number][],
       region: (cx: number, cz: number) => {
         builds++;

@@ -6,7 +6,7 @@ import { createPhysicsWorld, type PhysicsWorld, type Vec3 } from '../../src/engi
 import { game } from '../../src/games/rainier-drive';
 
 const NONE: ControlInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
-const WARMUP = 600; // ticks of traffic before the recording starts, so its traffic differs from a fresh scene's
+const WARMUP = 1200; // ticks of traffic before the recording starts, so its traffic differs from a fresh scene's (at 600 the drive met no NPC car once NPCs kept to the painted lanes, Fix #26)
 const TICKS = 2400;
 /** Fixed input script: throttle with a slow weave, a brake now and then. */
 const script = (t: number): ControlInput => ({

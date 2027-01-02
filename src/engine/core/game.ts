@@ -16,6 +16,8 @@ export interface EngineContext {
   tilesOff?: boolean;
   /** Height of the land (world metres) where the caller knows it: headless flights (P12). Before the scenery's own height. */
   landHeight?(x: number, z: number): number | null;
+  /** No moving NPC cars or pedestrians (parked cars stay): tests that drive a route through traffic-free streets. */
+  trafficOff?: boolean;
 }
 
 /** One entry of data/cars.json "cars". Display only; physics is the single shared CarPhysicsSpec. */
@@ -100,6 +102,10 @@ export interface Scene {
   restoreTraffic?(s: unknown): void;
   /** The first problem that would stop `restoreTraffic(s)`, or null; checked before a replay moves anything. */
   checkTraffic?(s: unknown): string | null;
+  /** A replay of a recording without a traffic snapshot starts: what such a recording cannot have had is off until `endReplay` (parked cars, P13). */
+  replayWithoutTraffic?(): void;
+  /** A replay ended (or failed): what `restoreTraffic` switched off for an old recording comes back (parked cars, P13). */
+  endReplay?(): void;
   step(input: ControlInput): void;
   /** Re-reads everything derived from the active vehicle's place (road name, drawn car) after it was moved without a step. */
   refresh?(): void;

@@ -43,7 +43,8 @@ const PALETTE = [
 ];
 
 const BURY_M = 2;
-const FLOOR_H = 3.2;
+/** Height of one floor (m); the window texture and the facades (P13-F4) repeat per floor. */
+export const FLOOR_H = 3.2;
 const WIN_W = 3.0;
 
 /** Default height (m) when OSM height is missing (Tasks P2-7/P2-9). */
@@ -65,7 +66,8 @@ function ringSignedArea(r: number[]): number {
   return a / 2;
 }
 
-function orientRing(r: number[], positive: boolean): number[] {
+/** The ring with positive signed area (`positive`) or negative; the input when it already is. */
+export function orientRing(r: number[], positive: boolean): number[] {
   const area = ringSignedArea(r);
   if ((positive && area >= 0) || (!positive && area <= 0)) return r;
   const out = new Array<number>(r.length);

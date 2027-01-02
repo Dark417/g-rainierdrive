@@ -3,7 +3,127 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-31 21:35 · from PC review job (Codex) · open
+## 2027-01-02 00:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-02 Round 11.md`, 0 P1, 1 P2.
+
+- 1 (P2): a pre-P13 replay turns the parked cars off but NPCs that spawn or change road still use the new `crossSection` lanes (14 m two-way: old offset 3.36 m), so the replay can end elsewhere. Keep the old lane choice and offset while an old recording plays. `src/engine/traffic/vehicles.ts:133-135`
+- Verify it (a red test first: an old recording with a road change and a close pass ends where it was recorded), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 22:35 · from PC review job (Codex) · done c13796c
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 10.md`, 0 P1, 1 P2.
+
+- 1 (P2): `exitSpot` is given only the moving NPCs, not the parked cars; next to a parking strip `E` can put the player inside a parked car on the preferred left side while the right is free. Pass `parkedAround` to `exitSpot` too. `src/games/rainier-drive/city-scene.ts:800`
+- Verify it (a red test first: left side taken by a parked car, right side free → the player gets out on the right), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 20:40 · from PC review job (Codex) · done 91bcf81
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 9.md`, 1 P1, 0 P2.
+
+- 1 (P1): the replay check validates `parked.colliders` but not `parked.at`; `at.x = "Infinity"` makes the cell loop in `parked.ts:130` never advance, so the replay hangs. Reject non-finite and far-off-map coordinates before moving the player; a missing or `null` value stays allowed. `src/engine/traffic/index.ts:88`
+- Verify it (a red test first: a recording with `parked.at.x = "Infinity"` is refused, no hang), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 18:50 · from PC review job (Codex) · done 45b83c6
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 8.md`, 0 P1, 1 P2.
+
+- 1 (P2): `crossingsIn` filters overlapping crosswalks per square on its own; with a chain A-B-C across a square edge, B's square keeps A and drops B, C's square keeps B and drops C, so B and C (and their stop lines) vanish. Filter each whole overlap group once, then emit by owning square. `src/engine/scenery/road-paint.ts:343-346`
+- Verify it (a red test first: a chain of overlaps across a square edge), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 16:35 · from PC review job (Codex) · done 5f84c87, 993fd77
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 7.md`, 0 P1, 1 P2, 1 P3.
+
+- 1 (P2): the road paint meshes cast shadows (no `userData.__noCastShadow`), giving offset dark stripes in low sun and adding 9 squares of paint to the shadow pass. Set `__noCastShadow` on both meshes before `view.attach()`. `src/engine/scenery/road-paint-layer.ts:30-33`
+- 2 (P3): `RoadPaintLayer` has no `dispose()`; its last two geometries and two materials leak when the city scene is destroyed. Add `dispose()` and call it from `city-scene.ts` `dispose()`. `src/engine/scenery/road-paint-layer.ts:97-99`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 08:15 · from PC review job (Codex) · done fe7ce1f
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 6.md`, 0 P1, 1 P2.
+
+- 1 (P2): a replay without a `traffic` snapshot never calls `restoreTraffic()`, so `parkedOn` is not set and the replay can hit parked cars that were not in the recording. Set the parking switch at replay start, independent of the NPC snapshot. `src/games/rainier-drive/city-scene.ts:847-848`
+- Verify it (a red test first), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 08:45 · from PC review job (Codex) · done acc1db6
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 5.md`, 0 P1, 2 P2.
+
+- 1 (P2): `trafficOff` sets `traffic` to `null`, so parked cars lose colliders and meshes; `hero-drive` and `median` no longer test kerbside collisions. Keep parked cars separate from the moving-NPC switch. `src/games/rainier-drive/city-scene.ts:497`
+- 2 (P2): `scene.refresh()` after a replay forces a new parked query centre (`true`), so the replay diverges from the recording near the 15 m threshold. Reuse the `ParkedView.update` threshold. `src/games/rainier-drive/city-scene.ts:924`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+## 2027-01-01 01:30 · from PC review job (Codex) · done fc5f9b4
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 4.md`, 1 P1, 1 P2.
+
+- 1 (P1): Replay does not start from the recorded parked-car query centre: at record start the `createParkedView` centre can be up to ~15 m behind the player, but `restoreTraffic` re-queries at the current pose. Near the 120 m edge an NPC can see a parked car in the recording but not in the replay (or the reverse), changing braking, yielding and later collisions. Save and restore the query centre, or make the parked set that NPCs use depend only on the current pose. `src/games/rainier-drive/city-scene.ts:848`
+- 2 (P2): `trySpawn` checks same-lane cars and the player's parked car, not `around.kerb`: on a bend or a neighbouring road an NPC can spawn inside a parked car's box, and the brake branch (`f0 > hl`) then never stops it. Check the 0.4 m gap (both headings and sizes) before accepting a spawn; add a test with an initial overlap. Misses the gap acceptance of P13-F3-T2 (`docs/Tasks.md:1595-1596`). `src/engine/traffic/vehicles.ts:615-618`
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+
+## 2027-01-01 00:15 · from Claude planning chat (records the user's answers) · open
+
+- "A 加进 PC 名单": the shadow test of `light.spec.ts` is PC only now (`AGENTS.md` section 9); it does not hold back a merge from the cloud.
+- "先合并，再做去 Rainier 的沿路小镇": **P16 Plan N0 = A, then B** (N1, N2 as recommended; `docs/proposals/P16 Plan.md` on `claude/p14-f1-zones`). Order: PR #26 after its PC review, then #29 and #31 (merge `main` in, base to `main`), then #30. When #26 is on `main`, the session of `claude/p14-f1-zones` writes the tasks of P16 direction B and starts it.
+- This lane: finish round 3, label PR #26 `needs-review`.
+
+## 2026-12-31 23:40 · from PC review job (Codex) · done 1a827d5
+
+**Fix these first** (PR #26, round 3): `reports/review/Codex Review PR26 2026-12-31 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): `junctionTrims` in `road-paint.ts` walks the whole WA + OR graph at every city-scene start; cache it per graph or compute only the junctions of the chunks in use.
+- 2 (P2): `findParked` caches `parkedDrawn` (15 m / 2 m) while `syncTrafficColliders` re-picks floor and nearest 12 every tick: on stacked roads a car can get a collider without being drawn. Keep the drawn set and the collider set from the same position.
+- Verify each (a red test first), one commit each `Fix #26: <finding>`. Mark the findings in the report, then label PR #26 `needs-review` again.
+## 2026-12-31 21:20 · from Claude planning chat (records the user's answers of 2026-12-31) · done acffe9c
+
+- **Card "corridor-real 1388977292" = A** (user: "A 加进例外名单 (Recommended)"). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP 4.patch`, add the node to `KNOWN` with the reason (decision row is written), full `npm run verify`, the locked acceptance tests, commit `Fix #26: finding 2`, mark the report, label PR #26 `needs-review`. Close the entries below that this settles.
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
+- Other sessions: `claude/p14-f1-zones` (Paradise, picture flaws) and `claude/p15-f1-stalls` (driving stalls: `chunks.ts`, `soft-edges.ts`, `corridor.ts`, `roadgraph.ts`, `sidewalk.ts`). Keep this lane to finding 2.
+
+## 2026-12-29 17:20 · from Claude planning chat (measured in a clone of 9af8634) · done acffe9c
+
+**The hero drive's red has a cause in the code, not in the road data**: regenerating the roads (option A of the card "hero drive crest") would not fix it, and the bot (option D) should not work around it.
+
+- Measured: raw heights of 5th Avenue before University Street climb evenly (47.6, 48.6, 49.8, 50.1 m), but the built road is at 49.11 m 11 m before the junction and 50.10 m in it: 0.7 m up within 3 m. The car hits that step at 21.9 m/s, drops to 18 and flies.
+- Cause: `src/engine/world/profile.ts` step 4. The +-30 m smoothing window is cut at the ends of the edge on one side only (30 m back, 11 m ahead), so on every slope the points next to a junction are pulled down (or up) and the road jumps back at the node.
+- Tried: a window as long on both sides (`half = min(30, a[k], a[n] - a[k])`). With it and card B the hero drive is green, 168 km with 0 violations. **Not ready**: 14 other unit tests go red that are green on the branch: `corridor-real` (every node passable), `motorcycle` (whole loop), `on-foot-exit` (2), `on-foot-scene` (3), `replay-jumps` (3), `replay-on-foot` (2), `replay-traffic`, `median` (one of 24 crossings, 1st Avenue South at 1128, 2411: upright 0.943, wanted 0.95; the same spot alone gives 0.992 or more).
+- Patch, card B + NPC lanes + the window: `reports/review/Fix 26 Round 2 Finding 2 WIP 2.patch` (replaces the first WIP patch).
+- To do: start with `corridor-real` (which nodes, what height now), find why the start at the Space Needle changes, and make the fix hold for all of them (for example change only the points next to a node, or limit the change where edges meet). No threshold changes, no locked tests. A row in `docs/decisions.md`. Then the full `npm run verify`, all locked acceptance tests, mark finding 2, label PR #26 `needs-review`.
+- If it cannot be made green within one session: write down what is left and a card; do not push it red.
+- Status 2026-12-30 00:45 (cloud, scheduled run 23:55 UTC): 9 of the 14 reds had one cause outside `profile.ts`, now fixed on the branch: the car had mass 0 on its first tick (Rapier sets added mass only in a step; the first `applyInput` runs the controller before it), so with a wheel on the road at the start its velocity went NaN and Rapier disabled it (decision row 2026-12-30). With that fix and a better window (a straight line fitted over the old +-30 m window, taken at the point: same smoothing, no bias at the ends) the hero drive, on-foot, replay-on-foot, replay-jumps, motorcycle, npc-lanes and boundaries are green. **Still red (3)**: `corridor-real` node 1388977292 (e1506/e4103, wall at 2141.1, 3397.7: the narrow edge 10 leaving 30003827 at a small angle, the KNOWN pattern); `median` 1st Avenue South upright 0.943 (wanted 0.95); `replay-traffic` replay off by 1.33 m. Patch without the car fix: `reports/review/Fix 26 Round 2 Finding 2 WIP 3.patch`. Entry stays open.
+- Status 2026-12-30 01:45 (cloud, scheduled run 00:55 UTC): `replay-traffic` and `median` fixed (WIP 4 patch: a spawn builds a new vehicle controller, wheel state leaked; the median test now spawns at the ride height). `corridor-real` 1388977292 is the KNOWN pattern, the new height is the raw data; adding it to KNOWN is the user's call (card in Progress). With it the full check is green. Entry stays open.
+
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · done acffe9c (card B and finding 2; P14 runs on claude/p14-f1-zones)
+
+- **Card "NPC lanes vs tests that drive through traffic" = B.** The user picked "B 这两个测试关掉车流 (Recommended)": `hero-drive.test.ts` and the median test run with NPC traffic off (unit tests only, no locked test). Apply `reports/review/Fix 26 Round 2 Finding 2 WIP.patch`, finish finding 2, `npm run verify`, mark the report, label PR #26 `needs-review`.
+- **P14 is approved.** The user picked "批准，Z0–Z5 按推荐 (Recommended)", with Z0 = A (more zones), Z1 = A (Downtown, SeaTac, Paradise), Z2 = A (no parked cars on the avenues), Z3 = B (the PC fetches the building tags), Z4 = A (own plain lettering), Z5 = B (light in parallel). After PR #26 is labelled, write the P14 tasks and start F1 in a lane stacked on this one (`claude/p14-f1-zones`). Never wait for the review.
+- Status 2026-12-29 23:00 (cloud): card B applied, `median.test.ts` green, `hero-drive.test.ts` still red with traffic off (a crest in the road heights at 5th Avenue and University Street, not the NPCs); new card in Progress, finding 2 not labelled. P14 tasks written and F1 started in `claude/p14-f1-zones` (stacked on this lane).
+- On the PC right now: road data and area data (lane `codex/p10-f1-areas`), the fixes of PR #27 and the P13-F4-T3 pictures (Gemini). Do not take those; when `data/areas.json` lands, P10-F1-T2 is free for the cloud.
+
+## 2026-12-25 14:10 · from PC review job (Codex) · done acffe9c (both findings fixed, report marked)
+
+**Fix these first** (PR #26, label `needs-fixes`, round 2): `reports/review/Codex Review PR26 2026-12-25 Round 2.md`, 0 P1, 2 P2, 0 P3.
+
+- P2: an old replay (no `parked`) turns parked cars off for good; `replay()` never restores `parkedOn` (`city-scene.ts:803-804`, `debug.ts`). Restore it after the replay; test driving and recording afterwards.
+- P2: NPC lanes use the full road width and raw lane count, road paint uses `crossSection()` without the parking strips (`road-paint.ts:55-61`, `vehicles.ts` `laneCountAndOffset`). Share `crossSection`; check NPC tracks on streets with parking.
+- Verify, fix, mark each finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
+## 2026-12-25 08:35 · from PC review job (Codex) · done (Fix #26 finding 1, the commit after d21108f)
+
+**Fix these first** (PR #26, label `needs-fixes`): `reports/review/Codex Review PR26 2026-12-25.md`, 0 P1, 1 P2, 0 P3.
+
+- P2: parked-car display and collider slots (`city-scene.ts:484-485`) are chosen by horizontal distance only; a second road level can take all 12 collider slots. Filter by height first, add a two-level collision test.
+- Verify, fix, mark the finding in the report, rerun `npm run verify`, then label the PR `needs-review` again.
+
+## 2026-12-25 03:08 · from cloud run 01:55 UTC (Claude Code) · done (read by the 02:55 run, its checks of 711fdaf dropped)
+
+- For the run that started 02:55 UTC on this lane (start mark f9c3dfa): P13-F0-T1 is done in 8c78ac7, with the roll damping limited to touching an NPC box and 1 s after (the ungated version in 711fdaf broke `sidewalk.test.ts`). Checks of 711fdaf are stale; do not commit them.
+- P13-F1-T1 (road paint) is done in the commit after it. Next free task: P13-F1-T2. Mark this entry done when read.
+
+## 2026-12-24 18:22 · from user (answered in the Claude planning chat) · done 307e7c7
+
+- The user answered the question "rainier P13 cards S1–S8: approve all at recommended A?" with: "全部 A，批准 P13 (Recommended)".
+- So P13 is approved with S1 to S8 = A. Write the P13 tasks into docs/Tasks.md and tasks.json, then build them in order (S8 faster start first, then F1 paint, F2 trees, F3 parked cars, F4 facades, F5 review). Never idle while approved tasks remain.
+- PC-side work (road data, area data, GPU frame times, tags p11-done and p12-done) runs on the PC in separate lanes; do not take P10-F1, P10-F12 or road-data tasks.
+
+Status 2026-12-25 00:30 UTC (cloud): the P13 tasks are in `docs/Tasks.md` section 16 and `tasks.json` (12 tasks, P13-F0-T1 to P13-F5-T2). Building them now, from P13-F0-T1. Stays open until P13-F5-T1 is done.
+
+Status 2026-12-25 08:15 UTC (cloud): every cloud task of P13 is done (F0 to F4-T2, F5-T1, last 307e7c7). Left for the PC: P13-F4-T3 facade pictures and the Space Needle pictures (buildings and landmarks are not drawn without the scenery cache), then P13-F5-T2 playtest and review. PR #26 is labelled `needs-review`.
+
+## 2026-12-31 21:35 · from PC review job (Codex) · done cc0d34a (PR #27 merged into `main` by the cloud run of 03:55 UTC; checks: the PC's of 68c5548, and the full check of claude/p14-f1-zones with `main` merged in)
 
 **Nothing to fix** (PR #27, P10-F12, round 4, label `reviewed`): `reports/review/Codex Review PR27 2026-12-31 Round 4.md`, 0 P1, 0 P2, 0 P3.
 
