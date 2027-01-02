@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-02 00:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-02 Round 11.md`, 0 P1, 1 P2.
+
+- 1 (P2): a pre-P13 replay turns the parked cars off but NPCs that spawn or change road still use the new `crossSection` lanes (14 m two-way: old offset 3.36 m), so the replay can end elsewhere. Keep the old lane choice and offset while an old recording plays. `src/engine/traffic/vehicles.ts:133-135`
+- Verify it (a red test first: an old recording with a road change and a close pass ends where it was recorded), one commit `Fix #26: <finding>`. Mark the finding in the report, then label PR #26 `needs-review` again.
 ## 2027-01-01 22:35 · from PC review job (Codex) · done c13796c
 
 **Fix these first** (PR #26): `reports/review/Codex Review PR26 2027-01-01 Round 10.md`, 0 P1, 1 P2.
